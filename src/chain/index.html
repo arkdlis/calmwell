@@ -54,7 +54,7 @@ const now=()=>(performance.now()-T0)/1000;
 /* ---------- palette: six warm Calmwell hues, spread in lightness (L* about 40 to 87) ----------
    Hue is never the only cue: each kind also owns a dither texture (TEX in the shader), and kinds whose
    lightness is close never share one. 0 solid, 1 grain (a fine two-tone checker), 2 dusk (the lower half dissolves into shade). */
-const PAL=['#cc4f21','#e8dcc0','#c97b6b','#eda85c','#8a4f6e','#a8987c'];
+const PAL=['#cc4f21','#e8dcc0','#c97b6b','#eda85c','#8a4f6e','#8c7c64'];
 const NAMES=['ember','cream','rose','glow','plum','ash'];
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);   // display values, like the fog constants
 const DUR_DIE=still?.28:.42;
