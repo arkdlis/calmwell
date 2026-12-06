@@ -742,7 +742,7 @@ function finish(){
   Snd.solved();Hap.go([12,110,12,110,24]);
   store.solved[LV]=(store.solved[LV]||0)+1;delete store.cur[key(N,LV)];save();
   say('There. Much better.');
-  afterT=setTimeout(()=>{store.size=N;store.level=LV;pickRows();$('#after').classList.add('on');document.body.classList.add('after');say('Another, when you’re ready.');},still?1500:4400);
+  afterT=setTimeout(()=>{store.size=N;store.level=LV;pickRows();$('#after').classList.add('on');document.body.classList.add('after');},still?1500:4400);
   $('#tools').classList.remove('on');
 }
 function next(n,lv=LV){
