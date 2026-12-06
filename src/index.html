@@ -119,8 +119,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;background:#d9ccb0;bo
 input[type=range]:focus-visible{outline:1px solid #d9ccb0;outline-offset:2px}
 </style>
 <div id="sheet" class="off" role="dialog" aria-label="Settings">
-  <label class="lbl" for="vol"><span>Volume</span><output id="volOut"></output></label>
-  <input id="vol" type="range" min="0" max="100" step="1">
+  <label class="lbl" for="volFx"><span>Effects</span><output id="volFxOut"></output></label>
+  <input id="volFx" type="range" min="0" max="100" step="1">
+  <label class="lbl" for="volAmb"><span>Ambient</span><output id="volAmbOut"></output></label>
+  <input id="volAmb" type="range" min="0" max="100" step="1">
   <button id="replay">Replay intro</button>
   <button id="reset">Reset saved progress</button>
   <p class="small" id="resetMsg">Clears saved fields, puzzles and settings for every Calmwell room on this device.</p>
@@ -132,7 +134,7 @@ input[type=range]:focus-visible{outline:1px solid #d9ccb0;outline-offset:2px}
 const $=s=>document.querySelector(s);
 const txt=$('#txt'),cv=$('#gl'),title=$('#title'),line=$('#line'),begin=$('#begin'),skip=$('#skip'),bar=$('#bar'),row=$('#row'),info=$('#info'),
       kindEl=$('#kind'),nameEl=$('#name'),descEl=$('#desc'),enter=$('#enter'),countEl=$('#count'),sheet=$('#sheet'),cog=$('#cog'),snd=$('#snd'),
-      vol=$('#vol'),volOut=$('#volOut'),hint=$('#hint'),resetBtn=$('#reset'),resetMsg=$('#resetMsg');
+      vols={effects:[$('#volFx'),$('#volFxOut')],ambient:[$('#volAmb'),$('#volAmbOut')]},hint=$('#hint'),resetBtn=$('#reset'),resetMsg=$('#resetMsg');
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now(),now=()=>(performance.now()-T0)/1000;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
@@ -180,7 +182,7 @@ row.innerHTML=GAMES.map((g,i)=>`<button class="tile" style="--d:${(i*70)}ms" dat
 const tiles=[...row.children];
 
 /* ---------- storage ---------- */
-const set=Calmwell.settings;                     // shared: volume, muted, hap, lang
+const set=Calmwell.settings;                     // shared: ambient, effects, muted, hap, lang
 const lobby=Calmwell.load('launcher',{last:0});
 
 /* ---------- sound ---------- */
@@ -188,8 +190,8 @@ let ac=null,bus,verb,introGain,drone;
 function audio(){
   if(ac){if(ac.state==='suspended')ac.resume();return ac}
   try{ac=new AudioContext()}catch(e){return null}
-  bus=Calmwell.audio.master(ac,{gain:.8,compressor:false,suspendHidden:false});   // follows shared volume and mute
-  verb=Calmwell.audio.reverb(ac,2.5,2.5);const wet=ac.createGain();wet.gain.value=.55;verb.connect(wet).connect(bus);
+  bus=Calmwell.audio.master(ac,{gain:.8,compressor:false,suspendHidden:false});   // follows shared mute; .ambient/.effects follow the two volumes
+  verb=Calmwell.audio.reverb(ac,2.5,2.5);const wet=ac.createGain();wet.gain.value=.55;verb.connect(wet).connect(bus.effects);
   return ac;
 }
 function noiseBuf(sec,s){const sr=ac.sampleRate,b=ac.createBuffer(1,sr*sec,sr),d=b.getChannelData(0);let l=0;for(let j=0;j<d.length;j++){l+=s*((Math.random()*2-1)-l);d[j]=l}return b}
@@ -198,7 +200,7 @@ function chord(){                                  // the logo: a soft Gmaj9#11 
   if(!audio())return;
   const t=ac.currentTime+.05,m=introGain=ac.createGain(),dry=ac.createGain();dry.gain.value=.7;
   m.gain.setValueAtTime(0,t);m.gain.linearRampToValueAtTime(1.7,t+1.1);m.gain.setValueAtTime(1.7,t+2.3);m.gain.linearRampToValueAtTime(0,t+DUR);
-  m.connect(dry).connect(bus);m.connect(verb);
+  m.connect(dry).connect(bus.effects);m.connect(verb);
   const voice=(src,level,peak,pan,out=src)=>{const g=ac.createGain(),p=ac.createStereoPanner();
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+peak);g.gain.linearRampToValueAtTime(level*.45,t+DUR);
     p.pan.value=pan;out.connect(g).connect(p).connect(m);src.start(t);src.stop(t+DUR)};
@@ -213,11 +215,11 @@ function pluck(f,lv=.1,at=0){                      // a tongue-drum-like note fo
   if(!ac)return;const t=ac.currentTime+.01+at;
   [[1,1,1.7],[2.76,.22,.5],[5.4,.05,.22]].forEach(([h,a,dec])=>{const o=ac.createOscillator(),g=ac.createGain();
     o.frequency.value=f*h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*lv,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
-    o.connect(g);g.connect(bus);g.connect(verb);o.start(t);o.stop(t+dec+.05)});
+    o.connect(g);g.connect(bus.effects);g.connect(verb);o.start(t);o.stop(t+dec+.05)});
 }
 function startDrone(){                             // the lobby hum: G2 against D3, beating once every twenty seconds, under soft air
   if(!ac||drone)return;const t=ac.currentTime;drone=ac.createGain();drone.gain.setValueAtTime(0,t);drone.gain.linearRampToValueAtTime(1,t+5);
-  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;drone.connect(lp).connect(bus);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;drone.connect(lp).connect(bus.ambient);
   [[98,.03],[147.025,.022],[196.01,.008]].forEach(([f,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=a;o.connect(g).connect(drone);o.start()});
   const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
   s.buffer=noiseBuf(6,.12);s.loop=true;bp.type='bandpass';bp.frequency.value=520;bp.Q.value=.8;g.gain.value=.05;
@@ -683,12 +685,13 @@ addEventListener('pointerup',e=>{if(sx===null||phase!=='lobby')return;const dx=e
   if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.3){audio();startDrone();show(cur+(dx<0?1:-1))}});
 
 /* ---------- settings ---------- */
-function paintSound(){snd.setAttribute('aria-pressed',!set.muted);vol.value=Math.round(set.volume*100);volOut.textContent=vol.value+'%'}
+function paintSound(){snd.setAttribute('aria-pressed',!set.muted);for(const k in vols){const [r,o]=vols[k];r.value=Math.round(set[k]*100);o.textContent=r.value+'%'}}
 paintSound();Calmwell.on(paintSound);
 snd.addEventListener('click',()=>{audio();startDrone();Calmwell.set({muted:!set.muted})});
-vol.addEventListener('input',()=>{audio();const v=vol.value/100;Calmwell.set(v>0?{volume:v,muted:false}:{volume:v})});
-vol.addEventListener('change',()=>pluck(GAMES[cur].f,.1));
-function toggleSheet(open){sheet.classList.toggle('off',!open);cog.setAttribute('aria-expanded',open);cog.setAttribute('aria-pressed',open);if(open)vol.focus()}
+for(const k in vols){const r=vols[k][0];               // effects previews with a pluck, ambient with the lobby hum
+  r.addEventListener('input',()=>{audio();startDrone();const v=r.value/100;Calmwell.set(v>0?{[k]:v,muted:false}:{[k]:v})});
+  if(k==='effects')r.addEventListener('change',()=>pluck(GAMES[cur].f,.1));}
+function toggleSheet(open){sheet.classList.toggle('off',!open);cog.setAttribute('aria-expanded',open);cog.setAttribute('aria-pressed',open);if(open)vols.effects[0].focus()}
 cog.addEventListener('click',()=>toggleSheet(sheet.classList.contains('off')));
 addEventListener('pointerdown',e=>{if(!sheet.classList.contains('off')&&!sheet.contains(e.target)&&e.target!==cog)toggleSheet(false)});
 let armed=null;

@@ -41,6 +41,7 @@ button:active,button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-
   <button id="go">Begin</button>
   <p class="how">Draw a thread between two lights of the same kind.<br>Threads never cross. Lay one over another to move it aside.<br>Every square holds a thread.</p>
   <p id="stats"></p>
+  <button class="reset" id="wipe" hidden></button>
 </main>
 <p id="nogl">These threads need WebGL2 to breathe.</p>
 
@@ -290,6 +291,7 @@ const rip=new Float32Array(16).fill(-99);let ripI=0;
 function addRipple(x,y,s){if(still)return;rip.set([x,y,now(),s],ripI*4);ripI=(ripI+1)%4;}
 let store=Calmwell.load('threads',{n:1,done:0},'calmwell-threads');
 const save=()=>{Calmwell.save('threads',store);};
+Calmwell.resetButton($('#wipe'),'threads');
 const cxy=c=>[c%N,(c/N)|0];
 const centre=c=>[ox+(c%N+.5)*C,oy+(((c/N)|0)+.5)*C];
 
@@ -533,22 +535,11 @@ const Snd={muted:false,ac:null,next:0,
     const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
     const verb=Calmwell.audio.reverb(ac,3.4,2.4),wet=ac.createGain();
-    wet.gain.value=.62;verb.connect(wet).connect(master);
-    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master);
+    wet.gain.value=.62;verb.connect(wet).connect(master.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master.effects);
     this.send=verb;
     // ambient bed, well under every effect: wind drifting across the ears, G2 and D3 breathing
-    const buf=ac.createBuffer(2,sr*6,sr);
-    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let l=0;for(let j=0;j<d.length;j++){l+=.18*((Math.random()*2-1)-l);d[j]=l;}}
-    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
-    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=600;bp.Q.value=.8;
-    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.045;lg.gain.value=380;lfo.connect(lg).connect(bp.frequency);
-    const wg=ac.createGain();wg.gain.value=.05;
-    const pan=ac.createStereoPanner(),pl=ac.createOscillator(),plg=ac.createGain();pl.frequency.value=.031;plg.gain.value=.6;pl.connect(plg).connect(pan.pan);
-    src.connect(bp).connect(wg).connect(pan).connect(master);pan.connect(verb);
-    src.start();lfo.start();pl.start();
-    [[98,.006,.07],[146.83,.004,.05]].forEach(([f,l,r])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.createOscillator(),tg=ac.createGain();
-      o.frequency.value=f;g.gain.value=l;t.frequency.value=r;tg.gain.value=l*.7;t.connect(tg).connect(g.gain);
-      o.connect(g);g.connect(this.dry);g.connect(verb);o.start();t.start();});
+    Calmwell.audio.ambience(ac,master.ambient);
   },
   tone(f,when,level,pan=0,dur=2.8,harm=[[1,1],[2,.22],[3,.06]]){
     const ac=this.ac;if(!ac)return;
@@ -571,12 +562,12 @@ const Snd={muted:false,ac:null,next:0,
   cut(){const ac=this.ac;if(!ac||ac.currentTime-(this.lastCut||0)<.08)return;this.lastCut=ac.currentTime;const t=ac.currentTime+.01;
     const o=ac.createOscillator(),g=ac.createGain();
     o.frequency.setValueAtTime(293.66,t);o.frequency.exponentialRampToValueAtTime(146.83,t+.08);  // D4 to D3
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.24);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.24);
     o.connect(g);g.connect(this.dry);g.connect(this.send);o.start(t);o.stop(t+.26);
     const sr=ac.sampleRate,b=ac.createBuffer(1,sr*.03|0,sr),d=b.getChannelData(0);
     for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4);
     const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();
-    n.buffer=b;bp.type='bandpass';bp.frequency.value=900;bp.Q.value=1.4;ng.gain.value=.08;
+    n.buffer=b;bp.type='bandpass';bp.frequency.value=900;bp.Q.value=1.4;ng.gain.value=.05;
     n.connect(bp).connect(ng).connect(this.dry);n.start(t);},
   almost(){if(this.ac)this.tone(392,this.ac.currentTime+.05,.045,0,3.2);},
   bell(){if(this.ac)this.tone(1174.66,this.ac.currentTime+.02,.035,.15,3.6,[[1,1],[2.76,.18],[5.4,.06]]);},

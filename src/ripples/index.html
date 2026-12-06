@@ -18,7 +18,6 @@
 #line{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;
   font-size:clamp(13px,2vmin,16px);letter-spacing:.16em;color:#b8a888;transition:opacity .6s;pointer-events:none;padding:0 20px}
 .how{font-size:13px;letter-spacing:.08em;color:#8a795c;margin-top:3vh;line-height:1.9;max-width:31em;text-wrap:balance}
-#reset{margin-top:1.4vh;height:30px;font-size:11px}
 /* the turn word sits in the middle of the pond, where the eyes already are */
 #turn{position:fixed;transform:translate(-50%,-50%);font-size:clamp(11px,1.7vmin,14px);letter-spacing:.32em;padding-left:.32em;text-transform:uppercase;
   color:#d9ccb0;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .5s}
@@ -96,7 +95,7 @@ input[type=range]:focus-visible{outline:1px solid #d9ccb0}
     <div class="opt"><span>Weave</span><div class="seg" data-k="weave"><button data-v="one">One part</button><button data-v="both">Both parts</button><button data-v="off">Off</button></div></div>
   </div>
   <p id="stats"></p>
-  <button id="reset" hidden>Clear progress</button>
+  <button class="reset" id="reset" hidden>Reset progress</button>
 </main>
 <section class="panel" id="tune" hidden aria-label="Timing">
   <h2>Timing</h2>
@@ -318,18 +317,11 @@ const Snd={muted:false,ac:null,
     const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2});
     const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
-    wet.gain.value=.55;verb.connect(wet).connect(master);
-    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master);this.send=verb;
+    wet.gain.value=.55;verb.connect(wet).connect(master.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master.effects);this.send=verb;
     const nb=this.nb=ac.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
     // wind bed, very quiet, drifting between the ears
-    const buf=ac.createBuffer(2,sr*6,sr);
-    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let l=0;for(let j=0;j<d.length;j++){l+=.18*((Math.random()*2-1)-l);d[j]=l;}}
-    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
-    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=600;bp.Q.value=.8;
-    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.045;lg.gain.value=380;lfo.connect(lg).connect(bp.frequency);
-    const wg=ac.createGain();wg.gain.value=.022;
-    const pan=ac.createStereoPanner(),pl=ac.createOscillator(),plg=ac.createGain();pl.frequency.value=.031;plg.gain.value=.6;pl.connect(plg).connect(pan.pan);
-    src.connect(bp).connect(wg).connect(pan).connect(master);pan.connect(verb);src.start();lfo.start();pl.start();
+    Calmwell.audio.ambience(ac,master.ambient,{hum:null});
     // the chant: additive sines through vowel formants, G2 with a D3 above, slow vibrato
     this.ch=[[98,26,1,-.25],[146.83,16,.55,.25]].map(([f0,nh,lv,pn])=>{
       const vg=ac.createGain(),p=ac.createStereoPanner();vg.gain.value=0;p.pan.value=pn;vg.connect(p);p.connect(this.dry);p.connect(verb);
@@ -709,11 +701,11 @@ function drawDots(){const el=$('#dots');if(!mv){el.innerHTML='';return;}
 /* ---------- start ---------- */
 function showStats(){const any=store.echoed||store.move||store.total;
   $('#stats').textContent=any?`Phrases echoed ${store.echoed} · longest run ${store.bestRun} · movements ${store.move}`:'';
-  const r=$('#reset');r.hidden=!any;r.textContent='Clear progress';r._armed=0;}
+  const r=$('#reset');r.hidden=!any;r.textContent='Reset progress';r._armed=0;}
 showStats();
 /* clearing progress keeps your settings (timing, sound, haptics, options); a second press within 3 s confirms */
 $('#reset').onclick=()=>{const r=$('#reset');
-  if(!r._armed){r._armed=1;r.textContent='Clear progress?';clearTimeout(r._t);r._t=setTimeout(()=>{r._armed=0;r.textContent='Clear progress';},3000);return;}
+  if(!r._armed){r._armed=1;r.textContent='Tap again to reset';clearTimeout(r._t);r._t=setTimeout(()=>{r._armed=0;r.textContent='Reset progress';},3000);return;}
   clearTimeout(r._t);Object.assign(store,{total:0,echoed:0,bestRun:0,move:0,leanSaid:0});save();hintL=0;lastType='';showStats();$('#go').focus();};
 /* back to the start screen: the groove stops, the record stays */
 function toStart(){

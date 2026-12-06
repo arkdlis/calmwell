@@ -45,7 +45,6 @@
   box-shadow:0 0 calc(6px + var(--g,0)*18px) rgba(237,168,92,calc(.3 + var(--g,0)*.65))}
 #slider .end{position:absolute;top:32px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8a795c}
 #slider .end.l{left:0}#slider .end.r{right:0}
-#reset{margin-top:2vh;height:30px;font-size:11px}
 </style>
 </head>
 <body>
@@ -73,7 +72,7 @@
   <button id="go">Begin</button>
   <p class="how">The plate sings a note. Slide anywhere to sweep its pitch.<br>Slow down to tune finely. Hold still when the sound settles<br>and the sand finds its lines. Tap the speaker to hear the note again.<br>Nothing ends here.</p>
   <p id="stats"></p>
-  <button id="reset" hidden>Begin again</button>
+  <button class="reset" id="wipe" hidden></button>
 </main>
 <p id="nogl">This room needs WebGL2 to breathe.</p>
 
@@ -335,6 +334,7 @@ let store=Calmwell.load('resonance',{bestMove:0,found:0,discovered:[]},'calmwell
 found=store.found||0;calm=1-Math.exp(-found/18);
 if(Array.isArray(store.discovered))store.discovered.forEach(k=>{if(k>=0&&k<NK)disc[k]=0;});
 const save=()=>{Calmwell.save('resonance',store);};
+Calmwell.resetButton($('#wipe'),'resonance');
 const pick=a=>a[(Math.random()*a.length)|0];
 /* a line stays fully readable for at least 5 s (longer for longer lines) before the next may replace it */
 let sayT,dimT,shownAt=-99,shownHold=0;
@@ -434,22 +434,11 @@ const Snd={muted:false,ac:null,
     const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
     const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
-    wet.gain.value=.6;verb.connect(wet).connect(master);
-    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master);
+    wet.gain.value=.6;verb.connect(wet).connect(master.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master.effects);
     this.send=verb;
-    // ambient wind and a breathing hum, as in the other rooms, kept low
-    const buf=ac.createBuffer(2,sr*6,sr);
-    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let l=0;for(let j=0;j<d.length;j++){l+=.18*((Math.random()*2-1)-l);d[j]=l;}}
-    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
-    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=600;bp.Q.value=.8;
-    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.045;lg.gain.value=380;lfo.connect(lg).connect(bp.frequency);
-    const wg=ac.createGain();wg.gain.value=.022;
-    const pan=ac.createStereoPanner(),pl=ac.createOscillator(),plg=ac.createGain();pl.frequency.value=.031;plg.gain.value=.6;pl.connect(plg).connect(pan.pan);
-    src.connect(bp).connect(wg).connect(pan).connect(master);pan.connect(verb);
-    src.start();lfo.start();pl.start();
-    [[98,.0035,.07],[146.83,.0022,.05]].forEach(([f,l,r])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.createOscillator(),tg=ac.createGain();
-      o.frequency.value=f;g.gain.value=l;t.frequency.value=r;tg.gain.value=l*.7;t.connect(tg).connect(g.gain);
-      o.connect(g);g.connect(this.dry);g.connect(verb);o.start();t.start();});
+    // ambient wind and a breathing hum, as in the other rooms
+    Calmwell.audio.ambience(ac,master.ambient);
     // your voice: a thin sine that follows the slider
     const mk=(f,hs)=>{const g=ac.createGain();g.gain.value=0;const os=hs.map(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
         o.frequency.value=f*h;og.gain.value=a;o.connect(og).connect(g);o.start();return[o,h];});return{g,os};};
@@ -522,8 +511,7 @@ document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
 
 /* ---------- start ---------- */
 const nDisc=()=>disc.reduce((n,v)=>n+(v>=0?1:0),0);
-if(found||nDisc()){$('#stats').textContent=`Notes found ${found} · patterns ${nDisc()} of ${NK} · best movement ${store.bestMove||0}`;$('#reset').hidden=false;}
-$('#reset').onclick=()=>{store.found=0;store.bestMove=0;store.discovered=[];save();found=0;disc.fill(-1);calm=0;$('#stats').textContent='';$('#reset').hidden=true;};
+if(found||nDisc()){$('#stats').textContent=`Notes found ${found} · patterns ${nDisc()} of ${NK} · best movement ${store.bestMove||0}`;}
 let shownFrom=0,shownTo=0,shownT0=0,shownDur=1;
 function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=dur;}
 function shownNow(){const x=Math.min(Math.max((now()-shownT0)/shownDur,0),1),e=x*x*(3-2*x);return shownFrom+(shownTo-shownFrom)*e;}

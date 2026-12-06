@@ -36,6 +36,7 @@
   <button id="go">Begin</button>
   <p class="how">Slide anywhere to guide the bar. Tap to let the light go.<br>The fog keeps drifting in. Loosen what you can.<br>Nothing ends here. Lost light simply returns.</p>
   <p id="stats"></p>
+  <button class="reset" id="wipe" hidden></button>
 </main>
 <p id="nogl">This room needs WebGL2 to breathe.</p>
 
@@ -357,6 +358,7 @@ const pad={x:5,flash:-99};
 const rings=new Float32Array(24).fill(-99),rip=new Float32Array(16).fill(-99);let ringI=0,ripI=0;
 let store=Calmwell.load('breakout',{bestCalm:0,bestMove:0},'calmwell-breakout');
 let saveT=0;const save=()=>{Calmwell.save('breakout',store);};
+Calmwell.resetButton($('#wipe'),'breakout');
 const later=(d,fn)=>{events.push({t:simT+d,fn});events.sort((a,b)=>a.t-b.t);};
 const base=()=>FH/2.1;
 /* bricks dissolve, unscored, once they come within ~30% of the screen of the paddle */
@@ -736,23 +738,11 @@ const Snd={muted:false,ac:null,ci:0,last:3,sl:new Map(),hums:[],
     const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
     const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
-    wet.gain.value=.6;verb.connect(wet).connect(master);
-    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master);
+    wet.gain.value=.6;verb.connect(wet).connect(master.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master.effects);
     this.send=verb;
-    // ambient wind: soft noise, a band drifting slowly across the ears
-    const buf=ac.createBuffer(2,sr*6,sr);
-    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let l=0;for(let j=0;j<d.length;j++){l+=.18*((Math.random()*2-1)-l);d[j]=l;}}
-    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
-    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=600;bp.Q.value=.8;
-    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.045;lg.gain.value=380;lfo.connect(lg).connect(bp.frequency);
-    const wg=ac.createGain();wg.gain.value=.075;
-    const pan=ac.createStereoPanner(),pl=ac.createOscillator(),plg=ac.createGain();pl.frequency.value=.031;plg.gain.value=.6;pl.connect(plg).connect(pan.pan);
-    src.connect(bp).connect(wg).connect(pan).connect(master);pan.connect(verb);
-    src.start();lfo.start();pl.start();
-    // hum: root and fifth of the current chord, breathing in and out
-    [[98,.009,.07],[146.83,.006,.05]].forEach(([f,l,r])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.createOscillator(),tg=ac.createGain();
-      o.frequency.value=f;g.gain.value=l;t.frequency.value=r;tg.gain.value=l*.7;t.connect(tg).connect(g.gain);
-      o.connect(g);g.connect(this.dry);g.connect(verb);o.start();t.start();this.hums.push(o);});
+    // ambient bed: wind across the ears; the hum is root and fifth of the current chord, breathing in and out
+    this.hums=Calmwell.audio.ambience(ac,master.ambient);
   },
   tone(f,when,level,pan=0,dur=2.8){
     const ac=this.ac;if(!ac)return;
@@ -768,20 +758,20 @@ const Snd={muted:false,ac:null,ci:0,last:3,sl:new Map(),hums:[],
     if(this.sl.size>48)for(const key of this.sl.keys())if(key<(this.ac.currentTime-1)*1000)this.sl.delete(key);return true;},
   get S(){return this.CH[this.ci].s;},
   hit(rn,pan){if(!this.ac)return;const S=this.S;let i=Math.round((1-rn)*(S.length-1));if(Math.random()<.3)i+=Math.random()<.5?-1:1;
-    i=clamp(i,0,S.length-1);const w=this.q();if(this.slot(w,S[i]))this.tone(S[i],w,.07,pan*.7,2.4);this.last=i;},
+    i=clamp(i,0,S.length-1);const w=this.q();if(this.slot(w,S[i]))this.tone(S[i],w,.05,pan*.7,2.4);this.last=i;},
   soft(rn,pan){if(!this.ac)return;const S=this.S,i=clamp(Math.round((1-rn)*(S.length-1)),0,S.length-1),w=this.q();if(this.slot(w,S[i]))this.tone(S[i],w,.035,pan*.7,1.2);},
-  chain(depth,pan){if(!this.ac)return;const S=this.S,i=Math.min(S.length-1,2+depth),w=this.q();if(this.slot(w,S[i]))this.tone(S[i],w,.06,pan*.7,2.6);},
+  chain(depth,pan){if(!this.ac)return;const S=this.S,i=Math.min(S.length-1,2+depth),w=this.q();if(this.slot(w,S[i]))this.tone(S[i],w,.05,pan*.7,2.6);},
   run(n,pan){if(!this.ac)return;const S=this.S;n=clamp(n,2,6);const i=clamp(this.last,0,S.length-n),w=this.q();
-    for(let k=0;k<n;k++)this.tone(S[i+k],w+k*.085,.075-k*.007,pan*.4-.4+.8*k/(n-1),3.4);this.last=i+n-1;},
+    for(let k=0;k<n;k++)this.tone(S[i+k],w+k*.085,.06-k*.005,pan*.4-.4+.8*k/(n-1),3.4);this.last=i+n-1;},
   pad(pan){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.005,r=this.CH[this.ci].root;
     const o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=clamp(pan*.5,-1,1);
     o.frequency.setValueAtTime(r*4,t);o.frequency.exponentialRampToValueAtTime(r*2,t+.06);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.085,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
     o.connect(g).connect(p);p.connect(this.dry);p.connect(this.send);o.start(t);o.stop(t+.22);
     const sr=ac.sampleRate,b=ac.createBuffer(1,sr*.03|0,sr),d=b.getChannelData(0);
     for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4);
     const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();
-    n.buffer=b;bp.type='bandpass';bp.frequency.value=900;bp.Q.value=1.4;ng.gain.value=.07;
+    n.buffer=b;bp.type='bandpass';bp.frequency.value=900;bp.Q.value=1.4;ng.gain.value=.05;
     n.connect(bp).connect(ng).connect(p);n.start(t);},
   catch_(){if(!this.ac)return;const [a,b]=this.CH[this.ci].pair,t=this.ac.currentTime+.01;this.tone(a,t,.06,-.2,1.8);this.tone(b,t+.09,.055,.2,2.2);},
   modEnd(){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.01,f=this.CH[this.ci].pair[0];

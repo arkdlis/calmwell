@@ -40,6 +40,7 @@ button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795
   <button id="go">Begin</button>
   <p class="how">Touch the fog to settle it. Numbers count the disturbances nearby.<br>Hold to mark one. Tap a number to settle around it.<br>Every field can be read without guessing.</p>
   <p id="stats"></p>
+  <button class="reset" id="wipe" hidden></button>
 </main>
 <p id="nogl">This field needs WebGL2 to breathe.</p>
 
@@ -219,6 +220,7 @@ function nb(i,fn){const x=i%cols,y=(i/cols)|0;
     const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<cols&&b<rows)fn(b*cols+a);}}
 let store=Calmwell.load('field',{fields:0,still:0},'calmwell-field');
 const save=()=>{Calmwell.save('field',store);};
+Calmwell.resetButton($('#wipe'),'field');
 
 function newBoard(){
   pickDims();fit();total=cols*rows;
@@ -403,23 +405,11 @@ const Snd={muted:false,ac:null,
     const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
     const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
-    wet.gain.value=.6;verb.connect(wet).connect(master);
-    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master);
+    wet.gain.value=.6;verb.connect(wet).connect(master.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master.effects);
     this.send=verb;
-    // ambient wind: soft noise, a band drifting slowly across the ears
-    const buf=ac.createBuffer(2,sr*6,sr);
-    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let l=0;for(let j=0;j<d.length;j++){l+=.18*((Math.random()*2-1)-l);d[j]=l;}}
-    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
-    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=600;bp.Q.value=.8;
-    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.045;lg.gain.value=380;lfo.connect(lg).connect(bp.frequency);
-    const wg=ac.createGain();wg.gain.value=.075;
-    const pan=ac.createStereoPanner(),pl=ac.createOscillator(),plg=ac.createGain();pl.frequency.value=.031;plg.gain.value=.6;pl.connect(plg).connect(pan.pan);
-    src.connect(bp).connect(wg).connect(pan).connect(master);pan.connect(verb);
-    src.start();lfo.start();pl.start();
-    // drone: G2 and D3 breathing in and out
-    [[98,.009,.07],[146.83,.006,.05]].forEach(([f,l,r])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.createOscillator(),tg=ac.createGain();
-      o.frequency.value=f;g.gain.value=l;t.frequency.value=r;tg.gain.value=l*.7;t.connect(tg).connect(g.gain);
-      o.connect(g);g.connect(this.dry);g.connect(verb);o.start();t.start();});
+    // ambient bed: wind drifting slowly across the ears, G2 and D3 breathing in and out
+    Calmwell.audio.ambience(ac,master.ambient);
   },
   tone(f,when,level,pan=0,dur=2.8){
     const ac=this.ac;if(!ac)return;
@@ -431,13 +421,13 @@ const Snd={muted:false,ac:null,
   },
   step(){this.idx=Math.max(0,Math.min(this.SCALE.length-1,this.idx+[-2,-1,1,1,2][(Math.random()*5)|0]));return this.idx;},
   reveal(count){if(!this.ac)return;const t=this.ac.currentTime+.02;
-    if(count===1){this.tone(this.SCALE[this.step()],t,.1,(Math.random()-.5)*.6);return;}
+    if(count===1){this.tone(this.SCALE[this.step()],t,.06,(Math.random()-.5)*.6);return;}
     const n=Math.min(6,2+Math.floor(Math.log2(count)));let i=Math.max(0,Math.min(this.idx,this.SCALE.length-n));
-    for(let k=0;k<n;k++)this.tone(this.SCALE[i+k],t+k*.085,.085-k*.007,-.5+k/(n-1||1),3.4);
+    for(let k=0;k<n;k++)this.tone(this.SCALE[i+k],t+k*.085,.06-k*.005,-.5+k/(n-1||1),3.4);
     this.idx=i+n-1;},
   mine(){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.02;
     const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(900,t);lp.frequency.exponentialRampToValueAtTime(180,t+3);
-    const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.45);g.gain.exponentialRampToValueAtTime(.0001,t+4);
+    const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.45);g.gain.exponentialRampToValueAtTime(.0001,t+4);
     lp.connect(g);g.connect(this.dry);g.connect(this.send);
     [98,103.83,155.56].forEach((f,i)=>{const o=ac.createOscillator();o.type='triangle';o.frequency.value=f;o.detune.value=i*4;o.connect(lp);o.start(t);o.stop(t+4.1);});
     this.idx=Math.max(0,this.idx-2);},
@@ -445,12 +435,12 @@ const Snd={muted:false,ac:null,
     const o=ac.createOscillator(),g=ac.createGain();
     const [f0,f1]=a===1?[987.77,392]:a>=.6?[739.99,293.66]:[587.33,246.94];   // glides land on chord tones: B5→G4, F#5→D4, D5→B3
     o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+.07);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05+.15*a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.03+.1*a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
     o.connect(g);g.connect(this.dry);g.connect(this.send);o.start(t);o.stop(t+.25);
     const sr=ac.sampleRate,b=ac.createBuffer(1,sr*.03|0,sr),d=b.getChannelData(0);
     for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4);
     const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();
-    n.buffer=b;bp.type='bandpass';bp.frequency.value=1700;bp.Q.value=1.6;ng.gain.value=.16*a;
+    n.buffer=b;bp.type='bandpass';bp.frequency.value=1700;bp.Q.value=1.6;ng.gain.value=.1*a;
     n.connect(bp).connect(ng).connect(this.dry);n.start(t);
     if(a===1)this.tone(587.33,t+.02,.045,0,1.4);},
   clear(){if(!this.ac)return;const t=this.ac.currentTime+.05;
