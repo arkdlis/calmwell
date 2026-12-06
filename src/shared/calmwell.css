@@ -1,0 +1,23 @@
+/* Calmwell base: palette tokens, type, buttons, back link. Loaded by every page, before its own styles. */
+:root{color-scheme:dark;
+  --bg:#17120e;      /* page ground */
+  --night:#1b0f18;
+  --ember:#cc4f21;
+  --glow:#eda85c;
+  --ink:#d9ccb0;     /* text, pressed buttons */
+  --muted:#b8a888;   /* secondary text */
+  --rule:#8a795c;    /* tertiary text, strong borders */
+  --edge:#8a795c55;  /* quiet borders */
+  --font:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+body{color:var(--ink);font-family:var(--font);font-weight:300}
+button{font:inherit;color:inherit;background:transparent;border:1px solid var(--edge);cursor:pointer;
+  font-size:12px;letter-spacing:.24em;text-transform:uppercase;padding:0 14px 0 calc(14px + .24em);height:36px;border-radius:0}
+button:hover,button:focus-visible{border-color:var(--ink);outline:none}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button[hidden]{display:none}
+.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid var(--edge);border-radius:2px;text-decoration:none;font-size:15px;line-height:1}
+.back:hover,.back:focus-visible{border-color:var(--ink);outline:none}
+@media (max-width:480px){.back{width:34px;height:34px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

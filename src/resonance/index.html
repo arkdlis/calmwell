@@ -5,42 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calmwell Resonance</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
 <style>
 /* VOICE: Calmwell's gentle corporate calm. IDEA: a plate that sings; sand settles where it is still.
    PICTURE: one WebGL shader at the dither grid, sand simulated as real grains. COLOUR: night, ember, glow, cream ink.
    TYPE: IBM Plex Sans light, spaced capitals. LAYOUT: thin HUD top, call marks, the plate, a pitch strip, message line bottom. */
-*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#17120e;overscroll-behavior:none}
-body{color:#d9ccb0;font-family:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;font-weight:300;
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#probe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;cursor:pointer;
-  font-size:12px;letter-spacing:.24em;text-transform:uppercase;padding:0 14px 0 calc(14px + .24em);height:36px;border-radius:0}
-button:hover,button:focus-visible{border-color:#d9ccb0;outline:none}
-button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-color:#d9ccb0}
-#hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;
-  padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));
-  height:calc(56px + env(safe-area-inset-top));opacity:0;transition:opacity 1.2s;pointer-events:none}
-#hud.on{opacity:1}
-#hud.on button{pointer-events:auto}
 #brand{font-size:12px;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap;margin-right:auto}
-#brand b{font-weight:300;color:#8a795c}
 #line{position:fixed;display:flex;align-items:center;justify-content:center;height:46px;text-align:center;
   font-size:clamp(14px,2.2vmin,17px);line-height:1.35;letter-spacing:.14em;color:#d9ccb0;transition:opacity .7s;pointer-events:none}
-#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity 1.4s}
-#intro.gone{opacity:0;pointer-events:none}
-h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;padding-left:.42em;line-height:1.2;text-transform:uppercase}
-.sub{font-size:clamp(14px,2.1vmin,17px);letter-spacing:.16em;margin:1.4vh 0 3vh;color:#b8a888}
-.how{font-size:13px;letter-spacing:.08em;color:#8a795c;margin-top:3vh;line-height:1.9;max-width:34em}
-#stats{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#8a795c;margin-top:1.6vh;min-height:1em}
-#go{font-size:13px;letter-spacing:.28em;height:auto;padding:12px 32px 12px calc(32px + .28em);background:#17120e;border-color:#8a795c}
-#go:hover,#go:focus-visible{background:#d9ccb0;color:#17120e}
-#nogl{display:none;position:fixed;inset:0;place-items:center;text-align:center;padding:24px;letter-spacing:.14em}
 @media (max-width:420px){#cue .cb{font-size:10px;padding:0 10px 0 9px;gap:6px}#cue .cb.cta{padding:0 12px 0 10px}#dots{gap:12px}}
 @media (max-width:480px){#hud{gap:6px}#brand{letter-spacing:.22em}button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}}
 @media (max-width:440px){#brand .w{display:none}}
-button[hidden]{display:none}
 #cue{position:fixed;display:flex;align-items:center;justify-content:space-between;height:52px;opacity:0;transition:opacity 1.2s;pointer-events:none}
 #cue.on{opacity:1}
 #cue .cb{pointer-events:auto;display:flex;align-items:center;gap:9px;height:38px;width:auto;padding:0 14px 0 12px;font-size:11px;letter-spacing:.16em;color:#d9ccb0;background:transparent;border:1px solid #8a795c;white-space:nowrap}
@@ -69,9 +46,7 @@ button[hidden]{display:none}
 #slider .end{position:absolute;top:32px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8a795c}
 #slider .end.l{left:0}#slider .end.r{right:0}
 #reset{margin-top:2vh;height:30px;font-size:11px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<style>.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid #8a795c55;border-radius:2px;text-decoration:none;font-size:15px;line-height:1}.back:hover,.back:focus-visible{border-color:#d9ccb0;outline:none}@media (max-width:480px){.back{width:34px;height:34px}}</style>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -356,11 +331,10 @@ let phase='intro',began=false,paused=false,movement=1,found=0,calm=0,simT=0,beat
 let call={notes:[],i:0,at:0,replayAt:0,ghost:0,showUntil:0,hintDelay:18};
 let dotFlash=-99,sealT=-99;
 const ripples=new Float32Array(16).fill(-99);let ripI=0;
-let store={bestMove:0,found:0,discovered:[]};
-try{store=Object.assign(store,JSON.parse(localStorage.getItem('calmwell-resonance-2')||'{}'));}catch(e){}
+let store=Calmwell.load('resonance',{bestMove:0,found:0,discovered:[]},'calmwell-resonance-2');
 found=store.found||0;calm=1-Math.exp(-found/18);
 if(Array.isArray(store.discovered))store.discovered.forEach(k=>{if(k>=0&&k<NK)disc[k]=0;});
-const save=()=>{try{localStorage.setItem('calmwell-resonance-2',JSON.stringify(store));}catch(e){}};
+const save=()=>{Calmwell.save('resonance',store);};
 const pick=a=>a[(Math.random()*a.length)|0];
 /* a line stays fully readable for at least 5 s (longer for longer lines) before the next may replace it */
 let sayT,dimT,shownAt=-99,shownHold=0;
@@ -458,12 +432,9 @@ function update(dt){
 const Snd={muted:false,ac:null,
   init(){
     const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
-    const master=this.master=ac.createGain(),comp=ac.createDynamicsCompressor();
-    master.gain.value=0;master.connect(comp).connect(ac.destination);
-    master.gain.linearRampToValueAtTime(.9,ac.currentTime+2.5);
-    const verb=ac.createConvolver(),wet=ac.createGain(),ir=ac.createBuffer(2,sr*3,sr);
-    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let l=0;for(let i=0;i<d.length;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.pow(1-i/d.length,2.6);}}
-    verb.buffer=ir;wet.gain.value=.6;verb.connect(wet).connect(master);
+    const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
+    const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
+    wet.gain.value=.6;verb.connect(wet).connect(master);
     this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master);
     this.send=verb;
     // ambient wind and a breathing hum, as in the other rooms, kept low
@@ -486,7 +457,6 @@ const Snd={muted:false,ac:null,
     // the plate's own voices: one per mode, fuller, and wetter
     this.mv=FREQ.map(f=>{const v=mk(f,[[1,1],[2,.24],[3,.07]]);v.os[0][0].detune.value=-1.5;v.os[1][0].detune.value=2;
       v.g.connect(this.dry);v.g.connect(verb);return v;});
-    document.addEventListener('visibilitychange',()=>{document.hidden?ac.suspend():ac.resume();});
   },
   update(f,Rm,p){
     const ac=this.ac;if(!ac)return;const t=ac.currentTime;
@@ -509,7 +479,6 @@ const Snd={muted:false,ac:null,
     this.tone(98,t,.055,0,6.5);
     notes.forEach((k,i)=>this.tone(FREQ[k],t+i*.34,.07,(i-(notes.length-1)/2)*.35,5));
     this.tone(FREQ[notes[notes.length-1]]*2,t+notes.length*.34,.04,0,5.5);},
-  mute(m){this.muted=m;if(this.master)this.master.gain.setTargetAtTime(m?0:.9,this.ac.currentTime,.15);}
 };
 
 /* ---------- haptics (Android) ---------- */
@@ -518,9 +487,8 @@ const Hap={on:true,last:0,
   go(p){if(!this.on||!this.ok())return;const t=performance.now();if(t-this.last<80)return;this.last=t;try{navigator.vibrate(p);}catch(e){}}
 };
 if(Hap.ok())$('#hap').hidden=false;
-const setHap=v=>{Hap.on=v;$('#hap').setAttribute('aria-pressed',!v);$('#hap').textContent=v?'Haptics':'No haptics';store.hap=v;save();};
-$('#hap').onclick=()=>{setHap(!Hap.on);if(Hap.on)Hap.go(10);};
-if(store.hap===false)setHap(false);
+Calmwell.hapButton($('#hap'),Hap);
+Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
 
 /* ---------- input: relative drag, finer when slower ---------- */
 let pd=null,keyHeldFast=false;
@@ -548,7 +516,6 @@ addEventListener('keydown',e=>{
   else if((e.key==='h'||e.key==='H')&&began)playPhrase();
 });
 addEventListener('keyup',e=>{keyHeldFast=e.shiftKey;if((e.key==='ArrowLeft'||e.key==='a')&&keyDir<0)keyDir=0;if((e.key==='ArrowRight'||e.key==='d')&&keyDir>0)keyDir=0;});
-$('#snd').onclick=()=>{Snd.mute(!Snd.muted);store.muted=Snd.muted;save();$('#snd').setAttribute('aria-pressed',Snd.muted);$('#snd').textContent=Snd.muted?'Muted':'Sound';};
 $('#hear').onclick=()=>playPhrase();
 $('#show').onclick=()=>{if(phase==='call')call.showUntil=now()+9;};
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
@@ -562,7 +529,6 @@ function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=dur
 function shownNow(){const x=Math.min(Math.max((now()-shownT0)/shownDur,0),1),e=x*x*(3-2*x);return shownFrom+(shownTo-shownFrom)*e;}
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
-  if(store.muted)$('#snd').click();
   stage=stageOf(found);began=true;intro.classList.add('gone');hud.classList.add('on');fade(1,2.4);
   say('Slide to sweep the plate. Listen for it to ring.');
   later(3.2,()=>newCall());

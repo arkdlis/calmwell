@@ -6,6 +6,8 @@
 <title>Calmwell Breath</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<script src="../shared/calmwell.js"></script>
 <style>
 /* VOICE: quiet, sincere, few words; a practice room, not a game.
    IDEA: a hearth at night, seen as heat and embers, never as fire.
@@ -15,13 +17,12 @@
 :root{color-scheme:dark;--ground:#16100f;--night:#1b0f18;--ember:#cc4f21;--glow:#eda85c;--ink:#d9ccb0;--muted:#b8a888;--rule:#8a795c}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:#17120e;color:var(--ink);font:300 16px/1.5 'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;border-radius:0;cursor:pointer;font-size:12px;letter-spacing:.24em;text-transform:uppercase;min-height:40px;padding:0 14px 0 calc(14px + .24em);transition:background .3s,border-color .3s,color .3s,opacity .6s}
+button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;border-radius:0;cursor:pointer;font-size:12px;letter-spacing:.24em;text-transform:uppercase;height:auto;min-height:40px;padding:0 14px 0 calc(14px + .24em);transition:background .3s,border-color .3s,color .3s,opacity .6s}
 button:hover,button:focus-visible{border-color:var(--ink);outline:none}
 button[aria-pressed=true]{background:var(--ink);color:#17120e;border-color:var(--ink)}
 button:disabled{opacity:.35;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<style>.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid #8a795c55;border-radius:2px;text-decoration:none;font-size:15px;line-height:1}.back:hover,.back:focus-visible{border-color:#d9ccb0;outline:none}@media (max-width:480px){.back{width:34px;height:34px}}</style>
 <style>.back{position:fixed;z-index:5;top:calc(12px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left))}</style>
 </head>
 <body>
@@ -123,7 +124,7 @@ body.dim .ctl{opacity:0;pointer-events:none}body.dim.touched .ctl{opacity:.7;poi
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
-const KEY='calmwell-breath';
+const CW=Calmwell.settings;   // shared: lang, muted, volume
 
 /* ---------- text ---------- */
 const T={
@@ -163,23 +164,22 @@ const PLANS={
 const LENS=[2,3,5,7,10,12,15,20,25,30,40,45,60];
 const NUMK=['ramp','cue','startBell','interval','endBell','wake','haptics'];
 
-let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
-store.lang=store.lang||((navigator.language||'').toLowerCase().startsWith('pl')?'pl':'en');
-store.plan=PLANS[store.plan]?store.plan:'settle';store.set=store.set||{};store.rec=store.rec||{min:0,n:0};if(store.sound===undefined)store.sound=1;
-const t=(k,o)=>(T[store.lang][k]??T.en[k]??k).replace(/\{(\w+)\}/g,(m,a)=>o?.[a]??'');
+const store=Calmwell.load('breath',{},'calmwell-breath');
+const save=()=>Calmwell.save('breath',store);
+store.plan=PLANS[store.plan]?store.plan:'settle';store.set=store.set||{};store.rec=store.rec||{min:0,n:0};
+const t=Calmwell.i18n(T);
 const cfg=p=>{const c={...DEF,...PLANS[p].def,...(store.set[p]||{})};if(c.clock==='hidden')c.clock='left';return c;};
 const setCfg=(k,v)=>{store.set[store.plan]={...store.set[store.plan],[k]:v};save();render();};
-const num=x=>(+x.toFixed(1)).toLocaleString(store.lang);
+const num=x=>(+x.toFixed(1)).toLocaleString(CW.lang);
 const period=c=>c.pat.reduce((a,b)=>a+b,0);
-const recText=()=>{const n=store.rec.n,m=Math.floor(store.rec.min);return n?t('rec',{m,n,s:store.lang==='pl'?plSess(n):(n===1?t('sess1'):t('sessN'))}):'';};
+const recText=()=>{const n=store.rec.n,m=Math.floor(store.rec.min);return n?t('rec',{m,n,s:CW.lang==='pl'?plSess(n):(n===1?t('sess1'):t('sessN'))}):'';};
 
 /* ---------- intro and settings UI ---------- */
 function render(){
- document.documentElement.lang=store.lang;
+ document.documentElement.lang=CW.lang;
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
- document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===store.lang));
- document.querySelectorAll('.sndBtn').forEach(b=>b.setAttribute('aria-pressed',!!store.sound));
+ document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===CW.lang));
+ document.querySelectorAll('.sndBtn').forEach(b=>b.setAttribute('aria-pressed',!CW.muted));
  $('#plans').innerHTML=Object.keys(PLANS).map(p=>{const c=cfg(p);
   const pat=PLANS[p].pace?c.pat.filter((x,i)=>x||i%2===0).map(num).join(' · ')+' s':t('silent');
   return `<button class="plan" data-plan="${p}" aria-pressed="${p===store.plan}"><b>${t(p)}</b><span>${t(p+'F')}</span><em>${pat} · ${c.len} min</em></button>`}).join('');
@@ -211,7 +211,7 @@ function renderSet(c){
 $('#plans').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(b){store.plan=b.dataset.plan;save();render();}});
 const lenStep=d=>{const c=cfg(store.plan);let i=LENS.indexOf(c.len);if(i<0)i=LENS.findIndex(x=>x>=c.len);i=Math.max(0,Math.min(LENS.length-1,i+d));setCfg('len',LENS[i]);};
 $('#lenDn').onclick=()=>lenStep(-1);$('#lenUp').onclick=()=>lenStep(1);
-document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{store.lang=b.dataset.lang;save();render();});
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>Calmwell.set({lang:b.dataset.lang}));
 const sheet=$('#sheet');
 $('#openSet').onclick=()=>{sheet.classList.add('open');sheet.setAttribute('aria-hidden','false');$('#closeSet').focus();};
 $('#closeSet').onclick=()=>{sheet.classList.remove('open');sheet.setAttribute('aria-hidden','true');};
@@ -222,7 +222,7 @@ $('#setBody').addEventListener('click',e=>{
  if(b.dataset.pi){const c=cfg(store.plan),i=+b.dataset.pi,p=[...c.pat],lim=[[2,10],[0,7],[2,12],[0,7]][i];p[i]=Math.max(lim[0],Math.min(lim[1],p[i]+Number(b.dataset.d)));setCfg('pat',p);}
 });
 $('#setBody').addEventListener('change',e=>{if(e.target.dataset.r)setCfg(e.target.dataset.r,Number(e.target.value));});
-document.querySelectorAll('.sndBtn').forEach(b=>b.onclick=()=>{store.sound=store.sound?0:1;save();render();if(muteG)muteG.gain.setTargetAtTime(store.sound,ac.currentTime,.3);});
+document.querySelectorAll('.sndBtn').forEach(b=>b.onclick=()=>Calmwell.set({muted:!CW.muted}));
 
 /* ---------- visual: ember field ---------- */
 const cv=$('#c');const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
@@ -309,17 +309,12 @@ const resize=()=>{const d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(in
 addEventListener('resize',resize);resize();
 
 /* ---------- audio ---------- */
-let ac=null,muteG=null,verb=null;
+let ac=null,master=null,verb=null;
 function initAudio(){
  if(!ac){
   ac=new (window.AudioContext||window.webkitAudioContext)();
-  const sr=ac.sampleRate;
-  muteG=ac.createGain();muteG.gain.value=store.sound;
-  const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;
-  muteG.connect(comp).connect(ac.destination);
-  verb=ac.createConvolver();const ir=ac.createBuffer(2,sr*4,sr);
-  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let l=0;for(let i=0;i<d.length;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.pow(1-i/d.length,3);}}
-  verb.buffer=ir;const wet=ac.createGain();wet.gain.value=.5;verb.connect(wet).connect(muteG);
+  master=Calmwell.audio.master(ac,{compressor:{threshold:-20,ratio:3},suspendHidden:false});   // follows shared volume and mute
+  verb=Calmwell.audio.reverb(ac,4,3);const wet=ac.createGain();wet.gain.value=.5;verb.connect(wet).connect(master);
  }
  return ac.resume();
 }
@@ -337,7 +332,7 @@ function strike(at,f,amp,dest){
 function buildAudio(S){
  const c=S.c,src=S.src,T0=S.T0;
  const G=v=>{const g=ac.createGain();g.gain.value=v;return g;};
- const m=S.m=G(0);m.connect(muteG);m.connect(G(.45)).connect(verb);
+ const m=S.m=G(0);m.connect(master);m.connect(G(.45)).connect(verb);
  m.gain.setValueAtTime(0,T0);m.gain.linearRampToValueAtTime(1,T0+10);
  const bus=S.bus={drone:G(1),noise:G(c.noiseVol*1.3),cue:G(.6),bell:G(c.bellVol)};
  bus.drone.connect(G(.3)).connect(m);bus.noise.connect(m);bus.cue.connect(m);bus.bell.connect(m);bus.bell.connect(G(.35)).connect(verb);
@@ -450,7 +445,7 @@ function stop(){
  if(ac.state==='suspended')ac.resume();
  const at=ac.currentTime;
  if(!s.done){s.m.gain.cancelScheduledValues(at);s.m.gain.setValueAtTime(s.m.gain.value,at);s.m.gain.linearRampToValueAtTime(0,at+2.5);
-  const g=ac.createGain();g.gain.value=cfg(s.plan).bellVol*.7;g.connect(muteG);g.connect(verb);strike(at+.05,392,.7,g);}
+  const g=ac.createGain();g.gain.value=cfg(s.plan).bellVol*.7;g.connect(master);g.connect(verb);strike(at+.05,392,.7,g);}
  record(s);S=null;show('');setTimeout(()=>teardown(s),2800);toIntro();
 }
 function pause(){if(!S||S.paused||S.done)return;S.paused=1;ac.suspend();show('pausedO');}
@@ -513,7 +508,7 @@ function frame(ms){
  }
  requestAnimationFrame(frame);
 }
-render();requestAnimationFrame(frame);
+Calmwell.on(render);render();requestAnimationFrame(frame);
 })();
 </script>
 </body>

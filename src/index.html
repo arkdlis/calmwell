@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calmwell Rooms</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/calmwell.css">
+<script src="shared/calmwell.js"></script>
 <style>
 /* VOICE: Calmwell's gentle corporate calm, a lobby before the rooms.
    IDEA: the logo orb blooms, then swells into the room fog; each room shows a symbolic living preview behind it.
    PICTURE: one WebGL shader at the 3px dither grid; previews dissolve into each other through the Bayer matrix.
    COLOUR and TYPE: night, ember, glow, cream ink; IBM Plex Sans light in spaced capitals, as in every game.
    LAYOUT: thin bar on top, PS5-like tile row under it, room name and Enter bottom left, preview fills the screen. */
-*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#17120e;overscroll-behavior:none}
+*{margin:0}
 body{color:#d9ccb0;font-family:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;font-weight:300;-webkit-user-select:none;user-select:none}
 body.nogl{background:radial-gradient(circle at 62% 50%,#3b2018 0,#21160f 38%,#17120e 72%)}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
@@ -21,7 +22,6 @@ button,.btn{font:inherit;color:inherit;background:transparent;border:1px solid #
 button:hover,button:focus-visible,.btn:hover,.btn:focus-visible{border-color:#d9ccb0;outline:none}
 button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-color:#d9ccb0}
 .fade{transition:opacity 1.2s}.off{opacity:0;pointer-events:none}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -180,24 +180,18 @@ row.innerHTML=GAMES.map((g,i)=>`<button class="tile" style="--d:${(i*70)}ms" dat
 const tiles=[...row.children];
 
 /* ---------- storage ---------- */
-const load=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k))||{})}catch(e){return d}};
-const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const set=load('calmwell:settings',{volume:.8,muted:false});
-const lobby=load('calmwell:launcher',{last:0});
+const set=Calmwell.settings;                     // shared: volume, muted, hap, lang
+const lobby=Calmwell.load('launcher',{last:0});
 
 /* ---------- sound ---------- */
 let ac=null,bus,verb,introGain,drone;
 function audio(){
   if(ac){if(ac.state==='suspended')ac.resume();return ac}
   try{ac=new AudioContext()}catch(e){return null}
-  const sr=ac.sampleRate;
-  bus=ac.createGain();bus.gain.value=set.muted?0:set.volume;bus.connect(ac.destination);
-  verb=ac.createConvolver();const ir=ac.createBuffer(2,sr*2.5,sr);
-  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let l=0;for(let i=0;i<d.length;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.pow(1-i/d.length,2.5)}}
-  verb.buffer=ir;const wet=ac.createGain();wet.gain.value=.55;verb.connect(wet).connect(bus);
+  bus=Calmwell.audio.master(ac,{gain:.8,compressor:false,suspendHidden:false});   // follows shared volume and mute
+  verb=Calmwell.audio.reverb(ac,2.5,2.5);const wet=ac.createGain();wet.gain.value=.55;verb.connect(wet).connect(bus);
   return ac;
 }
-function applyVol(){if(ac)bus.gain.setTargetAtTime(set.muted?0:set.volume,ac.currentTime,.06)}
 function noiseBuf(sec,s){const sr=ac.sampleRate,b=ac.createBuffer(1,sr*sec,sr),d=b.getChannelData(0);let l=0;for(let j=0;j<d.length;j++){l+=s*((Math.random()*2-1)-l);d[j]=l}return b}
 
 function chord(){                                  // the logo: a soft Gmaj9#11 with wind between the ears
@@ -643,7 +637,7 @@ function show(i,sound=true,first=false){
   if(!first&&i===cur)return;
   if(!first){const vis=mxS!==null&&ease((now()-mxS)/.95)>.5?mb:ma;ma=vis;mb=GAMES[i].m;mxS=now();selT[i]=now()}
   else selT[i]=now();
-  cur=i;lobby.last=i;keep('calmwell:launcher',lobby);
+  cur=i;lobby.last=i;Calmwell.save('launcher',lobby);
   tiles.forEach((t,j)=>t.setAttribute('aria-current',j===i));
   tiles[i].scrollIntoView({block:'nearest',inline:'nearest',behavior:still?'auto':'smooth'});
   const g=GAMES[i];
@@ -690,9 +684,9 @@ addEventListener('pointerup',e=>{if(sx===null||phase!=='lobby')return;const dx=e
 
 /* ---------- settings ---------- */
 function paintSound(){snd.setAttribute('aria-pressed',!set.muted);vol.value=Math.round(set.volume*100);volOut.textContent=vol.value+'%'}
-paintSound();
-snd.addEventListener('click',()=>{set.muted=!set.muted;keep('calmwell:settings',set);audio();startDrone();applyVol();paintSound()});
-vol.addEventListener('input',()=>{set.volume=vol.value/100;if(set.volume>0)set.muted=false;keep('calmwell:settings',set);audio();applyVol();paintSound()});
+paintSound();Calmwell.on(paintSound);
+snd.addEventListener('click',()=>{audio();startDrone();Calmwell.set({muted:!set.muted})});
+vol.addEventListener('input',()=>{audio();const v=vol.value/100;Calmwell.set(v>0?{volume:v,muted:false}:{volume:v})});
 vol.addEventListener('change',()=>pluck(GAMES[cur].f,.1));
 function toggleSheet(open){sheet.classList.toggle('off',!open);cog.setAttribute('aria-expanded',open);cog.setAttribute('aria-pressed',open);if(open)vol.focus()}
 cog.addEventListener('click',()=>toggleSheet(sheet.classList.contains('off')));
@@ -701,8 +695,7 @@ let armed=null;
 resetBtn.addEventListener('click',()=>{
   if(!armed){resetBtn.textContent='Tap again to reset';armed=setTimeout(()=>{armed=null;resetBtn.textContent='Reset saved progress'},3200);return}
   clearTimeout(armed);armed=null;resetBtn.textContent='Reset saved progress';
-  let n=0;try{for(const key of Object.keys(localStorage))if(/^calmwell/.test(key)){localStorage.removeItem(key);n++}}catch(e){}
-  set.volume=.8;set.muted=false;applyVol();paintSound();
+  const n=Calmwell.resetAll();
   resetMsg.textContent=n?'Cleared. Every room starts fresh.':'Nothing was saved yet. Every room starts fresh.';
 });
 $('#replay').addEventListener('click',()=>{

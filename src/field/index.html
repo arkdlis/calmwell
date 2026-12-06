@@ -5,44 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calmwell Field</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
 <style>
 /* VOICE: Calmwell's gentle corporate calm. IDEA: a field of churning warm fog you settle cell by cell.
    PICTURE: the whole screen is the board, one WebGL shader. COLOUR: night, ember, glow, cream ink.
    TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, message line bottom. */
-*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#17120e;overscroll-behavior:none}
-body{color:#d9ccb0;font-family:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;font-weight:300;
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#probe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;cursor:pointer;
   font-size:12px;letter-spacing:.24em;text-transform:uppercase;padding:0 14px 0 calc(14px + .24em);height:36px;border-radius:2px}
-button:hover,button:focus-visible{border-color:#d9ccb0;outline:none}
-button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-color:#d9ccb0}
-#hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;
-  padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));
-  height:calc(56px + env(safe-area-inset-top));opacity:0;transition:opacity 1.2s;pointer-events:none}
 #hud.on{opacity:1;pointer-events:auto}
-#brand{font-size:12px;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap}
-#brand b{font-weight:300;color:#8a795c}
 #left{margin-left:auto;font-size:13px;letter-spacing:.14em;white-space:nowrap;color:#b8a888;font-variant-numeric:tabular-nums}
 #line{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;
   font-size:clamp(13px,2vmin,16px);letter-spacing:.16em;color:#b8a888;transition:opacity .6s;pointer-events:none;padding:0 20px}
-#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity 1.4s}
-#intro.gone{opacity:0;pointer-events:none}
-h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;padding-left:.42em;line-height:1.2;text-transform:uppercase}
-.sub{font-size:clamp(14px,2.1vmin,17px);letter-spacing:.16em;margin:1.4vh 0 3vh;color:#b8a888}
-.how{font-size:13px;letter-spacing:.08em;color:#8a795c;margin-top:3vh;line-height:1.9;max-width:34em}
-#stats{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#8a795c;margin-top:1.6vh;min-height:1em}
-#go{font-size:13px;letter-spacing:.28em;height:auto;padding:12px 32px 12px calc(32px + .28em);background:#17120e;border-color:#8a795c}
-#go:hover,#go:focus-visible{background:#d9ccb0;color:#17120e}
-#nogl{display:none;position:fixed;inset:0;place-items:center;text-align:center;padding:24px;letter-spacing:.14em}
 @media (max-width:480px){#hud{gap:6px}#brand{letter-spacing:.22em}button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}#left{letter-spacing:.06em}}
 @media (max-width:440px){#brand .w{display:none}}
-button[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<style>.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid #8a795c55;border-radius:2px;text-decoration:none;font-size:15px;line-height:1}.back:hover,.back:focus-visible{border-color:#d9ccb0;outline:none}@media (max-width:480px){.back{width:34px;height:34px}}</style>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -239,9 +217,8 @@ function addRipple(x,y,s){rip.set([x,y,now(),s],ripI*4);ripI=(ripI+1)%4;}
 function nb(i,fn){const x=i%cols,y=(i/cols)|0;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;
     const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<cols&&b<rows)fn(b*cols+a);}}
-let store={fields:0,still:0};
-try{store=Object.assign(store,JSON.parse(localStorage.getItem('calmwell-field')||'{}'));}catch(e){}
-const save=()=>{try{localStorage.setItem('calmwell-field',JSON.stringify(store));}catch(e){}};
+let store=Calmwell.load('field',{fields:0,still:0},'calmwell-field');
+const save=()=>{Calmwell.save('field',store);};
 
 function newBoard(){
   pickDims();fit();total=cols*rows;
@@ -417,7 +394,6 @@ const end=e=>{if(!pd||pd.id!==e.pointerId)return;clearTimeout(pd.timer);
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 cv.addEventListener('pointerleave',()=>hover=[-1,-1]);
 $('#flag').onclick=()=>{flagMode=!flagMode;$('#flag').setAttribute('aria-pressed',flagMode);};
-$('#snd').onclick=()=>{Snd.mute(!Snd.muted);store.muted=Snd.muted;save();$('#snd').setAttribute('aria-pressed',Snd.muted);$('#snd').textContent=Snd.muted?'Muted':'Sound';};
 document.addEventListener('keydown',e=>{if(e.key==='m'||e.key==='f')$('#flag').click();});
 
 /* ---------- sound ---------- */
@@ -425,12 +401,9 @@ const Snd={muted:false,ac:null,
   SCALE:[196,246.94,293.66,369.99,440,554.37,587.33,739.99,880],idx:3,
   init(){
     const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
-    const master=this.master=ac.createGain(),comp=ac.createDynamicsCompressor();
-    master.gain.value=0;master.connect(comp).connect(ac.destination);
-    master.gain.linearRampToValueAtTime(.9,ac.currentTime+2.5);
-    const verb=ac.createConvolver(),wet=ac.createGain(),ir=ac.createBuffer(2,sr*3,sr);
-    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let l=0;for(let i=0;i<d.length;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.pow(1-i/d.length,2.6);}}
-    verb.buffer=ir;wet.gain.value=.6;verb.connect(wet).connect(master);
+    const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
+    const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
+    wet.gain.value=.6;verb.connect(wet).connect(master);
     this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master);
     this.send=verb;
     // ambient wind: soft noise, a band drifting slowly across the ears
@@ -447,7 +420,6 @@ const Snd={muted:false,ac:null,
     [[98,.009,.07],[146.83,.006,.05]].forEach(([f,l,r])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.createOscillator(),tg=ac.createGain();
       o.frequency.value=f;g.gain.value=l;t.frequency.value=r;tg.gain.value=l*.7;t.connect(tg).connect(g.gain);
       o.connect(g);g.connect(this.dry);g.connect(verb);o.start();t.start();});
-    document.addEventListener('visibilitychange',()=>{document.hidden?ac.suspend():ac.resume();});
   },
   tone(f,when,level,pan=0,dur=2.8){
     const ac=this.ac;if(!ac)return;
@@ -485,7 +457,6 @@ const Snd={muted:false,ac:null,
     this.tone(98,t,.06,0,6);
     [196,246.94,293.66,369.99,440,554.37,739.99].forEach((f,i)=>{this.tone(f,t+i*.13,.05-i*.004,(i%2?1:-1)*(.15+i*.08),5.5);});
     this.idx=4;},
-  mute(m){this.muted=m;if(this.master)this.master.gain.setTargetAtTime(m?0:.9,this.ac.currentTime,.15);}
 };
 
 /* ---------- haptics ---------- */
@@ -502,15 +473,13 @@ const Hap={on:true,lab:null,
   }catch(e){}}
 };
 if(Hap.ok())$('#hap').hidden=false;
-const setHap=v=>{Hap.on=v;$('#hap').setAttribute('aria-pressed',!v);$('#hap').textContent=v?'Haptics':'No haptics';store.hap=v;save();};
-$('#hap').onclick=()=>{setHap(!Hap.on);if(Hap.on)Hap.go(12);};
-if(store.hap===false)setHap(false);
+Calmwell.hapButton($('#hap'),Hap);
+Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
 
 /* ---------- start ---------- */
 if(store.fields)$('#stats').textContent=`Fields settled ${store.fields} · perfectly still ${store.still}`;
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
-  if(store.muted)$('#snd').click();
   began=true;intro.classList.add('gone');hud.classList.add('on');
   fade(1,2.4);say('Touch the fog. Let it settle.');
 };
