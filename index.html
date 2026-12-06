@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calmwell Rooms</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Calmwell's gentle corporate calm, a lobby before the rooms.
+   IDEA: the logo orb blooms, then swells into the room fog; each room shows a symbolic living preview behind it.
+   PICTURE: one WebGL shader at the 3px dither grid; previews dissolve into each other through the Bayer matrix.
+   COLOUR and TYPE: night, ember, glow, cream ink; IBM Plex Sans light in spaced capitals, as in every game.
+   LAYOUT: thin bar on top, PS5-like tile row under it, room name and Enter bottom left, preview fills the screen. */
+*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#17120e;overscroll-behavior:none}
+body{color:#d9ccb0;font-family:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;font-weight:300;-webkit-user-select:none;user-select:none}
+body.nogl{background:radial-gradient(circle at 62% 50%,#3b2018 0,#21160f 38%,#17120e 72%)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+button,.btn{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;
+  font-size:12px;letter-spacing:.24em;text-transform:uppercase;padding:0 14px 0 calc(14px + .24em);height:36px;border-radius:2px;white-space:nowrap}
+button:hover,button:focus-visible,.btn:hover,.btn:focus-visible{border-color:#d9ccb0;outline:none}
+button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-color:#d9ccb0}
+.fade{transition:opacity 1.2s}.off{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<style>
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 24px calc(5vh + env(safe-area-inset-bottom));text-align:center;pointer-events:none}
+#ui>*{pointer-events:auto}
+h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;padding-left:.42em;line-height:1.2;text-transform:uppercase;opacity:0;transform-origin:0 0}
+#line{font-size:clamp(14px,2.1vmin,17px);letter-spacing:.16em;margin:1.4vh 0 2.6vh;min-height:1.4em;color:#b8a888;transition:opacity .8s}
+#begin{font-size:13px;letter-spacing:.28em;height:auto;padding:12px 32px 12px calc(32px + .28em);background:#17120e;border-color:#8a795c;transition:opacity .8s}
+#begin:hover,#begin:focus-visible{background:#d9ccb0;color:#17120e}
+#skip.off{opacity:0}
+#skip{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));border-color:transparent;color:#8a795c;font-size:11px;transition:opacity .8s}
+</style>
+<main id="ui">
+  <h1 id="title">Calmwell</h1>
+  <p id="line" aria-live="polite">Please, take a seat.</p>
+  <button id="begin">Begin</button>
+</main>
+<button id="skip" class="off">Skip</button>
+
+<style>
+#bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;height:calc(56px + env(safe-area-inset-top));
+  padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left))}
+#brand{font-size:12px;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap;margin-right:auto}
+#brand b{font-weight:300;color:#8a795c}
+@media (max-width:480px){#bar{gap:6px}#brand{letter-spacing:.22em}#bar button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}}
+@media (max-width:440px){#brand b{display:none}}
+#row{position:fixed;left:0;right:0;top:calc(64px + env(safe-area-inset-top));display:flex;gap:10px;align-items:flex-start;overflow-x:auto;scrollbar-width:none;
+  padding:6px calc(14px + env(safe-area-inset-right)) 14px calc(18px + env(safe-area-inset-left))}
+#row::-webkit-scrollbar{display:none}
+.tile{flex:none;width:56px;height:56px;padding:0;background:#17120ecc;color:#8a795c;transition:width .45s cubic-bezier(.3,.7,.2,1),height .45s cubic-bezier(.3,.7,.2,1),border-color .4s,color .4s,opacity .9s,transform .9s;transition-delay:0s,0s,0s,0s,var(--d),var(--d)}
+.tile svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:1.2;overflow:visible}
+.tile[aria-current=true]{width:84px;height:84px;color:#d9ccb0;border-color:#d9ccb0;background:#17120e}
+#row.off .tile{opacity:0;transform:translateY(-8px)}
+@media (max-width:600px){.tile{width:44px;height:44px}.tile[aria-current=true]{width:64px;height:64px}#row{gap:8px}}
+</style>
+<header id="bar" class="fade off">
+  <span id="brand">Calmwell <b>· Rooms</b></span>
+  <button id="snd" aria-pressed="true" title="Sound on or off">Sound</button>
+  <button id="cog" aria-expanded="false" aria-controls="sheet">Settings</button>
+</header>
+<nav id="row" class="off" aria-label="Rooms"></nav>
+
+<style>
+#info{position:fixed;left:calc(max(5vw,18px) + env(safe-area-inset-left));bottom:calc(7vh + env(safe-area-inset-bottom));width:min(500px,88vw)}
+#txt{opacity:0;transform:translateY(10px);transition:opacity .45s,transform .6s cubic-bezier(.3,.7,.2,1)}
+#txt.in{opacity:1;transform:none}
+#kind{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#8a795c}
+#name{font-weight:300;font-size:clamp(30px,6vmin,54px);letter-spacing:.38em;line-height:1.15;text-transform:uppercase;margin:.25em 0 .35em;white-space:nowrap}
+#name span{opacity:0;transition:opacity .5s var(--d)}
+#txt.in #name span{opacity:1}
+#desc{font-size:clamp(14px,2vmin,16px);letter-spacing:.06em;line-height:1.75;color:#b8a888;max-width:30em;min-height:3.5em}
+.acts{display:flex;align-items:center;gap:10px;margin-top:3.2vh}
+#enter{font-size:13px;letter-spacing:.28em;height:46px;padding:0 34px 0 calc(34px + .28em);background:#17120e;border-color:#8a795c}
+#enter:hover,#enter:focus-visible{background:#d9ccb0;color:#17120e}
+.nav{width:46px;height:46px;padding:0;border-color:transparent}
+.nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3}
+#count{font-size:12px;letter-spacing:.2em;color:#8a795c;font-variant-numeric:tabular-nums;min-width:4.5em;text-align:center}
+#hint{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8a795c;opacity:.7}
+#hint.off{opacity:0}
+@media (hover:none),(max-width:760px){#hint{display:none}}
+@media (max-width:760px){#info{left:18px;right:18px;width:auto;bottom:calc(22px + env(safe-area-inset-bottom))}#name{letter-spacing:.3em}.acts{margin-top:2vh}#enter{flex:1}}
+@media (max-height:540px){#desc{display:none}#info{bottom:14px}}
+</style>
+<section id="info" class="fade off">
+  <div id="txt" aria-live="polite">
+  <p id="kind"></p>
+  <h2 id="name"></h2>
+  <p id="desc"></p>
+  </div>
+  <div class="acts">
+    <a id="enter" class="btn" href="#" target="_blank" rel="noopener">Enter</a>
+    <button class="nav" id="prev" aria-label="Previous room"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <span id="count"></span>
+    <button class="nav" id="next" aria-label="Next room"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+  </div>
+</section>
+<p id="hint" class="fade off">← → browse · Enter to open</p>
+
+<style>
+#sheet{position:fixed;top:calc(60px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:min(300px,calc(100vw - 28px));
+  background:#17120ef2;border:1px solid #8a795c55;padding:20px;display:flex;flex-direction:column;gap:14px;transition:opacity .35s,transform .35s}
+#sheet.off{transform:translateY(-6px)}
+#sheet .lbl{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.24em;text-transform:uppercase}
+#sheet output{color:#8a795c;font-variant-numeric:tabular-nums}
+#sheet button{width:100%}
+.small{font-size:12px;letter-spacing:.04em;line-height:1.6;color:#8a795c}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:#8a795c}
+input[type=range]::-moz-range-track{height:1px;background:#8a795c}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-7px;background:#d9ccb0;border:0;border-radius:0}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;background:#d9ccb0;border:0;border-radius:0}
+input[type=range]:focus-visible{outline:1px solid #d9ccb0;outline-offset:2px}
+</style>
+<div id="sheet" class="off" role="dialog" aria-label="Settings">
+  <label class="lbl" for="vol"><span>Volume</span><output id="volOut"></output></label>
+  <input id="vol" type="range" min="0" max="100" step="1">
+  <button id="replay">Replay intro</button>
+  <button id="reset">Reset saved progress</button>
+  <p class="small" id="resetMsg">Clears saved fields, puzzles and settings for every Calmwell room on this device.</p>
+  <p class="small">Prototype: Enter opens each room's shared artifact in a new tab.</p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const txt=$('#txt'),cv=$('#gl'),title=$('#title'),line=$('#line'),begin=$('#begin'),skip=$('#skip'),bar=$('#bar'),row=$('#row'),info=$('#info'),
+      kindEl=$('#kind'),nameEl=$('#name'),descEl=$('#desc'),enter=$('#enter'),countEl=$('#count'),sheet=$('#sheet'),cog=$('#cog'),snd=$('#snd'),
+      vol=$('#vol'),volOut=$('#volOut'),hint=$('#hint'),resetBtn=$('#reset'),resetMsg=$('#resetMsg');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T0=performance.now(),now=()=>(performance.now()-T0)/1000;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+const DUR=3.8;
+const LINK='artifact';   // in the repo: 'path' — Enter then plays its transition and navigates to g.path
+
+/* m = preview drawn by the shader; f = the room's note in the Gmaj9#11 family */
+const GAMES=[
+ {name:'Field',kind:'Puzzle · endless',m:0,f:196,path:'field/',url:'https://claude.ai/artifact/18tFDFy6ueriphqo7V8Cex',
+  desc:'Touch the fog to settle it. Numbers count the disturbances nearby. Every field can be read without guessing.'},
+ {name:'Breakout',kind:'Arcade · endless',m:1,f:246.94,path:'breakout/',url:'https://claude.ai/artifact/Yay8b6Rj954FAGHzKsjRaU',
+  desc:'A slow, unbroken stream of bricks. Keep the light in play and let the rhythm carry you.'},
+ {name:'Chain',kind:'Puzzle · endless',m:4,f:293.66,path:'chain/',url:'https://claude.ai/artifact/CW31VzLg4am3B1jp7MDqWZ',
+  desc:'Draw a thread through orbs of the same kind. Close a loop to settle them all. Nothing can be lost.'},
+ {name:'Threads',kind:'Puzzle',m:2,f:369.99,path:'threads/',url:'https://claude.ai/artifact/QW1EJuuZpbWDRYbav2HMxt',
+  desc:'Join each pair of lights with a thread. Every tile must carry one before the board is calm.'},
+ {name:'Nonogram',kind:'Puzzle',m:3,f:440,path:'nonogram/',url:'https://claude.ai/artifact/VUQ1MpPiUQjcrTuc9Tzvh2',
+  desc:'Read the numbers along each line and reveal the hidden picture, five, ten or fifteen cells wide.'},
+ {name:'Resonance',kind:'Listening',m:5,f:554.37,path:'resonance/',url:'https://claude.ai/artifact/NDYAMX3pBivUthNVe725HE',
+  desc:'Tune the plate until the sand finds its shape. Your ears do more of the work as you go.'},
+ {name:'Ripples',kind:'Rhythm',m:6,f:587.33,path:'ripples/',url:'https://claude.ai/artifact/WpTg9zLNmHbm6ZF6VhMLwJ',
+  desc:'Calmwell plays a phrase on the pond clock. Listen, then answer it with your own circles.'},
+ {name:'Mandala',kind:'Toy · music',m:8,f:739.99,path:'mandala/',url:'https://claude.ai/artifact/9M4FFBr73peE7B6HGub92b',
+  desc:'Touch anywhere: tap for a drum, slide for chimes, hold to sing. What you play loops back around and slowly fades.'},
+ {name:'Breath',kind:'Practice',m:7,f:880,path:'breath/',url:'https://claude.ai/artifact/Xobv9gKaTN8CNyyGzrTstW',
+  desc:'Paced breathing and quiet timed sits, for the desk, for falling asleep, or for a proper sit.'}
+];
+const N=GAMES.length;
+
+/* ---------- glyphs for the tile row ---------- */
+const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
+const GLYPH={
+ 0:`<path d="M4 4h16v16H4zM9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16"/><rect x="10.4" y="10.4" width="3.2" height="3.2" fill="currentColor" stroke="none"/>`,
+ 1:`<path d="M3 4h5.5v3H3zM9.25 4h5.5v3h-5.5zM15.5 4H21v3h-5.5zM6 8.5h5.5v3H6zM12.5 8.5H18v3h-5.5zM8 20h8"/>${dot(13.5,16,1.3)}`,
+ 4:`<path d="M6 17 12 8l6 7.5"/><circle cx="6" cy="17" r="2.6" fill="#17120e"/><circle cx="12" cy="8" r="2.6" fill="#17120e"/><circle cx="18" cy="15.5" r="2.6" fill="#17120e"/>`,
+ 2:`<path d="M5 6h14v6H5v6h14"/>${dot(5,6,1.8)}${dot(19,18,1.8)}`,
+ 3:[0b01110,0b11011,0b10001,0b11011,0b01110].flatMap((b,y)=>[0,1,2,3,4].filter(x=>b>>(4-x)&1)
+   .map(x=>`<rect x="${4.3+x*3.2}" y="${4.3+y*3.2}" width="2.6" height="2.6" fill="currentColor" stroke="none"/>`)).join(''),
+ 5:`<path d="M4 4h16v16H4z" opacity=".45"/><path d="M4 12c3.5-4.5 12.5 4.5 16 0M12 4c-4.5 3.5 4.5 12.5 0 16"/>`,
+ 6:`${dot(12,12,1.8)}<circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="9" stroke-dasharray="1.5 2.6"/>`,
+ 8:[0,60,120,180,240,300].map(a=>`<ellipse cx="12" cy="7" rx="2.1" ry="4.1" transform="rotate(${a} 12 12)"/>`).join('')+dot(12,12,1.3),
+ 7:`<circle cx="12" cy="12" r="8.5" stroke-dasharray="1.5 2.6"/><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".35"/>`
+};
+row.innerHTML=GAMES.map((g,i)=>`<button class="tile" style="--d:${(i*70)}ms" data-i="${i}" aria-label="${g.name}" aria-current="false"><svg viewBox="0 0 24 24">${GLYPH[g.m]}</svg></button>`).join('');
+const tiles=[...row.children];
+
+/* ---------- storage ---------- */
+const load=(k,d)=>{try{return Object.assign(d,JSON.parse(localStorage.getItem(k))||{})}catch(e){return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const set=load('calmwell:settings',{volume:.8,muted:false});
+const lobby=load('calmwell:launcher',{last:0});
+
+/* ---------- sound ---------- */
+let ac=null,bus,verb,introGain,drone;
+function audio(){
+  if(ac){if(ac.state==='suspended')ac.resume();return ac}
+  try{ac=new AudioContext()}catch(e){return null}
+  const sr=ac.sampleRate;
+  bus=ac.createGain();bus.gain.value=set.muted?0:set.volume;bus.connect(ac.destination);
+  verb=ac.createConvolver();const ir=ac.createBuffer(2,sr*2.5,sr);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let l=0;for(let i=0;i<d.length;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.pow(1-i/d.length,2.5)}}
+  verb.buffer=ir;const wet=ac.createGain();wet.gain.value=.55;verb.connect(wet).connect(bus);
+  return ac;
+}
+function applyVol(){if(ac)bus.gain.setTargetAtTime(set.muted?0:set.volume,ac.currentTime,.06)}
+function noiseBuf(sec,s){const sr=ac.sampleRate,b=ac.createBuffer(1,sr*sec,sr),d=b.getChannelData(0);let l=0;for(let j=0;j<d.length;j++){l+=s*((Math.random()*2-1)-l);d[j]=l}return b}
+
+function chord(){                                  // the logo: a soft Gmaj9#11 with wind between the ears
+  if(!audio())return;
+  const t=ac.currentTime+.05,m=introGain=ac.createGain(),dry=ac.createGain();dry.gain.value=.7;
+  m.gain.setValueAtTime(0,t);m.gain.linearRampToValueAtTime(1.7,t+1.1);m.gain.setValueAtTime(1.7,t+2.3);m.gain.linearRampToValueAtTime(0,t+DUR);
+  m.connect(dry).connect(bus);m.connect(verb);
+  const voice=(src,level,peak,pan,out=src)=>{const g=ac.createGain(),p=ac.createStereoPanner();
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+peak);g.gain.linearRampToValueAtTime(level*.45,t+DUR);
+    p.pan.value=pan;out.connect(g).connect(p).connect(m);src.start(t);src.stop(t+DUR)};
+  [[196,.085,.45],[246.94,.07,.6],[293.66,.06,.75],[369.99,.055,.95],[440,.045,1.2],[554.37,.028,1.55]].forEach(([f,lv,pk],i)=>
+    [[1,1],[2,.28],[3,.1]].forEach(([h,a])=>[-1,1].forEach(side=>{const o=ac.createOscillator();o.frequency.value=f*h;o.detune.value=side*(3+i*.6);
+      voice(o,lv*a,pk+(h-1)*.25,side*(.15+i*.1))})));
+  [[-1,420,1300],[1,900,520],[-.4,1800,3200],[.4,3000,1600]].forEach(([pan,a,b],i)=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter();
+    s.buffer=noiseBuf(4,.2);f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(a,t);f.frequency.exponentialRampToValueAtTime(b,t+DUR);s.connect(f);
+    voice(s,i<2?.5:.28,1.3+i*.25,pan,f)});
+}
+function pluck(f,lv=.1,at=0){                      // a tongue-drum-like note for each room
+  if(!ac)return;const t=ac.currentTime+.01+at;
+  [[1,1,1.7],[2.76,.22,.5],[5.4,.05,.22]].forEach(([h,a,dec])=>{const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=f*h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*lv,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
+    o.connect(g);g.connect(bus);g.connect(verb);o.start(t);o.stop(t+dec+.05)});
+}
+function startDrone(){                             // the lobby hum: G2 against D3, beating once every twenty seconds, under soft air
+  if(!ac||drone)return;const t=ac.currentTime;drone=ac.createGain();drone.gain.setValueAtTime(0,t);drone.gain.linearRampToValueAtTime(1,t+5);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;drone.connect(lp).connect(bus);
+  [[98,.03],[147.025,.022],[196.01,.008]].forEach(([f,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=a;o.connect(g).connect(drone);o.start()});
+  const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+  s.buffer=noiseBuf(6,.12);s.loop=true;bp.type='bandpass';bp.frequency.value=520;bp.Q.value=.8;g.gain.value=.05;
+  lfo.frequency.value=.07;lg.gain.value=260;lfo.connect(lg).connect(bp.frequency);s.connect(bp).connect(g).connect(drone);s.start();lfo.start();
+}
+
+/* ---------- preview data (from the games' own palettes) ---------- */
+const lin=h=>[1,3,5].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2));
+const disp=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const v3=a=>`vec3(${a.map(x=>x.toFixed(3)).join(',')})`;
+/* Threads: five threads that cover all 36 squares; texture 0 smooth, 1 woven, 2 beads */
+const TPATH=[[[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[1,1],[0,1],[0,2]],
+  [[4,0],[5,0],[5,1],[5,2],[5,3],[4,3],[4,2],[4,1]],
+  [[1,2],[2,2],[3,2],[3,3],[2,3],[1,3],[0,3],[0,4],[0,5]],
+  [[1,5],[1,4],[2,4],[3,4],[4,4],[5,4],[5,5]],
+  [[2,5],[3,5],[4,5]]];
+const TCOL=['#eda85c','#a9c4c6','#f1a2a0','#cfa6e3','#ef8b54'],TTEX=[0,1,2,0,1];
+const dirBit=(a,b)=>b[1]<a[1]?1:b[1]>a[1]?2:b[0]<a[0]?4:8;
+const TC=[];TPATH.forEach((pth,id)=>pth.forEach((c,i)=>{TC[c[1]*6+c[0]]=[id+1,i?dirBit(c,pth[i-1]):0,i<pth.length-1?dirBit(c,pth[i+1]):0,i]}));
+/* Chain: three six-orb chains on a 7 x 7 board, the game's six hues */
+const CPATH=[[1,1],[2,1],[3,1],[3,2],[3,3],[2,3], [4,5],[5,5],[5,4],[5,3],[4,3],[4,2], [0,4],[1,4],[1,5],[2,5],[3,5],[3,4]];
+const CHUE=['#c86336','#f5e9d4','#4f9b9d','#f8b964','#905473','#b49dd9'];
+const DATA=`
+const vec3 TP[5]=vec3[5](${TCOL.map(h=>v3(disp(h))).join(',')});
+const float TT[5]=float[5](${TTEX.map(x=>x.toFixed(1)).join(',')});
+const float TL[5]=float[5](${TPATH.map(x=>x.length.toFixed(1)).join(',')});
+const vec4 TC[36]=vec4[36](${TC.map(c=>`vec4(${c.join('.,')}.)`).join(',')});
+const vec2 CP[18]=vec2[18](${CPATH.map(c=>`vec2(${c[0]}.,${c[1]}.)`).join(',')});
+const vec3 CPAL[6]=vec3[6](${CHUE.map(h=>v3(lin(h))).join(',')});`;
+
+/* ---------- shaders ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const FS=`#version 300 es
+precision highp float;
+uniform vec2 sres,view,cl,mc;
+uniform float D,time,shown,k,g,ms,ma,mb,mx,mv,ta,tb,zoom,fade,turbx;
+out vec4 o;
+const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058),CREAM=vec3(.85,.80,.69);
+const float PI=3.14159265,TAU=6.2831853,SECM=1.0471976;
+const vec3 WGOLD=vec3(1.,.93,.78);
+${DATA}
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float sdBox(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+vec3 peak(vec3 c){return c/max(1.,max(c.r,max(c.g,c.b)));}
+float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-6),0.,1.);return length(pa-ba*h);}
+float linkD(vec2 f,int bits,float ext){vec2 c=vec2(.5);float d=bits==0?9.:length(f-c);
+  if((bits&1)!=0)d=min(d,seg(f,c,vec2(.5,-ext)));if((bits&2)!=0)d=min(d,seg(f,c,vec2(.5,1.+ext)));
+  if((bits&4)!=0)d=min(d,seg(f,c,vec2(-ext,.5)));if((bits&8)!=0)d=min(d,seg(f,c,vec2(1.+ext,.5)));return d;}
+vec3 well(vec2 lp,float ec,vec3 F,vec3 col,out float sd){
+  sd=sdBox(lp,vec2(.5-.05-.13))-.13;
+  vec3 cell=vec3(.118,.084,.073)+F*.09+GLOW*.028*(1.-length(lp))+GLOW*.11*smoothstep(-ec*1.7,0.,sd);
+  return mix(mix(col,BG,.6),cell,step(sd,0.));}
+vec3 win(vec3 F){return max(F*.98,EMBER*.36+GLOW*.13);}          // a window into the vivid fog
+float tri(float x){return abs(fract(x)-.5)*2.;}
+
+/* 0 Field: a board that settles outward from one touch, then returns to fog */
+vec3 m0(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  vec2 g=(u+1.)*3.5,ci=floor(g),f=g-ci;
+  if(ci.x<0.||ci.y<0.||ci.x>6.||ci.y>6.)return col;
+  vec2 lp=f-.5;float ce=e*3.5,sd=sdBox(lp,vec2(.37))-.06;
+  if(sd>0.)return col;
+  float ph=fract(t/16.),dist=length(ci-vec2(2.,4.));
+  float s=clamp((ph*1.6-dist*.13)*9.,0.,1.)*(1.-smoothstep(.86,.97,ph));
+  vec3 hid=F*(.86+.12*hash(ci))*.78+EMBER*.1+GLOW*.16*smoothstep(-ce*1.6,0.,sd);
+  vec3 calm=vec3(.14,.098,.086)+F*.11+GLOW*.035*(1.-length(lp));
+  calm+=EMBER*.12*floor(hash(ci+3.)*4.)/3.*exp(-dot(lp,lp)*14.);
+  return mix(hid,calm,step(bay+.001,s));
+}
+/* 1 Breakout: a slow stream of bricks, one light, one paddle */
+vec3 m1(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  vec3 o=col;
+  float band=smoothstep(-1.05,-.82,u.y)*(1.-smoothstep(-.32,-.06,u.y));
+  if(band>0.&&abs(u.x)<1.05){
+    float yy=u.y-t*.035,rw=floor(yy/.14),xx=u.x+mod(rw,2.)*.15,cm=floor(xx/.3);
+    vec2 lp=vec2(xx-(cm+.5)*.3,yy-(rw+.5)*.14);
+    float sd=sdBox(lp,vec2(.13,.052))-.008,h=hash(vec2(cm,rw));
+    if(sd<0.&&h>.22&&bay<band){
+      vec3 c=win(F)*.95;
+      if(h>.74)c*=.82+.22*step(2.,mod(dc.x+dc.y,4.));
+      else if(h>.48)c*=.86+.2*step(1.,mod(dc.x,2.))*step(1.,mod(dc.y,2.));
+      o=c+GLOW*.14*smoothstep(-e*1.5,0.,sd);
+    }
+  }
+  vec2 b=vec2((tri(t*.11)*2.-1.)*.92,mix(-.02,.8,tri(t*.17+.3)));
+  float d=length(u-b);
+  o+=GLOW*.16*exp(-pow(d/.13,2.));
+  o=mix(o,GLOW*1.05,step(d,.034));
+  float pxx=(tri((t-.5)*.11)*2.-1.)*.88;
+  if(sdBox(u-vec2(pxx,.9),vec2(.17,.011))<0.)o=CREAM*.72;
+  return o;
+}
+/* 2 Threads: five textured threads laid one after another until every square is covered */
+float pat(vec2 f,float k){
+  if(k<.5)return 1.;
+  if(k<1.5)return mix(.62,1.,smoothstep(.38,.5,abs(fract((f.x+f.y)*3.)-.5)*2.));
+  vec2 q=fract(f*4.+.5)-.5;return mix(.58,1.,smoothstep(.17,.25,length(q)));}
+vec3 m2(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  vec2 g=(u+1.)*3.,ci=floor(g),f=g-ci;
+  if(ci.x<0.||ci.y<0.||ci.x>5.||ci.y>5.)return col;
+  float ec=e*3.*.8,sd,d0=length(f-.5);
+  vec4 s=TC[int(ci.y*6.+ci.x)];int id=int(s.x+.5)-1;float idx=s.w,L=TL[id];
+  vec3 pc=TP[id];float tk=TT[id];
+  float ph=mod(t,24.),head=(ph-(.6+float(id)*2.7))/.2;
+  vec3 cc=well(f-.5,ec,F,col,sd)+pc*.04*step(sd,0.);
+  if(step(bay+.001,1.-smoothstep(20.8,22.6,ph))<.5)return cc;
+  bool comp=head>=L-1.;
+  if(idx<=head){
+    int bits=int(s.y+.5)|(idx+1.<=head?int(s.z+.5):0);
+    float dd=linkD(f,bits,.03),w=.165,ap=step(bay+.001,clamp((head-idx)*1.6,0.,1.));
+    float a=clamp((w-dd)/ec+.5,0.,1.)*ap,halo=exp(-pow(max(dd-w,0.)/.11,2.))*ap;
+    float hh=mod((head-L+1.)*.2*2.6,L+7.)-2.,pulse=comp?exp(-pow((idx-hh)/1.5,2.)):0.;
+    vec3 core=pc*(.78+.32*clamp(1.-dd/w,0.,1.))*(comp?1.:.74)*pat(f,tk)+pc*.42*pulse+GLOW*.12*pulse;
+    cc+=pc*(.2+.18*float(comp)+.2*pulse)*halo*(1.-a);
+    cc=mix(cc,peak(core),a);
+  }
+  if(idx<.5||idx>L-1.5){
+    vec3 orb=peak(mix(pc,vec3(1.,.95,.86),.1)*(1.+.06*sin(t*1.1+float(id)*1.7))*mix(1.,pat(f,tk),.8));
+    float a=clamp((.31-d0)/ec+.5,0.,1.);
+    cc+=pc*(.3+.25*float(comp))*exp(-pow(max(d0-.31,0.)/.12,2.))*(1.-a);
+    cc=mix(cc,orb,a);
+  }
+  return cc;
+}
+/* 3 Nonogram: clues at the edges, a picture filling in line by line */
+bool nf(vec2 c){vec2 q=c-4.5;float r=length(q);return abs(r-3.15)<.95||r<1.15;}
+vec3 m3(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  const float S=.17;vec2 O=vec2(-.7);
+  vec2 g=(u-O)/S,ci=floor(g),f=g-ci;
+  vec3 o=col;float es=e/S,ph=fract(t/20.),vis=1.-smoothstep(.9,.98,ph);
+  bool inx=ci.x>=0.&&ci.x<10.,iny=ci.y>=0.&&ci.y<10.;
+  if(inx&&iny){
+    o=mix(o,vec3(.115,.082,.072)+F*.05,.88);
+    float ln=min(min(f.x,1.-f.x),min(f.y,1.-f.y));
+    o+=CREAM*.035*step(ln,es*.7);
+    o+=CREAM*.07*step(min(abs(g.x-5.),abs(g.y-5.)),es*.9);
+    float sh=step(bay+.001,clamp((ph*1.35-(ci.y*10.+ci.x)/100.)*8.,0.,1.)*vis);
+    if(nf(ci)){float sd=sdBox(f-.5,vec2(.4));o=mix(o,win(F)+GLOW*.12*smoothstep(-es*1.5,0.,sd),step(sd,0.)*sh);}
+    else o+=CREAM*.12*exp(-dot(f-.5,f-.5)/.004)*sh;
+  }else if(iny&&u.x<O.x-.03&&u.x>-1.1){
+    float n=0.;bool pv=false;for(int x=0;x<10;x++){bool b=nf(vec2(float(x),ci.y));if(b&&!pv)n++;pv=b;}
+    float m=floor((O.x-.03-u.x)/.075),fx=fract((O.x-.03-u.x)/.075);
+    if(m<n&&fx>.3&&fx<.75&&f.y>.38&&f.y<.62)o+=CREAM*.3;
+  }else if(inx&&u.y<O.y-.03&&u.y>-1.1){
+    float n=0.;bool pv=false;for(int y=0;y<10;y++){bool b=nf(vec2(ci.x,float(y)));if(b&&!pv)n++;pv=b;}
+    float m=floor((O.y-.03-u.y)/.075),fy=fract((O.y-.03-u.y)/.075);
+    if(m<n&&fy>.3&&fy<.75&&f.x>.38&&f.x<.62)o+=CREAM*.3;
+  }
+  return o;
+}
+/* 4 Chain: a ribbon drawn through six orbs of one kind on the even board; they settle and new orbs drop in */
+vec3 m4(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  vec2 g=(u+1.)*3.5,ci=floor(g),f=g-ci;
+  if(ci.x<0.||ci.y<0.||ci.x>6.||ci.y>6.)return col;
+  float ec=e*3.5*.8,sd;
+  vec3 o=well(f-.5,ec,F,col,sd);
+  float cyc=t/6.4,cn=floor(cyc),ct=fract(cyc)*6.4;int pi=int(mod(cn,3.));
+  float ix=-1.;vec2 pv=vec2(-9),nx=vec2(-9);
+  for(int i=0;i<6;i++){if(CP[pi*6+i]==ci){ix=float(i);if(i>0)pv=CP[pi*6+i-1];if(i<5)nx=CP[pi*6+i+1];}}
+  bool inp=ix>-.5;
+  float drawn=(ct-.7)/.34,st=ct-3.1;
+  vec3 chc=CPAL[int(mod(cn*5.+2.,6.))],pc=CPAL[int(floor(hash(ci+.3)*6.))];
+  if(inp&&st<.45)pc=mix(pc,chc,step(bay+.001,clamp(ct/.6,0.,1.)));
+  bool sel=inp&&ix<=drawn&&st<0.;
+  float L=clamp(drawn+1.,1.,6.);
+  if(sel){
+    float dd=9.;
+    if(pv.x>-1.)dd=min(dd,seg(f,vec2(.5),vec2(.5)+(pv-ci)*.52));
+    if(nx.x>-1.&&ix+1.<=drawn)dd=min(dd,seg(f,vec2(.5),vec2(.5)+(nx-ci)*.52));
+    float w=.075+.011*L,a=clamp((w-dd)/ec+.5,0.,1.),halo=exp(-pow(max(dd-w,0.)/(.09+.01*L),2.));
+    float flow=.5+.5*sin(t*4.-ix*1.3+dd*20.);
+    o+=chc*(.16+.02*L)*halo*(1.-a)*step(bay+.001,.85);
+    o=mix(o,peak(chc*(.75+.035*L)+GLOW*.12*flow),a);
+  }
+  float dm=inp?clamp(st/.42,0.,1.):0.,vis=inp&&st>=.42?clamp((ct-3.9)/.55,0.,1.):1.;
+  float r=.355*(sel?1.12:1.)*(1.+.024*sin(t*.85+hash(ci)*6.));
+  vec2 q=f-vec2(.5,.5-(1.-vis)*.35);float d=length(q)/r;
+  o+=pc*.42*step(bay+.001,.38*(sel?1.5:1.)*exp(-pow(max(d-1.,0.)/.32,2.))*step(1.,d)*.7*vis*(1.-dm))*.5;
+  if(dm>0.&&dm<1.)o+=mix(pc,GLOW,.5)*.55*(1.-dm)*exp(-pow((d-1.-1.3*dm)*5.,2.));
+  if(d<1.){
+    float z=sqrt(max(1.-d*d,0.));
+    vec3 c=pc*(.58+.42*z)+pc*.6*smoothstep(.6,.97,d)+GLOW*.06*smoothstep(.8,.99,d);
+    vec2 hl=q/r+vec2(.34,.4);c+=vec3(1.,.95,.86)*.16*exp(-dot(hl,hl)*7.);
+    c*=1.+.5*(1.-smoothstep(.05,.2,dot(pc,vec3(.2126,.7152,.0722))));
+    if(sel)c*=1.18;
+    c=mix(peak(c),GLOW*1.05,dm*.8);
+    o=mix(o,peak(c),step(dm,bay)*step(bay+.001,vis));
+  }
+  return o;
+}
+/* 5 Resonance: a plate whose sand slides between Chladni figures */
+const vec2 PR[6]=vec2[6](vec2(1,2),vec2(2,3),vec2(1,4),vec2(3,4),vec2(2,5),vec2(3,5));
+float chl(vec2 nm,vec2 x){return cos(nm.x*PI*x.x)*cos(nm.y*PI*x.y)-cos(nm.y*PI*x.x)*cos(nm.x*PI*x.y);}
+vec3 m5(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  float sd=sdBox(u,vec2(.95));
+  if(sd>e*2.)return col;
+  vec3 o=mix(col,vec3(.11,.08,.07)+F*.05,step(sd,0.));
+  o+=GLOW*.09*exp(-pow(sd/(e*1.2),2.));
+  if(sd>0.)return o;
+  float cyc=t/9.,sm=smoothstep(.72,1.,fract(cyc));int i0=int(mod(floor(cyc),6.)),i1=int(mod(floor(cyc)+1.,6.));
+  vec2 x=u/.95;float fv=mix(chl(PR[i0],x),chl(PR[i1],x),sm);
+  float sand=smoothstep(.13,.02,abs(fv))*(1.-.75*sin(PI*sm));
+  float grain=step(hash(dc*1.37+floor(t*6.)*sin(PI*sm)),.3+.6*sand)*max(sand,.12*sin(PI*sm));
+  return o+(CREAM*.4+GLOW*.12)*grain;
+}
+/* 6 Ripples: the pond clock, a call in ember, the answer in circles */
+vec3 m6(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  vec3 o=col;float d=length(u),an=atan(u.y,u.x),R=.72,beat=t*1.4;
+  o+=GLOW*.06*exp(-pow((d-R)/e,2.))*step(fract(an*R/(e*5.)),.45);
+  float hd=-1.5708+fract(beat/8.)*TAU;vec2 hv=vec2(cos(hd),sin(hd));float al=dot(u,hv),pp=abs(u.x*hv.y-u.y*hv.x);
+  o+=GLOW*.11*exp(-pow(pp/(e*.8),2.))*step(0.,al)*smoothstep(0.,R,al)*step(al,R);
+  for(int i=0;i<8;i++){float a=-1.5708+float(i)*.7854;o+=CREAM*.2*exp(-pow(length(u-R*vec2(cos(a),sin(a)))/(e*1.4),2.));}
+  for(int j=0;j<5;j++){float bi=floor(beat)-float(j),age=beat-bi,idx=mod(bi,8.),ph=floor(bi/8.);
+    if(hash(vec2(idx,floor(ph/2.)))<.3)continue;
+    float a=-1.5708+idx*.7854;vec2 c=R*vec2(cos(a),sin(a));float dd=length(u-c),rr=.035+age*.15,ring=exp(-pow((dd-rr)/(e*1.2),2.))*exp(-age*.75);
+    if(mod(ph,2.)>.5)o+=CREAM*.38*ring;
+    else{o+=GLOW*.5*ring;o=mix(o,win(F),step(dd,.05)*step(bay+.001,exp(-age*1.1)));}}
+  return o;
+}
+/* 7 Breath: an ember that fills for four counts and empties for six */
+vec3 m7(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  float c=mod(t,10.),b=c<4.?smoothstep(0.,4.,c):1.-smoothstep(4.,10.,c),R=.3+.42*b,d=length(u),an=atan(u.y,u.x);
+  vec3 o=col+GLOW*.06*exp(-pow((d-.76)/e,2.))*step(fract(an*.76/(e*5.)),.45);
+  o+=GLOW*.14*exp(-pow((d-R)/.07,2.))*step(R,d);
+  o=mix(o,win(F)*(.86+.22*b)+GLOW*.25*b*exp(-d*d/.03),step(bay+.001,smoothstep(R,R-.16,d)));
+  vec2 mk=.76*vec2(sin(c/10.*TAU),-cos(c/10.*TAU));
+  return o+GLOW*.8*exp(-pow(length(u-mk)/.022,2.));
+}
+/* 8 Mandala: a six-fold light organ; a two-bar loop of drum rings and chime sparks, light flowing outward, the loop clock around it */
+const vec4 EV[10]=vec4[10](vec4(0,.25,.5,0),vec4(4,.55,.2,1),vec4(6,.62,.8,1),vec4(8,.36,.9,0),vec4(12,.7,.4,1),
+  vec4(16,.2,.3,0),vec4(18,.5,.62,0),vec4(22,.76,.15,1),vec4(24,.43,.75,1),vec4(28,.6,.5,0));
+float sdist(vec2 q,vec2 b){float c=cos(SECM),s=sin(SECM);vec2 b1=vec2(c*b.x-s*b.y,s*b.x+c*b.y),b2=vec2(c*b.x+s*b.y,-s*b.x+c*b.y);
+  return min(length(q-b),min(length(q-b1),length(q-b2)));}
+vec3 m8(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  const float Rm=.8,SD=60./72./4.,LOOP=32.*SD;
+  float r=length(u),fa=mod(atan(u.y,u.x),SECM);vec2 fq=vec2(cos(fa),sin(fa))*r;
+  float lt=mod(t,LOOP),stp=lt/SD;
+  /* folded fog: the mandala's own ground */
+  float tt=t*.16;vec2 q=fq/Rm,n=vec2(noise(q*1.6+vec2(tt,0)),noise(q*1.6+vec2(7.3,-tt)))-.5,w=q+n*.22;
+  float rw=lt<2.4?exp(-pow((r-lt*Rm*.55)/(Rm*.06),2.))*exp(-lt*1.4):0.;
+  float rr=length(w)+rw*.5,dr=length(w-.22*vec2(cos(tt*1.3),sin(tt*.9)));
+  float v=smoothstep(0.,1.,(.5+.5*sin(rr*7.-tt*3.1))*.55+(.5+.5*sin(dr*5.2+tt*1.9+1.6))*.45);
+  vec3 M=mix(NIGHT,EMBER,smoothstep(.12,.78,v));M=mix(M,GLOW,smoothstep(.62,1.,v)*.85);M=mix(M,NIGHT*.55,exp(-pow(length(w)*3.2,2.)));
+  vec3 o=mix(col,mix(BG,M*.5+BG*.5,(1.-smoothstep(.25,1.05,r/Rm))*.75+.25),1.-smoothstep(.85,1.2,r));
+  o+=GLOW*.10*rw;
+  for(int i=0;i<10;i++){vec4 E=EV[i];float age=mod(lt-E.x*SD,LOOP);
+    vec2 b=vec2(cos(E.z),sin(E.z))*E.y;float dd=sdist(fq,b);
+    /* light carried outward along the spoke, cooling from glow to ember */
+    if(age<4.){vec2 bs=vec2(cos(E.z),sin(E.z))*(E.y+age*.16);float ds=sdist(fq,bs),k=exp(-age*1.2);
+      o+=(GLOW*k+EMBER*(1.-k))*.45*exp(-pow(ds/(.035+age*.012),2.))*exp(-age*.75)*step(bay+.001,.9);}
+    if(age>2.2)continue;
+    if(E.w<.5){float rad=Rm*.035+Rm*.16*(1.-exp(-age*3.2)),ring=exp(-pow((dd-rad)/(e*1.1+Rm*.006),2.))*exp(-age*2.);
+      o+=(EMBER*.9+GLOW*.5)*step(bay+.001,ring*1.3)+GLOW*1.1*exp(-pow(dd/(Rm*.03),2.))*exp(-age*5.);}
+    else{float rad=Rm*.012+Rm*.07*(1.-exp(-age*5.)),ring=exp(-pow((dd-rad)/(e*.8),2.))*exp(-age*3.);
+      o+=WGOLD*(.8*step(bay+.001,ring*1.4)+1.2*exp(-pow(dd/(e*1.3),2.))*exp(-age*2.2));}}
+  /* a held voice: a breathing halo across the middle of the loop */
+  float hv=smoothstep(8.,10.,stp)*(1.-smoothstep(18.,22.,stp));
+  if(hv>0.){float dd=sdist(fq,vec2(cos(.55),sin(.55))*.48),br=.75+.25*sin(t*2.4);
+    o+=(GLOW*.55*exp(-pow(dd/(Rm*.11),2.))+EMBER*.35*exp(-pow(dd/(Rm*.26),2.)))*hv*br;}
+  /* the loop clock */
+  float a=atan(u.x,-u.y);if(a<0.)a+=TAU;
+  float km=mod(floor(a/TAU*32.+.5),32.),ak=km/32.*TAU,bt=step(mod(km,4.),.5);
+  float dd=length(u-vec2(sin(ak),-cos(ak))*.98),oc=0.;
+  for(int i=0;i<10;i++)oc=max(oc,step(abs(EV[i].x-km),.5));
+  float hd=exp(-mod(stp-km+32.,32.)*.9);
+  o+=mix(EMBER,GLOW,clamp(oc+hd,0.,1.))*(.10+.18*bt+.45*oc+hd)*step(dd,e*(bt>.5?1.05:.7));
+  return o;
+}
+vec3 motif(float id,vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  if(id<.5)return m0(u,e,t,F,col,bay,dc);if(id<1.5)return m1(u,e,t,F,col,bay,dc);if(id<2.5)return m2(u,e,t,F,col,bay,dc);
+  if(id<3.5)return m3(u,e,t,F,col,bay,dc);if(id<4.5)return m4(u,e,t,F,col,bay,dc);if(id<5.5)return m5(u,e,t,F,col,bay,dc);
+  if(id<6.5)return m6(u,e,t,F,col,bay,dc);if(id<7.5)return m7(u,e,t,F,col,bay,dc);return m8(u,e,t,F,col,bay,dc);
+}
+
+void main(){
+  vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y)),p=(dc+.5)*D;
+  float bay=bayer4(dc),ge=smoothstep(0.,1.,g),pulse=sin(k*PI),t=time*.22+smoothstep(0.,1.,k)*3.;
+  /* one fog, two scales: the logo orb (ge=0) and the room ground (ge=1) */
+  float Rl=min(view.x*.42,view.y*.31)*.7*(.65+.35*shown),Rg=max(view.x,view.y)*.62;
+  vec2 c=mix(cl,mc,ge);float R=mix(Rl,Rg,ge);
+  vec2 q=(p-c)/R,n=vec2(noise(q*1.3+vec2(t,0)),noise(q*1.3+vec2(7.3,-t)))-.5;
+  vec2 w=q+n*mix(.20+.22*pulse,.10+.26*(.45+turbx),ge);
+  w*=vec2(1.+.07*sin(t*1.7),1.-.07*sin(t*1.7));
+  float r=length(w),drift=length(w-.15*vec2(cos(t*1.3),sin(t*.9))*mix(1.-.7*smoothstep(.5,1.,k),.9,ge));
+  float a=.5+.5*sin(r*9.-t*3.1),b=.5+.5*sin(drift*6.2+t*1.9+1.6),v=smoothstep(0.,1.,a*.55+b*.45);
+  vec3 F=mix(NIGHT,EMBER,smoothstep(.12,.78,v));F=mix(F,GLOW,smoothstep(.62,1.,v)*.85);
+  vec3 Fv=mix(F,NIGHT*.55,exp(-pow(drift*3.6,2.)));
+  float body=1.-smoothstep(mix(.35,.55,ge),mix(1.45,1.7,ge),r);
+  vec3 col=mix(BG,Fv*mix(1.,.30+.35*zoom,ge)+BG*.5*ge,body);
+  col+=EMBER*.16*exp(-pow((r-1.05)*2.6,2.))*(1.-ge);
+  col+=GLOW*.5*exp(-drift*drift*420.)*smoothstep(.6,1.,k)*(1.-ge);
+  col=mix(BG,col,step(bay+.001,clamp(shown*2.2-r*.75+ge*1.5,0.,1.)));
+  float dl=length(p-cl);col+=GLOW*(.3+.15*sin(time*1.3))*exp(-dl*dl/30.)*(1.-shown);   // a single ember waits for you
+
+  /* the room preview, dissolving through the dither between rooms */
+  if(mv>0.){
+    bool pb=bay+.001<mx;float id=pb?mb:ma,tt=pb?tb:ta,sc=ms*(1.+zoom*1.4);
+    col=mix(col,motif(id,(p-mc)/sc,D/sc,tt,F,col,bay,dc),step(bay+.001,mv));
+  }
+  /* quiet the corner where the room's name sits */
+  col*=1.-.38*ge*smoothstep(.85,0.,length((p/view-vec2(0.,1.))*vec2(1.1,1.5)));
+  col=mix(col,BG*.6,step(bay+.001,fade));
+  col=floor(col*28.+bay)/28.;
+  col+=(hash(dc+fract(time))-.5)*.025;
+  col*=1.-.45*pow(length(p/view-.5)*1.25,2.);
+  o=vec4(col,1);
+}`;
+const COMP=`#version 300 es
+precision highp float;
+uniform highp sampler2D scene;uniform vec2 res;uniform ivec2 sres;uniform float px,D;
+out vec4 o;
+void main(){vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);ivec2 ci=ivec2(floor(frag/px/D));ci.y=sres.y-1-ci.y;
+  o=vec4(texelFetch(scene,clamp(ci,ivec2(0),sres-1),0).rgb,1);}`;
+
+/* ---------- GL ---------- */
+const D=3;
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+let P1,P2,U1={},U2={},tex,fbo,SW=1,SH=1,W=innerWidth,H=innerHeight,lay={cl:[0,0],mc:[0,0],ms:100};
+function prog(fs,names,U){const p=gl.createProgram();
+  for(const [ty,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);}
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  names.forEach(n=>U[n]=gl.getUniformLocation(p,n));return p;}
+function resize(){
+  W=innerWidth;H=innerHeight;
+  const wide=W>=760;
+  lay.cl=[W*.5,H*.37];
+  lay.mc=wide?[W*.66,H*.53]:[W*.5,H*.44];
+  lay.ms=wide?Math.min(W*.25,H*.32):Math.min(W*.4,H*.24);
+  if(!gl)return;
+  const d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*d);cv.height=Math.round(H*d);
+  SW=Math.ceil(W/D);SH=Math.ceil(H/D);
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,SW,SH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+}
+let glOK=!!gl;
+if(glOK){try{
+  P1=prog(FS,['sres','view','cl','mc','D','time','shown','k','g','ms','ma','mb','mx','mv','ta','tb','zoom','fade','turbx'],U1);
+  P2=prog(COMP,['scene','res','sres','px','D'],U2);
+  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
+  fbo=gl.createFramebuffer();
+}catch(e){console.error(e);glOK=false}}
+if(!glOK){document.body.classList.add('nogl');cv.remove()}
+resize();addEventListener('resize',resize);
+
+/* ---------- state ---------- */
+let phase='cta',introStart=null,gStart=null,timers=[];
+let cur=clamp(lobby.last|0,0,N-1),ma=GAMES[cur].m,mb=ma,mxS=null;
+const selT=GAMES.map(()=>0);selT[cur]=0;
+const tw={};
+function tween(n,to,d){tw[n]={f:tv(n),to,s:now(),d:still?0:d}}
+function tv(n){const x=tw[n];if(!x)return 0;const f=x.d?clamp((now()-x.s)/x.d,0,1):1;return x.f+(x.to-x.f)*ease(f)}
+const later=(ms,fn)=>timers.push(setTimeout(fn,ms));
+
+function frame(){
+  const T=now();
+  let shown=0,k=0,word=0;
+  if(introStart!==null){const age=T-introStart;k=Math.min(age/DUR,1);shown=ease(age/3);word=ease((age-1.6)/1.6);if(still)k=shown=word=1}
+  if(phase==='intro'||phase==='cta')title.style.opacity=word;
+  const g=gStart===null?0:still?1:ease((T-gStart)/2.8),mv=gStart===null?0:still?1:ease((T-gStart-1.3)/1.8);
+  let mx=0;if(mxS!==null){mx=still?1:ease((T-mxS)/.95);if(mx>=1){ma=mb;mxS=null;mx=0}}
+  if(phase==='intro'&&k>=1&&T-introStart>DUR+1.1)toLobby();
+  if(glOK){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+    gl.viewport(0,0,SW,SH);gl.useProgram(P1);
+    const ia=GAMES.findIndex(x=>x.m===ma),ib=GAMES.findIndex(x=>x.m===mb);
+    gl.uniform2f(U1.sres,SW,SH);gl.uniform2f(U1.view,W,H);gl.uniform2f(U1.cl,...lay.cl);gl.uniform2f(U1.mc,...lay.mc);
+    gl.uniform1f(U1.D,D);gl.uniform1f(U1.time,still?7:T);gl.uniform1f(U1.shown,shown);gl.uniform1f(U1.k,k);gl.uniform1f(U1.g,g);
+    gl.uniform1f(U1.ms,lay.ms);gl.uniform1f(U1.ma,ma);gl.uniform1f(U1.mb,mb);gl.uniform1f(U1.mx,mx);gl.uniform1f(U1.mv,mv);
+    gl.uniform1f(U1.ta,still?6:T-selT[ia]);gl.uniform1f(U1.tb,still?6:T-selT[ib]);
+    gl.uniform1f(U1.zoom,tv('zoom'));gl.uniform1f(U1.fade,tv('fade'));gl.uniform1f(U1.turbx,Math.sin(Math.PI*mx)*.8);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(P2);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(U2.scene,0);
+    gl.uniform2f(U2.res,cv.width,cv.height);gl.uniform2i(U2.sres,SW,SH);gl.uniform1f(U2.px,cv.width/W);gl.uniform1f(U2.D,D);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- intro ---------- */
+function playIntro(){
+  audio();chord();
+  phase='intro';introStart=now();gStart=null;
+  timers.forEach(clearTimeout);timers=[];
+  begin.classList.add('off');skip.classList.remove('off');
+  [[0,'Breathe in.'],[1500,'Let go of what you wanted.'],[DUR*1000,'There. Much better.']].forEach(([ms,s])=>later(ms,()=>line.textContent=s));
+}
+function toLobby(instant){
+  if(phase==='lobby')return;
+  phase='lobby';skip.classList.add('off');
+  if(introGain&&ac)introGain.gain.setTargetAtTime(0,ac.currentTime,.4);
+  if(instant){introStart=-99;gStart=-99}else{gStart=now();if(introStart===null)introStart=now()-DUR}
+  timers.forEach(clearTimeout);timers=[];
+  line.style.opacity=0;begin.style.opacity=0;
+  /* the wordmark glides into the corner and becomes the brand */
+  const a=title.getBoundingClientRect(),b=$('#brand').getBoundingClientRect(),s=12/parseFloat(getComputedStyle(title).fontSize);
+  if(!instant&&!still&&title.animate){
+    title.style.opacity=1;
+    title.animate([{transform:'none',opacity:1},{transform:`translate(${b.left-a.left}px,${b.top-a.top}px) scale(${s})`,opacity:1,offset:.85},
+      {transform:`translate(${b.left-a.left}px,${b.top-a.top}px) scale(${s})`,opacity:0}],{duration:2000,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'});
+  }else title.style.opacity=0;
+  const d=instant||still?0:1;
+  later(1700*d,()=>{bar.classList.remove('off');$('#ui').style.display='none'});
+  later(2000*d,()=>{row.classList.remove('off');hint.classList.remove('off');show(cur,false,true);startDrone()});
+}
+begin.addEventListener('click',playIntro);
+skip.addEventListener('click',()=>toLobby(false));
+
+/* ---------- lobby ---------- */
+function show(i,sound=true,first=false){
+  i=(i+N)%N;
+  if(!first&&i===cur)return;
+  if(!first){const vis=mxS!==null&&ease((now()-mxS)/.95)>.5?mb:ma;ma=vis;mb=GAMES[i].m;mxS=now();selT[i]=now()}
+  else selT[i]=now();
+  cur=i;lobby.last=i;keep('calmwell:launcher',lobby);
+  tiles.forEach((t,j)=>t.setAttribute('aria-current',j===i));
+  tiles[i].scrollIntoView({block:'nearest',inline:'nearest',behavior:still?'auto':'smooth'});
+  const g=GAMES[i];
+  info.classList.remove('off');
+  countEl.textContent=`${i+1} / ${N}`;
+  enter.href=LINK==='path'?g.path:g.url;enter.setAttribute('aria-label',`Enter ${g.name}`);
+  txt.classList.remove('in');clearTimeout(show.t);
+  show.t=setTimeout(()=>{
+    kindEl.textContent=g.kind;descEl.textContent=g.desc;
+    nameEl.innerHTML=[...g.name.toUpperCase()].map((ch,j)=>`<span style="--d:${j*45}ms">${ch}</span>`).join('');
+    nameEl.setAttribute('aria-label',g.name);
+    void txt.offsetWidth;txt.classList.add('in');
+  },first?0:220);
+  if(sound)pluck(g.f,.11);
+}
+row.addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;audio();startDrone();
+  const i=+t.dataset.i;if(i===cur)enter.click();else show(i)});
+$('#prev').addEventListener('click',()=>{audio();show(cur-1)});
+$('#next').addEventListener('click',()=>{audio();show(cur+1)});
+enter.addEventListener('click',e=>{
+  audio();const g=GAMES[cur];pluck(g.f,.12);pluck(g.f*1.5,.09,.12);pluck(g.f*2,.07,.24);
+  tween('zoom',1,1.3);setTimeout(()=>tween('fade',1,.7),700);
+  if(LINK==='path'){e.preventDefault();setTimeout(()=>location.href=g.path,1400)}
+  else setTimeout(()=>{tween('zoom',0,1.2);tween('fade',0,1)},2600);   // the room opened in a new tab: settle back
+});
+addEventListener('pageshow',()=>{tw.zoom=tw.fade=null});
+
+/* keyboard, wheel and swipe */
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!sheet.classList.contains('off')){toggleSheet(false);cog.focus();return}
+  if(phase!=='lobby'||!sheet.classList.contains('off'))return;
+  if(e.key==='ArrowRight'){audio();show(cur+1);e.preventDefault()}
+  else if(e.key==='ArrowLeft'){audio();show(cur-1);e.preventDefault()}
+  else if(e.key==='Enter'&&!(document.activeElement&&document.activeElement.matches('button,a,input'))){enter.click()}
+});
+let wheelLock=0,wacc=0;
+addEventListener('wheel',e=>{if(phase!=='lobby'||!sheet.classList.contains('off'))return;
+  wacc+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+  if(Math.abs(wacc)>60&&now()>wheelLock){audio();show(cur+Math.sign(wacc));wheelLock=now()+.55;wacc=0}},{passive:true});
+let sx=null,sy=0;
+addEventListener('pointerdown',e=>{if(e.target===cv||e.target===document.body){sx=e.clientX;sy=e.clientY}});
+addEventListener('pointerup',e=>{if(sx===null||phase!=='lobby')return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;
+  if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.3){audio();startDrone();show(cur+(dx<0?1:-1))}});
+
+/* ---------- settings ---------- */
+function paintSound(){snd.setAttribute('aria-pressed',!set.muted);vol.value=Math.round(set.volume*100);volOut.textContent=vol.value+'%'}
+paintSound();
+snd.addEventListener('click',()=>{set.muted=!set.muted;keep('calmwell:settings',set);audio();startDrone();applyVol();paintSound()});
+vol.addEventListener('input',()=>{set.volume=vol.value/100;if(set.volume>0)set.muted=false;keep('calmwell:settings',set);audio();applyVol();paintSound()});
+vol.addEventListener('change',()=>pluck(GAMES[cur].f,.1));
+function toggleSheet(open){sheet.classList.toggle('off',!open);cog.setAttribute('aria-expanded',open);cog.setAttribute('aria-pressed',open);if(open)vol.focus()}
+cog.addEventListener('click',()=>toggleSheet(sheet.classList.contains('off')));
+addEventListener('pointerdown',e=>{if(!sheet.classList.contains('off')&&!sheet.contains(e.target)&&e.target!==cog)toggleSheet(false)});
+let armed=null;
+resetBtn.addEventListener('click',()=>{
+  if(!armed){resetBtn.textContent='Tap again to reset';armed=setTimeout(()=>{armed=null;resetBtn.textContent='Reset saved progress'},3200);return}
+  clearTimeout(armed);armed=null;resetBtn.textContent='Reset saved progress';
+  let n=0;try{for(const key of Object.keys(localStorage))if(/^calmwell/.test(key)){localStorage.removeItem(key);n++}}catch(e){}
+  set.volume=.8;set.muted=false;applyVol();paintSound();
+  resetMsg.textContent=n?'Cleared. Every room starts fresh.':'Nothing was saved yet. Every room starts fresh.';
+});
+$('#replay').addEventListener('click',()=>{
+  toggleSheet(false);tween('fade',1,.5);
+  setTimeout(()=>{
+    phase='cta';gStart=null;introStart=null;mxS=null;ma=mb=GAMES[cur].m;
+    [bar,row,hint,info].forEach(x=>x.classList.add('off'));txt.classList.remove('in');
+    const ui=$('#ui');ui.style.display='';title.getAnimations().forEach(a=>a.cancel());title.style.opacity=0;
+    line.style.opacity=1;begin.style.opacity='';line.textContent='Please, take a seat.';
+    tween('fade',0,.4);playIntro();
+  },550);
+});
+
+/* a link back from a game (index.html#lobby) lands straight in the lobby */
+if(location.hash==='#lobby')toLobby(true);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

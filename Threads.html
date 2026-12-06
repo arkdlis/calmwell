@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calmwell Threads</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Calmwell's gentle corporate calm. IDEA: warm threads laid between lights until the weave is at rest.
+   PICTURE: the whole screen is the loom, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink, eight quiet hues.
+   TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, square board centred, message line bottom. */
+*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#17120e;overscroll-behavior:none}
+body{color:#d9ccb0;font-family:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;font-weight:300;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#probe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;cursor:pointer;
+  font-size:12px;letter-spacing:.24em;text-transform:uppercase;padding:0 14px 0 calc(14px + .24em);height:36px;border-radius:2px;white-space:nowrap}
+button:hover,button:focus-visible{border-color:#d9ccb0;outline:none}
+button:active,button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-color:#d9ccb0}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));
+  height:calc(56px + env(safe-area-inset-top));opacity:0;transition:opacity 1.2s;pointer-events:none}
+#hud.on{opacity:1;pointer-events:auto}
+#brand{font-size:12px;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap;margin-right:auto}
+#brand b{font-weight:300;color:#8a795c}
+#line{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;
+  font-size:clamp(13px,2vmin,16px);letter-spacing:.16em;color:#b8a888;transition:opacity .6s;pointer-events:none;padding:0 20px}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity 1.4s}
+#intro.gone{opacity:0;pointer-events:none}
+h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;padding-left:.42em;line-height:1.2;text-transform:uppercase}
+.sub{font-size:clamp(14px,2.1vmin,17px);letter-spacing:.16em;margin:1.4vh 0 3vh;color:#b8a888}
+.how{font-size:13px;letter-spacing:.08em;color:#8a795c;margin-top:3vh;line-height:1.9;max-width:34em}
+#stats{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#8a795c;margin-top:1.6vh;min-height:1em}
+#go{font-size:13px;letter-spacing:.28em;height:auto;padding:12px 32px 12px calc(32px + .28em);background:#17120e;border-color:#8a795c}
+#go:hover,#go:focus-visible{background:#d9ccb0;color:#17120e}
+#nogl{display:none;position:fixed;inset:0;place-items:center;text-align:center;padding:24px;letter-spacing:.14em}
+@media (max-width:480px){#hud{gap:5px}#brand{letter-spacing:.22em}button{font-size:11px;letter-spacing:.14em;padding:0 8px 0 calc(8px + .14em);height:34px}}
+@media (max-width:440px){#brand .w{display:none}}
+button[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="probe"></div>
+<header id="hud">
+  <span id="brand"><span class="w">Calmwell </span><b id="puzNo">· 01</b></span>
+  <button id="reset" title="Clear every thread of this weave">Reset</button>
+  <button id="hint" title="Softly show one thread">Hint</button>
+  <button id="snd" aria-pressed="false" title="Sound">Sound</button>
+  <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
+</header>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <h1>Calmwell</h1>
+  <p class="sub">Please, take a seat.</p>
+  <button id="go">Begin</button>
+  <p class="how">Draw a thread between two lights of the same kind.<br>Threads never cross. Lay one over another to move it aside.<br>Every square holds a thread.</p>
+  <p id="stats"></p>
+</main>
+<p id="nogl">These threads need WebGL2 to breathe.</p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T0=performance.now();
+const now=()=>(performance.now()-T0)/1000;
+
+/* ---------- palette: Calmwell hues, separated in lightness (checked with CIEDE2000, dimmed and CVD-simulated) ---------- */
+// Only colours already in the Calmwell palette (the glow token, ink-muted, and Field's numeral colours), all near L* 68-77,
+// so no light outshines the others. Pairs are told apart by hue, texture and glyph together.
+// Close hues (glow/orange/rose, rose/sand) never share a texture: hue alone fails for colour-blind players at equal lightness.
+const HUE={glow:'#eda85c',teal:'#a9c4c6',rose:'#f1a2a0',lavender:'#cfa6e3',orange:'#ef8b54',sand:'#b8a888'};
+const KIND=[['glow',0],['teal',1],['rose',2],['lavender',0],['orange',1],['sand',0],['teal',2],['lavender',1],['lavender',2],['teal',0]];
+const PAL=KIND.map(k=>HUE[k[0]]),TEX=KIND.map(k=>k[1]);   // texture: 0 smooth, 1 woven stripes, 2 beads
+const GLYPH=['diamond','cross','triangle','square','ring','x','bar','twin','chevron','hourglass'];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);   // the shader works in display values, like the fog constants
+
+/* ---------- shaders ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const COMMON=`#version 300 es
+precision highp float;precision highp int;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+`;
+// Pass 1: the whole scene, once per dither cell (D CSS px), quantised to 28 levels.
+const FS_SCENE=COMMON+`
+uniform vec2 sres,org;
+uniform float D,C,N,gap,time,ftime,mot,shown,calm,solvedT,hintC,hintT;
+uniform vec4 tip,rip[4];
+uniform vec3 pal[10];
+uniform float tex[10];
+uniform float emptyT;
+uniform highp sampler2D st,sol;
+out vec4 o;
+const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058);
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+vec3 fog(vec2 p,vec2 bc,float R,float turb,out float rw){
+  vec2 q=(p-bc)/R;float t=ftime*.22;rw=0.;
+  for(int i=0;i<4;i++){vec4 r=rip[i];float age=time-r.z;
+    if(age<0.||age>7.)continue;
+    float d=length(p-r.xy)/R,ring=d-age*.42;rw+=r.w*exp(-ring*ring*70.)*exp(-age*.6);}
+  vec2 n=vec2(noise(q*1.3+vec2(t,0)),noise(q*1.3+vec2(7.3,-t)))-.5;
+  vec2 w=q+n*(.10+.26*turb)+normalize(q+1e-4)*rw*.06;
+  w*=vec2(1.+.07*sin(t*1.7),1.-.07*sin(t*1.7));
+  float r=length(w),drift=length(w-.16*vec2(cos(t*1.3),sin(t*.9)));
+  float a=.5+.5*sin(r*9.-t*3.1),b=.5+.5*sin(drift*6.2+t*1.9+1.6);
+  float v=smoothstep(0.,1.,a*.55+b*.45);
+  vec3 f=mix(NIGHT,EMBER,smoothstep(.12,.78,v));
+  f=mix(f,GLOW,smoothstep(.62,1.,v)*.85);
+  f=mix(f,NIGHT*.55,exp(-pow(drift*3.6,2.)));
+  return f+GLOW*rw*.4;
+}
+float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
+// texture along the thread, in cell-local coordinates so it runs on across cell borders
+float pat(vec2 f,float k){
+  if(k<.5)return 1.;
+  if(k<1.5)return mix(.62,1.,smoothstep(.38,.5,abs(fract((f.x+f.y)*3.)-.5)*2.));
+  vec2 q=fract(f*4.+.5)-.5;return mix(.58,1.,smoothstep(.17,.25,length(q)));
+}
+float threadD(vec2 f,int bits){
+  vec2 c=vec2(.5);float d=bits==0?9.:length(f-c);
+  if((bits&1)!=0)d=min(d,seg(f,c,vec2(.5,-.03)));
+  if((bits&2)!=0)d=min(d,seg(f,c,vec2(.5,1.03)));
+  if((bits&4)!=0)d=min(d,seg(f,c,vec2(-.03,.5)));
+  if((bits&8)!=0)d=min(d,seg(f,c,vec2(1.03,.5)));
+  return d;}
+void main(){
+  vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y));
+  vec2 p=(dc+.5)*D;
+  float bay=bayer4(dc);
+  vec2 bc=org+vec2(N*C*.5);
+  float R=N*C*.62,rw;
+  vec3 F=fog(p,bc,R,1.-.75*calm,rw);
+  float rr=length((p-bc)/R);
+  float body=1.-smoothstep(.5,1.9,rr);
+  vec3 col=mix(BG,F*.42+BG*.4,body);
+  float on=step(bay+.001,clamp(shown*2.4-rr*.9,0.,1.));
+  float sAge=time-solvedT,sb=sAge>0.?exp(-sAge*.7):0.;
+
+  vec2 g=(p-org)/C,ci=floor(g),f=g-ci;
+  if(ci.x>=0.&&ci.y>=0.&&ci.x<N&&ci.y<N){
+    vec4 s=texelFetch(st,ivec2(ci),0);
+    int cr=int(s.r+.5),cg=int(s.g+.5);
+    int cid=cr&15,idx=cr>>4,bits=cg&15,len=cg>>6;
+    bool ep=(cg&16)!=0,comp=(cg&32)!=0;
+    float tP=s.b,tC=s.a,e=D/C*.8,d0=length(f-.5);
+    vec2 lp=(f-.5)*C;float hb=C*.5-gap,rad=C*.13;
+    vec2 qd=abs(lp)-vec2(hb-rad);
+    float sd=length(max(qd,0.))+min(max(qd.x,qd.y),0.)-rad;
+    // settled board cell: dark and warm, a faint memory of the fog, a lit inner rim
+    vec3 cell=vec3(.125,.088,.076)+F*.10+GLOW*.03*(1.-d0);
+    cell+=GLOW*.12*smoothstep(-D*1.7,0.,sd);
+    cell+=GLOW*.10*exp(-pow((d0-.5)*5.,2.))*rw;
+    vec3 pc=cid>0?pal[cid-1]:vec3(0);float tk=cid>0?tex[cid-1]:0.;
+    if(cid==0){float ea=time-emptyT;if(ea>0.&&ea<4.)cell+=GLOW*.22*(.5+.5*cos(ea*4.7))*exp(-ea*.9)*(1.-d0);}
+    if(cid>0&&!ep)cell+=pc*.05;
+    vec3 cc=mix(mix(col,BG,.6),cell,step(sd,0.));
+
+    // hint: the stored path, as a dithered ghost
+    vec4 h=texelFetch(sol,ivec2(ci),0);
+    int hc=int(h.r+.5);
+    if(float(hc)==hintC+1.){
+      float a=time-hintT,env=smoothstep(0.,.35,a)*(1.-smoothstep(1.7,2.3,a));
+      float m=smoothstep(.17+e,.17-e,threadD(f,int(h.g+.5)));
+      cc=mix(cc,pal[hc-1]*.62+GLOW*.05,step(bay+.001,m*env*.62));
+    }
+    if(cid>0){
+      float lit=comp?1.:.74;
+      lit*=1.+.4*sb;
+      float fl=tC>0.?exp(-max(time-tC,0.)*2.2)*step(tC,time):0.;
+      float pulse=0.;
+      if(comp&&mot>0.){
+        float L=float(len),head=mod((time-tC)*2.6,L+7.)-2.;
+        pulse=exp(-pow((float(idx)-head)/1.5,2.));
+      }
+      if(bits!=0){
+        float dd=threadD(f,bits),w=.165;
+        float appear=step(bay+.001,clamp((time-tP)*9.,0.,1.));
+        float a=clamp((w-dd)/e+.5,0.,1.)*appear;
+        float halo=exp(-pow(max(dd-w,0.)/.11,2.))*appear;
+        vec3 core=pc*(.78+.32*clamp(1.-dd/w,0.,1.))*lit*pat(f,tk);
+        core+=(GLOW*.45+pc*.3)*fl+pc*.42*pulse+GLOW*.12*pulse;
+        core+=GLOW*.3*exp(-max(time-tP,0.)*7.)*appear;
+        cc+=pc*(.20+.18*float(comp)+.25*fl+.2*pulse)*halo*(1.-a);
+        core/=max(1.,max(core.r,max(core.g,core.b)));   // brighten without bleaching the hue
+        cc=mix(cc,core,a);
+      }
+      if(ep){
+        float br=1.+.06*sin(time*1.1*mot+float(cid)*1.7);
+        vec3 orb=mix(pc,vec3(1.,.95,.86),.1)*br*(1.+.25*fl+.3*sb)*mix(1.,pat(f,tk),.8);
+        orb/=max(1.,max(orb.r,max(orb.g,orb.b)));
+        float a=clamp((.31-d0)/e+.5,0.,1.);
+        cc+=pc*(.30+.25*float(comp)+.35*fl)*exp(-pow(max(d0-.31,0.)/.12,2.))*(1.-a);
+        cc=mix(cc,orb,a);
+      }
+      if(ci==tip.xy&&tip.z>0.){
+        float tp=.5+.5*sin(time*5.*mot+1.5);
+        cc+=pc*.32*tp*exp(-d0*d0*14.)+GLOW*.06*tp;
+      }
+    }
+    col=mix(col,cc,on);
+  }
+  if(sAge>0.)col+=GLOW*.26*exp(-pow((rr-sAge*1.1)*3.,2.))*exp(-sAge*.6);
+  col=floor(col*28.+bay)/28.;
+  col+=(hash(dc+fract(time*mot))-.5)*.025;
+  o=vec4(col,1);
+}`;
+// Pass 2: scale the dither grid 1:1, vignette, and lay crisp glyphs on top.
+const FS_COMP=COMMON+`
+uniform vec2 res,sres,bc;
+uniform float px,D,R,shown;
+uniform sampler2D scene,ink;
+out vec4 o;
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),css=frag/px,dc=floor(css/D);
+  vec3 col=texelFetch(scene,ivec2(min(dc.x,sres.x-1.),sres.y-1.-min(dc.y,sres.y-1.)),0).rgb;
+  col*=1.-.45*pow(length(frag/res-.5)*1.25,2.);
+  vec4 k=texture(ink,frag/res);
+  if(k.a>0.){
+    float rr=length(((dc+.5)*D-bc)/R);
+    k*=step(bayer4(dc)+.001,clamp(shown*2.4-rr*.9,0.,1.));
+    col=col*(1.-k.a)+k.rgb;
+  }
+  o=vec4(col,1);
+}`;
+
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
+function program(fs,names){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.linkProgram(p);const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
+}
+const SC=program(FS_SCENE,['sres','org','D','C','N','gap','time','ftime','mot','shown','calm','solvedT','hintC','hintT','tip','rip','pal','tex','emptyT','st','sol']);
+const CP=program(FS_COMP,['res','sres','bc','px','D','R','shown','scene','ink']);
+gl.useProgram(SC.p);gl.uniform1i(SC.u.st,0);gl.uniform1i(SC.u.sol,1);
+gl.uniform3fv(SC.u.pal,new Float32Array(PAL.flatMap(rgb)));gl.uniform1fv(SC.u.tex,new Float32Array(TEX));
+gl.useProgram(CP.p);gl.uniform1i(CP.u.scene,2);gl.uniform1i(CP.u.ink,3);
+const mkTex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);return t;};
+const stTex=mkTex(),solTex=mkTex(),sceneTex=mkTex(),inkTex=mkTex();
+const fbo=gl.createFramebuffer();
+const inkC=document.createElement('canvas'),ix=inkC.getContext('2d');
+
+/* ---------- puzzles: seeded, endless ---------- */
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+// A random Hamiltonian path over the N x N grid, by backbite moves from a serpentine.
+function hamPath(N,r){
+  const L=N*N,p=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)p.push(y*N+(y&1?N-1-x:x));
+  const pos=new Int32Array(L);p.forEach((c,i)=>pos[c]=i);
+  const rev=(a,b)=>{while(a<b){const t=p[a];p[a]=p[b];p[b]=t;pos[p[a]]=a;pos[p[b]]=b;a++;b--;}};
+  const nb=c=>{const x=c%N,y=(c/N)|0,o=[];if(x>0)o.push(c-1);if(x<N-1)o.push(c+1);if(y>0)o.push(c-N);if(y<N-1)o.push(c+N);return o;};
+  for(let k=0;k<L*30;k++){
+    if(r()<.5){const ns=nb(p[L-1]),j=pos[ns[(r()*ns.length)|0]];if(j!==L-2)rev(j+1,L-1);}
+    else{const ns=nb(p[0]),j=pos[ns[(r()*ns.length)|0]];if(j!==1)rev(0,j-1);}
+  }
+  return p;
+}
+function makePuzzle(n,N,extra){
+  const r=rng(n*7919+13),L=N*N;
+  let K=Math.min(10,N-1+((r()*3)|0)+extra,Math.floor(L/3.6));
+  let path=hamPath(N,r);
+  for(let at=0;at<400;at++){
+    if(at&&at%25===0)path=hamPath(N,r);
+    // segment lengths: at least 3 each, the rest shared out unevenly
+    const w=Array.from({length:K},()=>.25+r()*r()*2),ws=w.reduce((a,b)=>a+b,0),spare=L-3*K;
+    const len=w.map(x=>3+Math.floor(spare*x/ws));let left=L-len.reduce((a,b)=>a+b,0);
+    while(left-->0)len[(r()*K)|0]++;
+    const segs=[];let i=0;for(const l of len){segs.push(path.slice(i,i+l));i+=l;}
+    const ok=segs.every(s=>{
+      const a=s[0],b=s[s.length-1];
+      if(Math.abs(a%N-b%N)+Math.abs(((a/N)|0)-((b/N)|0))<=1)return false;           // adjacent endpoints
+      if(s.every(c=>c%N===a%N)||s.every(c=>((c/N)|0)===((a/N)|0)))return false;      // a straight line
+      return true;});
+    if(ok||at===399){
+      // shuffle colour order so the same colour isn't always in the same corner
+      for(let j=segs.length-1;j>0;j--){const k=(r()*(j+1))|0;[segs[j],segs[k]]=[segs[k],segs[j]];}
+      return{N,K,segs};
+    }
+  }
+}
+
+/* ---------- layout ---------- */
+let W,H,px,D,C,ox,oy,sw=0,sh=0;
+function safe(){const s=getComputedStyle(probe);return{t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};}
+function avail(){const s=safe(),top=60+s.t,bot=54+s.b,side=14;
+  return{x:side+s.l,y:top,w:W-side*2-s.l-s.r,h:H-top-bot};}
+const capN=()=>{const a=avail();return Math.max(5,Math.min(12,Math.floor(Math.min(a.w,a.h)/40)));};
+function fit(){const a=avail();C=Math.max(16,Math.floor(Math.min(a.w,a.h,N*150)/N));
+  ox=Math.round(a.x+(a.w-N*C)/2);oy=Math.round(a.y+(a.h-N*C)/2);}
+
+/* ---------- state ---------- */
+let N=5,K=0,pairs=[],epAt,owner,paths=[],tP,tC=[],done=true,began=false,ready=false;
+let emptyT=-99,solvedT=-99,calm=0,hintC=-1,hintT=-99,shownFrom=0,shownTo=0,shownT0=0,shownDur=1.8;
+const rip=new Float32Array(16).fill(-99);let ripI=0;
+function addRipple(x,y,s){if(still)return;rip.set([x,y,now(),s],ripI*4);ripI=(ripI+1)%4;}
+let store={n:1,done:0};
+try{store=Object.assign(store,JSON.parse(localStorage.getItem('calmwell-threads')||'{}'));}catch(e){}
+const save=()=>{try{localStorage.setItem('calmwell-threads',JSON.stringify(store));}catch(e){}};
+const cxy=c=>[c%N,(c/N)|0];
+const centre=c=>[ox+(c%N+.5)*C,oy+(((c/N)|0)+.5)*C];
+
+function loadPuzzle(n){
+  const level=5+Math.floor((n-1)/3),cap=capN();
+  N=Math.min(level,cap);
+  const pz=makePuzzle(n,N,Math.max(0,level-cap));K=pz.K;
+  pairs=pz.segs.map(s=>({a:s[0],b:s[s.length-1],sol:s}));
+  epAt=new Uint8Array(N*N);owner=new Uint8Array(N*N);tP=new Float32Array(N*N);
+  pairs.forEach((p,c)=>{epAt[p.a]=epAt[p.b]=c+1;});
+  paths=pairs.map(()=>[]);tC=pairs.map(()=>-99);
+  done=false;solvedT=-99;emptyT=-99;hintC=-1;calm=0;drag=null;
+  $('#puzNo').textContent='· '+String(n).padStart(2,'0');
+  fit();uploadSol();upload();drawInk();
+}
+const complete=c=>{const p=paths[c];return p.length>1&&epAt[p[p.length-1]]===c+1&&p[p.length-1]!==p[0];};
+function rebuildOwner(){owner.fill(0);paths.forEach((p,c)=>{for(const x of p)owner[x]=c+1;});}
+
+/* ---------- textures ---------- */
+const DIRB=(a,b)=>b===a-N?1:b===a+N?2:b===a-1?4:8;
+function upload(){
+  const L=N*N,d=new Float32Array(L*4),bits=new Uint8Array(L),idx=new Uint16Array(L),plen=new Uint16Array(L);
+  paths.forEach(p=>{for(let i=0;i<p.length;i++){if(i>0)bits[p[i]]|=DIRB(p[i],p[i-1]);if(i<p.length-1)bits[p[i]]|=DIRB(p[i],p[i+1]);idx[p[i]]=i;plen[p[i]]=p.length;}});
+  let lit=0;
+  for(let i=0;i<L;i++){
+    const c=owner[i]||epAt[i];if(owner[i])lit++;
+    const comp=c&&complete(c-1)?1:0;
+    d[i*4]=c+16*idx[i];d[i*4+1]=bits[i]+16*(epAt[i]?1:0)+32*comp+64*plen[i];
+    d[i*4+2]=tP[i];d[i*4+3]=c?tC[c-1]:-99;
+  }
+  calmTarget=lit/L;
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,stTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N,N,0,gl.RGBA,gl.FLOAT,d);
+}
+let calmTarget=0;
+function uploadSol(){
+  const d=new Float32Array(N*N*4);
+  pairs.forEach((p,c)=>{const s=p.sol;for(let i=0;i<s.length;i++){let b=0;if(i>0)b|=DIRB(s[i],s[i-1]);if(i<s.length-1)b|=DIRB(s[i],s[i+1]);d[s[i]*4]=c+1;d[s[i]*4+1]=b;}});
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,solTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N,N,0,gl.RGBA,gl.FLOAT,d);
+}
+// Endpoint glyphs: dark shapes on the orbs, so colour is never the only cue. No centred dot: it reads as an eye.
+function glyph(g,x,y,s){
+  ix.beginPath();
+  const tri=(dy)=>{ix.moveTo(x,y-s*dy);ix.lineTo(x+s*.95,y+s*.7*dy);ix.lineTo(x-s*.95,y+s*.7*dy);ix.closePath();};
+  switch(g){
+    case'diamond':ix.moveTo(x,y-s);ix.lineTo(x+s*.8,y);ix.lineTo(x,y+s);ix.lineTo(x-s*.8,y);ix.closePath();ix.fill();break;
+    case'cross':ix.rect(x-s,y-s*.22,s*2,s*.44);ix.rect(x-s*.22,y-s,s*.44,s*2);ix.fill();break;
+    case'triangle':tri(1);ix.fill();break;
+    case'square':ix.rect(x-s*.72,y-s*.72,s*1.44,s*1.44);ix.fill();break;
+    case'ring':ix.lineWidth=s*.42;ix.arc(x,y,s*.78,0,7);ix.stroke();break;
+    case'x':ix.lineWidth=s*.42;ix.moveTo(x-s*.75,y-s*.75);ix.lineTo(x+s*.75,y+s*.75);ix.moveTo(x+s*.75,y-s*.75);ix.lineTo(x-s*.75,y+s*.75);ix.stroke();break;
+    case'bar':ix.rect(x-s,y-s*.26,s*2,s*.52);ix.fill();break;
+    case'twin':ix.arc(x-s*.55,y,s*.38,0,7);ix.moveTo(x+s*.93,y);ix.arc(x+s*.55,y,s*.38,0,7);ix.fill();break;
+    case'chevron':ix.lineWidth=s*.42;ix.lineJoin='miter';ix.moveTo(x-s*.85,y+s*.45);ix.lineTo(x,y-s*.4);ix.lineTo(x+s*.85,y+s*.45);ix.stroke();break;
+    case'hourglass':ix.moveTo(x-s*.8,y-s);ix.lineTo(x+s*.8,y-s);ix.lineTo(x-s*.8,y+s);ix.lineTo(x+s*.8,y+s);ix.closePath();ix.fill();break;
+  }
+}
+function drawInk(){
+  if(!inkC.width)return;
+  ix.setTransform(1,0,0,1,0,0);ix.clearRect(0,0,inkC.width,inkC.height);
+  ix.setTransform(px,0,0,px,0,0);
+  ix.lineCap='butt';
+  pairs.forEach((p,c)=>{
+    ix.fillStyle=ix.strokeStyle='rgba(22,16,15,.86)';
+    for(const e of [p.a,p.b]){const [x,y]=centre(e);glyph(GLYPH[c],x,y,C*.13);}});
+  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,inkTex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,inkC);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+}
+function resize(){
+  W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
+  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
+  sw=Math.ceil(W/D);sh=Math.ceil(H/D);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,sceneTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sceneTex,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  inkC.width=cv.width;inkC.height=cv.height;
+  if(!ready){loadPuzzle(store.n);ready=true;}
+  else{
+    // keep the puzzle and every thread; only the cells change size
+    if(drag)endDrag();
+    fit();drawInk();
+  }
+}
+function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=still?.35:dur;}
+function shownNow(){const x=Math.min(Math.max((now()-shownT0)/shownDur,0),1),e=x*x*(3-2*x);return shownFrom+(shownTo-shownFrom)*e;}
+
+/* ---------- input ---------- */
+let drag=null;
+const canPlay=()=>began&&!done&&shownTo===1;
+function cellUnder(x,y){const sx=Math.floor((x-ox)/C),sy=Math.floor((y-oy)/C);
+  return sx>=0&&sy>=0&&sx<N&&sy<N?sy*N+sx:-1;}
+// While dragging, a cell only counts once the pointer is within 0.6 cell of its centre: corners are dead zones.
+function cellHit(x,y){const c=cellUnder(x,y);if(c<0)return -1;const [cx,cy]=centre(c);
+  return Math.hypot(x-cx,y-cy)<=.6*C?c:-1;}
+
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+  if(!canPlay()||drag||(e.pointerType==='mouse'&&e.button!==0))return;
+  const cell=cellUnder(e.clientX,e.clientY);if(cell<0)return;
+  let c;
+  if(epAt[cell]){
+    c=epAt[cell]-1;
+    const had=paths[c].length>1;
+    paths[c]=[cell];tP[cell]=now();
+    drag={c,id:e.pointerId,anchor:-1,had,moved:false};
+    Snd.grab(c,e.clientX);Hap.go(6);
+  }else if(owner[cell]){
+    c=owner[cell]-1;
+    drag={c,id:e.pointerId,anchor:cell,had:true,moved:false};
+  }else return;
+  drag.snap=paths.map(p=>p.slice());drag.snapLen=paths.map(p=>p.length);
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  hintC=-1;commit();
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId||done)return;
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
+  for(const ev of evs.length?evs:[e]){moveTo(ev.clientX,ev.clientY);if(!drag||done)break;}
+});
+function moveTo(x,y){
+  const target=cellHit(x,y);if(target<0)return;
+  const c=drag.c;let P=paths[c];
+  if(drag.anchor>=0){
+    if(target===drag.anchor)return;
+    const i=P.indexOf(drag.anchor);
+    if(i<0){drag.anchor=-1;return;}
+    if(i<P.length-1){P.length=i+1;recomputeOthers();Snd.drag(c,P.length,x,true);}
+    drag.anchor=-1;
+  }
+  let head=P[P.length-1];if(target===head)return;
+  // walk orthogonally from the head toward the target, hugging the straight line between them
+  const [hx0,hy0]=centre(head);let changed=false,guard=0;
+  while(head!==target&&guard++<4*N){
+    const [hx,hy]=cxy(head),[tx,ty]=cxy(target);
+    const sx=Math.sign(tx-hx),sy=Math.sign(ty-hy);let n;
+    if(!sx)n=head+sy*N;else if(!sy)n=head+sx;
+    else{
+      const a=head+sx,b=head+sy*N,dl=q=>{const [qx,qy]=centre(q),vx=x-hx0,vy=y-hy0,l=Math.hypot(vx,vy)||1;return Math.abs((qx-hx0)*vy-(qy-hy0)*vx)/l;};
+      n=dl(a)<=dl(b)?a:b;
+    }
+    if(!stepTo(n,x))break;
+    changed=true;P=paths[c];head=P[P.length-1];
+    if(done)break;
+  }
+  if(changed){if(drag)drag.moved=true;commit();}
+}
+function stepTo(n,x){
+  const c=drag.c,P=paths[c],i=P.indexOf(n);
+  if(i>=0){                                   // own thread: backtrack to here
+    P.length=i+1;
+    recomputeOthers();
+    Snd.drag(c,P.length,x,true);
+    return true;
+  }
+  if(complete(c))return false;               // reached the partner: the thread rests
+  if(epAt[n]){
+    if(epAt[n]!==c+1||n===P[0])return false; // other lights are blocked
+    P.push(n);tP[n]=now();
+    recomputeOthers();
+    onComplete(c);
+    return true;
+  }
+  if(owner[n]!==c+1)tP[n]=now();
+  P.push(n);
+  recomputeOthers();
+  Snd.drag(c,P.length,x,false);
+  return true;
+}
+// Threads cut by this drag come back as soon as the drag moves off them again.
+function recomputeOthers(){
+  const c=drag.c,inP=new Set(paths[c]);let cut=false;
+  for(let d=0;d<pairs.length;d++){if(d===c)continue;
+    const s=drag.snap[d];if(!s.length)continue;
+    const k=s.findIndex(q=>inP.has(q));
+    const np=k<0?s.slice():s.slice(0,k);
+    if(np.length<paths[d].length)cut=true;
+    paths[d]=np.length>1?np:[];
+  }
+  rebuildOwner();
+  if(cut){Snd.cut();Hap.go(6,true);}
+}
+function onComplete(c){
+  tC[c]=now();
+  const p=pairs[c];
+  for(const e of [p.a,p.b])addRipple(...centre(e),.55);
+  Snd.complete(c,centre(p.b)[0]);Hap.go(12);
+  if(pairs.every((_,k)=>complete(k))){
+    // every pair joined, but the weave is only done when every square holds a thread
+    if(owner.every(x=>x>0))finish();
+    else{emptyT=now();Snd.almost();say('Let every square hold a thread.');}
+  }
+}
+function endDrag(){
+  if(!drag)return;const c=drag.c;
+  if(paths[c].length<=1){paths[c]=[];if(drag.had&&!drag.moved)Snd.cut();}
+  drag=null;commit();
+}
+const up=e=>{if(drag&&drag.id===e.pointerId)endDrag();};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function commit(){rebuildOwner();upload();}
+
+/* ---------- finishing ---------- */
+const CLEAR=['There. Much better.','Another thread at rest.','Perfectly woven.'];
+const HINT=['Take your time.','Gently.'];
+const pick=a=>a[(Math.random()*a.length)|0];
+function finish(){
+  done=true;
+  if(drag){drag=null;}
+  solvedT=now();hintC=-1;commit();
+  Snd.solved();Hap.go([12,110,12,110,24]);
+  store.done++;store.n++;save();
+  say(pick(CLEAR));
+  setTimeout(()=>{fade(0,1.4);setTimeout(()=>{loadPuzzle(store.n);fade(1,1.8);say('A new weave. No hurry.');},1500);},3800);
+}
+let sayT;
+function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
+  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+
+$('#reset').onclick=()=>{if(!canPlay())return;drag=null;const any=paths.some(p=>p.length);paths=pairs.map(()=>[]);tC=pairs.map(()=>-99);hintC=-1;commit();if(any)Snd.cut();};
+$('#hint').onclick=()=>{
+  if(!canPlay())return;
+  const all=pairs.map((_,c)=>c),open=all.filter(c=>!complete(c));
+  // prefer a thread that is not yet drawn the stored way
+  const differs=c=>paths[c].length!==pairs[c].sol.length||!paths[c].every(q=>pairs[c].sol.includes(q));
+  // all joined but squares left empty: show a thread that is drawn differently from the stored weave
+  const pool=(open.length?open:all).filter(differs);hintC=(pool.length?pool:open.length?open:all)[0];
+  hintT=now();Snd.bell();say(pick(HINT));
+};
+$('#snd').onclick=()=>{Snd.mute(!Snd.muted);store.muted=Snd.muted;save();$('#snd').setAttribute('aria-pressed',Snd.muted);$('#snd').textContent=Snd.muted?'Muted':'Sound';};
+document.addEventListener('keydown',e=>{if(e.key==='h')$('#hint').click();});
+
+/* ---------- sound: one instrument, all on Gmaj9#11 ---------- */
+const TONE=[196,246.94,293.66,369.99,440,554.37,587.33,739.99,880,987.77];      // each colour owns one chord tone
+const SCALE=[196,246.94,293.66,369.99,440,554.37,587.33,739.99,880,987.77,1108.73,1174.66];
+const Snd={muted:false,ac:null,next:0,
+  init(){
+    const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
+    const master=this.master=ac.createGain(),comp=ac.createDynamicsCompressor();
+    master.gain.value=0;master.connect(comp).connect(ac.destination);
+    master.gain.linearRampToValueAtTime(.9,ac.currentTime+2.5);
+    const verb=ac.createConvolver(),wet=ac.createGain(),ir=ac.createBuffer(2,sr*3.4,sr);
+    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let l=0;for(let i=0;i<d.length;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.pow(1-i/d.length,2.4);}}
+    verb.buffer=ir;wet.gain.value=.62;verb.connect(wet).connect(master);
+    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master);
+    this.send=verb;
+    // ambient bed, well under every effect: wind drifting across the ears, G2 and D3 breathing
+    const buf=ac.createBuffer(2,sr*6,sr);
+    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let l=0;for(let j=0;j<d.length;j++){l+=.18*((Math.random()*2-1)-l);d[j]=l;}}
+    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=600;bp.Q.value=.8;
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.045;lg.gain.value=380;lfo.connect(lg).connect(bp.frequency);
+    const wg=ac.createGain();wg.gain.value=.05;
+    const pan=ac.createStereoPanner(),pl=ac.createOscillator(),plg=ac.createGain();pl.frequency.value=.031;plg.gain.value=.6;pl.connect(plg).connect(pan.pan);
+    src.connect(bp).connect(wg).connect(pan).connect(master);pan.connect(verb);
+    src.start();lfo.start();pl.start();
+    [[98,.006,.07],[146.83,.004,.05]].forEach(([f,l,r])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.createOscillator(),tg=ac.createGain();
+      o.frequency.value=f;g.gain.value=l;t.frequency.value=r;tg.gain.value=l*.7;t.connect(tg).connect(g.gain);
+      o.connect(g);g.connect(this.dry);g.connect(verb);o.start();t.start();});
+    document.addEventListener('visibilitychange',()=>{document.hidden?ac.suspend():ac.resume();});
+  },
+  tone(f,when,level,pan=0,dur=2.8,harm=[[1,1],[2,.22],[3,.06]]){
+    const ac=this.ac;if(!ac)return;
+    const g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.018);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+    g.connect(p);p.connect(this.dry);p.connect(this.send);
+    harm.forEach(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
+      o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*6;og.gain.value=a;o.connect(og).connect(g);o.start(when);o.stop(when+dur+.05);});
+  },
+  panX:x=>(x/W*2-1)*.7,
+  // one chord tone per cell, rate-limited to about 60 ms; the length of the thread sets the pitch
+  drag(c,len,x){const ac=this.ac;if(!ac)return;
+    const t=Math.max(ac.currentTime+.01,this.next);if(t-ac.currentTime>.14)return;this.next=t+.06;
+    const k=(c+len-1)%22,i=k<12?k:22-k;
+    this.tone(SCALE[i],t,.032,this.panX(x),1.1);},
+  grab(c,x){if(this.ac)this.tone(TONE[c],this.ac.currentTime+.01,.03,this.panX(x),1.4);},
+  complete(c,x){if(!this.ac)return;const t=this.ac.currentTime+.02;
+    this.tone(TONE[c],t,.075,this.panX(x),6.5,[[1,1],[2,.3],[3,.12],[4,.04]]);
+    this.tone(TONE[c]*2,t+.06,.018,-this.panX(x),4);},
+  cut(){const ac=this.ac;if(!ac||ac.currentTime-(this.lastCut||0)<.08)return;this.lastCut=ac.currentTime;const t=ac.currentTime+.01;
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.setValueAtTime(293.66,t);o.frequency.exponentialRampToValueAtTime(146.83,t+.08);  // D4 to D3
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.24);
+    o.connect(g);g.connect(this.dry);g.connect(this.send);o.start(t);o.stop(t+.26);
+    const sr=ac.sampleRate,b=ac.createBuffer(1,sr*.03|0,sr),d=b.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4);
+    const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();
+    n.buffer=b;bp.type='bandpass';bp.frequency.value=900;bp.Q.value=1.4;ng.gain.value=.08;
+    n.connect(bp).connect(ng).connect(this.dry);n.start(t);},
+  almost(){if(this.ac)this.tone(392,this.ac.currentTime+.05,.045,0,3.2);},
+  bell(){if(this.ac)this.tone(1174.66,this.ac.currentTime+.02,.035,.15,3.6,[[1,1],[2.76,.18],[5.4,.06]]);},
+  solved(){if(!this.ac)return;const t=this.ac.currentTime+.25;
+    [...new Set(pairs.map((_,c)=>TONE[c]))].sort((a,b)=>a-b).forEach((f,i)=>this.tone(f,t+i*.13,.04-i*.002,(i%2?1:-1)*(.15+i*.06),6));
+    this.tone(98,t,.07,0,7.5);},
+  mute(m){this.muted=m;if(this.master)this.master.gain.setTargetAtTime(m?0:.9,this.ac.currentTime,.15);}
+};
+
+/* ---------- haptics ---------- */
+// Android: Vibration API. iOS Safari (17.4+): toggling a hidden switch control gives a light system tap.
+const Hap={on:true,lab:null,last:0,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p,soft){if(!this.on)return;const t=performance.now();if(soft&&t-this.last<80)return;this.last=t;try{
+    if('vibrate' in navigator){navigator.vibrate(p);return;}
+    if(this.ios){const a=[].concat(p);let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
+  }catch(e){}}
+};
+if(Hap.ok())$('#hap').hidden=false;
+const setHap=v=>{Hap.on=v;$('#hap').setAttribute('aria-pressed',!v);$('#hap').textContent=v?'Haptics':'No haptics';store.hap=v;save();};
+$('#hap').onclick=()=>{setHap(!Hap.on);if(Hap.on)Hap.go(12);};
+if(store.hap===false)setHap(false);
+
+/* ---------- start ---------- */
+if(store.done)$('#stats').textContent=`Weaves completed ${store.done}`;
+$('#go').onclick=()=>{
+  try{Snd.init();}catch(e){console.warn(e);}
+  if(store.muted)$('#snd').click();
+  began=true;intro.classList.add('gone');hud.classList.add('on');
+  fade(1,2.4);say('Draw a line between the lights.');
+};
+
+
+/* ---------- frame ---------- */
+function frame(){
+  const t=now();
+  calm+=((done?1:calmTarget)-calm)*.03;
+  const sh_=shownNow();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);
+  gl.useProgram(SC.p);const u=SC.u;
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,stTex);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,solTex);
+  gl.uniform2f(u.sres,sw,sh);gl.uniform2f(u.org,ox,oy);
+  gl.uniform1f(u.D,D);gl.uniform1f(u.C,C);gl.uniform1f(u.N,N);gl.uniform1f(u.gap,Math.max(D*.5,C*.035));
+  gl.uniform1f(u.time,t);gl.uniform1f(u.ftime,still?12:t);gl.uniform1f(u.mot,still?0:1);
+  gl.uniform1f(u.shown,sh_);gl.uniform1f(u.calm,calm);gl.uniform1f(u.solvedT,solvedT);
+  gl.uniform1f(u.hintC,hintC);gl.uniform1f(u.emptyT,emptyT);gl.uniform1f(u.hintT,hintT);
+  const P=drag&&paths[drag.c].length?paths[drag.c]:null,hd=P?cxy(P[P.length-1]):[-1,-1];
+  gl.uniform4f(u.tip,hd[0],hd[1],P&&!complete(drag.c)?1:0,0);
+  gl.uniform4fv(u.rip,rip);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
+  gl.useProgram(CP.p);const v=CP.u;
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,sceneTex);
+  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,inkTex);
+  gl.uniform2f(v.res,cv.width,cv.height);gl.uniform2f(v.sres,sw,sh);
+  gl.uniform2f(v.bc,ox+N*C/2,oy+N*C/2);gl.uniform1f(v.R,N*C*.62);
+  gl.uniform1f(v.px,px);gl.uniform1f(v.D,D);gl.uniform1f(v.shown,sh_);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  requestAnimationFrame(frame);
+}
+resize();
+addEventListener('resize',resize);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

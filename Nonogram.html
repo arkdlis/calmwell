@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calmwell Nonogram</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Calmwell's gentle corporate calm. IDEA: read the numbers and let a shape of light settle out of the fog.
+   PICTURE: the whole screen is the board, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink.
+   TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, board with clues centred, tools and message line bottom. */
+*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#17120e;overscroll-behavior:none}
+body{color:#d9ccb0;font-family:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;font-weight:300;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#probe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;cursor:pointer;
+  font-size:12px;letter-spacing:.24em;text-transform:uppercase;padding:0 14px 0 calc(14px + .24em);height:36px;border-radius:2px;white-space:nowrap}
+button:hover,button:focus-visible{border-color:#d9ccb0;outline:none}
+button:active,button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-color:#d9ccb0}
+button:disabled{opacity:.32;cursor:default;border-color:#8a795c55;background:transparent;color:inherit}
+.bar{position:fixed;left:0;right:0;display:flex;align-items:center;gap:10px;opacity:0;transition:opacity 1.2s;pointer-events:none}
+.bar.on{opacity:1;pointer-events:auto}
+#hud{top:0;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));height:calc(56px + env(safe-area-inset-top))}
+#tools{bottom:0;justify-content:center;padding:0 calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+#brand{font-size:12px;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap}
+#sizeBtn{margin-right:auto;letter-spacing:.14em;padding:0 12px 0 calc(12px + .14em)}
+.seg{display:flex}
+.seg button+button{margin-left:-1px}
+.seg button{padding:0 12px 0 calc(12px + .24em)}
+#line{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));text-align:center;
+  font-size:clamp(13px,2vmin,16px);letter-spacing:.16em;color:#b8a888;transition:opacity .6s;pointer-events:none;padding:0 20px}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity 1.4s}
+#intro.gone{opacity:0;pointer-events:none}
+h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;padding-left:.42em;line-height:1.2;text-transform:uppercase}
+.sub{font-size:clamp(14px,2.1vmin,17px);letter-spacing:.16em;margin:1.4vh 0 3vh;color:#b8a888}
+.how{font-size:13px;letter-spacing:.08em;color:#8a795c;margin-top:3vh;line-height:1.9;max-width:34em}
+#stats{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#8a795c;margin-top:1.6vh;min-height:1em}
+#go{font-size:13px;letter-spacing:.28em;height:auto;padding:12px 32px 12px calc(32px + .28em);background:#17120e;border-color:#8a795c}
+#go:hover,#go:focus-visible{background:#d9ccb0;color:#17120e}
+.sizes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.sizes button{letter-spacing:.12em;padding:0 12px 0 calc(12px + .12em);background:#17120ecc}
+.sizes button[aria-pressed=true]{background:#d9ccb0}
+.sizes.lv{gap:0;margin-top:8px}.sizes.lv button+button{margin-left:-1px}
+.note{font-size:11px;letter-spacing:.16em;color:#8a795c;margin-top:10px;min-height:1em;text-align:center}
+#introWrap{margin-bottom:3vh}
+#panel{position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(62px + env(safe-area-inset-top));padding:14px;background:#17120ef2;border:1px solid #8a795c88;
+  display:none;flex-direction:column;align-items:center;max-width:calc(100vw - 20px)}
+#panel.on{display:flex}
+#after{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;
+  opacity:0;pointer-events:none;transition:opacity 1.2s}
+#after.on{opacity:1;pointer-events:auto}
+body.after #line{bottom:calc(150px + env(safe-area-inset-bottom))}
+#another{font-size:13px;letter-spacing:.28em;padding:0 32px 0 calc(32px + .28em);background:#17120e;border-color:#8a795c}
+#another:hover,#another:focus-visible{background:#d9ccb0;color:#17120e}
+#nogl{display:none;position:fixed;inset:0;place-items:center;text-align:center;padding:24px;letter-spacing:.14em}
+@media (max-width:480px){.bar{gap:6px}#brand{letter-spacing:.22em}button{font-size:11px;letter-spacing:.14em;padding:0 9px 0 calc(9px + .14em);height:34px}
+  .seg button{padding:0 9px 0 calc(9px + .14em)}}
+@media (max-width:440px){#brand{display:none}#tools{gap:4px}#tools button{padding:0 7px 0 calc(7px + .12em);letter-spacing:.12em}}
+button[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="probe"></div>
+<header id="hud" class="bar">
+  <span id="brand">Calmwell</span>
+  <button id="sizeBtn" title="Choose a size" aria-expanded="false">10 × 10</button>
+  <button id="snd" aria-pressed="false" title="Sound">Sound</button>
+  <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
+  <button id="reset" title="Clear the board">Reset</button>
+</header>
+<div id="panel" role="dialog" aria-label="Size and level"><div class="sizes" id="hudSizes"></div><div class="sizes lv" id="hudLevels"></div><p class="note" id="hudNote"></p></div>
+<p id="line" aria-live="polite"></p>
+<nav id="tools" class="bar">
+  <div class="seg" role="group" aria-label="Tool">
+    <button id="mFill" aria-pressed="true" title="Taps and drags fill">Fill</button><button id="mMark" aria-pressed="false" title="Taps and drags mark">Mark</button>
+  </div>
+  <button id="undo" title="Undo" disabled>Undo</button>
+  <button id="redo" title="Redo" disabled>Redo</button>
+  <button id="hint" title="Fill one square for you">Hint</button>
+  <button id="tidy" title="Clear the squares that don’t belong">Tidy</button>
+</nav>
+<div id="after"><button id="another">Another</button><div class="sizes" id="afterSizes"></div><div class="sizes lv" id="afterLevels"></div></div>
+<main id="intro">
+  <h1>Calmwell</h1>
+  <p class="sub">Please, take a seat.</p>
+  <div id="introWrap"><div class="sizes" id="introSizes"></div><div class="sizes lv" id="introLevels"></div><p class="note" id="introNote"></p></div>
+  <button id="go">Begin</button>
+  <p class="how">The numbers are runs of filled squares, in order.<br>Tap or drag along a line to fill. Hold, then swipe, to set small voids.<br>Every picture can be read without guessing.</p>
+  <p id="stats"></p>
+</main>
+<p id="nogl">This picture needs WebGL2 to breathe.</p>
+
+<script>
+(()=>{
+/* ---------- puzzles: seeded organic pictures, always solvable by line logic ---------- */
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function cluesOf(cells){const out=[];let run=0;for(const v of cells){if(v)run++;else if(run){out.push(run);run=0;}}if(run)out.push(run);return out;}
+// One line: which cells are filled (1) or empty (0) in every arrangement that fits the clues and what is known.
+// line: Int8Array of -1 unknown, 0 empty, 1 filled. Returns false on contradiction, else changes line in place and returns the number of cells fixed.
+function solveLine(line,cl,n,k,suf,canF,canE){
+  // suf[i*(k+1)+j]: cells i.. can hold clues j..
+  const K=k+1;
+  for(let j=0;j<=k;j++)suf[n*K+j]=j===k?1:0;
+  // prefix of "no filled cell from i to the end" isn't needed; block fit checks use a run of non-empty cells
+  const free=new Int16Array(n+1);free[n]=0;            // free[i]: length of the run of non-empty cells starting at i
+  for(let i=n-1;i>=0;i--)free[i]=line[i]===0?0:free[i+1]+1;
+  for(let i=n-1;i>=0;i--)for(let j=k;j>=0;j--){
+    let ok=line[i]!==1&&suf[(i+1)*K+j];
+    if(!ok&&j<k){const c=cl[j];
+      if(free[i]>=c){const e=i+c;ok=e===n?suf[n*K+j+1]:(line[e]!==1&&suf[(e+1)*K+j+1]);}}
+    suf[i*K+j]=ok?1:0;
+  }
+  if(!suf[0])return false;
+  canF.fill(0);canE.fill(0);
+  const reach=new Uint8Array((n+1)*K);reach[0]=1;
+  for(let i=0;i<n;i++)for(let j=0;j<=k;j++){
+    if(!reach[i*K+j])continue;
+    if(line[i]!==1&&suf[(i+1)*K+j]){canE[i]=1;reach[(i+1)*K+j]=1;}
+    if(j<k){const c=cl[j];
+      if(free[i]>=c){const e=i+c;
+        if(e===n){if(suf[n*K+j+1]){for(let q=i;q<e;q++)canF[q]=1;reach[n*K+j+1]=1;}}
+        else if(line[e]!==1&&suf[(e+1)*K+j+1]){for(let q=i;q<e;q++)canF[q]=1;canE[e]=1;reach[(e+1)*K+j+1]=1;}}}
+  }
+  let fixed=0;
+  for(let i=0;i<n;i++)if(line[i]===-1){
+    if(canF[i]&&!canE[i]){line[i]=1;fixed++;}else if(canE[i]&&!canF[i]){line[i]=0;fixed++;}
+    else if(!canF[i]&&!canE[i])return false;
+  }
+  return fixed+1;
+}
+// Whole grid: propagate line by line until nothing changes. Returns the grid (-1 where unknown).
+function lineSolve(N,rows,cols,stats){
+  const g=new Int8Array(N*N).fill(-1),line=new Int8Array(N);
+  const suf=new Uint8Array((N+1)*(N+1)),canF=new Uint8Array(N),canE=new Uint8Array(N);
+  const dirty=new Uint8Array(2*N).fill(1);let any=true;
+  let rounds=0,first=-1;
+  while(any){any=false;rounds++;
+    for(let l=0;l<2*N;l++){if(!dirty[l])continue;dirty[l]=0;
+      const isRow=l<N,a=isRow?l:l-N,cl=isRow?rows[a]:cols[a];
+      for(let i=0;i<N;i++)line[i]=g[isRow?a*N+i:i*N+a];
+      const r=solveLine(line,cl,N,cl.length,suf,canF,canE);
+      if(r===false)return null;
+      if(r>1)for(let i=0;i<N;i++){const idx=isRow?a*N+i:i*N+a;
+        if(g[idx]!==line[i]){g[idx]=line[i];dirty[isRow?N+i:i]=1;any=true;}}
+    }
+    if(first<0){first=0;for(let i=0;i<N*N;i++)if(g[i]>=0)first++;first/=N*N;}
+  }
+  if(stats){stats.rounds=rounds;stats.first=first;}
+  return g;
+}
+// Soft organic picture: a few metaballs blended with smooth noise, thresholded to a target density.
+function picture(N,r,d){
+  const f=new Float32Array(N*N),nb=2+((r()*3)|0),balls=[];
+  for(let b=0;b<nb;b++){
+    const two=nb>2&&b===nb-1&&r()<.35;           // sometimes a second, separate mass
+    balls.push({x:(two?(r()<.5?.2:.8):.28+r()*.44)*N,y:(two?(r()<.5?.2:.8):.28+r()*.44)*N,
+      rx:(.16+r()*.2)*N,ry:(.16+r()*.2)*N,w:.7+r()*.6,a:r()*Math.PI});
+  }
+  // smooth value noise on a gs x gs lattice
+  const octave=gs=>{const grid=[];for(let i=0;i<(gs+1)*(gs+1);i++)grid.push(r());
+    return(x,y)=>{x=x/N*gs;y=y/N*gs;const xi=Math.min(gs-1,Math.floor(x)),yi=Math.min(gs-1,Math.floor(y));let fx=x-xi,fy=y-yi;
+      fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);const G=(a,b)=>grid[b*(gs+1)+a];
+      return(G(xi,yi)*(1-fx)+G(xi+1,yi)*fx)*(1-fy)+(G(xi,yi+1)*(1-fx)+G(xi+1,yi+1)*fx)*fy-.5;};};
+  // gentle: soft blobs with a little noise. steady and deep: the noise takes over, finer and in two octaves
+  const n1=octave(Math.max(2,Math.min(N-1,d?Math.round(N/[0,3.4,2.6][d])+((r()*2)|0):4))),n2=octave(Math.max(3,Math.min(N-1,Math.round(N/1.7))));
+  const wb=[1,.5,.3][d],w1=[.4+r()*.45,.95+r()*.3,1.1+r()*.3][d],w2=[0,.25,.55][d];
+  const mirror=d&&r()<.35;                          // now and then a calm, mirrored picture
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const X=mirror&&x>=N/2?N-1-x:x;
+    let v=0;const px_=X+.5,py=y+.5;
+    for(const b of balls){const dx=px_-b.x,dy=py-b.y,c=Math.cos(b.a),s=Math.sin(b.a);
+      const u=(dx*c+dy*s)/b.rx,w=(-dx*s+dy*c)/b.ry;v+=b.w*Math.exp(-(u*u+w*w)*1.1);}
+    // fade towards the edges so shapes sit inside the frame
+    const ex=Math.min(px_,N-px_)/N,ey=Math.min(py,N-py)/N,edge=Math.min(1,Math.min(ex,ey)*6);
+    f[y*N+x]=wb*v*(.75+.25*edge)+w1*n1(px_,py)+w2*n2(px_,py);
+  }
+  // blur once: softer edges (barely, on harder pictures)
+  const s=new Float32Array(N*N),bw=[2,6,14][d];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let a=0,wt=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;const k=dx||dy?(dx&&dy?.5:1):bw;a+=f[Y*N+X]*k;wt+=k;}
+    s[y*N+x]=a/wt;}
+  const dens=[.5,.5,.48][d]+r()*[.15,.12,.1][d],sorted=Array.from(s).sort((a,b)=>b-a),th=sorted[Math.min(N*N-1,Math.round(N*N*dens))];
+  const p=new Uint8Array(N*N);for(let i=0;i<N*N;i++)p[i]=s[i]>th?1:0;
+  return p;
+}
+function components(N,p){
+  const lab=new Int32Array(N*N).fill(-1),sizes=[];
+  for(let i=0;i<N*N;i++){if(!p[i]||lab[i]>=0)continue;const id=sizes.length,st=[i];lab[i]=id;let n=0;
+    while(st.length){const j=st.pop();n++;const x=j%N,y=(j/N)|0;
+      for(const q of [x>0?j-1:-1,x<N-1?j+1:-1,y>0?j-N:-1,y<N-1?j+N:-1])if(q>=0&&p[q]&&lab[q]<0){lab[q]=id;st.push(q);}}
+    sizes.push(n);}
+  return{lab,sizes};
+}
+// Keep the largest one or two masses; drop crumbs; fill pinholes; every line needs a filled cell.
+function tidy(N,p,d){
+  const {lab,sizes}=components(N,p);
+  const order=sizes.map((s,i)=>i).sort((a,b)=>sizes[b]-sizes[a]);
+  const keep=new Set([order[0]]),most=[2,4,6][d],min=[Math.max(4,N*N*.06),3,2][d];
+  for(let k=1;k<order.length&&keep.size<most;k++)if(sizes[order[k]]>=min)keep.add(order[k]);
+  for(let i=0;i<N*N;i++)if(p[i]&&!keep.has(lab[i]))p[i]=0;
+  // gentle pictures fill single-cell holes
+  if(!d)for(let i=0;i<N*N;i++){if(p[i])continue;const x=i%N,y=(i/N)|0;
+    if(x>0&&x<N-1&&y>0&&y<N-1&&p[i-1]&&p[i+1]&&p[i-N]&&p[i+N])p[i]=1;}
+  for(let y=0;y<N;y++){let a=0;for(let x=0;x<N;x++)a+=p[y*N+x];if(!a)return false;}
+  for(let x=0;x<N;x++){let a=0;for(let y=0;y<N;y++)a+=p[y*N+x];if(!a)return false;}
+  let dn=0;for(let i=0;i<N*N;i++)dn+=p[i];dn/=N*N;
+  return dn>=.44&&dn<=.7;
+}
+function cluesFor(N,p){
+  const rows=[],cols=[];
+  for(let y=0;y<N;y++)rows.push(cluesOf(Array.from({length:N},(_,x)=>p[y*N+x])));
+  for(let x=0;x<N;x++)cols.push(cluesOf(Array.from({length:N},(_,y)=>p[y*N+x])));
+  return{rows,cols};
+}
+// Difficulty: 0 gentle, 1 steady, 2 deep. Harder pictures are noisier, with holes and up to four masses,
+// and must also clear a bar on clues per line and on how many solver passes they need.
+const BAR=[null,{clues:1.75,rounds:3},{clues:2.25,rounds:4}];
+function grade(N,rows,cols,g,stats){
+  let n=0;for(const c of rows)n+=c.length;for(const c of cols)n+=c.length;
+  return{clues:n/(2*N),rounds:stats.rounds,first:stats.first};
+}
+function makePuzzle(N,seed,d=0){
+  const r=rng(seed*2654435761+N*97+d*7|0);
+  const bar=BAR[d]&&{clues:BAR[d].clues*(N<=5?.72:N<=10?.92:1),rounds:BAR[d].rounds-(N<=5?1:0)};
+  let best=null,bestScore=-1;
+  const t0=Date.now();
+  for(let at=0;at<3000;at++){
+    const p=picture(N,r,d);
+    if(!tidy(N,p,d))continue;
+    for(let nudge=0;nudge<=N;nudge++){
+      const {rows,cols}=cluesFor(N,p),stats={};
+      const g=lineSolve(N,rows,cols,stats);
+      const unk=[];for(let i=0;i<N*N;i++)if(g[i]===-1)unk.push(i);
+      if(!unk.length){
+        const q=grade(N,rows,cols,g,stats),pz={N,seed,d,sol:p.slice(),rows,cols,tries:at,nudges:nudge,...q};
+        if(!bar||(q.clues>=bar.clues&&q.rounds>=bar.rounds))return pz;
+        // keep the hardest seen, in case the bar is out of reach within the time budget
+        const score=q.clues/bar.clues+q.rounds/bar.rounds;if(score>bestScore){bestScore=score;best=pz;}
+        break;
+      }
+      const edge=unk.filter(i=>{const x=i%N,y=(i/N)|0;return !p[i]&&((x>0&&p[i-1])||(x<N-1&&p[i+1])||(y>0&&p[i-N])||(y<N-1&&p[i+N]));});
+      const pool=edge.length&&r()<.7?edge:unk;
+      const i=pool[(r()*pool.length)|0];p[i]^=1;
+      if(!tidy(N,p,d))break;
+    }
+    if(best&&Date.now()-t0>220)return best;
+  }
+  if(best)return best;
+  const p=new Uint8Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++)p[y*N+x]=Math.hypot(x-(N-1)/2,y-(N-1)/2)<N*.45?1:0;
+  const {rows,cols}=cluesFor(N,p);return{N,seed,d,sol:p,rows,cols,tries:-1,nudges:0,clues:0,rounds:0};
+}
+const $=s=>document.querySelector(s);
+const cv=$('#gl'),probe=$('#probe'),lineEl=$('#line'),intro=$('#intro');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T0=performance.now();
+const now=()=>(performance.now()-T0)/1000;
+const HOLD=.36,SIZES=[5,10,15],LEVELS=['Gentle','Steady','Deep'];
+
+/* ---------- shaders ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const COMMON=`#version 300 es
+precision highp float;precision highp int;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058),RULE=vec3(.54,.475,.36),INK=vec3(.85,.80,.69);
+`;
+// Pass 1: the whole scene, once per dither cell (D CSS px), quantised to 28 levels.
+// st: one texel per cell. r state (0 untouched, 1 filled, 2 marked), g time changed, b hint time, a previous state.
+// rowT/colT: -99 line not satisfied, otherwise the time it was satisfied.
+const FS_SCENE=COMMON+`
+uniform vec2 sres,org,act;
+uniform float D,C,GG,BW,N,T,L,time,ftime,mot,shown,calm,solvedT;
+uniform vec3 press,cross;
+uniform vec4 rip[4];
+uniform float rowT[16],colT[16];
+uniform highp sampler2D st;
+out vec4 o;
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+vec3 fog(vec2 p,vec2 bc,float R,float turb,out float rw){
+  vec2 q=(p-bc)/R;float t=ftime*.22;rw=0.;
+  for(int i=0;i<4;i++){vec4 r=rip[i];float age=time-r.z;
+    if(age<0.||age>7.)continue;
+    float d=length(p-r.xy)/R,ring=d-age*.42;rw+=r.w*exp(-ring*ring*70.)*exp(-age*.6);}
+  vec2 n=vec2(noise(q*1.3+vec2(t,0)),noise(q*1.3+vec2(7.3,-t)))-.5;
+  vec2 w=q+n*(.10+.26*turb)+normalize(q+1e-4)*rw*.06;
+  w*=vec2(1.+.07*sin(t*1.7),1.-.07*sin(t*1.7));
+  float r=length(w),drift=length(w-.16*vec2(cos(t*1.3),sin(t*.9)));
+  float a=.5+.5*sin(r*9.-t*3.1),b=.5+.5*sin(drift*6.2+t*1.9+1.6);
+  float v=smoothstep(0.,1.,a*.55+b*.45);
+  vec3 f=mix(NIGHT,EMBER,smoothstep(.12,.78,v));
+  f=mix(f,GLOW,smoothstep(.62,1.,v)*.85);
+  f=mix(f,NIGHT*.55,exp(-pow(drift*3.6,2.)));
+  return f+GLOW*rw*.4;
+}
+float filledAt(vec2 c){
+  if(c.x<0.||c.y<0.||c.x>=N||c.y>=N)return 0.;
+  float s=texelFetch(st,ivec2(c),0).r;return step(.5,s)*step(s,1.5);}
+void main(){
+  vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y));
+  vec2 p=(dc+.5)*D;
+  float bay=bayer4(dc);
+  vec2 bc=org+vec2(BW*.5);
+  float R=BW*.62+max(T,L)*.25,rw;
+  vec3 F=fog(p,bc,R,1.-.78*calm,rw);
+  float rr=length((p-bc)/R);
+  float body=1.-smoothstep(.5,1.9,rr);
+  vec3 col=mix(BG,F*.42+BG*.4,body);
+  float on=step(bay+.001,clamp(shown*2.4-rr*.9,0.,1.));
+  float sAge=solvedT>0.?time-solvedT:-1.;
+  float sk=sAge>0.?smoothstep(0.,1.4,sAge):0.;
+  float skd=step(bay+.001,sk);
+  // cells sit on the dither grid: C and the divider GG are whole dither pixels, so every gap is exactly one pixel
+  vec2 rel=p-org;float blk=5.*C+GG;
+  vec2 bk=floor(rel/blk),w=rel-bk*blk,cw=min(floor(w/C),4.);
+  vec2 ci=bk*5.+cw,kk=w-cw*C;                 // kk: position inside the cell (>= C-D in the gap, >= C in a divider)
+  vec2 g=ci+clamp(kk/C,0.,1.);
+  bool inB=rel.x>=0.&&rel.y>=0.&&rel.x<BW&&rel.y<BW;
+  vec2 dl=step(5.*C,w)*step(w,vec2(5.*C+D*.99));    // the bright line in each divider
+  vec3 res=col;
+  float ca=time-cross.z;
+  vec3 xb=ca>0.&&ca<3.?GLOW*.55*exp(-dot(g-cross.xy-.5,g-cross.xy-.5)*.55)*exp(-ca*1.8)*mot:vec3(0);
+
+  // clue bands: ink on settled ground, no box
+  bool top=rel.x>=0.&&rel.x<BW&&p.y>=org.y-T&&p.y<org.y;
+  bool lft=rel.y>=0.&&rel.y<BW&&p.x>=org.x-L&&p.x<org.x;
+  if(top||lft){
+    float idx=top?ci.x:ci.y;
+    float lt=top?colT[int(idx)]:rowT[int(idx)];
+    bool isAct=top?idx==act.x:idx==act.y;
+    float away=top?(org.y-p.y)/max(T,1.):(org.x-p.x)/max(L,1.);
+    float soft=1.-smoothstep(.35,1.05,away);
+    vec3 band=mix(col,BG*1.1+F*.04,.55*soft);
+    if(isAct)band+=GLOW*.085*soft;
+    if((top?dl.x:dl.y)>.5)band=mix(band,RULE*.6,.75*soft);
+    res=mix(col,mix(band,col,skd),on);
+  }
+  if(inB){
+    vec4 s=texelFetch(st,ivec2(ci),0);
+    float state=s.r,tc=s.g,th=s.b,prev=s.a;
+    float hb=(C-D)*.5,rad=C*.13;
+    vec2 lp=kk-hb;                               // dither-pixel centres, symmetric about the cell
+    float d0=length(lp/(C-D)),age=time-tc;
+    vec2 qd=abs(lp)-vec2(hb-rad);
+    float sd=length(max(qd,0.))+min(max(qd.x,qd.y),0.)-rad;
+    float rT=rowT[int(ci.y)],cT=colT[int(ci.x)];
+    bool la=ci.x==act.x||ci.y==act.y;
+    // settled: dark and warm, a faint memory of the fog, a thin lit inner rim
+    vec3 E=vec3(.125,.088,.076)+F*.10+GLOW*.03*(1.-d0);
+    E+=GLOW*.12*smoothstep(-D*1.7,0.,sd);
+    E+=GLOW*.10*exp(-pow((d0-.5)*5.,2.))*rw;
+    if(la)E+=GLOW*.05;
+    vec3 cell=E;
+    if(state>.5&&state<1.5){
+      // filled: a vivid window into the churning field
+      float lit=.86+.12*hash(ci);
+      vec3 Fl=F*lit*.95+EMBER*.13;
+      float lum=dot(Fl,vec3(.2126,.7152,.0722));
+      Fl=mix(Fl,EMBER*.62+F*.25,smoothstep(.24,.08,lum)*.75);           // never as dark as an empty cell, even in the fog's void
+      Fl+=GLOW*.16*smoothstep(-D*1.6,0.,sd);
+      float sat=float(rT>-90.)+float(cT>-90.);
+      Fl=Fl*(1.+.07*sat)+GLOW*.035*sat;
+      float pu=0.;
+      if(rT>-90.){float a=time-rT;pu+=exp(-pow((ci.x+.5-(a*15.-1.5))/1.5,2.))*step(a,2.4);}
+      if(cT>-90.){float a=time-cT;pu+=exp(-pow((ci.y+.5-(a*15.-1.5))/1.5,2.))*step(a,2.4);}
+      Fl+=(GLOW*.55+EMBER*.1)*pu*mot;
+      Fl+=GLOW*.5*exp(-max(age,0.)*7.);                                  // warm flash
+      Fl+=GLOW*.4*exp(-pow((d0-age*1.7)*8.,2.))*exp(-max(age,0.)*4.)*mot; // small ripple
+      if(la)Fl+=GLOW*.04;
+      Fl/=max(1.,max(Fl.r,max(Fl.g,Fl.b)));                              // brighten without bleaching the hue
+      cell=mix(E,Fl,step(bay+.001,clamp(age*10.,0.,1.)));                // tiny dithered bloom in
+    }else if(state>1.5){
+      // marked: a small dark void with a thin glow ring
+      float fi=clamp(age*4.,0.,1.);
+      cell=mix(E,NIGHT*.32,smoothstep(.2,.17,d0)*step(bay+.001,fi));
+      cell+=GLOW*.6*exp(-pow((d0-.235)*22.,2.))*fi;
+    }else if(prev>.5&&prev<1.5)cell+=EMBER*.09*exp(-max(age,0.)*8.);   // just erased
+    float ha=time-th;
+    if(ha>0.&&ha<5.)cell+=GLOW*.32*exp(-ha*.6)*(.75+.25*sin(ha*5.*mot))*(1.-d0);
+    if(ci==press.xy&&press.z>=0.){
+      float pr=clamp((time-press.z)/${HOLD},0.,1.);
+      cell=mix(cell,GLOW*.85,step(d0,.38*pr)*.45);cell+=GLOW*.08;
+    }
+    // gaps; every fifth a wider one with a bright line, which makes counting easy
+    vec3 gapC=mix(col,BG,.62);
+    gapC=mix(gapC,RULE*.78,max(dl.x,dl.y));
+    vec3 cc=mix(gapC,cell,step(sd,0.))+xb;
+    res=mix(col,mix(cc,col,skd),on);
+  }
+  // solved: the gaps close and the picture becomes one luminous shape with the fog flowing inside
+  if(sk>0.&&rel.x>-C&&rel.y>-C&&rel.x<BW+C&&rel.y<BW+C){
+    vec2 gq=rel.x<0.||rel.y<0.||rel.x>=BW||rel.y>=BW?rel/C:g;
+    vec2 gc=gq-.5,i0=floor(gc),fr=gc-i0;fr=fr*fr*(3.-2.*fr);
+    float v=mix(mix(filledAt(i0),filledAt(i0+vec2(1,0)),fr.x),mix(filledAt(i0+vec2(0,1)),filledAt(i0+vec2(1,1)),fr.x),fr.y);
+    float br=1.+.17*sin(sAge*1.57-1.57)*(1.-smoothstep(3.6,4.6,sAge))*mot;
+    vec3 S=(F*1.08+EMBER*.12+GLOW*.1)*br;
+    S+=GLOW*.3*exp(-pow((v-.5)*7.,2.));
+    S/=max(1.,max(S.r,max(S.g,S.b)));
+    res=mix(res,S,step(.5,v)*skd*on);
+  }
+  vec3 outc=res;
+  if(sAge>0.)outc+=GLOW*.26*exp(-pow((rr-sAge*1.1)*3.,2.))*exp(-sAge*.6);
+  outc=floor(outc*28.+bay)/28.;
+  outc+=(hash(dc+fract(time*mot))-.5)*.025;
+  o=vec4(outc,1);
+}`;
+// Pass 2: scale the dither grid 1:1, vignette, and lay crisp clue numerals on top, coloured by their line.
+const FS_COMP=COMMON+`
+uniform vec2 res,sres,org,act,bc;
+uniform float px,D,C,GG,N,R,shown,time,fade,mot;
+uniform float rowT[16],colT[16];
+uniform sampler2D scene,ink;
+out vec4 o;
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),css=frag/px,dc=floor(css/D);
+  vec3 col=texelFetch(scene,ivec2(min(dc.x,sres.x-1.),sres.y-1.-min(dc.y,sres.y-1.)),0).rgb;
+  col*=1.-.45*pow(length(frag/res-.5)*1.25,2.);
+  float k=texture(ink,frag/res).a;
+  if(k>0.){
+    bool top=css.y<org.y;
+    float rl=top?css.x-org.x:css.y-org.y,blk=5.*C+GG,bk=floor(rl/blk);
+    float idx=clamp(bk*5.+min(floor((rl-bk*blk)/C),4.),0.,N-1.);
+    float lt=top?colT[int(idx)]:rowT[int(idx)];
+    bool ac=top?idx==act.x:idx==act.y;
+    vec3 c=INK;
+    if(lt>-90.){
+      float a=time-lt,sh=.5+.5*sin(time*1.2*mot-idx*.8);
+      c=mix(INK*1.12,RULE*(.92+.16*sh),smoothstep(0.,1.2,a));       // satisfied: dims to rule with a soft shimmer
+    }
+    if(ac)c=lt>-90.?mix(c,INK,.55):vec3(1.,.94,.82);                  // the active line brightens
+    float rr=length(((dc+.5)*D-bc)/R);
+    k*=step(bayer4(dc)+.001,clamp(shown*2.4-rr*.9,0.,1.))*step(bayer4(dc)+.001,1.-fade);
+    col=col*(1.-k)+c*k;
+  }
+  o=vec4(col,1);
+}`;
+
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
+function program(fs,names){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.linkProgram(p);const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
+}
+const SC=program(FS_SCENE,['sres','org','act','D','C','GG','BW','N','T','L','time','ftime','mot','shown','calm','solvedT','press','cross','rip','rowT','colT','st']);
+const CP=program(FS_COMP,['res','sres','org','act','bc','px','D','C','GG','N','R','shown','time','fade','mot','rowT','colT','scene','ink']);
+gl.useProgram(SC.p);gl.uniform1i(SC.u.st,0);
+gl.useProgram(CP.p);gl.uniform1i(CP.u.scene,2);gl.uniform1i(CP.u.ink,3);
+const mkTex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);return t;};
+const stTex=mkTex(),sceneTex=mkTex(),inkTex=mkTex();
+const fbo=gl.createFramebuffer();
+const inkC=document.createElement('canvas'),ix=inkC.getContext('2d');
+
+/* ---------- store ---------- */
+let store={v:2,size:10,level:0,cur:{},solved:{}};
+try{const old=JSON.parse(localStorage.getItem('calmwell-nonogram')||'{}');
+  if(old.v!==2){                       // first version: sizes only, older generator. Keep settings and fold the counts into Gentle.
+    const n=Object.values(old.solved||{}).reduce((a,b)=>a+(+b||0),0);
+    store=Object.assign(store,{muted:old.muted,hap:old.hap,size:[5,10,15].includes(+old.size)?+old.size:10,solved:n?{0:n}:{}});
+  }else store=Object.assign(store,old);
+}catch(e){}
+store.cur=store.cur||{};store.solved=store.solved||{};
+const save=()=>{try{localStorage.setItem('calmwell-nonogram',JSON.stringify(store));}catch(e){}};
+const newSeed=()=>(Math.random()*2147483647)|0;
+
+/* ---------- layout ---------- */
+// Everything on the board is whole dither pixels: cells C = cd·D, one-pixel gaps, and after every fifth cell
+// a divider GG = 2·D holding a bright line. So every gap renders the same, and counting is easy.
+let W,H,px,D,C=24,GG=4,BW=0,ox=0,oy=0,T=0,L=0,FONT=12,sw=0,sh=0;
+function safe(){const s=getComputedStyle(probe);return{t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};}
+function avail(){const s=safe(),top=60+s.t,bot=92+s.b,side=12;
+  return{x:side+s.l,y:top,w:W-side*2-s.l-s.r,h:H-top-bot};}
+const fontFor=c=>Math.round(Math.max(11,Math.min(22,c*.5)));
+const boardW=(n,c)=>n*c+(n/5-1)*2*D-D;          // the last cell's gap is left off, so the board sits symmetric
+// clue band sizes for a cell size; rowDigits: widest row in digits, rowCount: most numbers in a row, colN: tallest column stack
+function bands(c,rowDigits,rowCount,colN){const f=fontFor(c);
+  return{f,L:rowDigits*f*.6+Math.max(0,rowCount-1)*f*.62+f*1.0,T:colN*f*1.2+f*.55};}
+function bestC(n,rowDigits,rowCount,colN,a){
+  for(let k=Math.floor(110/D);k>=3;k--){const c=k*D;
+    const b=bands(c,rowDigits,rowCount,colN),w=boardW(n,c);if(b.L+w<=a.w&&b.T+w<=a.h)return c;}
+  return 3*D;}
+// A size is open for a new puzzle only if its cells would be at least 24 px with room for clues (Deep needs the most).
+const openSize=n=>bestC(n,n>=10?6:4,4,4,avail())>=24;
+let rowDig=1,rowCnt=1,colCnt=1;
+function fit(){
+  const a=avail();
+  C=bestC(N,rowDig,rowCnt,colCnt,a);GG=2*D;BW=boardW(N,C);
+  const b=bands(C,rowDig,rowCnt,colCnt);FONT=b.f;L=Math.ceil(b.L);T=Math.ceil(b.T);
+  ox=D*Math.round((a.x+(a.w-(L+BW))/2+L)/D);oy=D*Math.round((a.y+(a.h-(T+BW))/2+T)/D);
+}
+const cellPos=i=>i*C+Math.floor(i/5)*GG;                         // left/top edge of cell i, from the board's origin
+const along=r=>{const blk=5*C+GG,b=Math.floor(r/blk);return Math.max(0,Math.min(N-1,b*5+Math.min(4,Math.floor((r-b*blk)/C))));};
+
+/* ---------- state ---------- */
+let N=10,LV=0,pz=null,st,tc,th,pv,done=true,began=false,ready=false,mode=1;
+let rowOK,colOK,rowT=new Float32Array(16).fill(-99),colT=new Float32Array(16).fill(-99);
+let solvedT=-99,calm=0,calmTarget=0,cross=[-9,-9,-99],shownFrom=0,shownTo=0,shownT0=0,shownDur=1.8,clueFade=0;
+let undoS=[],redoS=[];
+const rip=new Float32Array(16).fill(-99);let ripI=0;
+function addRipple(x,y,s,delay=0){if(still)return;rip.set([x,y,now()+delay,s],ripI*4);ripI=(ripI+1)%4;}
+const centre=i=>[ox+cellPos(i%N)+(C-D)/2,oy+cellPos((i/N)|0)+(C-D)/2];
+const sameClue=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const rowCells=y=>Array.from({length:N},(_,x)=>st[y*N+x]===1?1:0);
+const colCells=x=>Array.from({length:N},(_,y)=>st[y*N+x]===1?1:0);
+
+function loadPuzzle(n,lv,seed,cells){
+  N=n;LV=lv;pz=makePuzzle(N,seed,LV);
+  st=new Uint8Array(N*N);tc=new Float32Array(N*N).fill(-99);th=new Float32Array(N*N).fill(-99);pv=new Uint8Array(N*N);
+  if(cells&&cells.length===N*N)for(let i=0;i<N*N;i++)st[i]=+cells[i]||0;
+  undoS=[];redoS=[];done=false;solvedT=-99;clueFade=0;cross=[-9,-9,-99];drag=null;
+  rowOK=new Uint8Array(N);colOK=new Uint8Array(N);rowT.fill(-99);colT.fill(-99);
+  for(let k=0;k<N;k++){if(sameClue(cluesOf(rowCells(k)),pz.rows[k])){rowOK[k]=1;rowT[k]=-50;}
+    if(sameClue(cluesOf(colCells(k)),pz.cols[k])){colOK[k]=1;colT[k]=-50;}}
+  rowDig=Math.max(...pz.rows.map(r=>r.reduce((a,v)=>a+String(v).length,0)));
+  rowCnt=Math.max(...pz.rows.map(r=>r.length));colCnt=Math.max(...pz.cols.map(r=>r.length));
+  if(rowOK.every(v=>v)&&colOK.every(v=>v)){st.fill(0);rowOK.fill(0);colOK.fill(0);rowT.fill(-99);colT.fill(-99);}
+  calmTarget=calm=lineFrac();
+  $('#sizeBtn').textContent=N+' × '+N+' · '+LEVELS[LV];
+  fit();uploadAll();drawInk();tools();
+}
+const lineFrac=()=>{let a=0;for(let k=0;k<N;k++)a+=rowOK[k]+colOK[k];return a/(2*N);};
+
+/* ---------- textures ---------- */
+function uploadAll(){
+  const d=new Float32Array(N*N*4);
+  for(let i=0;i<N*N;i++){d[i*4]=st[i];d[i*4+1]=tc[i];d[i*4+2]=th[i];d[i*4+3]=pv[i];}
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,stTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N,N,0,gl.RGBA,gl.FLOAT,d);
+}
+const one=new Float32Array(4);
+function uploadCell(i){
+  one[0]=st[i];one[1]=tc[i];one[2]=th[i];one[3]=pv[i];
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,stTex);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,i%N,(i/N)|0,1,1,gl.RGBA,gl.FLOAT,one);
+}
+function drawInk(){
+  if(!inkC.width||!pz)return;
+  ix.setTransform(1,0,0,1,0,0);ix.clearRect(0,0,inkC.width,inkC.height);
+  ix.setTransform(px,0,0,px,0,0);
+  ix.fillStyle='#fff';ix.textBaseline='middle';
+  ix.font=`400 ${FONT}px "IBM Plex Sans","Helvetica Neue",Arial,sans-serif`;
+  const step=FONT*1.2;
+  ix.textAlign='center';
+  pz.cols.forEach((cl,x)=>{const cx=ox+cellPos(x)+(C-D)/2;
+    cl.forEach((v,k)=>ix.fillText(v,cx,oy-FONT*.42-(cl.length-1-k)*step-step*.5+FONT*.08));});
+  ix.textAlign='right';
+  pz.rows.forEach((cl,y)=>{const cy=oy+cellPos(y)+(C-D)/2+FONT*.04;let x=ox-FONT*.55;
+    for(let k=cl.length-1;k>=0;k--){ix.fillText(cl[k],x,cy);x-=String(cl[k]).length*FONT*.6+FONT*.62;}});
+  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,inkTex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,inkC);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+}
+function resize(){
+  W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
+  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
+  sw=Math.ceil(W/D);sh=Math.ceil(H/D);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,sceneTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sceneTex,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  inkC.width=cv.width;inkC.height=cv.height;
+  if(!ready){resume();ready=true;}
+  else{
+    // rotation never takes a puzzle away: refit it, locks apply only to new puzzles
+    if(drag)endDrag();
+    fit();drawInk();
+  }
+  sizeRows();
+}
+const key=(n,lv)=>n+'-'+lv;
+function resume(){
+  let n=SIZES.includes(+store.size)?+store.size:10;const lv=[0,1,2].includes(+store.level)?+store.level:0;
+  if(!store.cur[key(n,lv)]&&!openSize(n)){n=[...SIZES].reverse().find(openSize)||5;}
+  start(n,lv);
+}
+// load this size and level's puzzle in progress, or a new one
+function start(n,lv){
+  let cur=store.cur[key(n,lv)];
+  if(!cur){cur=store.cur[key(n,lv)]={seed:newSeed(),cells:''};}
+  store.size=n;store.level=lv;save();
+  loadPuzzle(n,lv,cur.seed,cur.cells);
+}
+function persist(){if(done)return;store.cur[key(N,LV)]={seed:pz.seed,cells:Array.from(st).join('')};save();}
+function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=still?.35:dur;}
+function shownNow(){const x=Math.min(Math.max((now()-shownT0)/shownDur,0),1),e=x*x*(3-2*x);return shownFrom+(shownTo-shownFrom)*e;}
+
+/* ---------- rules ---------- */
+// apply one cell change; effects for line completion and solve come from checkLines
+function setCell(i,to,fx=true){
+  const from=st[i];if(from===to)return false;
+  pv[i]=from;st[i]=to;tc[i]=now();uploadCell(i);
+  if(fx){
+    const pos=i%N,x=centre(i)[0];
+    if(to===1){Snd.fill(drag&&drag.axis?drag.pos:pos,x,!!(drag&&drag.moved));Hap.go(4,40);}
+    else if(to===2){Snd.tick(1);Hap.go(8);}
+    else if(from===1)Snd.erase(pos,x);
+    else Snd.tick(.6);
+  }
+  return true;
+}
+function checkLines(cells,quiet){
+  const rows=new Set(),cols=new Set();for(const i of cells){rows.add((i/N)|0);cols.add(i%N);}
+  const newly=[];
+  for(const y of rows){const ok=sameClue(cluesOf(rowCells(y)),pz.rows[y])?1:0;
+    if(ok&&!rowOK[y]){rowT[y]=now();newly.push(['r',y]);}else if(!ok)rowT[y]=-99;rowOK[y]=ok;}
+  for(const x of cols){const ok=sameClue(cluesOf(colCells(x)),pz.cols[x])?1:0;
+    if(ok&&!colOK[x]){colT[x]=now();newly.push(['c',x]);}else if(!ok)colT[x]=-99;colOK[x]=ok;}
+  calmTarget=lineFrac();
+  if(newly.length&&!quiet){
+    const r=newly.filter(n=>n[0]==='r'),c=newly.filter(n=>n[0]==='c');
+    newly.forEach(([k,j],n)=>Snd.line(k==='r'?pz.rows[j].length:pz.cols[j].length,j,k==='r',n*.18));
+    Hap.go(10);
+    if(r.length&&c.length){const y=r[0][1],x=c[0][1];cross=[x,y,now()];addRipple(...centre(y*N+x),.7);}
+  }
+  if(rowOK.every(v=>v)&&colOK.every(v=>v))finish();
+}
+
+/* ---------- input ---------- */
+let drag=null,hover=[-1,-1],press=[-1,-1,-1];
+const canPlay=()=>began&&!done&&shownTo===1&&!$('#panel').classList.contains('on');
+function cellAt(x,y){const rx=x-ox,ry=y-oy;if(rx<0||ry<0||rx>=BW||ry>=BW)return null;
+  const sx=along(rx),sy=along(ry);return{i:sy*N+sx,sx,sy};}
+// what a gesture does is decided by its first cell: clear what is there, or lay the current tool
+function decide(tool,s0){return s0?{from:s0,to:0}:{from:0,to:tool};}
+function apply(i){
+  if(st[i]!==drag.act.from)return;
+  if(!drag.ch.has(i))drag.ch.set(i,st[i]);
+  setCell(i,drag.act.to);
+  checkLines([i]);
+}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+  if(!canPlay()||drag)return;
+  const c=cellAt(e.clientX,e.clientY);if(!c)return;
+  const right=e.pointerType==='mouse'&&e.button===2;
+  if(e.pointerType==='mouse'&&e.button!==0&&!right)return;
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  drag={id:e.pointerId,c,x:e.clientX,y:e.clientY,axis:null,act:null,ch:new Map,moved:false,last:-1,pos:0,touch:e.pointerType!=='mouse'};
+  if(right){drag.act=decide(2,st[c.i]);begin();}
+  else{
+    press=[c.sx,c.sy,now()];
+    drag.timer=setTimeout(()=>{if(!drag||drag.act)return;     // hold: mark (or unmark) this cell
+      press=[-1,-1,-1];drag.act=st[c.i]===2?{from:2,to:0}:{from:st[c.i],to:2};drag.hold=true;begin();},HOLD*1000);
+  }
+});
+function begin(){
+  const c=drag.c;drag.last=drag.axis==='v'?c.sy:c.sx;drag.pos=drag.axis==='v'?N-1-c.sy:c.sx;
+  if(st[c.i]===drag.act.from&&drag.act.to===1&&!drag.moved)addRipple(...centre(c.i),.22);
+  apply(c.i);
+}
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'){const c=cellAt(e.clientX,e.clientY);hover=c?[c.sx,c.sy]:[-1,-1];}
+  if(!drag||drag.id!==e.pointerId||done)return;
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
+  for(const ev of evs.length?evs:[e]){moveTo(ev.clientX,ev.clientY);if(!drag||done)break;}
+});
+function moveTo(x,y){
+  const c0=drag.c;
+  if(!drag.axis){
+    if(!drag.act&&Math.hypot(x-drag.x,y-drag.y)>12){clearTimeout(drag.timer);press=[-1,-1,-1];}   // moving cancels a hold not yet made
+    const sx=along(x-ox),sy=along(y-oy);
+    if(sx===c0.sx&&sy===c0.sy)return;
+    if(Math.hypot(x-drag.x,y-drag.y)<C*.35)return;
+    clearTimeout(drag.timer);press=[-1,-1,-1];
+    // the first movement decides the axis
+    drag.axis=Math.abs(x-drag.x)>=Math.abs(y-drag.y)?'h':'v';
+    if(!drag.act){drag.act=decide(mode,st[c0.i]);begin();}
+    drag.last=drag.axis==='h'?c0.sx:c0.sy;drag.moved=true;
+  }
+  // walk every cell between the last one and the pointer along the locked line, so fast drags skip nothing
+  const h=drag.axis==='h';
+  const tgt=along(h?x-ox:y-oy);                                // after a hold, the same swipe marks a whole run
+  while(drag&&drag.last!==tgt&&!done){
+    drag.last+=Math.sign(tgt-drag.last);
+    const i=h?c0.sy*N+drag.last:drag.last*N+c0.sx;
+    drag.pos=h?drag.last:N-1-drag.last;
+    apply(i);
+  }
+}
+function endDrag(){
+  if(!drag)return;clearTimeout(drag.timer);press=[-1,-1,-1];
+  if(drag.ch.size){undoS.push([...drag.ch].map(([i,from])=>[i,from,st[i]]));redoS=[];persist();}
+  drag=null;tools();
+}
+const up=e=>{
+  if(!drag||drag.id!==e.pointerId){press=[-1,-1,-1];return;}
+  if(e.type==='pointerup'&&!drag.act&&canPlay()){drag.act=decide(mode,st[drag.c.i]);begin();}   // a tap
+  endDrag();
+  if(e.pointerType!=='mouse')hover=[-1,-1];
+};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hover=[-1,-1];});
+
+/* ---------- history, hint, reset ---------- */
+function replay(entry,back){
+  const cells=[];
+  for(const [i,from,to] of entry){setCell(i,back?from:to,false);cells.push(i);}
+  checkLines(cells,true);persist();tools();Snd.undo();
+}
+function undo(){if(!canPlay()||!undoS.length)return;const e=undoS.pop();redoS.push(e);replay(e,true);}
+function redo(){if(!canPlay()||!redoS.length)return;const e=redoS.pop();undoS.push(e);replay(e,false);}
+function tools(){$('#undo').disabled=!undoS.length;$('#redo').disabled=!redoS.length;}
+function hint(){
+  if(!canPlay())return;
+  const sol=pz.sol;let pool=[],to=1;
+  for(let i=0;i<N*N;i++)if(sol[i]&&st[i]!==1)pool.push(i);
+  if(!pool.length){for(let i=0;i<N*N;i++)if(!sol[i]&&st[i]===1)pool.push(i);to=2;}   // only stray fills left: set one aside
+  if(!pool.length)return;
+  // prefer a square that continues something already there
+  const near=pool.filter(i=>{const x=i%N,y=(i/N)|0;return(x>0&&st[i-1]===1)||(x<N-1&&st[i+1]===1)||(y>0&&st[i-N]===1)||(y<N-1&&st[i+N]===1);});
+  const pick=(near.length?near:pool)[(Math.random()*(near.length||pool.length))|0];
+  const from=st[pick];th[pick]=now();setCell(pick,to,false);
+  undoS.push([[pick,from,to]]);redoS=[];
+  Snd.bell();Hap.go(4);checkLines([pick]);persist();tools();
+}
+// the reverse of a hint: clear every square that doesn't belong (fills outside the picture, marks inside it)
+function tidyUp(){
+  if(!canPlay())return;
+  const entry=[];
+  for(let i=0;i<N*N;i++)if((st[i]===1&&!pz.sol[i])||(st[i]===2&&pz.sol[i])){entry.push([i,st[i],0]);setCell(i,0,false);}
+  if(!entry.length){Snd.tick(.4);say('Nothing out of place.');return;}
+  undoS.push(entry);redoS=[];checkLines(entry.map(e=>e[0]),true);persist();tools();
+  const [x,y]=centre(entry[0][0]);Snd.erase(entry[0][0]%N,x);if(entry.length>1)setTimeout(()=>Snd.erase(entry[entry.length-1][0]%N,x),90);
+  say('Let those go.');
+}
+let resetArm=0;
+function reset(){
+  if(!canPlay())return;const b=$('#reset');
+  if(!resetArm){resetArm=setTimeout(()=>{resetArm=0;b.textContent='Reset';b.setAttribute('aria-pressed','false');},3200);
+    b.textContent='Clear all?';b.setAttribute('aria-pressed','true');return;}
+  clearTimeout(resetArm);resetArm=0;b.textContent='Reset';b.setAttribute('aria-pressed','false');
+  const entry=[];for(let i=0;i<N*N;i++)if(st[i]){entry.push([i,st[i],0]);setCell(i,0,false);}
+  if(!entry.length)return;
+  undoS.push(entry);redoS=[];checkLines(entry.map(e=>e[0]),true);persist();tools();Snd.erase(N>>1,W/2);
+}
+
+/* ---------- finishing ---------- */
+let sayT;
+function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
+  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+let afterT;
+function finish(){
+  if(done)return;done=true;
+  if(drag){clearTimeout(drag.timer);drag=null;}
+  press=[-1,-1,-1];
+  solvedT=now();calmTarget=1;
+  const [cx,cy]=[ox+BW/2,oy+BW/2];
+  for(let k=0;k<4;k++)addRipple(cx,cy,.75-k*.12,k*.55);
+  Snd.solved();Hap.go([12,110,12,110,24]);
+  store.solved[LV]=(store.solved[LV]||0)+1;delete store.cur[key(N,LV)];save();
+  say('There. Much better.');
+  afterT=setTimeout(()=>{store.size=N;store.level=LV;pickRows();$('#after').classList.add('on');document.body.classList.add('after');say('Another, when you’re ready.');},still?1500:4400);
+  $('#tools').classList.remove('on');
+}
+function next(n,lv=LV){
+  if(!began)return;
+  clearTimeout(afterT);$('#after').classList.remove('on');document.body.classList.remove('after');$('#panel').classList.remove('on');$('#sizeBtn').setAttribute('aria-expanded','false');
+  fade(0,1.3);
+  setTimeout(()=>{
+    start(n,lv);fade(1,1.9);$('#tools').classList.add('on');
+  },still?400:1350);
+}
+
+/* ---------- size and level pickers ---------- */
+// intro: choices wait for Begin. HUD panel and after a solve: a choice dissolves into that size and level's puzzle.
+function pickRows(){
+  for(const id of ['intro','hud','after']){
+    const sizes=$('#'+id+'Sizes'),levels=$('#'+id+'Levels');
+    const curN=id==='intro'?+store.size:N,curL=id==='intro'?+store.level:LV;
+    sizes.textContent='';levels.textContent='';let locked=false;
+    for(const n of SIZES){
+      const b=document.createElement('button');b.textContent=n+' × '+n;
+      const open=openSize(n)||[0,1,2].some(l=>store.cur[key(n,l)])||(n===N&&!done);
+      b.disabled=!open;if(!open)locked=true;
+      b.setAttribute('aria-pressed',String(n===curN));
+      b.onclick=()=>choose(id,n,curL);
+      sizes.appendChild(b);
+    }
+    LEVELS.forEach((name,l)=>{
+      const b=document.createElement('button');b.textContent=name;
+      b.setAttribute('aria-pressed',String(l===curL));
+      b.onclick=()=>choose(id,curN,l);
+      levels.appendChild(b);
+    });
+    const note=$('#'+id+'Note');if(note)note.textContent=locked?'Larger sizes need a larger screen.':'';
+  }
+  const parts=[0,1,2].filter(l=>store.solved[l]).map(l=>`${LEVELS[l]} ${store.solved[l]}`);
+  $('#stats').textContent=parts.length?'Solved · '+parts.join(' · '):'';
+}
+function choose(id,n,lv){
+  if(id==='intro'){store.size=n;store.level=lv;save();pickRows();return;}
+  if(id==='hud'&&n===N&&lv===LV&&!done){togglePanel(false);return;}
+  if(id==='after'){store.size=n;store.level=lv;pickRows();return;}   // after a solve, Another starts it
+  next(n,lv);
+}
+const sizeRows=pickRows;
+function togglePanel(on){$('#panel').classList.toggle('on',on);$('#sizeBtn').setAttribute('aria-expanded',String(on));if(on)pickRows();}
+$('#sizeBtn').onclick=e=>{e.stopPropagation();if(!began||done)return;togglePanel(!$('#panel').classList.contains('on'));};
+document.addEventListener('pointerdown',e=>{if($('#panel').classList.contains('on')&&!e.target.closest('#panel,#sizeBtn')){togglePanel(false);e.stopPropagation();}},true);
+$('#another').onclick=()=>next(+store.size,+store.level);
+
+/* ---------- controls ---------- */
+const setMode=m=>{mode=m;$('#mFill').setAttribute('aria-pressed',String(m===1));$('#mMark').setAttribute('aria-pressed',String(m===2));};
+$('#mFill').onclick=()=>setMode(1);$('#mMark').onclick=()=>setMode(2);
+$('#undo').onclick=undo;$('#redo').onclick=redo;$('#hint').onclick=hint;$("#tidy").onclick=tidyUp;$('#reset').onclick=reset;
+$('#snd').onclick=()=>{Snd.mute(!Snd.muted);store.muted=Snd.muted;save();$('#snd').setAttribute('aria-pressed',String(Snd.muted));$('#snd').textContent=Snd.muted?'Muted':'Sound';};
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();}
+  else if((e.metaKey||e.ctrlKey)&&k==='y'){e.preventDefault();redo();}
+  else if(k==='m')setMode(mode===1?2:1);
+  else if(k==='h')hint();
+  else if(k==="t")tidyUp();
+});
+
+/* ---------- sound: one instrument, all on Gmaj9#11 ---------- */
+const SCALE=[196,246.94,293.66,369.99,440,554.37,587.33,739.99,880,987.77,1108.73,1174.66];
+const BEAT=60/140,EIGHTH=BEAT/2,S32=BEAT/8;
+const Snd={muted:false,ac:null,slot:0,
+  init(){
+    const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
+    const master=this.master=ac.createGain(),comp=ac.createDynamicsCompressor();
+    master.gain.value=0;master.connect(comp).connect(ac.destination);
+    master.gain.linearRampToValueAtTime(.9,ac.currentTime+2.5);
+    const verb=ac.createConvolver(),wet=ac.createGain(),ir=ac.createBuffer(2,sr*3.6,sr);
+    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let l=0;for(let i=0;i<d.length;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.pow(1-i/d.length,2.4);}}
+    verb.buffer=ir;wet.gain.value=.6;verb.connect(wet).connect(master);
+    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master);
+    this.send=verb;
+    // ambient bed, well under every effect: wind drifting across the ears, G2 and D3 breathing
+    const buf=ac.createBuffer(2,sr*6,sr);
+    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let l=0;for(let j=0;j<d.length;j++){l+=.18*((Math.random()*2-1)-l);d[j]=l;}}
+    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=600;bp.Q.value=.8;
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.045;lg.gain.value=380;lfo.connect(lg).connect(bp.frequency);
+    const wg=ac.createGain();wg.gain.value=.05;
+    const pan=ac.createStereoPanner(),pl=ac.createOscillator(),plg=ac.createGain();pl.frequency.value=.031;plg.gain.value=.6;pl.connect(plg).connect(pan.pan);
+    src.connect(bp).connect(wg).connect(pan).connect(master);pan.connect(verb);
+    src.start();lfo.start();pl.start();
+    [[98,.006,.07],[146.83,.004,.05]].forEach(([f,l,r])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.createOscillator(),tg=ac.createGain();
+      o.frequency.value=f;g.gain.value=l;t.frequency.value=r;tg.gain.value=l*.7;t.connect(tg).connect(g.gain);
+      o.connect(g);g.connect(this.dry);g.connect(verb);o.start();t.start();});
+    document.addEventListener('visibilitychange',()=>{document.hidden?ac.suspend():ac.resume();});
+  },
+  tone(f,when,level,pan=0,dur=2.8,o={}){
+    const ac=this.ac;if(!ac)return;
+    const harm=o.harm||[[1,1],[2,.22],[3,.06]],att=o.att||.018;
+    const g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+att);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+    g.connect(p);p.connect(this.dry);
+    if(o.wet!==undefined){const w=ac.createGain();w.gain.value=o.wet;p.connect(w).connect(this.send);}else p.connect(this.send);
+    harm.forEach(([h,a])=>{const os=ac.createOscillator(),og=ac.createGain();
+      os.frequency.value=f*h;os.detune.value=(Math.random()-.5)*6;og.gain.value=a;os.connect(og).connect(g);os.start(when);os.stop(when+dur+.05);});
+  },
+  panX:x=>(x/W*2-1)*.7,
+  idx(pos){return Math.round(pos/Math.max(1,N-1)*8);},     // left to right climbs G3 .. A5
+  // a tap plays at once; painting steps through the scale, softly quantised: the next eighth if close, else the next 1/32, one note per slot
+  fill(pos,x,run){const ac=this.ac;if(!ac)return;const t0=ac.currentTime+.005;let t=t0;
+    if(run){const e=Math.ceil(t0/EIGHTH)*EIGHTH;t=e-t0<.06?e:Math.ceil(t0/S32)*S32;
+      if(t<this.slot)t=this.slot;if(t-t0>.14)return;this.slot=t+S32*.92;}
+    else this.slot=t+.05;
+    this.tone(SCALE[this.idx(pos)],t,run?.042:.06,this.panX(x),run?1.6:2.4,{att:.03});},
+  erase(pos,x){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.01,i=this.idx(pos);
+    const o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=this.panX(x);
+    o.frequency.setValueAtTime(SCALE[i+2]||SCALE[i],t);o.frequency.exponentialRampToValueAtTime(SCALE[i],t+.12);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.028,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.45);
+    o.connect(g).connect(p);p.connect(this.dry);p.connect(this.send);o.start(t);o.stop(t+.5);},
+  tick(a){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.01;   // a: 1 mark, .6 unmark
+    const o=ac.createOscillator(),g=ac.createGain();
+    const [f0,f1]=a===1?[987.77,392]:a>=.6?[739.99,293.66]:[587.33,246.94];   // glides land on chord tones: B5→G4, F#5→D4, D5→B3
+    o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+.07);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05+.15*a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+    o.connect(g);g.connect(this.dry);g.connect(this.send);o.start(t);o.stop(t+.25);
+    const sr=ac.sampleRate,b=ac.createBuffer(1,sr*.03|0,sr),d=b.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4);
+    const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();
+    n.buffer=b;bp.type='bandpass';bp.frequency.value=1700;bp.Q.value=1.6;ng.gain.value=.16*a;
+    n.connect(bp).connect(ng).connect(this.dry);n.start(t);
+    if(a===1)this.tone(587.33,t+.02,.045,0,1.4);},
+  // a rolled arpeggio along the line: one note per filled run, the reverb rising
+  line(runs,j,isRow,delay){if(!this.ac)return;const t=this.ac.currentTime+.04+delay;
+    const n=Math.max(2,runs+1),base=Math.min(4,Math.round(j/Math.max(1,N-1)*4));
+    for(let k=0;k<n;k++){const f=SCALE[Math.min(SCALE.length-1,base+k*2)];
+      this.tone(f,t+k*.09,.05-k*.006,(isRow?-.5+k/(n-1):(j/(N-1)*2-1)*.5),3.6,{wet:.7+k*.35});}},
+  solved(){if(!this.ac)return;const t=this.ac.currentTime+.08;
+    this.tone(98,t,.075,0,9,{att:1.2,harm:[[1,1],[2,.3],[3,.1]]});
+    [196,246.94,293.66,369.99,440,554.37,739.99].forEach((f,i)=>this.tone(f,t+.2+i*.15,.05-i*.004,(i%2?1:-1)*(.15+i*.08),8,{att:.6,wet:1.3}));},
+  bell(){if(this.ac)this.tone(1174.66,this.ac.currentTime+.02,.035,.15,3.6,{harm:[[1,1],[2.76,.18],[5.4,.06]]});},
+  undo(){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.01,o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.setValueAtTime(1174.66,t);o.frequency.exponentialRampToValueAtTime(880,t+.04);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.025,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.08);
+    o.connect(g);g.connect(this.dry);o.start(t);o.stop(t+.1);},
+  mute(m){this.muted=m;if(this.master)this.master.gain.setTargetAtTime(m?0:.9,this.ac.currentTime,.15);}
+};
+
+/* ---------- haptics ---------- */
+// Android: Vibration API. iOS Safari (17.4+): toggling a hidden switch control gives a light system tap.
+const Hap={on:true,lab:null,last:0,busy:0,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p,gap=0){if(!this.on)return;const t=performance.now();if(t<this.busy||(gap&&t-this.last<gap))return;this.last=t;
+    const a=[].concat(p);if(a.length>1)this.busy=t+a.reduce((x,y)=>x+y,0);
+    try{
+      if('vibrate' in navigator){navigator.vibrate(p);return;}
+      if(this.ios){let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
+    }catch(e){}}
+};
+if(Hap.ok())$('#hap').hidden=false;
+const setHap=v=>{Hap.on=v;$('#hap').setAttribute('aria-pressed',String(!v));$('#hap').textContent=v?'Haptics':'No haptics';store.hap=v;save();};
+$('#hap').onclick=()=>{setHap(!Hap.on);if(Hap.on)Hap.go(10);};
+if(store.hap===false)setHap(false);
+
+/* ---------- start ---------- */
+$('#go').onclick=()=>{
+  try{Snd.init();}catch(e){console.warn(e);}
+  if(store.muted)$('#snd').click();
+  if(+store.size!==N||+store.level!==LV)start(+store.size,+store.level);
+  began=true;intro.classList.add('gone');$('#hud').classList.add('on');$('#tools').classList.add('on');
+  fade(1,2.4);say('Fill what the numbers say.');
+};
+
+/* ---------- frame ---------- */
+function frame(){
+  const t=now();
+  calm+=(calmTarget-calm)*.03;
+  clueFade=solvedT>0?Math.min(1,Math.max(0,(t-solvedT)/1.4)):0;
+  const sh_=shownNow();
+  const act=!began||done?[-1,-1]:drag?(drag.axis==='h'?[drag.last,drag.c.sy]:drag.axis==='v'?[drag.c.sx,drag.last]:[drag.c.sx,drag.c.sy]):hover;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);
+  gl.useProgram(SC.p);const u=SC.u;
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,stTex);
+  gl.uniform2f(u.sres,sw,sh);gl.uniform2f(u.org,ox,oy);gl.uniform2f(u.act,act[0],act[1]);
+  gl.uniform1f(u.D,D);gl.uniform1f(u.C,C);gl.uniform1f(u.GG,GG);gl.uniform1f(u.BW,BW);gl.uniform1f(u.N,N);
+  gl.uniform1f(u.T,T);gl.uniform1f(u.L,L);
+  gl.uniform1f(u.time,t);gl.uniform1f(u.ftime,still?12:t);gl.uniform1f(u.mot,still?0:1);
+  gl.uniform1f(u.shown,sh_);gl.uniform1f(u.calm,calm);gl.uniform1f(u.solvedT,solvedT);
+  gl.uniform3f(u.press,press[0],press[1],press[2]);gl.uniform3f(u.cross,cross[0],cross[1],cross[2]);
+  gl.uniform4fv(u.rip,rip);gl.uniform1fv(u.rowT,rowT);gl.uniform1fv(u.colT,colT);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
+  gl.useProgram(CP.p);const v=CP.u;
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,sceneTex);
+  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,inkTex);
+  gl.uniform2f(v.res,cv.width,cv.height);gl.uniform2f(v.sres,sw,sh);gl.uniform2f(v.org,ox,oy);gl.uniform2f(v.act,act[0],act[1]);
+  gl.uniform2f(v.bc,ox+BW/2,oy+BW/2);gl.uniform1f(v.R,BW*.62+Math.max(T,L)*.25);
+  gl.uniform1f(v.px,px);gl.uniform1f(v.D,D);gl.uniform1f(v.C,C);gl.uniform1f(v.GG,GG);gl.uniform1f(v.N,N);
+  gl.uniform1f(v.shown,sh_);gl.uniform1f(v.time,t);gl.uniform1f(v.fade,clueFade);gl.uniform1f(v.mot,still?0:1);
+  gl.uniform1fv(v.rowT,rowT);gl.uniform1fv(v.colT,colT);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  requestAnimationFrame(frame);
+}
+resize();
+addEventListener('resize',resize);
+document.fonts?.load('400 20px "IBM Plex Sans"').then(()=>drawInk()).catch(()=>{});
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

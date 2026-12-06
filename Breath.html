@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calmwell Breath</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, sincere, few words; a practice room, not a game.
+   IDEA: a hearth at night, seen as heat and embers, never as fire.
+   PICTURE: full-screen dithered ember field that rises and sinks with the breath.
+   COLOUR and TYPE: Calmwell palette (ground, night, ember, glow, cream ink), IBM Plex Sans 300.
+   LAYOUT: the field fills the screen; controls sit in one calm column, then fade during practice. */
+:root{color-scheme:dark;--ground:#16100f;--night:#1b0f18;--ember:#cc4f21;--glow:#eda85c;--ink:#d9ccb0;--muted:#b8a888;--rule:#8a795c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#17120e;color:var(--ink);font:300 16px/1.5 'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;border-radius:0;cursor:pointer;font-size:12px;letter-spacing:.24em;text-transform:uppercase;min-height:40px;padding:0 14px 0 calc(14px + .24em);transition:background .3s,border-color .3s,color .3s,opacity .6s}
+button:hover,button:focus-visible{border-color:var(--ink);outline:none}
+button[aria-pressed=true]{background:var(--ink);color:#17120e;border-color:var(--ink)}
+button:disabled{opacity:.35;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+#intro{position:fixed;inset:0;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));display:flex;justify-content:center;transition:opacity 1.2s}
+#intro.gone{opacity:0;pointer-events:none}
+.col{width:100%;max-width:540px;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;padding-left:.42em;line-height:1.2;text-transform:uppercase;margin:0}
+.sub{font-size:clamp(14px,2.1vmin,17px);letter-spacing:.16em;color:var(--muted);margin:-8px 0 6px}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.plan{text-transform:none;letter-spacing:0;text-align:left;padding:14px 16px;height:auto;display:flex;flex-direction:column;gap:3px;background:rgba(23,18,14,.6);border-color:#8a795c55}
+.plan b{font-weight:300;font-size:13px;letter-spacing:.24em;text-transform:uppercase}.plan span{color:var(--muted);font-size:14px;line-height:1.35}.plan em{font-style:normal;color:#8a795c;font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-top:4px}
+.plan[aria-pressed=true]{background:rgba(23,18,14,.6);color:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.plan[aria-pressed=true] em{color:var(--glow)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:100%}
+.lab{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.step{display:flex;align-items:center;gap:6px}.step button{width:40px;padding:0}.step output{min-width:72px;text-align:center;font-size:13px;letter-spacing:.2em;text-transform:uppercase}
+#begin{font-size:13px;letter-spacing:.28em;padding:12px 32px 12px calc(32px + .28em);min-height:48px;background:#17120e;border-color:#8a795c;margin-top:4px}
+#begin:hover:not(:disabled),#begin:focus-visible{background:var(--ink);color:#17120e}
+.small{font-size:13px;letter-spacing:.08em;color:#8a795c;margin:0;line-height:1.8;max-width:34em}
+#rec{font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+@media(max-width:440px){.plans{grid-template-columns:1fr}button{letter-spacing:.16em;padding:0 10px 0 calc(10px + .16em)}}
+</style>
+<main id="intro">
+ <div class="col">
+  <h1>Calmwell</h1>
+  <p class="sub" data-t="title"></p>
+  <div class="plans" id="plans"></div>
+  <div class="bar">
+   <span class="lab" data-t="length"></span>
+   <div class="step"><button id="lenDn" aria-label="−">−</button><output id="lenV"></output><button id="lenUp" aria-label="+">+</button></div>
+   <button id="openSet" data-t="settings"></button>
+  </div>
+  <div class="bar">
+   <button data-lang="en">EN</button><button data-lang="pl">PL</button>
+   <button class="sndBtn" data-t="sound"></button>
+  </div>
+  <button id="begin" data-t="begin"></button>
+  <p class="small" id="warn" hidden></p>
+  <p class="small" data-t="note"></p>
+  <p class="small" id="rec"></p>
+ </div>
+</main>
+
+<style>
+#sheet{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:rgba(23,18,14,.97);border-left:1px solid rgba(138,121,92,.35);overflow:auto;padding:max(20px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));transform:translateX(102%);transition:transform .45s ease;z-index:5}
+#sheet.open{transform:none}
+#sheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#sheet h2{font-weight:300;font-size:14px;letter-spacing:.34em;text-transform:uppercase;margin:0}
+.row{padding:12px 0;border-top:1px solid #8a795c33;display:flex;flex-direction:column;gap:8px}
+.row>span{color:#8a795c;font-size:11px;letter-spacing:.22em;text-transform:uppercase}
+.row .small{text-transform:none;letter-spacing:.08em}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:36px;font-size:11px;letter-spacing:.16em;padding:0 10px 0 calc(10px + .16em)}
+.pat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.pat div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.pat output{color:var(--ink);font-size:17px;letter-spacing:0}.pat .pm{display:flex;gap:4px}.pat .pm button{width:34px;min-height:34px;padding:0;letter-spacing:0}
+input[type=range]{width:100%;accent-color:var(--ember);height:32px}
+</style>
+<aside id="sheet" aria-hidden="true">
+ <header><h2 id="setTitle"></h2><button id="closeSet" data-t="close"></button></header>
+ <div id="setBody"></div>
+</aside>
+
+<style>
+#hud{position:fixed;inset:0;display:none;user-select:none}
+body.session #hud{display:block}
+#word,#line{position:absolute;left:0;right:0;text-align:center;padding:0 24px;opacity:0;transition:opacity 1.4s;pointer-events:none}
+#word{bottom:calc(30% + env(safe-area-inset-bottom));font-size:15px;letter-spacing:.34em;padding-left:calc(24px + .34em);text-transform:uppercase}
+#word.on{opacity:.9}body.dim #word.on{opacity:.28}
+#line{bottom:calc(15% + env(safe-area-inset-bottom));font-size:clamp(14px,2.2vmin,17px);letter-spacing:.14em;line-height:1.4;text-wrap:balance}
+#word,#line{text-shadow:0 0 14px rgba(23,18,14,.95),0 0 4px rgba(23,18,14,.8)}
+#line.on{opacity:1}#line.half{opacity:.45}
+#clock{position:absolute;top:calc(18px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:var(--ink);font-size:12px;letter-spacing:.24em;opacity:.45;font-variant-numeric:tabular-nums;transition:opacity 2s}
+body.dim #clock{opacity:.22}
+#note{position:fixed;top:calc(46px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:12px;letter-spacing:.1em;color:var(--muted);opacity:0;transition:opacity 1s;pointer-events:none;padding:0 20px;z-index:6}
+#note.on{opacity:.8}
+.ctl{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;opacity:.45;transition:opacity 1.2s}
+.ctl:hover,.ctl:focus-within{opacity:.9}
+body.dim .ctl{opacity:0;pointer-events:none}body.dim.touched .ctl{opacity:.7;pointer-events:auto}
+.ctl button{font-size:11px;min-height:34px;letter-spacing:.2em;padding:0 10px 0 calc(10px + .2em)}
+.over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;padding:24px;background:rgba(23,18,14,.4)}
+.over.on{display:flex}.over p{margin:0;font-size:clamp(14px,2.2vmin,17px);letter-spacing:.14em}.over .small{font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+#tap{background:none}#tap p{opacity:.3;font-size:12px;letter-spacing:.24em;text-transform:uppercase}
+</style>
+<section id="hud">
+ <div id="clock"></div>
+ <div id="word"></div>
+ <div id="line"></div>
+ <div class="ctl"><button class="sndBtn" data-t="sound"></button><button id="pauseB" data-t="pause"></button><button id="stopB" data-t="stop"></button></div>
+</section>
+<div id="note"></div>
+<div class="over" id="pausedO"><p data-t="paused"></p><div class="bar"><button id="resumeB" data-t="resume"></button><button id="stopB2" data-t="stop"></button></div></div>
+<div class="over" id="endO"><p data-t="done"></p><p class="small" id="rec2"></p><div class="bar"><button id="againB" data-t="again"></button><button id="backB" data-t="back"></button></div></div>
+<div class="over" id="tap"><p data-t="tapReturn"></p></div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const KEY='calmwell-breath';
+
+/* ---------- text ---------- */
+const T={
+en:{title:'Breath',sub:'Paced breathing and quiet sitting',length:'Length',settings:'Settings',close:'Done',begin:'Begin',sound:'Sound',
+note:'A relaxation exercise, not medical advice. Breathe gently; stop if you feel unwell.',
+settle:'Settle',settleF:'A short reset at your desk',coherent:'Coherent',coherentF:'Slow, even breathing',long:'Long exhale',longF:'Winding down for sleep',sit:'Sit',sitF:'Silent meditation with bells',silent:'Silent',
+sitL:'Sit comfortably.',eyes:'Close your eyes if you like.',soft:'Breathe softly.',dizzy:'If you feel dizzy, breathe normally.',normal:'Breathe normally.',open:'Open your eyes when you like.',done:'Done. Take your time.',
+in:'In',hold:'Hold',out:'Out',pause:'Pause',paused:'Paused',resume:'Resume',stop:'Stop',again:'Again',back:'Back to plans',tapReturn:'Tap to return',
+wakeNote:'This browser may let the screen sleep. Keep it awake in your device settings.',
+rec:'Practised {m} min · {n} {s}',sess1:'session',sessN:'sessions',
+pattern:'Pattern (seconds)',pIn:'In',pHold:'Hold',pOut:'Out',rate:'{r} breaths a minute',rateWarn:'Keep the pattern between 3 and 10 breaths a minute.',
+ramp:'Ease in',words:'Phase words',first:'First minute',always:'Always',off:'Off',on:'On',cue:'Breath sound',
+eyesK:'Eyes',invite:'Invite to close',keepOpen:'Keep open',startBell:'Start bell',interval:'Interval bells',every:'{n} min',half:'Halfway',endBell:'End bell',
+bellVol:'Bell volume',drone:'Drone',droneG:'Gmaj9#11',droneE:'Em9',noise:'Background',wind:'Wind',steady:'Steady',noiseVol:'Background level',
+clock:'Clock',hidden:'Hidden',left:'Remaining',elapsed:'Elapsed',wake:'Keep screen awake',haptics:'Vibration (Android)',reset:'Reset this plan'},
+pl:{title:'Oddech',sub:'Spokojny oddech i cisza',length:'Czas',settings:'Ustawienia',close:'Zamknij',begin:'Zacznij',sound:'Dźwięk',
+note:'Ćwiczenie relaksacyjne, nie porada medyczna. Oddychaj łagodnie; przerwij, jeśli poczujesz się źle.',
+settle:'Wyciszenie',settleF:'Krótki reset przy biurku',coherent:'Równy oddech',coherentF:'Wolny, równy oddech',long:'Długi wydech',longF:'Wyciszenie przed snem',sit:'Cisza',sitF:'Medytacja w ciszy z dzwonkami',silent:'Bez rytmu',
+sitL:'Usiądź wygodnie.',eyes:'Zamknij oczy, jeśli chcesz.',soft:'Oddychaj łagodnie.',dizzy:'Jeśli poczujesz zawroty głowy, oddychaj normalnie.',normal:'Oddychaj normalnie.',open:'Otwórz oczy, kiedy zechcesz.',done:'Gotowe. Nie spiesz się.',
+in:'Wdech',hold:'Zatrzymaj',out:'Wydech',pause:'Pauza',paused:'Pauza',resume:'Wznów',stop:'Zakończ',again:'Jeszcze raz',back:'Wróć do planów',tapReturn:'Dotknij, aby wrócić',
+wakeNote:'Ta przeglądarka może wygasić ekran. Wyłącz wygaszanie w ustawieniach urządzenia.',
+rec:'Praktyka: {m} min · {n} {s}',
+pattern:'Rytm (sekundy)',pIn:'Wdech',pHold:'Pauza',pOut:'Wydech',rate:'Tempo: {r} na minutę',rateWarn:'Utrzymaj rytm od 3 do 10 oddechów na minutę.',
+ramp:'Łagodny start',words:'Podpowiedzi faz',first:'Pierwsza minuta',always:'Zawsze',off:'Wył.',on:'Wł.',cue:'Dźwięk oddechu',
+eyesK:'Oczy',invite:'Zaproś do zamknięcia',keepOpen:'Otwarte',startBell:'Dzwonek na start',interval:'Dzwonki w trakcie',every:'co {n} min',half:'W połowie',endBell:'Dzwonek na koniec',
+bellVol:'Głośność dzwonka',drone:'Dron',droneG:'Gmaj9#11',droneE:'Em9',noise:'Tło',wind:'Wiatr',steady:'Równy szum',noiseVol:'Głośność tła',
+clock:'Zegar',hidden:'Ukryty',left:'Pozostało',elapsed:'Upłynęło',wake:'Nie wygaszaj ekranu',haptics:'Wibracje (Android)',reset:'Przywróć domyślne'}};
+const plSess=n=>n===1?'sesja':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?'sesje':'sesji';
+
+/* ---------- plans and settings ---------- */
+const DEF={len:10,pat:[5,0,5,0],ramp:1,words:'first',cue:1,eyes:'invite',startBell:1,interval:0,endBell:2,bellVol:.6,drone:'g',noise:'off',noiseVol:.2,clock:'left',wake:1,haptics:1};
+const PLANS={
+ settle:{pace:1,def:{len:3,pat:[4,0,6,0],eyes:'open'}},
+ coherent:{pace:1,def:{len:10,pat:[5.5,0,5.5,0]}},
+ long:{pace:1,sleep:1,ease:1,def:{len:15,pat:[4,0,7,0],endBell:0}},
+ sit:{pace:0,def:{len:20,interval:5,words:'off'}}};
+const LENS=[2,3,5,7,10,12,15,20,25,30,40,45,60];
+const NUMK=['ramp','cue','startBell','interval','endBell','wake','haptics'];
+
+let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+store.lang=store.lang||((navigator.language||'').toLowerCase().startsWith('pl')?'pl':'en');
+store.plan=PLANS[store.plan]?store.plan:'settle';store.set=store.set||{};store.rec=store.rec||{min:0,n:0};if(store.sound===undefined)store.sound=1;
+const t=(k,o)=>(T[store.lang][k]??T.en[k]??k).replace(/\{(\w+)\}/g,(m,a)=>o?.[a]??'');
+const cfg=p=>{const c={...DEF,...PLANS[p].def,...(store.set[p]||{})};if(c.clock==='hidden')c.clock='left';return c;};
+const setCfg=(k,v)=>{store.set[store.plan]={...store.set[store.plan],[k]:v};save();render();};
+const num=x=>(+x.toFixed(1)).toLocaleString(store.lang);
+const period=c=>c.pat.reduce((a,b)=>a+b,0);
+const recText=()=>{const n=store.rec.n,m=Math.floor(store.rec.min);return n?t('rec',{m,n,s:store.lang==='pl'?plSess(n):(n===1?t('sess1'):t('sessN'))}):'';};
+
+/* ---------- intro and settings UI ---------- */
+function render(){
+ document.documentElement.lang=store.lang;
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===store.lang));
+ document.querySelectorAll('.sndBtn').forEach(b=>b.setAttribute('aria-pressed',!!store.sound));
+ $('#plans').innerHTML=Object.keys(PLANS).map(p=>{const c=cfg(p);
+  const pat=PLANS[p].pace?c.pat.filter((x,i)=>x||i%2===0).map(num).join(' · ')+' s':t('silent');
+  return `<button class="plan" data-plan="${p}" aria-pressed="${p===store.plan}"><b>${t(p)}</b><span>${t(p+'F')}</span><em>${pat} · ${c.len} min</em></button>`}).join('');
+ const c=cfg(store.plan);
+ $('#lenV').textContent=c.len+' min';
+ const bad=PLANS[store.plan].pace&&(period(c)<6||period(c)>20);
+ $('#begin').disabled=bad;$('#warn').hidden=!bad;$('#warn').textContent=t('rateWarn');
+ $('#rec').textContent=recText();
+ renderSet(c);
+}
+function renderSet(c){
+ const pace=PLANS[store.plan].pace;
+ const seg=(k,vals,lab)=>`<div class="row"><span>${t(k==='eyes'?'eyesK':k)}</span><div class="seg">${vals.map(v=>`<button data-k="${k}" data-v="${v}" aria-pressed="${c[k]==v}">${lab(v)}</button>`).join('')}</div></div>`;
+ const tl=v=>t(v);const onoff=v=>t(v?'on':'off');
+ const range=k=>`<div class="row"><span>${t(k)}</span><input type="range" min="0" max="1" step="0.05" data-r="${k}" value="${c[k]}"></div>`;
+ let h='';
+ if(pace){
+  const lab=['pIn','pHold','pOut','pHold'];
+  h+=`<div class="row"><span>${t('pattern')}</span><div class="pat">${c.pat.map((v,i)=>`<div>${t(lab[i])}<output>${num(v)}</output><span class="pm"><button data-pi="${i}" data-d="-0.5" aria-label="−">−</button><button data-pi="${i}" data-d="0.5" aria-label="+">+</button></span></div>`).join('')}</div><span class="small">${t('rate',{r:num(60/period(c))})}</span></div>`;
+  h+=seg('ramp',[1,0],onoff)+seg('words',['first','always','off'],tl)+seg('cue',[1,0],onoff);
+ }
+ h+=seg('eyes',['invite','open'],v=>t(v==='open'?'keepOpen':'invite'));
+ h+=seg('startBell',[1,0],onoff)+seg('interval',[0,1,2,5,10,-1],v=>v===0?t('off'):v<0?t('half'):t('every',{n:v}))+seg('endBell',[0,1,2,3],v=>v?String(v):t('off'))+range('bellVol');
+ h+=seg('drone',['g','e','off'],v=>v==='off'?t('off'):t(v==='g'?'droneG':'droneE'))+seg('noise',['wind','steady','off'],tl)+range('noiseVol');
+ h+=seg('clock',['left','elapsed'],tl)+seg('wake',[1,0],onoff)+seg('haptics',[1,0],onoff);
+ h+=`<div class="row"><button id="resetB">${t('reset')}</button></div>`;
+ $('#setTitle').textContent=t(store.plan);$('#setBody').innerHTML=h;
+}
+$('#plans').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(b){store.plan=b.dataset.plan;save();render();}});
+const lenStep=d=>{const c=cfg(store.plan);let i=LENS.indexOf(c.len);if(i<0)i=LENS.findIndex(x=>x>=c.len);i=Math.max(0,Math.min(LENS.length-1,i+d));setCfg('len',LENS[i]);};
+$('#lenDn').onclick=()=>lenStep(-1);$('#lenUp').onclick=()=>lenStep(1);
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{store.lang=b.dataset.lang;save();render();});
+const sheet=$('#sheet');
+$('#openSet').onclick=()=>{sheet.classList.add('open');sheet.setAttribute('aria-hidden','false');$('#closeSet').focus();};
+$('#closeSet').onclick=()=>{sheet.classList.remove('open');sheet.setAttribute('aria-hidden','true');};
+$('#setBody').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='resetB'){delete store.set[store.plan];save();render();return;}
+ if(b.dataset.k){const k=b.dataset.k;setCfg(k,NUMK.includes(k)?Number(b.dataset.v):b.dataset.v);return;}
+ if(b.dataset.pi){const c=cfg(store.plan),i=+b.dataset.pi,p=[...c.pat],lim=[[2,10],[0,7],[2,12],[0,7]][i];p[i]=Math.max(lim[0],Math.min(lim[1],p[i]+Number(b.dataset.d)));setCfg('pat',p);}
+});
+$('#setBody').addEventListener('change',e=>{if(e.target.dataset.r)setCfg(e.target.dataset.r,Number(e.target.value));});
+document.querySelectorAll('.sndBtn').forEach(b=>b.onclick=()=>{store.sound=store.sound?0:1;save();render();if(muteG)muteG.gain.setTargetAtTime(store.sound,ac.currentTime,.3);});
+
+/* ---------- visual: ember field ---------- */
+const cv=$('#c');const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const FS=`#version 300 es
+precision highp float;
+uniform vec2 res;uniform float px,time,dimk,fade,calm,motes,rise,bell,endk,rm,burn,mode;uniform vec4 vb;
+out vec4 o;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.07+vec2(3.1,1.7);a*=.5;}return s;}
+const vec3 GROUND=vec3(.085,.062,.058),NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36);
+vec3 heat(float L){vec3 c=mix(NIGHT,EMBER*.42,smoothstep(0.,.3,L));c=mix(c,EMBER,smoothstep(.28,.72,L));return mix(c,GLOW,smoothstep(.7,1.15,L));}
+vec3 fog(vec2 p){                                                   // the games' background fog: large, centred, dimmed
+ vec2 size=res/px;vec2 c=size*.5;float R=max(size.x,size.y)*.62;
+ vec2 q=(p-c)/R;float t=time*.22*(1.-rm)+1.;
+ vec2 n=vec2(noise(q*1.3+vec2(t,0)),noise(q*1.3+vec2(7.3,-t)))-.5;
+ vec2 w=q+n*.19;w*=vec2(1.+.07*sin(t*1.7),1.-.07*sin(t*1.7));
+ float r=length(w),drift=length(w-.16*vec2(cos(t*1.3),sin(t*.9)));
+ float a=.5+.5*sin(r*9.-t*3.1),b=.5+.5*sin(drift*6.2+t*1.9+1.6),v=smoothstep(0.,1.,a*.55+b*.45);
+ vec3 f=mix(NIGHT,EMBER,smoothstep(.12,.78,v));f=mix(f,GLOW,smoothstep(.62,1.,v)*.85);
+ f=mix(f,NIGHT*.55,exp(-pow(drift*3.6,2.)));
+ float body=1.-smoothstep(.55,1.7,length(q));
+ return mix(GROUND,f*.30+GROUND*.5,body);
+}
+vec3 scene(vec2 p){
+ vec2 size=res/px;float asp=size.x/size.y;vec2 uv=p/size;float x=uv.x*asp,y=1.-uv.y;
+ float turb=mix(1.,.4,calm)*(1.-rm);float v0=vb.x;
+ float yy=y+(noise(vec2(x*3.,y*5.-time*.4))-.5)*.03*turb;           // heat warp
+ float g=fbm(vec2(x*2.4+time*.012,y*2.4-time*.025));                // base grain
+ vec3 col=mix(GROUND,NIGHT,smoothstep(.25,.75,g));
+ float L=0.,top0=0.;
+ for(int i=0;i<4;i++){                                               // stacked bands, each lagging the breath a little more
+  float fi=float(i);float b=i==0?vb.x:i==1?vb.y:i==2?vb.z:vb.w;
+  float h=mix(.08,.56,mix(b,.45,rm))*(1.-fi*.16)*mix(1.,.55,burn);
+  h+=(noise(vec2(x*(1.6+fi*.6)+fi*4.7+time*(.04+fi*.015)*(1.-rm),fi*3.3+time*.07*(1.-rm)))-.5)*(.06+.02*fi)*mix(1.,.5,calm);
+  if(i==0)top0=h;
+  float soft=.035+.03*fi;
+  float inside=1.-smoothstep(h-soft,h+soft*.4,yy);
+  L+=inside*(.24-.035*fi)*(1.-.22*clamp(yy/max(h,.05),0.,1.));
+ }
+ L+=exp(-max(yy,0.)*9.)*(.22+.35*v0);                                // embers on the floor
+ L*=(.82+.36*fbm(vec2(x*5.,yy*7.-time*.6*turb)))*mix(1.,.7,burn);
+ L*=mix(1.,.45+.8*v0,rm);
+ col=mix(col,heat(L),smoothstep(0.,.12,L));
+ col*=mix(1.,.09,dimk);                                              // closed eyes: the field goes near black
+ float edge=exp(-pow((yy-top0)*size.y/5.,2.))*(.5+.5*noise(vec2(x*7.+time*.2,time*.3)));
+ col+=mix(GLOW*.8,EMBER,dimk*.7)*edge*(.22+.38*v0)*mix(1.,.6,dimk)*mix(1.,.6,burn);
+ float m=0.;                                                         // motes
+ for(int l=0;l<3;l++){float fl=float(l),cs=46.+fl*22.;
+  vec2 q=vec2(p.x+fl*17.,p.y+rise*(18.+fl*10.))/cs;vec2 id=floor(q),f=fract(q);float hs=hash(id+fl*13.1);
+  if(hs<motes*(.22-fl*.05)){vec2 c=vec2(hash(id+1.3),hash(id+7.9))*.6+.2;c.x+=sin(time*.6+hs*30.)*.08*(1.-rm);
+   float d=length((f-c)*cs);m+=smoothstep(3.2,.8,d)*(.55+.45*sin(time*(1.5+hs*2.)+hs*40.))*(1.-fl*.25);}}
+ col+=mix(GLOW,EMBER,.35+.4*dimk)*m*smoothstep(.95,.15,y)*(.45+.45*v0)*mix(1.,.6,dimk);
+ float bp=exp(-pow((yy-bell*.11)*16.,2.))*exp(-bell*.35)*smoothstep(0.,.3,bell);   // bell: a pulse rising through the field
+ col+=GLOW*.3*bp*(1.-dimk)+EMBER*edge*exp(-bell*.8)*.8*dimk;
+ vec2 cc=vec2(size.x*.5,size.y*.42);float dl=length(p-cc);
+ col+=GLOW*endk*(exp(-dl*dl/40.)*.9+exp(-dl/60.)*.05);               // small centre light at the end
+ return col*fade;
+}
+void main(){
+ vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);vec2 css=frag/px;vec2 cell=floor(css/3.);
+ float ember=step(bayer4(cell)+.001,mode);                       // dithered dissolve between fog and ember field
+ vec3 col=ember>.5?scene((cell+.5)*3.):fog((cell+.5)*3.);
+ float dk=dimk*ember;
+ col=floor(col*28.+bayer4(cell))/28.;
+ col+=(hash(cell+fract(time))-.5)*.025*mix(1.,.25,dk)*mix(1.,fade,ember);
+ col*=1.-.45*pow(length(frag/res-.5)*1.25,2.);
+ o=vec4(max(col,0.),1);
+}`;
+let U={},prog=null;
+if(gl){
+ const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;};
+ prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+ gl.bindVertexArray(gl.createVertexArray());
+ 'res px time dimk fade calm motes rise bell endk rm burn mode vb'.split(' ').forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+}
+const resize=()=>{const d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';if(gl)gl.viewport(0,0,cv.width,cv.height);};
+addEventListener('resize',resize);resize();
+
+/* ---------- audio ---------- */
+let ac=null,muteG=null,verb=null;
+function initAudio(){
+ if(!ac){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  const sr=ac.sampleRate;
+  muteG=ac.createGain();muteG.gain.value=store.sound;
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;
+  muteG.connect(comp).connect(ac.destination);
+  verb=ac.createConvolver();const ir=ac.createBuffer(2,sr*4,sr);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let l=0;for(let i=0;i<d.length;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.pow(1-i/d.length,3);}}
+  verb.buffer=ir;const wet=ac.createGain();wet.gain.value=.5;verb.connect(wet).connect(muteG);
+ }
+ return ac.resume();
+}
+const nbuf=(sec,k)=>{const sr=ac.sampleRate,N=sr*sec,M=sr>>2,b=ac.createBuffer(2,N,sr);
+ for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch),tmp=new Float32Array(N+M);let l=0;for(let i=0;i<N+M;i++){l+=k*((Math.random()*2-1)-l);tmp[i]=l;}
+  for(let i=0;i<N;i++)d[i]=i<M?tmp[i]*(i/M)+tmp[N+i]*(1-i/M):tmp[i];}          // seamless loop
+ return b;};
+function strike(at,f,amp,dest){
+ [[1,1,10],[2.76,.42,6.5],[5.4,.2,3.6],[8.93,.09,2.2]].forEach(([r,a,d],i)=>[-1,1].forEach(s=>{
+  const o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();
+  o.frequency.value=f*r+s*(.7+i*.45);p.pan.value=s*.22;            // detuned pairs beat like a bowl
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(amp*a*.16,at+.006);g.gain.exponentialRampToValueAtTime(1e-4,at+d);
+  o.connect(g).connect(p).connect(dest);o.start(at);o.stop(at+d+.05);}));
+}
+function buildAudio(S){
+ const c=S.c,src=S.src,T0=S.T0;
+ const G=v=>{const g=ac.createGain();g.gain.value=v;return g;};
+ const m=S.m=G(0);m.connect(muteG);m.connect(G(.45)).connect(verb);
+ m.gain.setValueAtTime(0,T0);m.gain.linearRampToValueAtTime(1,T0+10);
+ const bus=S.bus={drone:G(1),noise:G(c.noiseVol*1.3),cue:G(.6),bell:G(c.bellVol)};
+ bus.drone.connect(G(.3)).connect(m);bus.noise.connect(m);bus.cue.connect(m);bus.bell.connect(m);bus.bell.connect(G(.35)).connect(verb);
+ if(c.drone!=='off'){
+  const notes=c.drone==='e'?[82.41,123.47,196,293.66,369.99]:[98,146.83,246.94,369.99,440],lv=[.05,.04,.026,.018,.014];
+  notes.forEach((f,i)=>{const ng=G(lv[i]),lfo=ac.createOscillator(),lg=G(lv[i]*.5);lfo.frequency.value=.03+i*.013;lfo.connect(lg).connect(ng.gain);lfo.start();src.push(lfo);
+   [[1,1],[2,.25],[3,.08]].forEach(([h,a])=>[-1,1].forEach(s=>{const o=ac.createOscillator(),p=ac.createStereoPanner();o.frequency.value=f*h;o.detune.value=s*(3+i*.7);p.pan.value=s*(.2+i*.12);
+    o.connect(G(a*.5)).connect(p).connect(ng);o.start();src.push(o);}));
+   ng.connect(bus.drone);});
+ }
+ const loop=b=>{const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.start();src.push(s);return s;};
+ if(c.noise==='wind'){
+  const b=nbuf(8,.2);
+  [[-1,420,.5],[1,900,.5],[-.4,1800,.28],[.4,3000,.2]].forEach(([pan,f,l],i)=>{
+   const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.3;bp.frequency.value=f;
+   const lf=ac.createOscillator();lf.frequency.value=.031+i*.017;lf.connect(G(f*.45)).connect(bp.frequency);lf.start();src.push(lf);
+   const g=G(l),gl2=ac.createOscillator();gl2.frequency.value=.047+i*.021;gl2.connect(G(l*.45)).connect(g.gain);gl2.start();src.push(gl2);
+   const p=ac.createStereoPanner();p.pan.value=pan;loop(b).connect(bp).connect(g).connect(p).connect(bus.noise);});
+ }else if(c.noise==='steady'){
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.Q.value=.5;loop(nbuf(9,.12)).connect(lp).connect(G(1.1)).connect(bus.noise);
+ }
+ // breath cue: a wave of filtered air, no pitch
+ const cg=S.cg=G(1e-4),cf=S.cf=ac.createBiquadFilter();cf.type='bandpass';cf.Q.value=.8;cf.frequency.value=280;
+ const air=ac.createBiquadFilter();air.type='highpass';air.frequency.value=3800;
+ loop(nbuf(7,.6)).connect(cg);cg.connect(cf).connect(bus.cue);cg.connect(air).connect(G(.16)).connect(bus.cue);
+}
+const ease=x=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,x)));
+const vOf=(b,x)=>x<b.i?ease(x/b.i):(x-=b.i)<b.h1?1:(x-=b.h1)<b.o?1-ease(x/b.o):0;
+function schedBreath(S,b){
+ // one continuous curve per breath, so in, hold and out never meet at a seam
+ const at=S.T0+b.t;if(at<ac.currentTime+.02)return;
+ const d=b.i+b.h1+b.o+b.h2,N=Math.max(24,Math.ceil(d*30));
+ const p=Math.min(1,Math.max(0,(b.t-S.A)/S.L)),lv=.55*(S.sleep?1-.6*p:1);
+ const g=new Float32Array(N),f=new Float32Array(N),dr=new Float32Array(N);
+ for(let j=0;j<N;j++){const v=vOf(b,d*j/(N-1));g[j]=lv*v+1e-4;f[j]=260*Math.pow(1400/260,v);dr[j]=1+.08*v;}
+ const cur=(par,arr)=>{try{par.setValueCurveAtTime(arr,at+.002,d-.004)}catch(e){}};
+ if(S.c.cue){cur(S.cg.gain,g);cur(S.cf.frequency,f);}
+ cur(S.bus.drone.gain,dr);
+}
+
+/* ---------- wake lock ---------- */
+let wl=null,noteT;
+const note=k=>{$('#note').textContent=t(k);$('#note').classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>$('#note').classList.remove('on'),8000);};
+async function wake(on){
+ try{if(on){if(!('wakeLock' in navigator))throw 0;if(wl)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;});}
+  else if(wl){const w=wl;wl=null;await w.release();}}
+ catch(e){if(on)note('wakeNote');}
+}
+
+/* ---------- session ---------- */
+let S=null;
+const V={dim:0,dimT:0,dimD:4,fade:1,fadeT:1,fadeD:3,end:0,endT:0,endD:6,mode:0,modeT:0,modeD:2.5};
+const to=(k,v,d)=>{V[k+'T']=v;V[k+'D']=d;};
+let lineT=[];
+function say(k){const l=$('#line');lineT.forEach(clearTimeout);l.textContent=t(k);l.className='on';lineT=[setTimeout(()=>l.className='half',4500),setTimeout(()=>l.className='',16000)];}
+function genBreaths(t0,tEnd,c,plan){
+ const [i,h1,o,h2]=c.pat,P=i+h1+o+h2,oEnd=PLANS[plan].ease?o+1:o,out=[];let t=t0,n=0;
+ for(;;){const f=c.ramp&&P>7.5&&n<5?7.5/P+(1-7.5/P)*n/5:1,p=Math.min(1,(t-t0)/(tEnd-t0)),oo=o+(oEnd-o)*p;
+  const b={t,i:i*f,h1:h1*f,o:oo*f,h2:h2*f},d=b.i+b.h1+b.o+b.h2;if(t+d>tEnd)break;out.push(b);t+=d;n++;}
+ return out;
+}
+function begin(){
+ if(S)teardown(S);
+ const plan=store.plan,c=cfg(plan),pl=PLANS[plan];
+ initAudio();
+ if(c.wake)wake(1);
+ const A=20,L=c.len*60,E=A+L;
+ S={plan,c,pace:!!pl.pace,sleep:!!pl.sleep,A,L,E,T0:ac.currentTime+.15,ev:[],breaths:[],bi:0,si:0,bells:[],src:[],lastK:-1,paused:0,done:0};
+ S.now=()=>ac.currentTime-S.T0;
+ buildAudio(S);
+ const s=S,ui=(t,f)=>s.ev.push({t,f}),au=(t,f)=>s.ev.push({t,f,au:1}),bellAt=(t,f,a)=>au(t,at=>{strike(at,f,a,s.bus.bell);s.bells.push(t);});
+ const invite=c.eyes==='invite';
+ ui(.5,()=>say('sitL'));
+ if(invite){ui(6.5,()=>say('eyes'));ui(7.5,()=>to('dim',1,4));}
+ if(S.pace)ui(14,()=>say('soft'));
+ if(c.startBell)bellAt(A,392,1);
+ if(S.pace){
+  const rel=E-(L>=180?40:25);S.rel=rel;
+  S.breaths=genBreaths(A+2,rel,c,plan);
+  if(A+75<rel-20)ui(A+75,()=>say('dizzy'));
+  ui(rel,()=>{say('normal');if(invite&&!s.sleep)to('dim',0,10);});
+  if(invite&&!S.sleep)ui(rel+7,()=>say('open'));
+ }else if(invite){ui(E+1,()=>to('dim',0,10));ui(E+7,()=>say('open'));}
+ if(c.interval>0)for(let k=1;A+k*c.interval*60<E-15;k++)bellAt(A+k*c.interval*60,392,.6);
+ else if(c.interval<0)bellAt(A+L/2,392,.6);
+ for(let k=0;k<c.endBell;k++)bellAt(E+k*4,[392,293.66,392][k],.85);
+ if(S.sleep){
+  au(E,at=>{s.m.gain.setValueAtTime(1,at);s.m.gain.linearRampToValueAtTime(0,at+180);});
+  ui(E,()=>to('fade',0,180));ui(E+182,()=>{record(s);teardown(s);wake(0);s.done=1;show('tap');});
+ }else{
+  ui(E,()=>to('end',1,6));
+  au(E+8,at=>{s.m.gain.setValueAtTime(1,at);s.m.gain.linearRampToValueAtTime(0,at+14);});
+  ui(E+20,()=>{record(s);s.done=1;wake(0);$('#rec2').textContent=recText();show('endO');setTimeout(()=>{if(S===s)teardown(s);},3000);});
+ }
+ S.ev.sort((a,b)=>a.t-b.t);
+ document.body.classList.add('session');$('#intro').classList.add('gone');sheet.classList.remove('open');
+ to('fade',1,2);to('mode',1,2.5);to('dim',0,1);to('end',0,1);
+ $('#clock').textContent='';$('#word').className='';
+}
+function record(s){if(s.recorded)return;s.recorded=1;const pr=Math.min(s.L,Math.max(0,s.now()-s.A));if(pr>=60){store.rec.min+=pr/60;store.rec.n++;save();}}
+function teardown(s){s.src.forEach(x=>{try{x.stop()}catch(e){}});try{s.m.disconnect()}catch(e){}s.src=[];}
+function show(id){['pausedO','endO','tap'].forEach(o=>$('#'+o).classList.toggle('on',o===id));}
+function toIntro(){
+ if(S){record(S);const s=S;teardown(s);S=null;}
+ wake(0);show('');document.body.classList.remove('session','dim','touched');$('#intro').classList.remove('gone');
+ lineT.forEach(clearTimeout);$('#line').className='';to('fade',1,2);to('mode',0,2.5);to('dim',0,1.5);to('end',0,2);render();
+}
+function stop(){
+ if(!S)return;const s=S;
+ if(ac.state==='suspended')ac.resume();
+ const at=ac.currentTime;
+ if(!s.done){s.m.gain.cancelScheduledValues(at);s.m.gain.setValueAtTime(s.m.gain.value,at);s.m.gain.linearRampToValueAtTime(0,at+2.5);
+  const g=ac.createGain();g.gain.value=cfg(s.plan).bellVol*.7;g.connect(muteG);g.connect(verb);strike(at+.05,392,.7,g);}
+ record(s);S=null;show('');setTimeout(()=>teardown(s),2800);toIntro();
+}
+function pause(){if(!S||S.paused||S.done)return;S.paused=1;ac.suspend();show('pausedO');}
+function resume(){if(!S||!S.paused)return;S.paused=0;ac.resume();show('');if(S.c.wake)wake(1);}
+$('#begin').onclick=begin;$('#againB').onclick=()=>{show('');begin();};$('#backB').onclick=toIntro;
+$('#pauseB').onclick=pause;$('#resumeB').onclick=resume;$('#stopB').onclick=stop;$('#stopB2').onclick=stop;
+$('#tap').onclick=toIntro;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else if(S&&S.c.wake&&!S.done)wake(1);});
+let touchT;
+addEventListener('pointerdown',()=>{if(!S)return;document.body.classList.add('touched');clearTimeout(touchT);touchT=setTimeout(()=>document.body.classList.remove('touched'),4000);});
+addEventListener('keydown',e=>{if(!S||S.done)return;if(e.key===' '){e.preventDefault();S.paused?resume():pause();}else if(e.key==='Escape')stop();});
+
+function breathAt(st){
+ const B=S.breaths;if(!B.length)return null;
+ while(S.bi<B.length-1&&st>=B[S.bi+1].t)S.bi++;
+ const b=B[S.bi];let x=st-b.t;if(x<0)return null;
+ if(x<b.i)return{ph:'in',v:ease(x/b.i),k:S.bi*4};x-=b.i;
+ if(x<b.h1)return{ph:'hold',v:1,k:S.bi*4+1};x-=b.h1;
+ if(x<b.o)return{ph:'out',v:1-ease(x/b.o),k:S.bi*4+2};x-=b.o;
+ if(x<b.h2)return{ph:'hold',v:0,k:S.bi*4+3};
+ return null;
+}
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+
+/* ---------- frame loop ---------- */
+let last=performance.now()/1000,rise=0,vs=.3;const lag=[.3,.3,.3,.3],tc=[.25,.5,.8];
+function frame(ms){
+ const pt=ms/1000,dt=Math.min(.1,Math.max(0,pt-last));last=pt;
+ const rm=RM.matches?1:0;
+ let v=null,target=.3,calm=.3,motes=.8,burn=0,bellAge=99;
+ if(S){
+  const st=S.now();
+  for(const e of S.ev){if(e.done)continue;if(e.au?st>=e.t-1.5:st>=e.t){e.done=1;e.au?e.f(S.T0+e.t):e.f();}else if(e.t>st+2)break;}
+  while(S.si<S.breaths.length&&S.breaths[S.si].t<st+3){schedBreath(S,S.breaths[S.si]);S.si++;}
+  const p=Math.min(1,Math.max(0,(st-S.A)/S.L));calm=.15+.85*p;motes=1-.65*p;burn=p*(S.sleep?1:S.pace?.25:.5);
+  const b=S.pace?breathAt(st):null;
+  if(b){v=b.v;
+   if(b.k!==S.lastK){S.lastK=b.k;
+    const w=S.c.words,show=w==='always'||(w==='first'&&(st<S.A+62||b.k<20));
+    const we=$('#word');if(show){we.textContent=t(b.ph);we.className='on';}else we.className='';
+    if(S.c.haptics&&navigator.vibrate&&!document.hidden&&(b.ph==='in'||b.ph==='out'))try{navigator.vibrate(b.ph==='in'?12:[8,70,8])}catch(e){}}
+  }else{
+   if(S.lastK!==-1&&!(S.pace&&st<S.rel)){S.lastK=-1;$('#word').className='';}
+   target=st>=S.E?.06:S.pace&&st>=S.rel?.28+.07*Math.sin(st*.7):S.pace?(.3+.05*Math.sin(st*.5))*Math.min(1,Math.max(0,(S.A-st)/5)):.32+.04*Math.sin(st*.45);
+  }
+  for(let i=S.bells.length-1;i>=0;i--)if(S.bells[i]<=st){bellAge=st-S.bells[i];break;}
+  const cl=$('#clock'),mode=S.c.clock;
+  cl.textContent=mmss(mode==='elapsed'?Math.min(S.L,Math.max(0,st-S.A)):Math.min(S.L,S.E-st));
+  document.body.classList.toggle('dim',V.dim>.5);
+ }else target=.3;
+ if(v===null){vs+=(target-vs)*(1-Math.exp(-dt/1.2));v=vs;}else vs=v;
+ lag[0]=v;for(let i=1;i<4;i++)lag[i]+=(lag[i-1]-lag[i])*(1-Math.exp(-dt/tc[i-1]));
+ if(!rm)rise+=dt*(.7+1.3*v);
+ for(const k of['dim','fade','end','mode']){const d=V[k+'T']-V[k],s=dt/Math.max(.01,V[k+'D']);V[k]+=Math.max(-s,Math.min(s,d));}
+ if(gl){
+  gl.uniform2f(U.res,cv.width,cv.height);gl.uniform1f(U.px,cv.width/innerWidth);gl.uniform1f(U.time,rm?0:pt%1000);
+  gl.uniform1f(U.dimk,V.dim);gl.uniform1f(U.fade,V.fade);gl.uniform1f(U.calm,calm);gl.uniform1f(U.motes,motes);gl.uniform1f(U.rise,rise%10000);
+  gl.uniform1f(U.bell,bellAge);gl.uniform1f(U.endk,V.end);gl.uniform1f(U.rm,rm);gl.uniform1f(U.burn,burn);gl.uniform1f(U.mode,V.mode);gl.uniform4f(U.vb,lag[0],lag[1],lag[2],lag[3]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+ }
+ requestAnimationFrame(frame);
+}
+render();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
