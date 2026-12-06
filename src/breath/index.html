@@ -21,9 +21,12 @@ button[aria-pressed=true]{background:var(--ink);color:#17120e;border-color:var(-
 button:disabled{opacity:.35;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid #8a795c55;border-radius:2px;text-decoration:none;font-size:15px;line-height:1}.back:hover,.back:focus-visible{border-color:#d9ccb0;outline:none}@media (max-width:480px){.back{width:34px;height:34px}}</style>
+<style>.back{position:fixed;z-index:5;top:calc(12px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left))}</style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<a class="back" href="../" aria-label="Back to rooms" title="Back to rooms">←</a>
 
 <style>
 #intro{position:fixed;inset:0;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));display:flex;justify-content:center;transition:opacity 1.2s}

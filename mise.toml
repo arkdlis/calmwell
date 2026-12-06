@@ -1,0 +1,6 @@
+[tools]
+node = "22"
+
+[tasks.serve]
+description = "Serve the site locally (src/ is the publish root)"
+run = "npx --yes serve src"

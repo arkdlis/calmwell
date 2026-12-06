@@ -88,11 +88,13 @@ input[type=range]:focus-visible{outline:1px solid #d9ccb0}
 @media (max-width:440px){#brand .w{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid #8a795c55;border-radius:2px;text-decoration:none;font-size:15px;line-height:1}.back:hover,.back:focus-visible{border-color:#d9ccb0;outline:none}@media (max-width:480px){.back{width:34px;height:34px}}</style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <header id="hud">
+  <a class="back" href="../" aria-label="Back to rooms" title="Back to rooms">←</a>
   <span id="brand"><span class="w">Calmwell </span><b id="moveNo">· 01</b></span>
   <span id="run" aria-live="off">in time 0</span>
   <button id="tim" title="Timing offset">Timing</button>

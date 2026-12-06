@@ -137,7 +137,7 @@ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now(),now=()=>(performance.now()-T0)/1000;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const DUR=3.8;
-const LINK='artifact';   // in the repo: 'path' — Enter then plays its transition and navigates to g.path
+const LINK='path';   // 'path' for the repo; 'artifact' links to the claude.ai originals
 
 /* m = preview drawn by the shader; f = the room's note in the Gmaj9#11 family */
 const GAMES=[

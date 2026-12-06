@@ -71,11 +71,13 @@ button[hidden]{display:none}
 #reset{margin-top:2vh;height:30px;font-size:11px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid #8a795c55;border-radius:2px;text-decoration:none;font-size:15px;line-height:1}.back:hover,.back:focus-visible{border-color:#d9ccb0;outline:none}@media (max-width:480px){.back{width:34px;height:34px}}</style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <header id="hud">
+  <a class="back" href="../" aria-label="Back to rooms" title="Back to rooms">←</a>
   <span id="brand"><span class="w">Calmwell </span><b id="moveNo">· 01</b></span>
   <button id="snd" aria-pressed="false" title="Sound">Sound</button>
   <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
