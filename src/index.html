@@ -223,19 +223,19 @@ const TPATH=[[[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[1,1],[0,1],[0,2]],
   [[1,2],[2,2],[3,2],[3,3],[2,3],[1,3],[0,3],[0,4],[0,5]],
   [[1,5],[1,4],[2,4],[3,4],[4,4],[5,4],[5,5]],
   [[2,5],[3,5],[4,5]]];
-const TCOL=['#eda85c','#a9c4c6','#f1a2a0','#cfa6e3','#ef8b54'],TTEX=[0,1,2,0,1];
+const TCOL=['#eda85c','#cc4f21','#c97b6b','#8a4f6e','#e8dcc0'],TTEX=[0,1,2,0,1];   // the games' first five kinds: glow, ember, rose, plum, cream
 const dirBit=(a,b)=>b[1]<a[1]?1:b[1]>a[1]?2:b[0]<a[0]?4:8;
 const TC=[];TPATH.forEach((pth,id)=>pth.forEach((c,i)=>{TC[c[1]*6+c[0]]=[id+1,i?dirBit(c,pth[i-1]):0,i<pth.length-1?dirBit(c,pth[i+1]):0,i]}));
 /* Chain: three six-orb chains on a 7 x 7 board, the game's six hues */
 const CPATH=[[1,1],[2,1],[3,1],[3,2],[3,3],[2,3], [4,5],[5,5],[5,4],[5,3],[4,3],[4,2], [0,4],[1,4],[1,5],[2,5],[3,5],[3,4]];
-const CHUE=['#c86336','#f5e9d4','#4f9b9d','#f8b964','#905473','#b49dd9'];
+const CHUE=['#cc4f21','#e8dcc0','#c97b6b','#eda85c','#8a4f6e','#8c7c64'];
 const DATA=`
 const vec3 TP[5]=vec3[5](${TCOL.map(h=>v3(disp(h))).join(',')});
 const float TT[5]=float[5](${TTEX.map(x=>x.toFixed(1)).join(',')});
 const float TL[5]=float[5](${TPATH.map(x=>x.length.toFixed(1)).join(',')});
 const vec4 TC[36]=vec4[36](${TC.map(c=>`vec4(${c.join('.,')}.)`).join(',')});
 const vec2 CP[18]=vec2[18](${CPATH.map(c=>`vec2(${c[0]}.,${c[1]}.)`).join(',')});
-const vec3 CPAL[6]=vec3[6](${CHUE.map(h=>v3(lin(h))).join(',')});`;
+const vec3 CPAL[6]=vec3[6](${CHUE.map(h=>v3(disp(h))).join(',')});`;
 
 /* ---------- shaders ---------- */
 const VS=`#version 300 es
@@ -247,7 +247,8 @@ uniform float D,time,shown,k,g,ms,ma,mb,mx,mv,ta,tb,zoom,fade,turbx;
 out vec4 o;
 const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058),CREAM=vec3(.85,.80,.69);
 const float PI=3.14159265,TAU=6.2831853,SECM=1.0471976;
-const vec3 WGOLD=vec3(1.,.93,.78);
+const vec3 WGOLD=vec3(1.,.93,.78),SHADE=vec3(.66,.5,.44);
+const float CTEX[6]=float[6](0.,2.,1.,1.,2.,0.);
 ${DATA}
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
@@ -304,10 +305,10 @@ vec3 m1(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   return o;
 }
 /* 2 Threads: five textured threads laid one after another until every square is covered */
-float pat(vec2 f,float k){
-  if(k<.5)return 1.;
-  if(k<1.5)return mix(.62,1.,smoothstep(.38,.5,abs(fract((f.x+f.y)*3.)-.5)*2.));
-  vec2 q=fract(f*4.+.5)-.5;return mix(.58,1.,smoothstep(.17,.25,length(q)));}
+float pat(float k,vec2 dc,float bay,vec2 u,float core,bool light){   // which dither cells take the warm shade
+  if(k<.5)return 0.;
+  if(k<1.5)return step(.5,mod(dc.x+dc.y,2.));
+  return light?step(bay+.001,smoothstep(-.15,.75,u.y)):step(core,.5)*step(bay+.001,.6);}
 vec3 m2(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   vec2 g=(u+1.)*3.,ci=floor(g),f=g-ci;
   if(ci.x<0.||ci.y<0.||ci.x>5.||ci.y>5.)return col;
@@ -321,43 +322,46 @@ vec3 m2(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   if(idx<=head){
     int bits=int(s.y+.5)|(idx+1.<=head?int(s.z+.5):0);
     float dd=linkD(f,bits,.03),w=.165,ap=step(bay+.001,clamp((head-idx)*1.6,0.,1.));
-    float a=clamp((w-dd)/ec+.5,0.,1.)*ap,halo=exp(-pow(max(dd-w,0.)/.11,2.))*ap;
+    float a=clamp((w-dd)/ec+.5,0.,1.)*ap;
     float hh=mod((head-L+1.)*.2*2.6,L+7.)-2.,pulse=comp?exp(-pow((idx-hh)/1.5,2.)):0.;
-    vec3 core=pc*(.78+.32*clamp(1.-dd/w,0.,1.))*(comp?1.:.74)*pat(f,tk)+pc*.42*pulse+GLOW*.12*pulse;
-    cc+=pc*(.2+.18*float(comp)+.2*pulse)*halo*(1.-a);
+    float sh=floor((.66+.34*clamp(1.-dd/w,0.,1.))*4.+bay)/4.;
+    vec3 core=pc*sh*(comp?1.:.74)*mix(vec3(1),SHADE,pat(tk,dc,bay,vec2(0),dd/w,false))+pc*.42*pulse+GLOW*.12*pulse;
     cc=mix(cc,peak(core),a);
   }
   if(idx<.5||idx>L-1.5){
-    vec3 orb=peak(mix(pc,vec3(1.,.95,.86),.1)*(1.+.06*sin(t*1.1+float(id)*1.7))*mix(1.,pat(f,tk),.8));
+    vec2 ou=(f-.5)/.31;float z=sqrt(max(1.-dot(ou,ou),0.));
+    float osh=floor((.5+.5*z)*4.+bay)/4.;
+    vec3 orb=pc*osh*(1.+.06*sin(t*1.1+float(id)*1.7))*mix(vec3(1),SHADE,pat(tk,dc,bay,ou,0.,true));
+    orb+=pc*.28*smoothstep(.7,.97,length(ou))+vec3(1.,.95,.86)*.12*exp(-dot(ou+vec2(.34,.4),ou+vec2(.34,.4))*7.);
+    orb=peak(orb);
     float a=clamp((.31-d0)/ec+.5,0.,1.);
-    cc+=pc*(.3+.25*float(comp))*exp(-pow(max(d0-.31,0.)/.12,2.))*(1.-a);
     cc=mix(cc,orb,a);
   }
   return cc;
 }
-/* 3 Nonogram: clues at the edges, a picture filling in line by line */
+/* 3 Nonogram: rounded cells, a brighter gap every fifth; a picture fills in line by line, with a few cells marked */
 bool nf(vec2 c){vec2 q=c-4.5;float r=length(q);return abs(r-3.15)<.95||r<1.15;}
+const vec3 RULEC=vec3(.54,.475,.36);
 vec3 m3(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
-  const float S=.17;vec2 O=vec2(-.7);
+  const float S=.15;vec2 O=vec2(-.75);   // centred, 1.5 wide
   vec2 g=(u-O)/S,ci=floor(g),f=g-ci;
-  vec3 o=col;float es=e/S,ph=fract(t/20.),vis=1.-smoothstep(.9,.98,ph);
+  vec3 o=col;float es=e/S,ph=fract(t/20.),vis=1.-smoothstep(.9,.98,ph),prog=ph*1.35;
   bool inx=ci.x>=0.&&ci.x<10.,iny=ci.y>=0.&&ci.y<10.;
   if(inx&&iny){
-    o=mix(o,vec3(.115,.082,.072)+F*.05,.88);
-    float ln=min(min(f.x,1.-f.x),min(f.y,1.-f.y));
-    o+=CREAM*.035*step(ln,es*.7);
-    o+=CREAM*.07*step(min(abs(g.x-5.),abs(g.y-5.)),es*.9);
-    float sh=step(bay+.001,clamp((ph*1.35-(ci.y*10.+ci.x)/100.)*8.,0.,1.)*vis);
-    if(nf(ci)){float sd=sdBox(f-.5,vec2(.4));o=mix(o,win(F)+GLOW*.12*smoothstep(-es*1.5,0.,sd),step(sd,0.)*sh);}
-    else o+=CREAM*.12*exp(-dot(f-.5,f-.5)/.004)*sh;
-  }else if(iny&&u.x<O.x-.03&&u.x>-1.1){
-    float n=0.;bool pv=false;for(int x=0;x<10;x++){bool b=nf(vec2(float(x),ci.y));if(b&&!pv)n++;pv=b;}
-    float m=floor((O.x-.03-u.x)/.075),fx=fract((O.x-.03-u.x)/.075);
-    if(m<n&&fx>.3&&fx<.75&&f.y>.38&&f.y<.62)o+=CREAM*.3;
-  }else if(inx&&u.y<O.y-.03&&u.y>-1.1){
-    float n=0.;bool pv=false;for(int y=0;y<10;y++){bool b=nf(vec2(ci.x,float(y)));if(b&&!pv)n++;pv=b;}
-    float m=floor((O.y-.03-u.y)/.075),fy=fract((O.y-.03-u.y)/.075);
-    if(m<n&&fy>.3&&fy<.75&&f.x>.38&&f.x<.62)o+=CREAM*.3;
+    float sd;vec3 cell=well(f-.5,es,F,col,sd);
+    // every fifth gap carries a bright line
+    float dl=max(step(abs(g.x-5.),es*.9),step(abs(g.y-5.),es*.9));
+    o=mix(cell,RULEC*.78,dl*.6*step(0.,sd));
+    float sh=step(bay+.001,clamp((prog-(ci.y*10.+ci.x)/100.)*8.,0.,1.)*vis);
+    float d0=length(f-.5);
+    if(sd<0.&&sh>.5){
+      if(nf(ci)){
+        vec3 Fl=F*(.86+.12*hash(ci))*.95+EMBER*.13+GLOW*.16*smoothstep(-es*1.6,0.,sd);
+        o=peak(max(Fl,EMBER*.36+GLOW*.13));
+      }else if(hash(ci+4.7)<.3){         // a marked cell: a small dark void with a thin glow ring
+        o=mix(o,NIGHT*.32,smoothstep(.2,.17,d0))+GLOW*.6*exp(-pow((d0-.235)*22.,2.));
+      }
+    }
   }
   return o;
 }
@@ -372,8 +376,9 @@ vec3 m4(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   for(int i=0;i<6;i++){if(CP[pi*6+i]==ci){ix=float(i);if(i>0)pv=CP[pi*6+i-1];if(i<5)nx=CP[pi*6+i+1];}}
   bool inp=ix>-.5;
   float drawn=(ct-.7)/.34,st=ct-3.1;
-  vec3 chc=CPAL[int(mod(cn*5.+2.,6.))],pc=CPAL[int(floor(hash(ci+.3)*6.))];
-  if(inp&&st<.45)pc=mix(pc,chc,step(bay+.001,clamp(ct/.6,0.,1.)));
+  int ck=int(mod(cn*5.+2.,6.)),pk=int(floor(hash(ci+.3)*6.));
+  if(inp&&st<.45&&step(bay+.001,clamp(ct/.6,0.,1.))>.5)pk=ck;
+  vec3 chc=CPAL[ck],pc=CPAL[pk];
   bool sel=inp&&ix<=drawn&&st<0.;
   float L=clamp(drawn+1.,1.,6.);
   if(sel){
@@ -388,12 +393,16 @@ vec3 m4(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   float dm=inp?clamp(st/.42,0.,1.):0.,vis=inp&&st>=.42?clamp((ct-3.9)/.55,0.,1.):1.;
   float r=.355*(sel?1.12:1.)*(1.+.024*sin(t*.85+hash(ci)*6.));
   vec2 q=f-vec2(.5,.5-(1.-vis)*.35);float d=length(q)/r;
-  o+=pc*.42*step(bay+.001,.38*(sel?1.5:1.)*exp(-pow(max(d-1.,0.)/.32,2.))*step(1.,d)*.7*vis*(1.-dm))*.5;
+  o+=pc*.3*step(bay+.08,.3*(sel?1.6:1.)*exp(-pow(max(d-1.,0.)/.26,2.))*step(1.,d)*.9*vis*(1.-dm))*.45;
   if(dm>0.&&dm<1.)o+=mix(pc,GLOW,.5)*.55*(1.-dm)*exp(-pow((d-1.-1.3*dm)*5.,2.));
   if(d<1.){
     float z=sqrt(max(1.-d*d,0.));
-    vec3 c=pc*(.58+.42*z)+pc*.6*smoothstep(.6,.97,d)+GLOW*.06*smoothstep(.8,.99,d);
-    vec2 hl=q/r+vec2(.34,.4);c+=vec3(1.,.95,.86)*.16*exp(-dot(hl,hl)*7.);
+    float tk=CTEX[pk],osh=floor((.5+.5*z)*4.+bay)/4.;
+    vec2 hl=q/r+vec2(.34,.4);
+    float tx=tk<.5?0.:tk<1.5?step(.5,mod(dc.x+dc.y,2.)):step(bay+.001,smoothstep(-.15,.75,q.y/r));
+    vec3 c=pc*osh*mix(vec3(1),SHADE,tx);
+    c+=pc*.28*smoothstep(.7,.97,d)+GLOW*.04*smoothstep(.8,.99,d);
+    c+=vec3(1.,.95,.86)*.12*exp(-dot(hl,hl)*7.);
     c*=1.+.5*(1.-smoothstep(.05,.2,dot(pc,vec3(.2126,.7152,.0722))));
     if(sel)c*=1.18;
     c=mix(peak(c),GLOW*1.05,dm*.8);
