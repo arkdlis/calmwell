@@ -271,8 +271,8 @@ float tri(float x){return abs(fract(x)-.5)*2.;}
 
 /* 0 Sweeper: a board that settles outward from one touch, then returns to fog.
    Cells sit on whole dither pixels (pitch P, one-pixel gap) so every edge and gap renders the same, as in the game. */
-// whole-pixel cell pitch when the preview is at rest; while it zooms the pitch glides, so the board scales smoothly instead of jumping a pixel at a time
-float snapN(float p){return max(3.,zoom>.002&&zoom<.998?p:floor(p+.5));}
+// whole-pixel cell pitch
+float snapN(float p){return max(3.,floor(p+.5));}
 vec2 snapPx(vec2 dc,float bw){return dc-floor(mc/D+.5)+floor(bw*.5);}   // dither pixels from the board's corner
 vec3 m0(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   float P=snapN(2./7./e),bw=P*7.;
@@ -532,7 +532,7 @@ void main(){
 
   /* the room preview, dissolving through the dither between rooms */
   if(mv>0.){
-    bool pb=bay+.001<mx;float id=pb?mb:ma,tt=pb?tb:ta,sc=ms*(1.+zoom*1.4);
+    bool pb=bay+.001<mx;float id=pb?mb:ma,tt=pb?tb:ta,sc=ms*(1.+zoom*1.4*step(5.5,id));  // breath, ripples, mandala (ids 6-8) zoom in on enter; the rest only dither out
     col=mix(col,motif(id,(p-mc)/sc,D/sc,tt,F,col,bay,dc),step(bay+.001,mv));
   }
   /* quiet the corner where the room's name sits */
@@ -673,8 +673,9 @@ $('#prev').addEventListener('click',()=>{audio();show(cur-1)});
 $('#next').addEventListener('click',()=>{audio();show(cur+1)});
 enter.addEventListener('click',e=>{
   audio();const g=GAMES[cur];pluck(g.f,.12);pluck(g.f*1.5,.09,.12);pluck(g.f*2,.07,.24);
-  tween('zoom',1,1.3);setTimeout(()=>tween('fade',1,.7),700);
-  e.preventDefault();setTimeout(()=>location.href=g.path,1400);
+  const zooms=g.m>=6;   // breath, ripples, mandala zoom in; the others dither out right away
+  tween('zoom',1,zooms?1.3:.9);setTimeout(()=>tween('fade',1,zooms?.7:.8),zooms?700:0);
+  e.preventDefault();setTimeout(()=>location.href=g.path,zooms?1400:950);
 });
 tr.on(()=>{if(phase==='lobby'){const g=GAMES[cur];kindEl.textContent=tr('game.'+g.id+'.kind');descEl.textContent=tr('game.'+g.id+'.desc');
   nameEl.innerHTML=[...gname(g).toUpperCase()].map((ch,j)=>`<span style="--d:${j*45}ms">${ch}</span>`).join('');nameEl.setAttribute('aria-label',gname(g));
