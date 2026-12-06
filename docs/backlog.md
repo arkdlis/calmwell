@@ -55,5 +55,5 @@ Resonance
   New `Snd.cue`: 5 s tail, brighter partials, louder (.12 / .09 replay); plate voices go through a bus that ducks to .15 while it rings.
 
 Chain
-- [ ] **Explain special blocks.** Intro/how-to text (and maybe a first-time hint) for each special type: bloom, frost, and loop-settles-all. Fits with "check how to play" in section 6.
+- [x] **Explain special blocks.** Intro now explains loops, blooms (match anything; clear 3×3, or row and column from nine) and frost (two cracks from neighbouring settles). One-time in-game lines the first time a bloom forms and when frost first arrives (`store.seen`).
 

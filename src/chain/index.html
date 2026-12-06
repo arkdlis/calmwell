@@ -37,7 +37,7 @@
   <h1>Calmwell</h1>
   <p class="sub">Please, take a seat.</p>
   <button id="go" class="primary">Begin</button>
-  <p class="how">Draw through orbs of the same kind. Three or more settle.<br>Close a loop to settle every orb of its kind.<br>There is no hurry, and nothing can be lost.</p>
+  <p class="how">Drag through touching orbs of one kind. Three or more settle.<br>Close a loop to settle every orb of that kind.<br>A chain of six or more leaves a bloom: it matches any kind, and when it settles it clears the 3×3 around it (nine or more: its whole row and column).<br>Frost locks an orb. Settle something next to it to crack it, twice, then it is free.<br>There is no hurry, and nothing can be lost.</p>
   <p id="stats"></p>
   <button class="reset" id="wipe" hidden></button>
 </main>
@@ -472,7 +472,7 @@ function resolve(cells,ringCell){
   for(const [c,at] of clear){const o=G[c];o.die=at;o.sel=-99;dying.push(o);G[c]=null;if(!o.k)settled[o.c]++;last=Math.max(last,at);}
   const hold=last+DUR_DIE*.75;
   if(bloomAt>=0){const o=mk(-1,bloomK,0,bloomAt%cols,(bloomAt/cols)|0);o.showT=clear.get(bloomAt)+DUR_DIE*.6;o.flash=o.showT;G[bloomAt]=o;
-    Snd.bloom(o.showT);}
+    Snd.bloom(o.showT);hintOnce('bloom','A bloom. It joins any chain, and opens when it settles.');}
   collapse(hold);
   if(!hasChain())pendShuffle=true;
   stats.freed+=freed;
@@ -602,7 +602,7 @@ function completeGoal(){
     $('#goalText').style.opacity=0;
     setTimeout(()=>{showGoal();$('#goalText').style.opacity=1;},700);
     Snd.shift(movement);
-    if(movement===3)seedFrost(3);
+    if(movement===3){seedFrost(3);hintOnce('frost','Frost. Settle beside it to crack it.');}
     say('A new movement. No hurry.');save();
   },3200);
 }
@@ -615,6 +615,7 @@ function seedFrost(n){
 
 /* ---------- words ---------- */
 let sayT;
+function hintOnce(k,t){store.seen=store.seen||{};if(store.seen[k])return;store.seen[k]=1;setTimeout(()=>say(t),1800);}
 function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
   sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
 
