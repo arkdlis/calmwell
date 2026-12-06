@@ -87,9 +87,9 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 #hud{position:fixed;inset:0;display:none;user-select:none}
 body.session #hud{display:block}
 #word,#line{position:absolute;left:0;right:0;text-align:center;padding:0 24px;opacity:0;transition:opacity 1.4s;pointer-events:none}
-#word{bottom:calc(30% + env(safe-area-inset-bottom));font-size:15px;letter-spacing:.34em;padding-left:calc(24px + .34em);text-transform:uppercase}
+#word{top:calc(22% + env(safe-area-inset-top));font-size:15px;letter-spacing:.34em;padding-left:calc(24px + .34em);text-transform:uppercase}
 #word.on{opacity:.9}body.dim #word.on{opacity:.28}
-#line{bottom:calc(15% + env(safe-area-inset-bottom));font-size:clamp(14px,2.2vmin,17px);letter-spacing:.14em;line-height:1.4;text-wrap:balance}
+#line{top:calc(30% + env(safe-area-inset-top));font-size:clamp(14px,2.2vmin,17px);letter-spacing:.14em;line-height:1.4;text-wrap:balance}
 #word,#line{text-shadow:0 0 14px rgba(23,18,14,.95),0 0 4px rgba(23,18,14,.8)}
 #line.on{opacity:1}#line.half{opacity:.45}
 #clock{position:absolute;top:calc(18px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:var(--ink);font-size:12px;letter-spacing:.24em;opacity:.45;font-variant-numeric:tabular-nums;transition:opacity 2s}
