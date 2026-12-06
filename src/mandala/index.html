@@ -239,8 +239,9 @@ const Snd={muted:false,ac:null,
     const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2,compressor:{threshold:-16,knee:12,ratio:4,attack:.008,release:.25}});
     const verb=Calmwell.audio.reverb(ac,3.4,2.6),wet=ac.createGain();
-    wet.gain.value=.6;verb.connect(wet).connect(master.effects);
-    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master.effects);this.send=verb;
+    const bass=ac.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=240;bass.gain.value=7;bass.connect(master.effects);   // fuller low chant and drums
+    wet.gain.value=.6;verb.connect(wet).connect(bass);
+    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(bass);this.send=verb;
     const nb=this.nb=ac.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
     Calmwell.audio.ambience(ac,master.ambient,{hum:null,wind:.45});   // quieter bed for the listening rooms
     // the chant: additive sines through vowel formants, G2 with a D3 above, slow vibrato
@@ -329,7 +330,7 @@ function bloom(kind,x,y,lvl,tperf){const [fx,fy]=fold(x,y);blooms[bi]=[fx,fy,tpe
 const deposits=[];      // light waiting for its note to be heard
 function voice(e,w,lvl){
   if(e.type==='t'){Snd.tongue(pickT(e.r),w,.11*lvl,e.pan);bloom(0,e.x,e.y,lvl,toPerf(w));}
-  else if(e.type==='c'){Snd.chime(pickC(e.r),w,.07*lvl,e.pan);bloom(1,e.x,e.y,lvl,toPerf(w));}
+  else if(e.type==='c'){Snd.chime(pickC(e.r),w,.045*lvl,e.pan);bloom(1,e.x,e.y,lvl,toPerf(w));}
   else if(e.type==='h'){Snd.vowel(VOWELS[clamp(Math.floor(e.r*4),0,3)],w,.15);Snd.breathe(w,.05*lvl,e.len*SD);
     holds.push({x:e.x,y:e.y,t0:toPerf(w),t1:toPerf(w+e.len*SD),lvl});}
 }
@@ -359,10 +360,10 @@ function schedule(){
 function groove(s,w){
   const k=s%16,n=events.length;density+=(clamp((n-3)/14,0,1)-density)*.08;
   if(density<.04)return;const g=density;
-  if(k===0){Snd.doum(w,.13*g);lastPulse=toPerf(w);}
-  if(k===10&&g>.35)Snd.doum(w,.07*g,98);
-  if(k===4||k===12)Snd.tek(w,.05*g,k===4?-.3:.3);
-  if(k===7&&g>.55)Snd.tek(w,.03*g,.2);
+  if(k===0){Snd.doum(w,.145*g);lastPulse=toPerf(w);}
+  if(k===10&&g>.35)Snd.doum(w,.078*g,98);
+  if(k===4||k===12)Snd.tek(w,.07*g,k===4?-.3:.3);
+  if(k===7&&g>.55)Snd.tek(w,.035*g,.2);
   if(g>.25&&k%2===1)Snd.shaker(w,.018*g*(k%4===3?1:.6),(k%4===1?-.4:.4));
 }
 
@@ -402,10 +403,10 @@ function inputTick(){
       Snd.vowel(VOWELS[clamp(Math.floor(place(P.x0,P.y0)*4),0,3)],P.hw,.15);Snd.breathe(P.hw,.05,30);
       P.hold={x:P.x0,y:P.y0,t0:t,t1:1e9,lvl:1};holds.push(P.hold);Hap.go(8);}
     if(P.mode==='slide'&&Snd.ac){
-      // one chime per sixteenth while sliding, if the finger has travelled
-      const s=Math.floor(stepAt(audioNow()+.03));
+      // one chime per sixteenth while sliding, held back to the next grid step so it lands on the beat
+      const s=Math.ceil(stepAt(audioNow()+.02));
       if(s>P.lastStep&&Math.hypot(P.x-P.sx,P.y-P.sy)>Rm*.05){P.lastStep=s;P.sx=P.x;P.sy=P.y;
-        const w=Math.max(LT0+s*SD,audioNow()+.004);
+        const w=LT0+s*SD;
         const ev={type:'c',x:P.x,y:P.y,r:place(P.x,P.y),pan:panX(P.x)};voice(ev,w,1);record(ev,w);}
     }
   }

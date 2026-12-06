@@ -43,10 +43,10 @@ Cross-cutting
 - [x] **Launcher order and labels.** Order is Breath, Mandala, Ripples, Resonance, Nonogram, Sweeper, Chain, Threads, Breakout. The label over the name is now just the group: Practice, Listening, Thinking, Arcade. The saved "last room" index in the launcher now points at a different room for existing visitors; harmless.
 
 Mandala
-- [ ] **Chimes in sync.** Swipe chimes should land on the beat: quantize to a grid (or the chant's pulse) instead of playing at the touch time.
-- [ ] **Quieter chimes.**
-- [ ] **More bass.** EQ/low-shelf boost so low chant notes are more prominent.
-- [ ] **Drums a bit louder.** Small bump only. (Chant/drum levels were deliberately left for this in section 4.)
+- [x] **Chimes in sync.** Swipe chimes should land on the beat: quantize to a grid (or the chant's pulse) instead of playing at the touch time.
+- [x] **Quieter chimes.**
+- [x] **More bass.** EQ/low-shelf boost so low chant notes are more prominent.
+- [x] **Drums a bit louder.** Small bump only. (Chant/drum levels were deliberately left for this in section 4.)
 
 Resonance
 - [ ] **Tap to probe the slider.** Tapping a spot plays that pitch on the scale; dragging stays for fine tuning. Probing is the natural way to search for the cue's match.
