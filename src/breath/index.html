@@ -14,14 +14,9 @@
    PICTURE: full-screen dithered ember field that rises and sinks with the breath.
    COLOUR and TYPE: Calmwell palette (ground, night, ember, glow, cream ink), IBM Plex Sans 300.
    LAYOUT: the field fills the screen; controls sit in one calm column, then fade during practice. */
-:root{color-scheme:dark;--ground:#16100f;--night:#1b0f18;--ember:#cc4f21;--glow:#eda85c;--ink:#d9ccb0;--muted:#b8a888;--rule:#8a795c}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;background:#17120e;color:var(--ink);font:300 16px/1.5 'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;border-radius:0;cursor:pointer;font-size:12px;letter-spacing:.24em;text-transform:uppercase;height:auto;min-height:40px;padding:0 14px 0 calc(14px + .24em);transition:background .3s,border-color .3s,color .3s,opacity .6s}
-button:hover,button:focus-visible{border-color:var(--ink);outline:none}
-button[aria-pressed=true]{background:var(--ink);color:#17120e;border-color:var(--ink)}
-button:disabled{opacity:.35;cursor:default}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{min-width:0}
+body{margin:0;font-size:16px;line-height:1.5}
+button{transition:background .3s,border-color .3s,color .3s,opacity .6s}
 </style>
 <style>.back{position:fixed;z-index:5;top:calc(12px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left))}</style>
 </head>
@@ -36,16 +31,15 @@ button:disabled{opacity:.35;cursor:default}
 h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;padding-left:.42em;line-height:1.2;text-transform:uppercase;margin:0}
 .sub{font-size:clamp(14px,2.1vmin,17px);letter-spacing:.16em;color:var(--muted);margin:-8px 0 6px}
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
-.plan{text-transform:none;letter-spacing:0;text-align:left;padding:14px 16px;height:auto;display:flex;flex-direction:column;gap:3px;background:rgba(23,18,14,.6);border-color:#8a795c55}
-.plan b{font-weight:300;font-size:13px;letter-spacing:.24em;text-transform:uppercase}.plan span{color:var(--muted);font-size:14px;line-height:1.35}.plan em{font-style:normal;color:#8a795c;font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-top:4px}
+.plan{text-transform:none;letter-spacing:0;text-align:left;padding:14px 16px;height:auto;display:flex;flex-direction:column;gap:3px;background:rgba(23,18,14,.6);border-color:var(--edge)}
+.plan b{font-weight:300;font-size:13px;letter-spacing:.24em;text-transform:uppercase}.plan span{color:var(--muted);font-size:14px;line-height:1.35}.plan em{font-style:normal;color:var(--rule);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-top:4px}
 .plan[aria-pressed=true]{background:rgba(23,18,14,.6);color:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .plan[aria-pressed=true] em{color:var(--glow)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:100%}
 .lab{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
 .step{display:flex;align-items:center;gap:6px}.step button{width:40px;padding:0}.step output{min-width:72px;text-align:center;font-size:13px;letter-spacing:.2em;text-transform:uppercase}
-#begin{font-size:13px;letter-spacing:.28em;padding:12px 32px 12px calc(32px + .28em);min-height:48px;background:#17120e;border-color:#8a795c;margin-top:4px}
-#begin:hover:not(:disabled),#begin:focus-visible{background:var(--ink);color:#17120e}
-.small{font-size:13px;letter-spacing:.08em;color:#8a795c;margin:0;line-height:1.8;max-width:34em}
+#begin{margin-top:4px}
+.small{font-size:13px;letter-spacing:.08em;color:var(--rule);margin:0;line-height:1.8;max-width:34em}
 #rec{font-size:12px;letter-spacing:.2em;text-transform:uppercase}
 @media(max-width:440px){.plans{grid-template-columns:1fr}button{letter-spacing:.16em;padding:0 10px 0 calc(10px + .16em)}}
 </style>
@@ -63,7 +57,7 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
    <button data-lang="en">EN</button><button data-lang="pl">PL</button>
    <button class="sndBtn" data-t="sound"></button>
   </div>
-  <button id="begin" data-t="begin"></button>
+  <button id="begin" class="primary" data-t="begin"></button>
   <p class="small" id="warn" hidden></p>
   <p class="small" data-t="note"></p>
   <p class="small" id="rec"></p>
@@ -72,18 +66,17 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 </main>
 
 <style>
-#sheet{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:rgba(23,18,14,.97);border-left:1px solid rgba(138,121,92,.35);overflow:auto;padding:max(20px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));transform:translateX(102%);transition:transform .45s ease;z-index:5}
+#sheet{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--panel);border-left:1px solid var(--edge);overflow:auto;padding:max(20px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));transform:translateX(102%);transition:transform .45s ease;z-index:5}
 #sheet.open{transform:none}
 #sheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 #sheet h2{font-weight:300;font-size:14px;letter-spacing:.34em;text-transform:uppercase;margin:0}
 .row{padding:12px 0;border-top:1px solid #8a795c33;display:flex;flex-direction:column;gap:8px}
-.row>span{color:#8a795c;font-size:11px;letter-spacing:.22em;text-transform:uppercase}
+.row>span{color:var(--rule);font-size:11px;letter-spacing:.22em;text-transform:uppercase}
 .row .small{text-transform:none;letter-spacing:.08em}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:36px;font-size:11px;letter-spacing:.16em;padding:0 10px 0 calc(10px + .16em)}
 .pat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
 .pat div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-.pat output{color:var(--ink);font-size:17px;letter-spacing:0}.pat .pm{display:flex;gap:4px}.pat .pm button{width:34px;min-height:34px;padding:0;letter-spacing:0}
-input[type=range]{width:100%;accent-color:var(--ember);height:32px}
+.pat output{color:var(--ink);font-size:17px;letter-spacing:0}.pat .pm{display:flex;gap:4px}.pat .pm button{width:34px;height:34px;padding:0;letter-spacing:0}
 </style>
 <aside id="sheet" aria-hidden="true">
  <header><h2 id="setTitle"></h2><button id="closeSet" data-t="close"></button></header>
@@ -106,7 +99,7 @@ body.dim #clock{opacity:.22}
 .ctl{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;opacity:.45;transition:opacity 1.2s}
 .ctl:hover,.ctl:focus-within{opacity:.9}
 body.dim .ctl{opacity:0;pointer-events:none}body.dim.touched .ctl{opacity:.7;pointer-events:auto}
-.ctl button{font-size:11px;min-height:34px;letter-spacing:.2em;padding:0 10px 0 calc(10px + .2em)}
+.ctl button{font-size:11px;height:34px;letter-spacing:.2em;padding:0 10px 0 calc(10px + .2em)}
 .over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;padding:24px;background:rgba(23,18,14,.4)}
 .over.on{display:flex}.over p{margin:0;font-size:clamp(14px,2.2vmin,17px);letter-spacing:.14em}.over .small{font-size:12px;letter-spacing:.2em;text-transform:uppercase}
 #tap{background:none}#tap p{opacity:.3;font-size:12px;letter-spacing:.24em;text-transform:uppercase}
@@ -233,7 +226,7 @@ const VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 const FS=`#version 300 es
 precision highp float;
-uniform vec2 res;uniform float px,time,dimk,fade,calm,motes,rise,bell,endk,rm,burn,mode;uniform vec4 vb;
+uniform vec2 res;uniform float px,D,time,dimk,fade,calm,motes,rise,bell,endk,rm,burn,mode;uniform vec4 vb;
 out vec4 o;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
@@ -255,12 +248,12 @@ vec3 fog(vec2 p){                                                   // the games
  float body=1.-smoothstep(.55,1.7,length(q));
  return mix(GROUND,f*.30+GROUND*.5,body);
 }
-vec3 scene(vec2 p){
+vec3 scene(vec2 p,float bay){                                       // bay: this dither cell's Bayer threshold
  vec2 size=res/px;float asp=size.x/size.y;vec2 uv=p/size;float x=uv.x*asp,y=1.-uv.y;
  float turb=mix(1.,.4,calm)*(1.-rm);float v0=vb.x;
  float yy=y+(noise(vec2(x*3.,y*5.-time*.4))-.5)*.03*turb;           // heat warp
  float g=fbm(vec2(x*2.4+time*.012,y*2.4-time*.025));                // base grain
- vec3 col=mix(GROUND,NIGHT,smoothstep(.25,.75,g));
+ vec3 col=mix(GROUND,NIGHT,floor(smoothstep(.25,.75,g)*3.+bay)/3.);   // grain in three dithered tones
  float L=0.,top0=0.;
  for(int i=0;i<4;i++){                                               // stacked bands, each lagging the breath a little more
   float fi=float(i);float b=i==0?vb.x:i==1?vb.y:i==2?vb.z:vb.w;
@@ -274,9 +267,11 @@ vec3 scene(vec2 p){
  L+=exp(-max(yy,0.)*9.)*(.22+.35*v0);                                // embers on the floor
  L*=(.82+.36*fbm(vec2(x*5.,yy*7.-time*.6*turb)))*mix(1.,.7,burn);
  L*=mix(1.,.45+.8*v0,rm);
- col=mix(col,heat(L),smoothstep(0.,.12,L));
+ L=floor(L*7.+bay)/7.;                                               // heat in dithered steps, like the games' fog
+ col=mix(col,heat(L),step(.01,L));
  col*=mix(1.,.09,dimk);                                              // closed eyes: the field goes near black
- float edge=exp(-pow((yy-top0)*size.y/5.,2.))*(.5+.5*noise(vec2(x*7.+time*.2,time*.3)));
+ float edge=exp(-pow((yy-top0)*size.y/(2.*D),2.))*(.5+.5*noise(vec2(x*7.+time*.2,time*.3)));
+ edge=step(bay+.001,edge*1.4)*.75;                                   // the rim: a dithered seam, not a smooth line
  col+=mix(GLOW*.8,EMBER,dimk*.7)*edge*(.22+.38*v0)*mix(1.,.6,dimk)*mix(1.,.6,burn);
  float m=0.;                                                         // motes
  for(int l=0;l<3;l++){float fl=float(l),cs=46.+fl*22.;
@@ -291,11 +286,11 @@ vec3 scene(vec2 p){
  return col*fade;
 }
 void main(){
- vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);vec2 css=frag/px;vec2 cell=floor(css/3.);
- float ember=step(bayer4(cell)+.001,mode);                       // dithered dissolve between fog and ember field
- vec3 col=ember>.5?scene((cell+.5)*3.):fog((cell+.5)*3.);
+ vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);vec2 css=frag/px;vec2 cell=floor(css/D);float bay=bayer4(cell);
+ float ember=step(bay+.001,mode);                                // dithered dissolve between fog and ember field
+ vec3 col=ember>.5?scene((cell+.5)*D,bay):fog((cell+.5)*D);
  float dk=dimk*ember;
- col=floor(col*28.+bayer4(cell))/28.;
+ col=floor(col*28.+bay)/28.;
  col+=(hash(cell+fract(time))-.5)*.025*mix(1.,.25,dk)*mix(1.,fade,ember);
  col*=1.-.45*pow(length(frag/res-.5)*1.25,2.);
  o=vec4(max(col,0.),1);
@@ -305,7 +300,7 @@ if(gl){
  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;};
  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
  gl.bindVertexArray(gl.createVertexArray());
- 'res px time dimk fade calm motes rise bell endk rm burn mode vb'.split(' ').forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+ 'res px D time dimk fade calm motes rise bell endk rm burn mode vb'.split(' ').forEach(n=>U[n]=gl.getUniformLocation(prog,n));
 }
 const resize=()=>{const d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';if(gl)gl.viewport(0,0,cv.width,cv.height);};
 addEventListener('resize',resize);resize();
@@ -506,7 +501,7 @@ function frame(ms){
  if(!rm)rise+=dt*(.7+1.3*v);
  for(const k of['dim','fade','end','mode']){const d=V[k+'T']-V[k],s=dt/Math.max(.01,V[k+'D']);V[k]+=Math.max(-s,Math.min(s,d));}
  if(gl){
-  gl.uniform2f(U.res,cv.width,cv.height);gl.uniform1f(U.px,cv.width/innerWidth);gl.uniform1f(U.time,rm?0:pt%1000);
+  gl.uniform2f(U.res,cv.width,cv.height);gl.uniform1f(U.px,cv.width/innerWidth);gl.uniform1f(U.D,Math.max(2,Math.min(4,Math.round(Math.min(innerWidth,innerHeight)/300))));gl.uniform1f(U.time,rm?0:pt%1000);
   gl.uniform1f(U.dimk,V.dim);gl.uniform1f(U.fade,V.fade);gl.uniform1f(U.calm,calm);gl.uniform1f(U.motes,motes);gl.uniform1f(U.rise,rise%10000);
   gl.uniform1f(U.bell,bellAge);gl.uniform1f(U.endk,V.end);gl.uniform1f(U.rm,rm);gl.uniform1f(U.burn,burn);gl.uniform1f(U.mode,V.mode);gl.uniform4f(U.vb,lag[0],lag[1],lag[2],lag[3]);
   gl.drawArrays(gl.TRIANGLES,0,3);

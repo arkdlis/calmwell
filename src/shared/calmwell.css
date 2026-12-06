@@ -1,4 +1,4 @@
-/* Calmwell base: palette tokens, type, buttons, back link. Loaded by every page, before its own styles. */
+/* Calmwell base: palette tokens, type, buttons, back link, sliders. Loaded by every page, before its own styles. */
 :root{color-scheme:dark;
   --bg:#17120e;      /* page ground */
   --night:#1b0f18;
@@ -7,19 +7,36 @@
   --ink:#d9ccb0;     /* text, pressed buttons */
   --muted:#b8a888;   /* secondary text */
   --rule:#8a795c;    /* tertiary text, strong borders */
-  --edge:#8a795c55;  /* quiet borders */
+  --edge:#8a795c55;  /* quiet borders: buttons, panels */
+  --panel:#17120ef2; /* panels and sheets over the scene */
   --font:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
 body{color:var(--ink);font-family:var(--font);font-weight:300}
-button{font:inherit;color:inherit;background:transparent;border:1px solid var(--edge);cursor:pointer;
+
+/* buttons: square corners, hairline edge, spaced capitals */
+button,.btn{font:inherit;color:inherit;background:transparent;border:1px solid var(--edge);cursor:pointer;white-space:nowrap;text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;
   font-size:12px;letter-spacing:.24em;text-transform:uppercase;padding:0 14px 0 calc(14px + .24em);height:36px;border-radius:0}
-button:hover,button:focus-visible{border-color:var(--ink);outline:none}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:hover,button:focus-visible,.btn:hover,.btn:focus-visible{border-color:var(--ink);outline:none}
+button:active,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.35;cursor:default;border-color:var(--edge);background:transparent;color:inherit}
 button[hidden]{display:none}
+/* the one call to action on a screen: Begin, Enter, Another */
+.primary{font-size:13px;letter-spacing:.28em;height:auto;min-height:46px;padding:12px 32px 12px calc(32px + .28em);background:var(--bg);border-color:var(--rule)}
+.primary:hover:not(:disabled),.primary:focus-visible{background:var(--ink);color:var(--bg)}
 .reset{margin-top:2vh;height:30px;font-size:11px;color:var(--rule);border-color:transparent}   /* intro's per-app reset (Calmwell.resetButton) */
 .reset:hover,.reset:focus-visible{color:var(--ink)}
-.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid var(--edge);border-radius:2px;text-decoration:none;font-size:15px;line-height:1}
+.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid var(--edge);text-decoration:none;font-size:15px;line-height:1}
 .back:hover,.back:focus-visible{border-color:var(--ink);outline:none}
+
+/* sliders: a hairline track and a small square thumb */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--rule)}
+input[type=range]::-moz-range-track{height:1px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-7px;background:var(--ink);border:0;border-radius:0}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--ink);border:0;border-radius:0}
+input[type=range]:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+
 @media (max-width:480px){.back{width:34px;height:34px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

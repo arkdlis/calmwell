@@ -12,37 +12,30 @@
 /* VOICE: Calmwell's gentle corporate calm. IDEA: read the numbers and let a shape of light settle out of the fog.
    PICTURE: the whole screen is the board, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink.
    TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, board with clues centred, tools and message line bottom. */
-button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;cursor:pointer;
-  font-size:12px;letter-spacing:.24em;text-transform:uppercase;padding:0 14px 0 calc(14px + .24em);height:36px;border-radius:2px;white-space:nowrap}
-button:active,button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-color:#d9ccb0}
-button:disabled{opacity:.32;cursor:default;border-color:#8a795c55;background:transparent;color:inherit}
 .bar{position:fixed;left:0;right:0;display:flex;align-items:center;gap:10px;opacity:0;transition:opacity 1.2s;pointer-events:none}
 .bar.on,#hud.on{opacity:1;pointer-events:auto}
 #hud{top:0;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));height:calc(56px + env(safe-area-inset-top))}
 #tools{bottom:0;justify-content:center;padding:0 calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+#brand{margin-right:0}
 #sizeBtn{margin-right:auto;letter-spacing:.14em;padding:0 12px 0 calc(12px + .14em)}
 .seg{display:flex}
 .seg button+button{margin-left:-1px}
 .seg button{padding:0 12px 0 calc(12px + .24em)}
-#line{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));text-align:center;
-  font-size:clamp(13px,2vmin,16px);letter-spacing:.16em;color:#b8a888;transition:opacity .6s;pointer-events:none;padding:0 20px}
+#line{bottom:calc(62px + env(safe-area-inset-bottom))}
 .sizes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .sizes button{letter-spacing:.12em;padding:0 12px 0 calc(12px + .12em);background:#17120ecc}
-.sizes button[aria-pressed=true]{background:#d9ccb0}
+.sizes button[aria-pressed=true]{background:var(--ink)}
 .sizes.lv{gap:0;margin-top:8px}.sizes.lv button+button{margin-left:-1px}
-.note{font-size:11px;letter-spacing:.16em;color:#8a795c;margin-top:10px;min-height:1em;text-align:center}
+.note{font-size:11px;letter-spacing:.16em;color:var(--rule);margin-top:10px;min-height:1em;text-align:center}
 #introWrap{margin-bottom:3vh}
-#panel{position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(62px + env(safe-area-inset-top));padding:14px;background:#17120ef2;border:1px solid #8a795c88;
+#panel{position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(62px + env(safe-area-inset-top));padding:14px;background:var(--panel);border:1px solid var(--edge);
   display:none;flex-direction:column;align-items:center;max-width:calc(100vw - 20px)}
 #panel.on{display:flex}
 #after{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;
   opacity:0;pointer-events:none;transition:opacity 1.2s}
 #after.on{opacity:1;pointer-events:auto}
 body.after #line{bottom:calc(150px + env(safe-area-inset-bottom))}
-#another{font-size:13px;letter-spacing:.28em;padding:0 32px 0 calc(32px + .28em);background:#17120e;border-color:#8a795c}
-#another:hover,#another:focus-visible{background:#d9ccb0;color:#17120e}
-@media (max-width:480px){.bar{gap:6px}#brand{letter-spacing:.22em}button{font-size:11px;letter-spacing:.14em;padding:0 9px 0 calc(9px + .14em);height:34px}
-  .seg button{padding:0 9px 0 calc(9px + .14em)}}
+@media (max-width:480px){.bar{gap:6px}#tools button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}}
 @media (max-width:440px){#brand{display:none}#tools{gap:4px}#tools button{padding:0 7px 0 calc(7px + .12em);letter-spacing:.12em}}
 </style>
 </head>
@@ -68,12 +61,12 @@ body.after #line{bottom:calc(150px + env(safe-area-inset-bottom))}
   <button id="hint" title="Fill one square for you">Hint</button>
   <button id="tidy" title="Clear the squares that don’t belong">Tidy</button>
 </nav>
-<div id="after"><button id="another">Another</button><div class="sizes" id="afterSizes"></div><div class="sizes lv" id="afterLevels"></div></div>
+<div id="after"><button id="another" class="primary">Another</button><div class="sizes" id="afterSizes"></div><div class="sizes lv" id="afterLevels"></div></div>
 <main id="intro">
   <h1>Calmwell</h1>
   <p class="sub">Please, take a seat.</p>
   <div id="introWrap"><div class="sizes" id="introSizes"></div><div class="sizes lv" id="introLevels"></div><p class="note" id="introNote"></p></div>
-  <button id="go">Begin</button>
+  <button id="go" class="primary">Begin</button>
   <p class="how">The numbers are runs of filled squares, in order.<br>Tap or drag along a line to fill. Hold, then swipe, to set small voids.<br>Every picture can be read without guessing.</p>
   <p id="stats"></p>
   <button class="reset" id="wipe" hidden></button>

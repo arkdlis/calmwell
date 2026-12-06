@@ -12,20 +12,12 @@
 /* VOICE: Calmwell's gentle corporate calm. IDEA: draw a thread of light through glowing orbs and let them settle, endlessly.
    PICTURE: the whole screen is one WebGL shader: fog behind a dark-warm board of breathing orbs. COLOUR: night, ember, glow, cream ink, six quiet hues.
    TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD and a gentle goal at the top, board centred, message line at the bottom. */
-button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;cursor:pointer;
-  font-size:12px;letter-spacing:.24em;text-transform:uppercase;padding:0 14px 0 calc(14px + .24em);height:36px;border-radius:2px;white-space:nowrap}
-button:active,button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-color:#d9ccb0}
 #hud.on{opacity:1;pointer-events:auto}
-#brand{font-size:12px;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap;margin-right:auto}
 #goal{position:fixed;left:0;right:0;top:calc(58px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;
   opacity:0;transition:opacity 1.2s;pointer-events:none}
 #goal.on{opacity:1}
-#goalText{font-size:11px;letter-spacing:.3em;padding-left:.3em;text-transform:uppercase;color:#b8a888;white-space:nowrap;transition:opacity .8s}
+#goalText{font-size:11px;letter-spacing:.3em;padding-left:.3em;text-transform:uppercase;color:var(--muted);white-space:nowrap;transition:opacity .8s}
 #goalBar{width:132px;height:4px;margin-top:7px}
-#line{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;
-  font-size:clamp(13px,2vmin,16px);letter-spacing:.16em;color:#b8a888;transition:opacity .6s;pointer-events:none;padding:0 20px}
-@media (max-width:480px){#hud{gap:6px}#brand{letter-spacing:.22em}button{font-size:11px;letter-spacing:.14em;padding:0 9px 0 calc(9px + .14em);height:34px}}
-@media (max-width:440px){#brand .w{display:none}}
 @media (max-height:500px){#goal{top:calc(15px + env(safe-area-inset-top))}}
 </style>
 </head>
@@ -43,7 +35,7 @@ button:active,button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-
 <main id="intro">
   <h1>Calmwell</h1>
   <p class="sub">Please, take a seat.</p>
-  <button id="go">Begin</button>
+  <button id="go" class="primary">Begin</button>
   <p class="how">Draw through orbs of the same kind. Three or more settle.<br>Close a loop to settle every orb of its kind.<br>There is no hurry, and nothing can be lost.</p>
   <p id="stats"></p>
   <button class="reset" id="wipe" hidden></button>
@@ -59,13 +51,12 @@ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now();
 const now=()=>(performance.now()-T0)/1000;
 
-/* ---------- palette: six Calmwell hues, separated in lightness (L* 44 to 93) ----------
-   Checked with CIEDE2000: worst pair 19.5 at full brightness, 17.4 at 35% brightness,
-   12.6 / 15.1 / 14.8 under deuteranopia / protanopia / tritanopia simulation. Each colour also owns a glyph. */
-const PAL=['#c86336','#f5e9d4','#4f9b9d','#f8b964','#905473','#b49dd9'];
-const NAMES=['ember','cream','teal','glow','plum','lavender'];
-//          hourglass ring    diamond  cross    triangle  bar   (no dots: a dot, or two side by side, reads as an eye)
-const lin=h=>[1,3,5].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2));
+/* ---------- palette: six warm Calmwell hues, spread in lightness (L* about 40 to 87) ----------
+   Hue is never the only cue: each kind also owns a dither texture (TEX in the shader), and kinds whose
+   lightness is close never share one. 0 solid, 1 grain (a fine two-tone checker), 2 dusk (the lower half dissolves into shade). */
+const PAL=['#cc4f21','#e8dcc0','#c97b6b','#eda85c','#8a4f6e','#a8987c'];
+const NAMES=['ember','cream','rose','glow','plum','ash'];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);   // display values, like the fog constants
 const DUR_DIE=still?.28:.42;
 
 /* ---------- shaders ---------- */
@@ -141,6 +132,15 @@ float linkD(vec2 f,int bits){
   return d;}
 vec3 peak(vec3 c){return c/max(1.,max(c.r,max(c.g,c.b)));}
 vec3 orbBase(int code){return code<=6?pal[code-1]:BLOOM;}
+const float TEX[6]=float[6](0.,2.,1.,1.,2.,0.);
+// a kind's texture: which dither cells take the warm shade. u is the position in orb radii (y down), dc the dither cell
+float kindTex(int code,vec2 u,vec2 dc,float bay){
+  float k=code<=6?TEX[code-1]:0.;
+  if(k<.5)return 0.;
+  if(k<1.5)return step(.5,mod(dc.x+dc.y,2.));
+  return step(bay+.001,smoothstep(-.15,.75,u.y));
+}
+const vec3 SHADE=vec3(.66,.5,.44);
 void main(){
   vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y));
   vec2 p=(dc+.5)*D;
@@ -201,9 +201,9 @@ void main(){
       float vis=ob.vis*(1.-ob.hide);
       bool sel=(ob.bits&64)!=0,bloom=ob.code>6;
       // dithered halo
-      float hA=(bloom?.55:.38)*exp(-pow(max(d-1.,0.)/(bloom?.55:.32),2.))*step(1.,d)*vis;
-      if(sel)hA*=1.5;
-      cc+=(bloom?GLOW*.55+BLOOM*.2:pc*.42)*step(bay+.001,hA*.7)*.5;
+      float hA=(bloom?.55:.3)*exp(-pow(max(d-1.,0.)/(bloom?.55:.26),2.))*step(1.,d)*vis;
+      if(sel)hA*=1.6;
+      cc+=(bloom?GLOW*.55+BLOOM*.2:pc*.3)*step(bay+.08,hA*.9)*.45;
       // a soft ring at each settling orb
       if(ob.dm>0.&&ob.dm<1.){
         float rr2=1.+1.3*ob.dm;
@@ -211,9 +211,10 @@ void main(){
       }
       if(d<1.){
         float z=sqrt(max(1.-d*d,0.));
-        vec3 c=pc*(.58+.42*z);
-        c+=pc*.6*smoothstep(.6,.97,d)+GLOW*.06*smoothstep(.8,.99,d);       // lit inner rim
-        c+=vec3(1.,.95,.86)*.16*exp(-dot(q/ob.r+vec2(.34,.4),q/ob.r+vec2(.34,.4))*7.);
+        float sh=floor((.5+.5*z)*4.+bay)/4.;                               // shading in four dithered tones
+        vec3 c=pc*sh*mix(vec3(1),SHADE,kindTex(ob.code,q/ob.r,dc,bay));
+        c+=pc*.28*smoothstep(.7,.97,d)+GLOW*.04*smoothstep(.8,.99,d);      // lit inner rim
+        c+=vec3(1.,.95,.86)*.12*exp(-dot(q/ob.r+vec2(.34,.4),q/ob.r+vec2(.34,.4))*7.);
         if(bloom){
           float ang=atan(q.y,q.x),sp=pow(abs(cos(ang*2.+time*.6*mot)),18.);
           c=BLOOM*(.78+.22*z)+GLOW*(.12+.1*sin(time*1.7*mot+ob.ph))+GLOW*.25*sp*(1.-z);
@@ -276,19 +277,7 @@ float sdBox(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,
 float ndot(vec2 a,vec2 b){return a.x*b.x-a.y*b.y;}
 float sdRh(vec2 p,vec2 b){p=abs(p);float h=clamp(ndot(b-2.*p,b)/dot(b,b),-1.,1.);
   float d=length(p-.5*b*vec2(1.-h,1.+h));return d*sign(p.x*b.y+p.y*b.x-b.x*b.y);}
-float sdTri(vec2 p,vec2 p0,vec2 p1,vec2 p2){
-  vec2 e0=p1-p0,e1=p2-p1,e2=p0-p2,v0=p-p0,v1=p-p1,v2=p-p2;
-  vec2 q0=v0-e0*clamp(dot(v0,e0)/dot(e0,e0),0.,1.),q1=v1-e1*clamp(dot(v1,e1)/dot(e1,e1),0.,1.),q2=v2-e2*clamp(dot(v2,e2)/dot(e2,e2),0.,1.);
-  float s=sign(e0.x*e2.y-e0.y*e2.x);
-  vec2 d=min(min(vec2(dot(q0,q0),s*(v0.x*e0.y-v0.y*e0.x)),vec2(dot(q1,q1),s*(v1.x*e1.y-v1.y*e1.x))),vec2(dot(q2,q2),s*(v2.x*e2.y-v2.y*e2.x)));
-  return -sqrt(d.x)*sign(d.y);}
 float glyph(int code,vec2 q,float s){
-  if(code==1)return min(sdTri(q,vec2(-.78*s,-s),vec2(.78*s,-s),vec2(0,.1*s)),sdTri(q,vec2(.78*s,s),vec2(-.78*s,s),vec2(0,-.1*s)));
-  if(code==2)return abs(length(q)-.78*s)-.21*s;
-  if(code==3)return sdRh(q,vec2(.8*s,s));
-  if(code==4)return min(sdBox(q,vec2(s,.22*s)),sdBox(q,vec2(.22*s,s)));
-  if(code==5)return sdTri(q,vec2(0,-.98*s),vec2(.95*s,.62*s),vec2(-.95*s,.62*s));
-  if(code==6)return sdBox(q,vec2(s,.26*s));
   if(code==7)return min(sdRh(q,vec2(.3*s,1.15*s)),sdRh(q,vec2(1.15*s,.3*s)));
   return min(min(sdBox(q,vec2(2.3*s,.08*s)),sdBox(q,vec2(.08*s,2.3*s))),min(sdRh(q,vec2(.3*s,1.05*s)),sdRh(q,vec2(1.05*s,.3*s))));
 }
@@ -306,13 +295,13 @@ void main(){
       Orb ob=getOrb(ci+ivec2(0,k));
       if(!ob.on)continue;
       vec2 q=(css-ob.c)/ob.sq;
-      if(length(q)>ob.r)continue;
+      if(length(q)>ob.r||ob.code<=6)continue;                               // only blooms carry a mark
       float sc=ob.r/(C*.355);
       float sd=glyph(ob.code,q/sc,C*.13)*sc;
       float a=clamp(.5-sd*px,0.,1.);
       a*=step(ob.hide,bay)*step(bay,ob.vis-.001+step(1.,ob.vis));
       if(ob.fr>0)a*=.42;
-      vec4 gc=ob.code==5?vec4(.96,.91,.83,.9):vec4(.086,.063,.059,.84);
+      vec4 gc=vec4(.086,.063,.059,.84);
       col=mix(col,gc.rgb,a*gc.a);
     }
   }
@@ -348,7 +337,7 @@ const BASEU=['st','st2','org','dims','C','time','mot'];
 const SC=program(FS_SCENE,[...BASEU,'sres','hov','D','gap','ftime','shown','calm','chainLen','breathT','hintA','ringT','ringV','ringPrev','chainCol','ringCol','tail','rip','ringO','pal']);
 const CP=program(FS_COMP,[...BASEU,'res','sres','bc','px','D','R','shown','gfill','numOn','gbar','numR','scene','num']);
 gl.useProgram(SC.p);gl.uniform1i(SC.u.st,0);gl.uniform1i(SC.u.st2,1);
-gl.uniform3fv(SC.u.pal,new Float32Array(PAL.flatMap(lin)));
+gl.uniform3fv(SC.u.pal,new Float32Array(PAL.flatMap(rgb)));
 gl.useProgram(CP.p);gl.uniform1i(CP.u.st,0);gl.uniform1i(CP.u.st2,1);gl.uniform1i(CP.u.scene,2);gl.uniform1i(CP.u.num,3);
 const mkTex=lin_=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);const f=lin_?gl.LINEAR:gl.NEAREST;
   for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,f],[gl.TEXTURE_MAG_FILTER,f],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);return t;};
@@ -899,7 +888,7 @@ function frame(){
   gfill+=(target-gfill)*.06;
   const sh_=shownNow();
   const head=chain.length?(ring>=0?ring:chain[chain.length-1]):-1;
-  const ccol=chainC>=0?lin(PAL[chainC]):[1,.93,.78];
+  const ccol=chainC>=0?rgb(PAL[chainC]):[1,.93,.78];
 
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);
   gl.useProgram(SC.p);let u=SC.u;
@@ -913,7 +902,7 @@ function frame(){
   gl.uniform1f(u.chainLen,chain.length);gl.uniform1f(u.breathT,breathT);
   gl.uniform1f(u.hintA,hint?Math.min(1,(t-hintT)/1.2):0);
   gl.uniform1f(u.ringT,ringT);gl.uniform1f(u.ringV,ringV);gl.uniform4f(u.ringO,...ringO);
-  gl.uniform3fv(u.ringCol,ringColI>=0?lin(PAL[ringColI]):[1,.93,.78]);
+  gl.uniform3fv(u.ringCol,ringColI>=0?rgb(PAL[ringColI]):[1,.93,.78]);
   gl.uniform1f(u.ringPrev,ring>=0&&chainC>=0?chainC+1:0);
   gl.uniform3fv(u.chainCol,ccol);
   if(head>=0&&ptr&&ring<0){const [hx,hy]=centre(head);gl.uniform4f(u.tail,hx,hy,pxy[0],pxy[1]);}else gl.uniform4f(u.tail,0,0,-1e5,0);

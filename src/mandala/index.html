@@ -13,11 +13,6 @@
    PICTURE: one WebGL shader at the dither grid, folded into a twelve-way mandala; light flows outward through a polar feedback buffer.
    COLOUR: night, ember, glow, cream ink; instruments told apart by shape (ring, spark, halo). TYPE: IBM Plex Sans light, spaced capitals.
    LAYOUT: thin HUD top, the mandala centred with a 32-step loop clock around it, voice line bottom. */
-#brand{font-size:12px;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap;margin-right:auto}
-#line{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;
-  font-size:clamp(13px,2vmin,16px);letter-spacing:.16em;color:#b8a888;transition:opacity .6s;pointer-events:none;padding:0 20px}
-@media (max-width:480px){#hud{gap:6px}#brand{letter-spacing:.22em}button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}}
-@media (max-width:400px){#brand .w{display:none}}
 </style>
 </head>
 <body>
@@ -34,7 +29,7 @@
 <main id="intro">
   <h1>Calmwell</h1>
   <p class="sub">Please, take a seat.</p>
-  <button id="go">Begin</button>
+  <button id="go" class="primary">Begin</button>
   <p class="how">Touch anywhere. Tap for a drum, slide for chimes, hold to sing.<br>Near the centre is low, the edge is high.<br>What you play comes back around, and slowly fades.<br>Nothing ends here. Sound on, headphones are lovely.</p>
 </main>
 <p id="nogl">This room needs WebGL2 to breathe.</p>

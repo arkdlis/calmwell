@@ -10,17 +10,9 @@
 <script src="../shared/calmwell.js"></script>
 <style>
 /* VOICE: Calmwell's gentle corporate calm. IDEA: warm threads laid between lights until the weave is at rest.
-   PICTURE: the whole screen is the loom, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink, eight quiet hues.
+   PICTURE: the whole screen is the loom, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink, six warm hues, each pair with its own dither texture.
    TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, square board centred, message line bottom. */
-button{font:inherit;color:inherit;background:transparent;border:1px solid #8a795c55;cursor:pointer;
-  font-size:12px;letter-spacing:.24em;text-transform:uppercase;padding:0 14px 0 calc(14px + .24em);height:36px;border-radius:2px;white-space:nowrap}
-button:active,button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-color:#d9ccb0}
 #hud.on{opacity:1;pointer-events:auto}
-#brand{font-size:12px;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap;margin-right:auto}
-#line{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;
-  font-size:clamp(13px,2vmin,16px);letter-spacing:.16em;color:#b8a888;transition:opacity .6s;pointer-events:none;padding:0 20px}
-@media (max-width:480px){#hud{gap:5px}#brand{letter-spacing:.22em}button{font-size:11px;letter-spacing:.14em;padding:0 8px 0 calc(8px + .14em);height:34px}}
-@media (max-width:440px){#brand .w{display:none}}
 </style>
 </head>
 <body>
@@ -38,7 +30,7 @@ button:active,button[aria-pressed=true]{background:#d9ccb0;color:#17120e;border-
 <main id="intro">
   <h1>Calmwell</h1>
   <p class="sub">Please, take a seat.</p>
-  <button id="go">Begin</button>
+  <button id="go" class="primary">Begin</button>
   <p class="how">Draw a thread between two lights of the same kind.<br>Threads never cross. Lay one over another to move it aside.<br>Every square holds a thread.</p>
   <p id="stats"></p>
   <button class="reset" id="wipe" hidden></button>
@@ -54,14 +46,13 @@ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now();
 const now=()=>(performance.now()-T0)/1000;
 
-/* ---------- palette: Calmwell hues, separated in lightness (checked with CIEDE2000, dimmed and CVD-simulated) ---------- */
-// Only colours already in the Calmwell palette (the glow token, ink-muted, and Field's numeral colours), all near L* 68-77,
-// so no light outshines the others. Pairs are told apart by hue, texture and glyph together.
-// Close hues (glow/orange/rose, rose/sand) never share a texture: hue alone fails for colour-blind players at equal lightness.
-const HUE={glow:'#eda85c',teal:'#a9c4c6',rose:'#f1a2a0',lavender:'#cfa6e3',orange:'#ef8b54',sand:'#b8a888'};
-const KIND=[['glow',0],['teal',1],['rose',2],['lavender',0],['orange',1],['sand',0],['teal',2],['lavender',1],['lavender',2],['teal',0]];
-const PAL=KIND.map(k=>HUE[k[0]]),TEX=KIND.map(k=>k[1]);   // texture: 0 smooth, 1 woven stripes, 2 beads
-const GLYPH=['diamond','cross','triangle','square','ring','x','bar','twin','chevron','hourglass'];
+/* ---------- palette: the warm Calmwell hues of Chain, spread in lightness (L* about 40 to 87) ---------- */
+// Pairs are told apart by hue, lightness and a dither texture together: hues close in lightness never share a texture.
+// Texture: 0 solid, 1 grain (a fine two-tone checker), 2 dusk (lights: the lower half dissolves into shade; threads: a shaded core).
+// The first kinds are the most distinct, since small weaves use only those.
+const HUE={ember:'#cc4f21',cream:'#e8dcc0',rose:'#c97b6b',glow:'#eda85c',plum:'#8a4f6e',ash:'#a8987c'};
+const KIND=[['glow',0],['ember',1],['rose',2],['plum',0],['cream',1],['ash',0],['glow',2],['plum',2],['ash',1],['cream',0]];
+const PAL=KIND.map(k=>HUE[k[0]]),TEX=KIND.map(k=>k[1]);
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);   // the shader works in display values, like the fog constants
 
 /* ---------- shaders ---------- */
@@ -103,11 +94,13 @@ vec3 fog(vec2 p,vec2 bc,float R,float turb,out float rw){
   return f+GLOW*rw*.4;
 }
 float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
-// texture along the thread, in cell-local coordinates so it runs on across cell borders
-float pat(vec2 f,float k){
-  if(k<.5)return 1.;
-  if(k<1.5)return mix(.62,1.,smoothstep(.38,.5,abs(fract((f.x+f.y)*3.)-.5)*2.));
-  vec2 q=fract(f*4.+.5)-.5;return mix(.58,1.,smoothstep(.17,.25,length(q)));
+// a kind's texture: 1 where a dither cell takes the warm shade. dusk is the lower half on a light (u in radii, y down)
+// and the inner half of a thread (core: 0 at its axis, 1 at its edge)
+const vec3 SHADE=vec3(.66,.5,.44);
+float pat(float k,vec2 dc,float bay,vec2 u,float core,bool light){
+  if(k<.5)return 0.;
+  if(k<1.5)return step(.5,mod(dc.x+dc.y,2.));
+  return light?step(bay+.001,smoothstep(-.15,.75,u.y)):step(core,.5)*step(bay+.001,.6);
 }
 float threadD(vec2 f,int bits){
   vec2 c=vec2(.5);float d=bits==0?9.:length(f-c);
@@ -170,19 +163,25 @@ void main(){
         float appear=step(bay+.001,clamp((time-tP)*9.,0.,1.));
         float a=clamp((w-dd)/e+.5,0.,1.)*appear;
         float halo=exp(-pow(max(dd-w,0.)/.11,2.))*appear;
-        vec3 core=pc*(.78+.32*clamp(1.-dd/w,0.,1.))*lit*pat(f,tk);
+        float sh=floor((.66+.34*clamp(1.-dd/w,0.,1.))*4.+bay)/4.;
+        vec3 core=pc*sh*lit*mix(vec3(1),SHADE,pat(tk,dc,bay,vec2(0),dd/w,false));
         core+=(GLOW*.45+pc*.3)*fl+pc*.42*pulse+GLOW*.12*pulse;
         core+=GLOW*.3*exp(-max(time-tP,0.)*7.)*appear;
-        cc+=pc*(.20+.18*float(comp)+.25*fl+.2*pulse)*halo*(1.-a);
+        cc+=pc*(.14+.12*float(comp)+.25*fl+.2*pulse)*step(bay+.12,halo*.9)*(1.-a);
         core/=max(1.,max(core.r,max(core.g,core.b)));   // brighten without bleaching the hue
         cc=mix(cc,core,a);
       }
       if(ep){
         float br=1.+.06*sin(time*1.1*mot+float(cid)*1.7);
-        vec3 orb=mix(pc,vec3(1.,.95,.86),.1)*br*(1.+.25*fl+.3*sb)*mix(1.,pat(f,tk),.8);
+        vec2 u=(f-.5)/.31;float z=sqrt(max(1.-dot(u,u),0.));
+        float sh=floor((.5+.5*z)*4.+bay)/4.;                                  // shading in four dithered tones, as in Chain
+        vec3 orb=pc*sh*br*(1.+.25*fl+.3*sb)*mix(vec3(1),SHADE,pat(tk,dc,bay,u,0.,true));
+        orb+=pc*.28*smoothstep(.7,.97,length(u));                             // lit inner rim
+        orb+=vec3(1.,.95,.86)*.12*exp(-dot(u+vec2(.34,.4),u+vec2(.34,.4))*7.);
         orb/=max(1.,max(orb.r,max(orb.g,orb.b)));
         float a=clamp((.31-d0)/e+.5,0.,1.);
-        cc+=pc*(.30+.25*float(comp)+.35*fl)*exp(-pow(max(d0-.31,0.)/.12,2.))*(1.-a);
+        float hA=(.5+.2*float(comp)+.3*fl)*exp(-pow(max(d0-.31,0.)/.07,2.));
+        cc+=pc*.32*step(bay+.12,hA)*(1.-a);                                  // dithered halo
         cc=mix(cc,orb,a);
       }
       if(ci==tip.xy&&tip.z>0.){
@@ -197,22 +196,16 @@ void main(){
   col+=(hash(dc+fract(time*mot))-.5)*.025;
   o=vec4(col,1);
 }`;
-// Pass 2: scale the dither grid 1:1, vignette, and lay crisp glyphs on top.
+// Pass 2: scale the dither grid 1:1 and vignette.
 const FS_COMP=COMMON+`
-uniform vec2 res,sres,bc;
-uniform float px,D,R,shown;
-uniform sampler2D scene,ink;
+uniform vec2 res,sres;
+uniform float px,D;
+uniform sampler2D scene;
 out vec4 o;
 void main(){
   vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),css=frag/px,dc=floor(css/D);
   vec3 col=texelFetch(scene,ivec2(min(dc.x,sres.x-1.),sres.y-1.-min(dc.y,sres.y-1.)),0).rgb;
   col*=1.-.45*pow(length(frag/res-.5)*1.25,2.);
-  vec4 k=texture(ink,frag/res);
-  if(k.a>0.){
-    float rr=length(((dc+.5)*D-bc)/R);
-    k*=step(bayer4(dc)+.001,clamp(shown*2.4-rr*.9,0.,1.));
-    col=col*(1.-k.a)+k.rgb;
-  }
   o=vec4(col,1);
 }`;
 
@@ -227,15 +220,14 @@ function program(fs,names){
   gl.linkProgram(p);const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
 const SC=program(FS_SCENE,['sres','org','D','C','N','gap','time','ftime','mot','shown','calm','solvedT','hintC','hintT','tip','rip','pal','tex','emptyT','st','sol']);
-const CP=program(FS_COMP,['res','sres','bc','px','D','R','shown','scene','ink']);
+const CP=program(FS_COMP,['res','sres','px','D','scene']);
 gl.useProgram(SC.p);gl.uniform1i(SC.u.st,0);gl.uniform1i(SC.u.sol,1);
 gl.uniform3fv(SC.u.pal,new Float32Array(PAL.flatMap(rgb)));gl.uniform1fv(SC.u.tex,new Float32Array(TEX));
-gl.useProgram(CP.p);gl.uniform1i(CP.u.scene,2);gl.uniform1i(CP.u.ink,3);
+gl.useProgram(CP.p);gl.uniform1i(CP.u.scene,2);
 const mkTex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
   for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);return t;};
-const stTex=mkTex(),solTex=mkTex(),sceneTex=mkTex(),inkTex=mkTex();
+const stTex=mkTex(),solTex=mkTex(),sceneTex=mkTex();
 const fbo=gl.createFramebuffer();
-const inkC=document.createElement('canvas'),ix=inkC.getContext('2d');
 
 /* ---------- puzzles: seeded, endless ---------- */
 function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -305,7 +297,7 @@ function loadPuzzle(n){
   paths=pairs.map(()=>[]);tC=pairs.map(()=>-99);
   done=false;solvedT=-99;emptyT=-99;hintC=-1;calm=0;drag=null;
   $('#puzNo').textContent='· '+String(n).padStart(2,'0');
-  fit();uploadSol();upload();drawInk();
+  fit();uploadSol();upload();
 }
 const complete=c=>{const p=paths[c];return p.length>1&&epAt[p[p.length-1]]===c+1&&p[p.length-1]!==p[0];};
 function rebuildOwner(){owner.fill(0);paths.forEach((p,c)=>{for(const x of p)owner[x]=c+1;});}
@@ -333,36 +325,6 @@ function uploadSol(){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,solTex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N,N,0,gl.RGBA,gl.FLOAT,d);
 }
-// Endpoint glyphs: dark shapes on the orbs, so colour is never the only cue. No centred dot: it reads as an eye.
-function glyph(g,x,y,s){
-  ix.beginPath();
-  const tri=(dy)=>{ix.moveTo(x,y-s*dy);ix.lineTo(x+s*.95,y+s*.7*dy);ix.lineTo(x-s*.95,y+s*.7*dy);ix.closePath();};
-  switch(g){
-    case'diamond':ix.moveTo(x,y-s);ix.lineTo(x+s*.8,y);ix.lineTo(x,y+s);ix.lineTo(x-s*.8,y);ix.closePath();ix.fill();break;
-    case'cross':ix.rect(x-s,y-s*.22,s*2,s*.44);ix.rect(x-s*.22,y-s,s*.44,s*2);ix.fill();break;
-    case'triangle':tri(1);ix.fill();break;
-    case'square':ix.rect(x-s*.72,y-s*.72,s*1.44,s*1.44);ix.fill();break;
-    case'ring':ix.lineWidth=s*.42;ix.arc(x,y,s*.78,0,7);ix.stroke();break;
-    case'x':ix.lineWidth=s*.42;ix.moveTo(x-s*.75,y-s*.75);ix.lineTo(x+s*.75,y+s*.75);ix.moveTo(x+s*.75,y-s*.75);ix.lineTo(x-s*.75,y+s*.75);ix.stroke();break;
-    case'bar':ix.rect(x-s,y-s*.26,s*2,s*.52);ix.fill();break;
-    case'twin':ix.arc(x-s*.55,y,s*.38,0,7);ix.moveTo(x+s*.93,y);ix.arc(x+s*.55,y,s*.38,0,7);ix.fill();break;
-    case'chevron':ix.lineWidth=s*.42;ix.lineJoin='miter';ix.moveTo(x-s*.85,y+s*.45);ix.lineTo(x,y-s*.4);ix.lineTo(x+s*.85,y+s*.45);ix.stroke();break;
-    case'hourglass':ix.moveTo(x-s*.8,y-s);ix.lineTo(x+s*.8,y-s);ix.lineTo(x-s*.8,y+s);ix.lineTo(x+s*.8,y+s);ix.closePath();ix.fill();break;
-  }
-}
-function drawInk(){
-  if(!inkC.width)return;
-  ix.setTransform(1,0,0,1,0,0);ix.clearRect(0,0,inkC.width,inkC.height);
-  ix.setTransform(px,0,0,px,0,0);
-  ix.lineCap='butt';
-  pairs.forEach((p,c)=>{
-    ix.fillStyle=ix.strokeStyle='rgba(22,16,15,.86)';
-    for(const e of [p.a,p.b]){const [x,y]=centre(e);glyph(GLYPH[c],x,y,C*.13);}});
-  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,inkTex);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,inkC);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
-}
 function resize(){
   W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
   cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
@@ -372,12 +334,11 @@ function resize(){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sceneTex,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  inkC.width=cv.width;inkC.height=cv.height;
   if(!ready){loadPuzzle(store.n);ready=true;}
   else{
     // keep the puzzle and every thread; only the cells change size
     if(drag)endDrag();
-    fit();drawInk();
+    fit();
   }
 }
 function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=still?.35:dur;}
@@ -623,10 +584,8 @@ function frame(){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
   gl.useProgram(CP.p);const v=CP.u;
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,sceneTex);
-  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,inkTex);
   gl.uniform2f(v.res,cv.width,cv.height);gl.uniform2f(v.sres,sw,sh);
-  gl.uniform2f(v.bc,ox+N*C/2,oy+N*C/2);gl.uniform1f(v.R,N*C*.62);
-  gl.uniform1f(v.px,px);gl.uniform1f(v.D,D);gl.uniform1f(v.shown,sh_);
+  gl.uniform1f(v.px,px);gl.uniform1f(v.D,D);
   gl.drawArrays(gl.TRIANGLES,0,3);
   requestAnimationFrame(frame);
 }

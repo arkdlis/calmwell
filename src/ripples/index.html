@@ -14,56 +14,46 @@
    COLOUR: night, ember, glow, cream ink; voices told apart by shape (disc, diamond, square). TYPE: IBM Plex Sans light, spaced capitals.
    LAYOUT: thin HUD top, the pond centred with its turn word inside, progress and Rest/How right under it, voice line bottom. */
 #hud.on{opacity:1}#hud.on button{pointer-events:auto}
-#run{margin-left:auto;font-size:13px;letter-spacing:.14em;white-space:nowrap;color:#b8a888;font-variant-numeric:tabular-nums}
-#line{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;
-  font-size:clamp(13px,2vmin,16px);letter-spacing:.16em;color:#b8a888;transition:opacity .6s;pointer-events:none;padding:0 20px}
-.how{font-size:13px;letter-spacing:.08em;color:#8a795c;margin-top:3vh;line-height:1.9;max-width:31em;text-wrap:balance}
+.how{font-size:13px;letter-spacing:.08em;color:var(--rule);margin-top:3vh;line-height:1.9;max-width:31em;text-wrap:balance}
 /* the turn word sits in the middle of the pond, where the eyes already are */
 #turn{position:fixed;transform:translate(-50%,-50%);font-size:clamp(11px,1.7vmin,14px);letter-spacing:.32em;padding-left:.32em;text-transform:uppercase;
-  color:#d9ccb0;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .5s}
+  color:var(--ink);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .5s}
 #turn.on{opacity:.82}
 #next{position:fixed;transform:translate(-50%,0);font-size:clamp(10px,1.4vmin,12px);letter-spacing:.26em;padding-left:.26em;text-transform:uppercase;
-  color:#b8a888;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s;font-variant-numeric:tabular-nums}
+  color:var(--muted);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s;font-variant-numeric:tabular-nums}
 #next.on{opacity:.9}#next.you{color:#f4e6c8}
-#sides{display:flex;gap:28px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8a795c;opacity:0;transition:opacity .8s;height:0;overflow:visible;margin-top:-4px}
+#sides{display:flex;gap:28px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--rule);opacity:0;transition:opacity .8s;height:0;overflow:visible;margin-top:-4px}
 #sides.on{opacity:1;height:auto}
 #sides span{display:flex;align-items:center;gap:7px;white-space:nowrap}
-#sides svg{width:11px;height:11px;fill:#eda85c}
+#sides svg{width:11px;height:11px;fill:var(--glow)}
 .opts{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:2.4vh}
 .opt{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
-.opt>span{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#8a795c;min-width:9.5em;text-align:right}
-.seg{display:flex}.seg button{height:34px;font-size:11px;letter-spacing:.18em;padding:0 11px 0 calc(11px + .18em);border-color:#8a795c55}
+.opt>span{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--rule);min-width:9.5em;text-align:right}
+.seg{display:flex}.seg button{height:34px;font-size:11px;letter-spacing:.18em;padding:0 11px 0 calc(11px + .18em)}
 .seg button+button{border-left:0}
 @media (max-width:480px){.opt>span{min-width:0;text-align:center;width:100%}}
 #under{position:fixed;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transition:opacity 1.2s;pointer-events:none}
 #under.on{opacity:1}#under.on button{pointer-events:auto}
 #dots{display:flex;gap:14px;height:14px;align-items:center}
-.dot{width:11px;height:11px;border-radius:50%;border:1px solid #8a795c;display:block;transition:background .6s,box-shadow .6s,border-color .6s}
-.dot.cur{border-color:#eda85c}
-.dot.ok{background:#eda85c;border-color:#eda85c;box-shadow:0 0 10px #eda85c77}
-.dot.gone{border-style:dashed;border-color:#8a795c}
+.dot{width:11px;height:11px;border-radius:50%;border:1px solid var(--rule);display:block;transition:background .6s,box-shadow .6s,border-color .6s}
+.dot.cur{border-color:var(--glow)}
+.dot.ok{background:var(--glow);border-color:var(--glow);box-shadow:0 0 10px #eda85c77}
+.dot.gone{border-style:dashed;border-color:var(--rule)}
 #ubtn{display:flex;gap:10px}
-.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,400px);background:#17120ef2;border:1px solid #8a795c66;
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,400px);background:var(--panel);border:1px solid var(--edge);
   padding:26px 24px 22px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
 .panel[hidden]{display:none}
 .panel h2{font-weight:300;font-size:13px;letter-spacing:.32em;padding-left:.32em;text-transform:uppercase}
-.panel p{font-size:13px;letter-spacing:.06em;line-height:1.75;color:#b8a888}
-.panel .small{font-size:12px;color:#8a795c}
+.panel p{font-size:13px;letter-spacing:.06em;line-height:1.75;color:var(--muted)}
+.panel .small{font-size:12px;color:var(--rule)}
 #pad{width:100%;height:96px;font-size:13px;letter-spacing:.2em;touch-action:none}
-#pad.hot{background:#d9ccb0;color:#17120e}
+#pad.hot{background:var(--ink);color:var(--bg)}
 .row{display:flex;gap:12px;align-items:center;width:100%}
-.row label{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#8a795c;white-space:nowrap}
-#offV{font-variant-numeric:tabular-nums;font-size:13px;letter-spacing:.08em;min-width:5.5em;text-align:right;color:#d9ccb0}
-input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:44px;background:transparent;touch-action:none}
-input[type=range]::-webkit-slider-runnable-track{height:1px;background:#8a795c}
-input[type=range]::-moz-range-track{height:1px;background:#8a795c}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:26px;margin-top:-13px;border-radius:2px;background:#f4e6c8;box-shadow:0 0 8px #eda85c88}
-input[type=range]::-moz-range-thumb{width:4px;height:26px;border:0;border-radius:2px;background:#f4e6c8}
-input[type=range]:focus-visible{outline:1px solid #d9ccb0}
-.panel ul{list-style:none;text-align:left;font-size:13px;letter-spacing:.05em;line-height:1.7;color:#b8a888;display:flex;flex-direction:column;gap:8px}
-.panel li b{font-weight:400;color:#d9ccb0}
-@media (max-width:480px){#hud{gap:6px}#brand{letter-spacing:.22em}button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}#run{letter-spacing:.06em}}
-@media (max-width:440px){#brand .w{display:none}}
+.row label{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--rule);white-space:nowrap}
+#offV{font-variant-numeric:tabular-nums;font-size:13px;letter-spacing:.08em;min-width:5.5em;text-align:right;color:var(--ink)}
+input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
+.panel ul{list-style:none;text-align:left;font-size:13px;letter-spacing:.05em;line-height:1.7;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+.panel li b{font-weight:400;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -72,7 +62,7 @@ input[type=range]:focus-visible{outline:1px solid #d9ccb0}
 <header id="hud">
   <a class="back" href="../" aria-label="Back to rooms" title="Back to rooms">←</a>
   <span id="brand"><span class="w">Calmwell </span><b id="moveNo">· 01</b></span>
-  <span id="run" aria-live="off">in time 0</span>
+  <span id="run" class="count" aria-live="off">in time 0</span>
   <button id="tim" title="Timing offset">Timing</button>
   <button id="snd" aria-pressed="false" title="Sound">Sound</button>
   <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
@@ -88,7 +78,7 @@ input[type=range]:focus-visible{outline:1px solid #d9ccb0}
 <main id="intro">
   <h1>Calmwell</h1>
   <p class="sub">Ripples</p>
-  <button id="go">Begin</button>
+  <button id="go" class="primary">Begin</button>
   <p class="how">I sing a short phrase on the pond. Then it is your turn: tap anywhere, in time, and echo it back. Sometimes I fall quiet and you keep the groove alone. Nothing ends here. A missed beat is only a ripple.</p>
   <div class="opts">
     <div class="opt"><span>Echo and keep</span><div class="seg" data-k="single"><button data-v="on">On</button><button data-v="off">Off</button></div></div>

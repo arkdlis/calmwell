@@ -12,11 +12,6 @@
 /* VOICE: Calmwell's gentle corporate calm. IDEA: a ball of light loosening fog windows, one movement at a time.
    PICTURE: the whole screen is one WebGL shader, rendered at the dither grid. COLOUR: night, ember, glow, cream ink.
    TYPE: IBM Plex Sans light, spaced capitals. LAYOUT: thin HUD top, the field fitted between, message line bottom. */
-#calm{margin-left:auto;font-size:13px;letter-spacing:.14em;white-space:nowrap;color:#b8a888;font-variant-numeric:tabular-nums}
-#line{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;
-  font-size:clamp(13px,2vmin,16px);letter-spacing:.16em;color:#b8a888;transition:opacity .6s;pointer-events:none;padding:0 20px}
-@media (max-width:480px){#hud{gap:6px}#brand{letter-spacing:.22em}button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}#calm{letter-spacing:.06em}}
-@media (max-width:440px){#brand .w{display:none}}
 </style>
 </head>
 <body>
@@ -25,7 +20,7 @@
 <header id="hud">
   <a class="back" href="../" aria-label="Back to rooms" title="Back to rooms">←</a>
   <span id="brand"><span class="w">Calmwell </span><b id="moveNo">· 01</b></span>
-  <span id="calm" aria-live="polite">calm 0</span>
+  <span id="calm" class="count" aria-live="polite">calm 0</span>
   <button id="snd" aria-pressed="false" title="Sound">Sound</button>
   <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
 </header>
@@ -33,7 +28,7 @@
 <main id="intro">
   <h1>Calmwell</h1>
   <p class="sub">Please, take a seat.</p>
-  <button id="go">Begin</button>
+  <button id="go" class="primary">Begin</button>
   <p class="how">Slide anywhere to guide the bar. Tap to let the light go.<br>The fog keeps drifting in. Loosen what you can.<br>Nothing ends here. Lost light simply returns.</p>
   <p id="stats"></p>
   <button class="reset" id="wipe" hidden></button>
