@@ -438,7 +438,7 @@ const Snd={muted:false,ac:null,
     this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master.effects);
     this.send=verb;
     // ambient wind and a breathing hum, as in the other rooms
-    Calmwell.audio.ambience(ac,master.ambient);
+    Calmwell.audio.ambience(ac,master.ambient,{wind:.45,humLevel:.6});   // quieter bed: this room is about hearing pitch
     // your voice: a thin sine that follows the slider
     const mk=(f,hs)=>{const g=ac.createGain();g.gain.value=0;const os=hs.map(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
         o.frequency.value=f*h;og.gain.value=a;o.connect(og).connect(g);o.start();return[o,h];});return{g,os};};

@@ -321,7 +321,7 @@ const Snd={muted:false,ac:null,
     this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master.effects);this.send=verb;
     const nb=this.nb=ac.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
     // wind bed, very quiet, drifting between the ears
-    Calmwell.audio.ambience(ac,master.ambient,{hum:null});
+    Calmwell.audio.ambience(ac,master.ambient,{hum:null,wind:.45});   // quieter bed for the listening rooms
     // the chant: additive sines through vowel formants, G2 with a D3 above, slow vibrato
     this.ch=[[98,26,1,-.25],[146.83,16,.55,.25]].map(([f0,nh,lv,pn])=>{
       const vg=ac.createGain(),p=ac.createStereoPanner();vg.gain.value=0;p.pan.value=pn;vg.connect(p);p.connect(this.dry);p.connect(verb);

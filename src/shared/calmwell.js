@@ -11,8 +11,9 @@
               which follow the ambient and effects volumes.
               Calmwell.audio.level(ac, 'ambient'|'effects') -> a loose GainNode following that volume, for pages that
               need it before their own reverb or fades.
-              Calmwell.audio.ambience(ac, dest, {wind, hum}) -> the rooms' shared bed (wind band + breathing hum) into
-              dest at the common level; returns the hum oscillators so a page can retune them.
+              Calmwell.audio.ambience(ac, dest, {wind, hum, humLevel}) -> the rooms' shared bed (wind band + breathing hum) into
+              dest at the common level; returns the hum oscillators so a page can retune them
+              (pass new pitches through Calmwell.audio.humFreq(f), which keeps them above ~130 Hz).
               Calmwell.audio.reverb(ac, seconds, decay) -> ConvolverNode with a soft noise impulse.
               Levels: ambient sits well under effects; the bed is the reference (wind .05, hum .006/.004 before the
               .7 dry). Effects follow Chain: frequent notes ~.035-.05, single actions ~.05-.06, accents and taps ~.07.
@@ -98,7 +99,9 @@ function master(ac, { gain = 1, fade = 0, compressor = true, suspendHidden = tru
 }
 /* the shared bed: a band of wind drifting across the ears, and a hum (root and fifth) breathing in and out.
    No reverb: on steady noise and sines it only adds level. wind/hum scale the common level (1 = reference). */
-function ambience(ac, dest, { wind = 1, hum = [98, 146.83] } = {}) {
+/* hum pitches fold up an octave until they sit above ~130 Hz: a pure sine under that, slowly breathing, is what makes a room feel woozy */
+const humFreq = f => { while (f < 130) f *= 2; return f; };
+function ambience(ac, dest, { wind = 1, hum = [98, 146.83], humLevel = 1 } = {}) {
   const sr = ac.sampleRate, buf = ac.createBuffer(2, sr * 6, sr);
   for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let l = 0; for (let j = 0; j < d.length; j++) { l += .18 * ((Math.random() * 2 - 1) - l); d[j] = l; } }
   const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
@@ -108,9 +111,9 @@ function ambience(ac, dest, { wind = 1, hum = [98, 146.83] } = {}) {
   const pan = ac.createStereoPanner(), pl = ac.createOscillator(), plg = ac.createGain(); pl.frequency.value = .031; plg.gain.value = .6; pl.connect(plg).connect(pan.pan);
   src.connect(bp).connect(wg).connect(pan).connect(dest); src.start(); lfo.start(); pl.start();
   return (hum || []).map((f, i) => {
-    const l = [.0042, .0028][i] ?? .002, r = [.07, .05][i] ?? .04;
+    const l = ([.0034, .0022][i] ?? .0016) * humLevel, r = [.07, .05][i] ?? .04;
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.createOscillator(), tg = ac.createGain();
-    o.frequency.value = f; g.gain.value = l; t.frequency.value = r; tg.gain.value = l * .7; t.connect(tg).connect(g.gain);
+    o.frequency.value = humFreq(f); g.gain.value = l; t.frequency.value = r; tg.gain.value = l * .7; t.connect(tg).connect(g.gain);
     o.connect(g).connect(dest); o.start(); t.start();
     return o;
   });
@@ -156,5 +159,5 @@ function resetButton(btn, app, { label = 'Reset progress', confirm = 'Tap again 
   };
 }
 
-window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, audio: { master, level, ambience, reverb }, muteButton, hapButton, resetButton };
+window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, audio: { master, level, ambience, humFreq, reverb }, muteButton, hapButton, resetButton };
 })();

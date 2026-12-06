@@ -217,10 +217,10 @@ function pluck(f,lv=.1,at=0){                      // a tongue-drum-like note fo
     o.frequency.value=f*h;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*lv,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
     o.connect(g);g.connect(bus.effects);g.connect(verb);o.start(t);o.stop(t+dec+.05)});
 }
-function startDrone(){                             // the lobby hum: G2 against D3, beating once every twenty seconds, under soft air
+function startDrone(){                             // the lobby hum: D3 and G3 (nothing below 140 Hz), under soft air
   if(!ac||drone)return;const t=ac.currentTime;drone=ac.createGain();drone.gain.setValueAtTime(0,t);drone.gain.linearRampToValueAtTime(1,t+5);
   const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;drone.connect(lp).connect(bus.ambient);
-  [[98,.03],[147.025,.022],[196.01,.008]].forEach(([f,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=a;o.connect(g).connect(drone);o.start()});
+  [[147.025,.016],[196.01,.014],[294.05,.004]].forEach(([f,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=a;o.connect(g).connect(drone);o.start()});
   const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
   s.buffer=noiseBuf(6,.12);s.loop=true;bp.type='bandpass';bp.frequency.value=520;bp.Q.value=.8;g.gain.value=.05;
   lfo.frequency.value=.07;lg.gain.value=260;lfo.connect(lg).connect(bp.frequency);s.connect(bp).connect(g).connect(drone);s.start();lfo.start();

@@ -32,7 +32,8 @@ Goal: just enough polish to publish on GitHub Pages and share with friends. Not 
 
 Games feedback
 - in launch screen, on the very first intro accept click anywhere as the same as clicking cta
-- back to launch screen button is not clickable on some pages, probably hidden behind some clickable overlay (canvas?)
+- back to launch screen button is not clickable on some pages, probably hidden behind some clickable overlay (canvas?)  
+- on games in top right corner, next to "Calmwell" text is shown number (presumably level). In this place all games/apps should have title of the app
 - mandala
   - chimes (swipe) - ensure they play in sync, quantize if possible, make them quieter,
   - if we can EQ boost low frequencies a bit to make low bass sounds more prominent
@@ -49,7 +50,7 @@ Launch screen order
 - (Listening) Ripples
 - (Listening) Resonance
 - (Thinking) Nonogram
-- (Thinking) Sweeper (fka Fields)
+- (Thinking) Sweeper (fka Fields - let's rename it)
 - (Thinking) Chain
 - (Thinking) Threads
 - (Arcade) Breakout

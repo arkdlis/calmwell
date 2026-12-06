@@ -855,7 +855,7 @@ const Snd={muted:false,ac:null,next:0,lastLand:0,
     [196,246.94,293.66,369.99,440,554.37,739.99].forEach((f,i)=>this.tone(f,t+i*.13,.05-i*.004,(i%2?1:-1)*(.15+i*.08),5.5));},
   // a musical shift each movement: the low hum moves between G/D and D/A, both inside the chord
   shift(m){if(!this.drone)return;const t=this.ac.currentTime,alt=m%2===0;
-    this.drone[0].frequency.setTargetAtTime(alt?73.42:98,t,1.5);this.drone[1].frequency.setTargetAtTime(alt?110:146.83,t,1.5);},
+    const hf=Calmwell.audio.humFreq;this.drone[0].frequency.setTargetAtTime(hf(alt?73.42:98),t,1.5);this.drone[1].frequency.setTargetAtTime(hf(alt?110:146.83),t,1.5);},
 };
 
 /* ---------- haptics ---------- */

@@ -789,7 +789,7 @@ const Snd={muted:false,ac:null,ci:0,last:3,sl:new Map(),hums:[],
     this.tone(c.root,t,.06,0,6);
     c.roll.forEach((f,i)=>{this.tone(f,t+i*.13,.05-i*.004,(i%2?1:-1)*(.15+i*.08),5.5);});this.last=4;},
   setChord(k){this.ci=k;if(!this.ac)return;const t=this.ac.currentTime,c=this.CH[k];
-    this.hums.forEach((o,i)=>o.frequency.setTargetAtTime(c.hum[i],t,.8));this.tone(c.root*2,t+.05,.035,0,5);},
+    this.hums.forEach((o,i)=>o.frequency.setTargetAtTime(Calmwell.audio.humFreq(c.hum[i]),t,.8));this.tone(c.root*2,t+.05,.035,0,5);},
 };
 
 /* ---------- haptics ---------- */
