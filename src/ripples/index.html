@@ -135,17 +135,10 @@ const LA=.12;                                                       // scheduler
 /* ---------- shaders ---------- */
 const VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
-const SCENE=`#version 300 es
-precision highp float;
-uniform vec2 sres,view;
-uniform float D,time,ftime,turb,shown,fogOn,rk[12];
-uniform vec4 pond,trk,ph,fx,cd,rip[12],S0[28],S1[28];
-uniform int ns;
-out vec4 o;
-const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058),WGOLD=vec3(1.,.93,.78);
+const COMMON=`
+uniform vec2 view;uniform float ftime,turb;
+const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),WGOLD=vec3(1.,.93,.78);
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
-float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 vec3 fog(vec2 p,float rw){
@@ -161,6 +154,18 @@ vec3 fog(vec2 p,float rw){
   f=mix(f,GLOW,smoothstep(.62,1.,v)*.85);
   return mix(f,NIGHT*.55,exp(-pow(drift*3.6,2.)));
 }
+`;
+const SCENE=`#version 300 es
+precision highp float;
+${COMMON}
+uniform vec2 sres;
+uniform float D,time,shown,fogOn,rk[12];
+uniform vec4 pond,trk,ph,fx,cd,rip[12],S0[28],S1[28];
+uniform int ns;
+out vec4 o;
+const vec3 BG=vec3(.085,.062,.058);
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
 void main(){
   vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y));
   vec2 p=(dc+.5)*D;
@@ -195,20 +200,11 @@ void main(){
   col+=rc*(inP*.9+.07)*on;
 
   /* the clock: a dotted ring, beats as short ticks, eighths as dots */
-  float dR=abs(r-Ro);
-  float f8=a/6.2831853*8.,d8=abs(fract(f8+.5)-.5)/8.*6.2831853*Ro;
-  float f4=a/6.2831853*4.,d4=abs(fract(f4+.5)-.5)/4.*6.2831853*Ro;
-  col+=GLOW*.11*step(dR,D*.6)*step(fract(a*Ro/(D*3.)),.34)*on;
-  col+=GLOW*.20*step(d8,D*.75)*step(dR,D*.9)*on;
-  float top=step(abs(a-3.14159)*Ro,3.14159*Ro-D*1.2);  // the top tick is longer
-  col+=GLOW*.38*step(d4,D*.6)*step(dR,D*(2.6+1.6*(1.-top)))*on;
+  /* the clock ring, eighth dots and beat ticks are drawn in the composite pass, at full resolution */
+  float dR=abs(r-Ro),f4=a/6.2831853*4.;
   /* countdown: the beats left before the turn changes glow, and go out as the hand passes; the next "one" waits at the top */
   if(cd.x>.01){
-    float bi=mod(floor(f4+.5),4.),ahead=bi<.5?1.:step(ph.x,bi*1.5707963-.06);
-    float want=bi<.5?1.:step(1.5,bi);
-    float m=step(d4,D*1.15)*step(dR,D*(bi<.5?5.:3.4))*ahead*want;
     vec3 cc=mix(GLOW,WGOLD,cd.y);
-    col+=cc*.95*cd.x*m*on;
     col+=cc*.32*cd.x*exp(-pow(length(pc-vec2(0.,-Ro))/(D*5.),2.))*on;
     float band=exp(-pow((sdP+D*2.2)/(D*1.1),2.))*step(ph.x,a)*step(3.14159,a);   // the rest of the bar, shrinking toward the top
     col+=cc*.55*cd.x*band*step(bay+.001,.9)*on;
@@ -224,23 +220,7 @@ void main(){
     col+=(GLOW*.55*tr*step(bay+.001,.85)+WGOLD*.9*hd)*ph.y*on;
   }
 
-  /* stones: disc = tongue drum, diamond = chime, square = the low drum Calmwell keeps (no rings: a dark centre reads as an eye) */
-  for(int i=0;i<28;i++){if(i>=ns)break;
-    vec4 s=S0[i],u=S1[i];vec2 d=p-s.xy;float sz=s.z;
-    vec2 bq=abs(d)-vec2(sz*.68);
-    float sd=s.w<.5?length(d)-sz:s.w<1.5?(abs(d.x)+abs(d.y))*.78-sz:length(max(bq,0.))+min(max(bq.x,bq.y),0.)-sz*.18;
-    if(sd>sz*4.)continue;
-    float A=u.x*on,age=time-u.y,lit=step(0.,u.y)*step(0.,age);
-    if(lit<.5){col+=GLOW*.6*u.w*A*exp(-pow(sd/(D*.75),2.))*step(bay+.001,.85);continue;}
-    if(u.z<.5){float ol=exp(-pow(sd/(D*.8),2.))*exp(-age*1.2);
-      col+=EMBER*.75*A*ol*step(.5,fract(atan(d.y,d.x)*.955+.25));continue;}
-    float qv=u.z>3.5?1.:u.z>2.5?1.2:u.z>1.5?1.:.55;
-    float fl=exp(-age*5.),rim=exp(-pow((sd+D)/D,2.)),inS=step(sd,0.);
-    vec3 b=max(F*1.05,EMBER*.62+GLOW*.16)*(.7+.3*qv)+GLOW*.35*rim*qv+GLOW*.95*fl*qv;
-    if(u.z>2.5&&u.z<3.5)b+=WGOLD*(.55*fl+.14);
-    col=mix(col,b,inS*A*step(bay+.001,.35+.6*qv));
-    col+=GLOW*.4*fl*exp(-pow(max(sd,0.)/(D*2.6),2.))*A*qv;
-  }
+  /* stones are drawn in the composite pass, at full resolution */
 
   float sa=time-fx.y;
   if(sa>0.&&sa<3.)col+=GLOW*.22*exp(-pow((r-sa*R*.7)/(D*3.),2.))*exp(-sa*.9)*on;
@@ -252,9 +232,48 @@ void main(){
 }`;
 const COMP=`#version 300 es
 precision highp float;
-uniform highp sampler2D scene;uniform vec2 res;uniform ivec2 sres;uniform float px,D;out vec4 o;
+${COMMON}
+uniform highp sampler2D scene;uniform vec2 res;uniform ivec2 sres;uniform float px,D,time,shown;uniform int ns;uniform vec4 S0[28],S1[28],clk,cdv;out vec4 o;
 void main(){vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),css=frag/px;
-  ivec2 ci=ivec2(floor(css/D));ci.y=sres.y-1-ci.y;ci=clamp(ci,ivec2(0),sres-1);o=vec4(texelFetch(scene,ci,0).rgb,1);}`;
+  ivec2 ci=ivec2(floor(css/D));ci.y=sres.y-1-ci.y;ci=clamp(ci,ivec2(0),sres-1);vec3 col=texelFetch(scene,ci,0).rgb;
+  /* stones: disc = tongue drum, diamond = chime, square = the low drum Calmwell keeps; analytic edges at device resolution */
+  vec2 p=css;float aa=1./px,vig=1.-.45*pow(length(p/view-.5)*1.25,2.);
+  /* the clock: a dotted ring, eighths as dots, beats as ticks; round-ended and anti-aliased */
+  {vec2 pc=p-clk.xy;float Ro=clk.z,r=length(pc),a=atan(pc.x,-pc.y);if(a<0.)a+=6.2831853;
+   float rd=r-Ro,P=D*3.,N=floor(6.2831853*Ro/P+.5),dot_=(fract(a/6.2831853*N+.5)-.5)*6.2831853*Ro/N;
+   float k8=floor(a/.7853982+.5),al8=(a-k8*.7853982)*Ro;
+   float k4=floor(a/1.5707963+.5),al4=(a-k4*1.5707963)*Ro,bi=mod(k4,4.);
+   float sdDot=length(vec2(dot_,rd))-D*.55;
+   float sd8=length(vec2(al8,rd))-D*.85;
+   float hl=bi<.5?D*4.2:D*2.6,hw=D*.6,rr=hw;
+   vec2 q=abs(vec2(al4,rd))-vec2(hw,hl)+rr;float sd4=length(max(q,0.))+min(max(q.x,q.y),0.)-rr;
+   float c=shown*vig;
+   col+=GLOW*.11*clamp(.5-sdDot/aa,0.,1.)*c;
+   col+=GLOW*.20*clamp(.5-sd8/aa,0.,1.)*c;
+   col+=GLOW*.38*clamp(.5-sd4/aa,0.,1.)*c;
+   if(cdv.x>.01){float ahead=bi<.5?1.:step(clk.w,bi*1.5707963-.06),want=bi<.5?1.:step(1.5,bi);
+     float ch=bi<.5?D*5.:D*3.4,cw=D*1.15;vec2 q2=abs(vec2(al4,rd))-vec2(cw,ch)+cw;float sdc=length(max(q2,0.))+min(max(q2.x,q2.y),0.)-cw;
+     col+=mix(GLOW,WGOLD,cdv.y)*.95*cdv.x*ahead*want*clamp(.5-sdc/aa,0.,1.)*c;}
+  }
+  for(int i=0;i<28;i++){if(i>=ns)break;
+    vec4 s=S0[i],u=S1[i];vec2 d=p-s.xy;float sz=s.z;
+    vec2 bq=abs(d)-vec2(sz*.68);
+    float sd=s.w<.5?length(d)-sz:s.w<1.5?(abs(d.x)+abs(d.y))*.78-sz:length(max(bq,0.))+min(max(bq.x,bq.y),0.)-sz*.18;
+    if(sd>sz*4.)continue;
+    float A=u.x*shown,age=time-u.y,lit=step(0.,u.y)*step(0.,age);
+    if(lit<.5){col+=GLOW*.5*u.w*A*exp(-pow(sd/(D*.75),2.))*vig;continue;}
+    if(u.z<.5){float ol=exp(-pow(sd/(D*.8),2.))*exp(-age*1.2);
+      float ang=atan(d.y,d.x)*.955+.25,w=fwidth(ang)+1e-4,dash=smoothstep(.5-w,.5+w,fract(ang))*(1.-smoothstep(1.-w,1.,fract(ang)));
+      col+=EMBER*.75*A*ol*dash*vig;continue;}
+    float qv=u.z>3.5?1.:u.z>2.5?1.2:u.z>1.5?1.:.55;
+    float fl=exp(-age*5.),rim=exp(-pow((sd+D)/D,2.)),cov=clamp(.5-sd/aa,0.,1.);
+    vec3 F=fog(s.xy,0.);
+    vec3 b=max(F*.8,EMBER*.5+GLOW*.12)*(.7+.3*qv)+GLOW*.22*rim*qv+GLOW*.7*fl*qv;
+    if(u.z>2.5&&u.z<3.5)b+=WGOLD*(.45*fl+.07);
+    col=mix(col,b*vig,cov*A*clamp(.3+.5*qv,0.,1.));
+    col+=GLOW*.28*fl*exp(-pow(max(sd,0.)/(D*2.6),2.))*A*qv*vig;
+  }
+  o=vec4(col,1);}`;
 
 if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
 function program(fs,names){
@@ -267,7 +286,7 @@ function program(fs,names){
   const U={};for(const n of names)U[n]=gl.getUniformLocation(p,n);return{p,U};
 }
 const PS=program(SCENE,['cd','sres','view','D','time','ftime','turb','shown','fogOn','rk','pond','trk','ph','fx','rip','S0','S1','ns']);
-const PC=program(COMP,['scene','res','sres','px','D']);
+const PC=program(COMP,['scene','res','sres','px','D','view','ftime','turb','time','shown','ns','S0','S1','clk','cdv']);
 gl.useProgram(PC.p);gl.uniform1i(PC.U.scene,0);
 let scn=null;
 function target(w,h){
@@ -729,7 +748,7 @@ let lastRole='',lastCd='',lastBoth=null,callG=0,respG=0,phA=0,innerA=0,cdA=0,cdY
 function frame(){
   const pt=pnow(),t=began?hNow():pt;
   const cur=bars.find(b=>t>=b.t0&&t<b.end),role=resting?'rest':cur?cur.role:'';
-  const word=resting?'Resting':cur?wordOf(cur):'';
+  const word=!began?'':resting?'Resting':cur?wordOf(cur):'';
   if(word!==lastRole){lastRole=word;turnEl.textContent=word;turnEl.classList.toggle('on',!!word);}
   // the countdown: the last two beats before the turn changes
   let cdOn=0,cdTxt='',nx=null;
@@ -778,6 +797,8 @@ function frame(){
   gl.useProgram(PC.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scn.t);
   gl.uniform2f(PC.U.res,cv.width,cv.height);gl.uniform2i(PC.U.sres,scn.w,scn.h);gl.uniform1f(PC.U.px,px);gl.uniform1f(PC.U.D,D);
+  gl.uniform2f(PC.U.view,W,H);gl.uniform1f(PC.U.ftime,still?0:pt);gl.uniform1f(PC.U.turb,1-.7*calm);gl.uniform1f(PC.U.time,t);gl.uniform1f(PC.U.shown,shownNow());
+  gl.uniform4f(PC.U.clk,cx,cy,Ro,ang);gl.uniform4f(PC.U.cdv,cdA,cdYou,0,0);gl.uniform4fv(PC.U.S0,A.S0);gl.uniform4fv(PC.U.S1,A.S1);gl.uniform1i(PC.U.ns,began?ns:0);
   gl.drawArrays(gl.TRIANGLES,0,3);
   requestAnimationFrame(frame);
 }
