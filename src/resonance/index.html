@@ -67,7 +67,7 @@
   <h1>Calmwell</h1>
   <p class="sub">Resonance</p>
   <button id="go" class="primary">Begin</button>
-  <p class="how">The plate sings a note. Slide anywhere to sweep its pitch.<br>Slow down to tune finely. Hold still when the sound settles<br>and the sand finds its lines. Tap the speaker to hear the note again.<br>Nothing ends here.</p>
+  <p class="how">The plate sings a note. Slide anywhere to sweep its pitch, or tap the strip<br>below the plate to jump to a spot. Slow down to tune finely. Hold still when the sound settles<br>and the sand finds its lines. Tap the speaker to hear the note again.<br>Nothing ends here.</p>
   <p id="stats"></p>
   <button class="reset" id="wipe" hidden></button>
 </main>
@@ -365,12 +365,12 @@ function newCall(){
 }
 function playPhrase(){
   if(!call.notes.length||phase!=='call')return;
-  Snd.chime(FREQ[call.notes[0]],Snd.ac?Snd.ac.currentTime+.08:0,.085);
+  Snd.cue(FREQ[call.notes[0]],.12);
   dotFlash=now();call.replayAt=now()+12;
 }
 function playCurrent(level){
   if(phase!=='call')return;
-  Snd.chime(FREQ[call.notes[0]],(Snd.ac?Snd.ac.currentTime:0)+.05,level||.06);dotFlash=now();
+  Snd.cue(FREQ[call.notes[0]],level||.09);dotFlash=now();
 }
 function seal(){
   const k=call.notes[0];mvNotes.push(k);found++;store.found=found;
@@ -418,7 +418,7 @@ function update(dt){
   // the pattern, offered gently after a while (at once when the sound is off)
   const idle=now()-call.at,want=phase==='call'&&(Snd.muted||now()<call.showUntil||call.hintDelay===0||idle>call.hintDelay);
   ghostA+=((want?1:0)-ghostA)*Math.min(1,dt*1.6);
-  if(phase==='call'&&now()>call.replayAt&&pres<.2){playCurrent(.055);call.replayAt=now()+14;}
+  if(phase==='call'&&now()>call.replayAt&&pres<.2){playCurrent(.08);call.replayAt=now()+14;}
 
   Snd.update(f_,Rm,pres);
   stepGrains(dt,pres,Rm);
@@ -434,15 +434,16 @@ const Snd={muted:false,ac:null,
     wet.gain.value=.6;verb.connect(wet).connect(master.effects);
     this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master.effects);
     this.send=verb;
+    this.bus=ac.createGain();this.bus.connect(this.dry);this.bus.connect(verb);   // plate voices: ducked while the cue plays
     // ambient wind and a breathing hum, as in the other rooms
     Calmwell.audio.ambience(ac,master.ambient,{wind:.45,humLevel:.6});   // quieter bed: this room is about hearing pitch
     // your voice: a thin sine that follows the slider
     const mk=(f,hs)=>{const g=ac.createGain();g.gain.value=0;const os=hs.map(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
         o.frequency.value=f*h;og.gain.value=a;o.connect(og).connect(g);o.start();return[o,h];});return{g,os};};
-    this.uv=mk(220,[[1,1],[2,.16]]);this.uv.g.connect(this.dry);this.uv.g.connect(verb);
+    this.uv=mk(220,[[1,1],[2,.16]]);this.uv.g.connect(this.bus);
     // the plate's own voices: one per mode, fuller, and wetter
     this.mv=FREQ.map(f=>{const v=mk(f,[[1,1],[2,.24],[3,.07]]);v.os[0][0].detune.value=-1.5;v.os[1][0].detune.value=2;
-      v.g.connect(this.dry);v.g.connect(verb);return v;});
+      v.g.connect(this.bus);return v;});
   },
   update(f,Rm,p){
     const ac=this.ac;if(!ac)return;const t=ac.currentTime;
@@ -459,6 +460,14 @@ const Snd={muted:false,ac:null,
       o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*6;og.gain.value=a;o.connect(og).connect(g);o.start(when);o.stop(when+dur+.05);});
   },
   chime(f,when,level){this.tone(f,when,level,0,3.4);},
+  /* the cue: brighter, longer, and the plate steps back while it rings */
+  cue(f,level){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.06,dur=5;
+    this.bus.gain.cancelScheduledValues(t-.06);this.bus.gain.setTargetAtTime(.15,t-.06,.05);this.bus.gain.setTargetAtTime(1,t+1.6,.9);
+    const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    g.connect(this.dry);g.connect(this.send);
+    [[1,1],[2,.35],[3,.14],[4,.06]].forEach(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
+      o.frequency.value=f*h;og.gain.value=a;og.gain.setValueAtTime(a,t);og.gain.exponentialRampToValueAtTime(a*(h>1?.02:.5),t+(h>1?1.8:dur));
+      o.connect(og).connect(g);o.start(t);o.stop(t+dur+.05);});},
   sealed(k){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.02;
     this.tone(FREQ[k],t,.07,0,5);this.tone(FREQ[k]*2,t+.06,.035,.25,4);this.tone(FREQ[k]*1.5,t+.12,.02,-.25,3.5);},
   finish(notes){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.05;
@@ -483,6 +492,9 @@ cv.addEventListener('pointerdown',e=>{
   if(!began||pd)return;
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
   pd={id:e.pointerId,lx:e.clientX,lt:performance.now(),v:0};held=1;
+  // touching the pitch strip jumps to that spot; dragging from there still fine-tunes
+  const r=cv.getBoundingClientRect(),py=e.clientY-r.top,px=e.clientX-r.left;
+  if(Math.abs(py-stripY)<30&&px>=plX-12&&px<=plX+plS+12)u=clamp((px-plX)/plS*SPAN,0,SPAN);
 });
 cv.addEventListener('pointermove',e=>{
   if(!pd||pd.id!==e.pointerId)return;

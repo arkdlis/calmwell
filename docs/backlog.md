@@ -49,8 +49,10 @@ Mandala
 - [x] **Drums a bit louder.** Small bump only. (Chant/drum levels were deliberately left for this in section 4.)
 
 Resonance
-- [ ] **Tap to probe the slider.** Tapping a spot plays that pitch on the scale; dragging stays for fine tuning. Probing is the natural way to search for the cue's match.
-- [ ] **Cue sound cuts through.** Plate tail buries it. Try the chime voice used in other games, give it a longer tail, and duck/shorten the plate while the cue plays.
+- [x] **Tap to probe the slider.** Tapping a spot plays that pitch on the scale; dragging stays for fine tuning. Probing is the natural way to search for the cue's match.
+  Touching the pitch strip jumps the slider there (you hear it through your voice sine); drag continues relative from that spot.
+- [x] **Cue sound cuts through.** Plate tail buries it. Try the chime voice used in other games, give it a longer tail, and duck/shorten the plate while the cue plays.
+  New `Snd.cue`: 5 s tail, brighter partials, louder (.12 / .09 replay); plate voices go through a bus that ducks to .15 while it rings.
 
 Chain
 - [ ] **Explain special blocks.** Intro/how-to text (and maybe a first-time hint) for each special type: bloom, frost, and loop-settles-all. Fits with "check how to play" in section 6.
