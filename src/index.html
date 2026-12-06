@@ -130,24 +130,24 @@ const LINK='path';   // 'path' for the repo; 'artifact' links to the claude.ai o
 
 /* m = preview drawn by the shader; f = the room's note in the Gmaj9#11 family */
 const GAMES=[
- {name:'Field',kind:'Puzzle · endless',m:0,f:196,path:'field/',url:'https://claude.ai/artifact/18tFDFy6ueriphqo7V8Cex',
-  desc:'Touch the fog to settle it. Numbers count the disturbances nearby. Every field can be read without guessing.'},
- {name:'Breakout',kind:'Arcade · endless',m:1,f:246.94,path:'breakout/',url:'https://claude.ai/artifact/Yay8b6Rj954FAGHzKsjRaU',
-  desc:'A slow, unbroken stream of bricks. Keep the light in play and let the rhythm carry you.'},
- {name:'Chain',kind:'Puzzle · endless',m:4,f:293.66,path:'chain/',url:'https://claude.ai/artifact/CW31VzLg4am3B1jp7MDqWZ',
-  desc:'Draw a thread through orbs of the same kind. Close a loop to settle them all. Nothing can be lost.'},
- {name:'Threads',kind:'Puzzle',m:2,f:369.99,path:'threads/',url:'https://claude.ai/artifact/QW1EJuuZpbWDRYbav2HMxt',
-  desc:'Join each pair of lights with a thread. Every tile must carry one before the board is calm.'},
- {name:'Nonogram',kind:'Puzzle',m:3,f:440,path:'nonogram/',url:'https://claude.ai/artifact/VUQ1MpPiUQjcrTuc9Tzvh2',
-  desc:'Read the numbers along each line and reveal the hidden picture, five, ten or fifteen cells wide.'},
+ {name:'Breath',kind:'Practice',m:7,f:880,path:'breath/',url:'https://claude.ai/artifact/Xobv9gKaTN8CNyyGzrTstW',
+  desc:'Paced breathing and quiet timed sits, for the desk, for falling asleep, or for a proper sit.'},
+ {name:'Mandala',kind:'Listening',m:8,f:739.99,path:'mandala/',url:'https://claude.ai/artifact/9M4FFBr73peE7B6HGub92b',
+  desc:'Touch anywhere: tap for a drum, slide for chimes, hold to sing. What you play loops back around and slowly fades.'},
+ {name:'Ripples',kind:'Listening',m:6,f:587.33,path:'ripples/',url:'https://claude.ai/artifact/WpTg9zLNmHbm6ZF6VhMLwJ',
+  desc:'Calmwell plays a phrase on the pond clock. Listen, then answer it with your own circles.'},
  {name:'Resonance',kind:'Listening',m:5,f:554.37,path:'resonance/',url:'https://claude.ai/artifact/NDYAMX3pBivUthNVe725HE',
   desc:'Tune the plate until the sand finds its shape. Your ears do more of the work as you go.'},
- {name:'Ripples',kind:'Rhythm',m:6,f:587.33,path:'ripples/',url:'https://claude.ai/artifact/WpTg9zLNmHbm6ZF6VhMLwJ',
-  desc:'Calmwell plays a phrase on the pond clock. Listen, then answer it with your own circles.'},
- {name:'Mandala',kind:'Toy · music',m:8,f:739.99,path:'mandala/',url:'https://claude.ai/artifact/9M4FFBr73peE7B6HGub92b',
-  desc:'Touch anywhere: tap for a drum, slide for chimes, hold to sing. What you play loops back around and slowly fades.'},
- {name:'Breath',kind:'Practice',m:7,f:880,path:'breath/',url:'https://claude.ai/artifact/Xobv9gKaTN8CNyyGzrTstW',
-  desc:'Paced breathing and quiet timed sits, for the desk, for falling asleep, or for a proper sit.'}
+ {name:'Nonogram',kind:'Thinking',m:3,f:440,path:'nonogram/',url:'https://claude.ai/artifact/VUQ1MpPiUQjcrTuc9Tzvh2',
+  desc:'Read the numbers along each line and reveal the hidden picture, five, ten or fifteen cells wide.'},
+ {name:'Sweeper',kind:'Thinking',m:0,f:196,path:'sweeper/',url:'https://claude.ai/artifact/18tFDFy6ueriphqo7V8Cex',
+  desc:'Touch the fog to settle it. Numbers count the disturbances nearby. Every field can be read without guessing.'},
+ {name:'Chain',kind:'Thinking',m:4,f:293.66,path:'chain/',url:'https://claude.ai/artifact/CW31VzLg4am3B1jp7MDqWZ',
+  desc:'Draw a thread through orbs of the same kind. Close a loop to settle them all. Nothing can be lost.'},
+ {name:'Threads',kind:'Thinking',m:2,f:369.99,path:'threads/',url:'https://claude.ai/artifact/QW1EJuuZpbWDRYbav2HMxt',
+  desc:'Join each pair of lights with a thread. Every tile must carry one before the board is calm.'},
+ {name:'Breakout',kind:'Arcade',m:1,f:246.94,path:'breakout/',url:'https://claude.ai/artifact/Yay8b6Rj954FAGHzKsjRaU',
+  desc:'A slow, unbroken stream of bricks. Keep the light in play and let the rhythm carry you.'}
 ];
 const N=GAMES.length;
 
@@ -268,7 +268,7 @@ vec3 well(vec2 lp,float ec,vec3 F,vec3 col,out float sd){
 vec3 win(vec3 F){return max(F*.98,EMBER*.36+GLOW*.13);}          // a window into the vivid fog
 float tri(float x){return abs(fract(x)-.5)*2.;}
 
-/* 0 Field: a board that settles outward from one touch, then returns to fog */
+/* 0 Sweeper: a board that settles outward from one touch, then returns to fog */
 vec3 m0(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   vec2 g=(u+1.)*3.5,ci=floor(g),f=g-ci;
   if(ci.x<0.||ci.y<0.||ci.x>6.||ci.y>6.)return col;
@@ -627,6 +627,7 @@ function toLobby(instant){
   later(2000*d,()=>{row.classList.remove('off');hint.classList.remove('off');show(cur,false,true);startDrone()});
 }
 begin.addEventListener('click',playIntro);
+addEventListener('click',e=>{if(phase==='cta'&&e.target!==begin)playIntro()});   // the first screen: a tap anywhere is Begin
 skip.addEventListener('click',()=>toLobby(false));
 
 /* ---------- lobby ---------- */

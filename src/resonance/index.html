@@ -48,7 +48,8 @@
 <div id="probe"></div>
 <header id="hud">
   <a class="back" href="../" aria-label="Back to rooms" title="Back to rooms">←</a>
-  <span id="brand"><span class="w">Calmwell </span><b id="moveNo">· 01</b></span>
+  <span id="brand"><span class="w">Calmwell · </span><b>Resonance</b></span>
+  <span id="moveNo" class="count no">no. 01</span>
   <button id="snd" aria-pressed="false" title="Sound">Sound</button>
   <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
 </header>
@@ -353,7 +354,7 @@ let mvNotes=[],stage=0,lastNote=-1;
 const STAGE_LINE=[null,'No picture this time. Listen first.','The picture waits until you ask.','The markers fade. Trust your ear.'];
 function newCall(){
   const st=stageOf(found);
-  $('#moveNo').textContent='· '+String(movement).padStart(2,'0');
+  $('#moveNo').textContent='no. '+String(movement).padStart(2,'0');
   const pool=Math.min(NK,5+Math.floor(found/2));
   let k;do{k=(Math.random()*pool)|0;}while(k===lastNote&&pool>1);lastNote=k;
   call={notes:[k],i:0,at:now(),replayAt:now()+12,ghost:0,showUntil:0,hintDelay:st===0?0:st===1?14:1e9};

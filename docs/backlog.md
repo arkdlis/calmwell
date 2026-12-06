@@ -34,30 +34,24 @@ Goal: just enough polish to publish on GitHub Pages and share with friends. Not 
 - [ ] **English + Polish translations** on all pages, including launcher. Simple dictionary object per language, language switch in shared settings, choice persisted (default from browser language). `Calmwell.i18n` and `settings.lang` exist; Breath already uses them.
 
 
-## Games feedback
-- in launch screen, on the very first intro accept click anywhere as the same as clicking cta
-- back to launch screen button is not clickable on some pages, probably hidden behind some clickable overlay (canvas?)  
-- on games in top right corner, next to "Calmwell" text is shown number (presumably level). In this place all games/apps should have title of the app
-- mandala
-  - chimes (swipe) - ensure they play in sync, quantize if possible, make them quieter,
-  - if we can EQ boost low frequencies a bit to make low bass sounds more prominent
-  - make drums "a bit" louder
-- resonance
-  - make it posible to click on specific place on slider to play that sound on scale - it will allow to probe tones, rather than only sliding. Probing is more natural for searching match for cue sound. Swipe for fine tuning. Currently swipe is the only interaction.
-  - Make cue sound more prominent, it gets lost in mix. Sound of plate has long tail, and often cues get buried. Maybe use chime sound from other games, it pierces through the mix well. Make the cue sound have longer tail as well.
-- chains
-  - explain different types of special blocks
+## 7. Games feedback
+Cross-cutting
+- [x] **Launcher intro: click anywhere to begin.** The first screen treats a tap anywhere as Begin. Games' intros keep their buttons only (they have stats, reset and settings).
+- [x] **Back-to-launcher button unclickable.** The full-screen `#intro` covered the HUD's back link on every canvas game, so it couldn't be used on the intro screen. `#hud` now sits above `#intro` in `room.css`; its children stay hidden until Begin, except the back link, which is visible and clickable from the start. Hit-tested on desktop and 390px wide, intro and in-game.
+- [x] **App title in the HUD.** Every room shows `Calmwell · <Name>` (the "Calmwell ·" part hides under 440px). The level/movement number moved to a `no. 01` counter on the right, hidden under 480px. Breath has no in-game HUD bar, so it is unchanged.
+- [x] **Rename Fields to Sweeper.** Folder `src/sweeper/`, title, HUD, launcher. Save key is now `calmwell:sweeper` (migrates `calmwell:field`). The in-game copy still says "field" in places; left for the copy review.
+- [x] **Launcher order and labels.** Order is Breath, Mandala, Ripples, Resonance, Nonogram, Sweeper, Chain, Threads, Breakout. The label over the name is now just the group: Practice, Listening, Thinking, Arcade. The saved "last room" index in the launcher now points at a different room for existing visitors; harmless.
 
-Launch screen order
-- (Practice) Breath
-- (Listening) Mandala
-- (Listening) Ripples
-- (Listening) Resonance
-- (Thinking) Nonogram
-- (Thinking) Sweeper (fka Fields - let's rename it)
-- (Thinking) Chain
-- (Thinking) Threads
-- (Arcade) Breakout
+Mandala
+- [ ] **Chimes in sync.** Swipe chimes should land on the beat: quantize to a grid (or the chant's pulse) instead of playing at the touch time.
+- [ ] **Quieter chimes.**
+- [ ] **More bass.** EQ/low-shelf boost so low chant notes are more prominent.
+- [ ] **Drums a bit louder.** Small bump only. (Chant/drum levels were deliberately left for this in section 4.)
 
+Resonance
+- [ ] **Tap to probe the slider.** Tapping a spot plays that pitch on the scale; dragging stays for fine tuning. Probing is the natural way to search for the cue's match.
+- [ ] **Cue sound cuts through.** Plate tail buries it. Try the chime voice used in other games, give it a longer tail, and duck/shorten the plate while the cue plays.
 
+Chain
+- [ ] **Explain special blocks.** Intro/how-to text (and maybe a first-time hint) for each special type: bloom, frost, and loop-settles-all. Fits with "check how to play" in section 6.
 

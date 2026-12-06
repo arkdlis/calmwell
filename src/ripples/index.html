@@ -61,7 +61,8 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
 <div id="probe"></div>
 <header id="hud">
   <a class="back" href="../" aria-label="Back to rooms" title="Back to rooms">←</a>
-  <span id="brand"><span class="w">Calmwell </span><b id="moveNo">· 01</b></span>
+  <span id="brand"><span class="w">Calmwell · </span><b>Ripples</b></span>
+  <span id="moveNo" class="count no">no. 01</span>
   <span id="run" class="count" aria-live="off">in time 0</span>
   <button id="tim" title="Timing offset">Timing</button>
   <button id="snd" aria-pressed="false" title="Sound">Sound</button>
@@ -361,7 +362,7 @@ const Snd={muted:false,ac:null,
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.018);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
     [[1,1],[2,.22],[3,.06]].forEach(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
       o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*6;og.gain.value=a;o.connect(og).connect(g);o.start(when);o.stop(when+dur+.05);});},
-  /* Field's tok: a stray tap, quiet and wooden */
+  /* Sweeper's tok: a stray tap, quiet and wooden */
   tok(pan){if(!this.ac)return;const ac=this.ac,t=ac.currentTime+.003,g=this.out(pan*.6,.3);
     const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(587.33,t);o.frequency.exponentialRampToValueAtTime(293.66,t+.06);
     og.gain.setValueAtTime(0,t);og.gain.linearRampToValueAtTime(.032,t+.004);og.gain.exponentialRampToValueAtTime(.0001,t+.16);
@@ -464,7 +465,7 @@ function startMovement(){
   const type=nextType(),d=diff(),L=level();lastType=type;
   const bpm=pick([80,84,84,88,92].slice(0,2+Math.min(3,Math.floor(store.move/2))));
   mv={type,bpm,style:store.move%3,d,done:0,tries:0,marks:[],grow:type==='echo'&&store.move%2===1,stage:0};
-  $('#moveNo').textContent='· '+String(store.move+1).padStart(2,'0');
+  $('#moveNo').textContent='no. '+String(store.move+1).padStart(2,'0');
   let line=null;
   if(L>hintL){line=['','When you answer, the stones stay hidden.','Now the stones show only as they sound.','The hand fades. Keep time inside.'][L];}
   hintL=L;

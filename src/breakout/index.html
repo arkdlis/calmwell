@@ -19,7 +19,8 @@
 <div id="probe"></div>
 <header id="hud">
   <a class="back" href="../" aria-label="Back to rooms" title="Back to rooms">←</a>
-  <span id="brand"><span class="w">Calmwell </span><b id="moveNo">· 01</b></span>
+  <span id="brand"><span class="w">Calmwell · </span><b>Breakout</b></span>
+  <span id="moveNo" class="count no">no. 01</span>
   <span id="calm" class="count" aria-live="polite">calm 0</span>
   <button id="snd" aria-pressed="false" title="Sound">Sound</button>
   <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
@@ -424,7 +425,7 @@ function spawnRow(y){
 }
 const MOVE=['Breathe in.','There. Much better.','Whenever you’re ready.','Stillness suits you.','Let it drift. No hurry.'];
 function beginMovement(m){
-  move=m;$('#moveNo').textContent='· '+String(m).padStart(2,'0');
+  move=m;$('#moveNo').textContent='no. '+String(m).padStart(2,'0');
   if(m>(store.bestMove||0)){store.bestMove=m;save();}
   if(m>1){Snd.setChord((m-1)%2);clearT=now();if(m%2===0)say(MOVE[(m/2-1)%MOVE.length]);}
 }
