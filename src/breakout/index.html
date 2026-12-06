@@ -123,7 +123,7 @@ void main(){
   if(g.y>=0.&&g.y<gdim.y&&shown>0.&&p.y>=fld.y){
     float r=floor(g.y);
     float off=texelFetch(bricks,ivec2(int(gdim.x),int(r)),0).r;
-    float gx=g.x-off,c=floor(gx);
+    float gx=(p.x-grid.x-floor(off*grid.z/D+.5)*D)/grid.z,c=floor(gx);
     if(c>=0.&&c<gdim.x){
       vec4 s=texelFetch(bricks,ivec2(int(c),int(r)),0);
       float ty=s.r,h=s.g,da=time-s.b,ha=time-s.a;
@@ -139,9 +139,12 @@ void main(){
           else b+=GLOW*.07*inner;
         }else if(near(ty,3.)>0.){
           float br=.5+.5*sin(time*2.2+c*1.3+r*.7);
-          float fs=box(lp,vec2(hb.x*.62,max(hb.y*.22,D*.6)),max(hb.y*.22,D*.6));
+          /* fuse bar: hard-edged, half-sizes snapped so its edges fall on pixel borders */
+          vec2 n2=floor(sz/D+.5),par=mod(n2,2.),h0=vec2(hb.x*.62,max(hb.y*.22,D*.9));
+          vec2 hq=mix(floor(h0/D+.5),floor(h0/D)+.5,par)*D;
+          float fs=max(abs(lp.x)-hq.x,abs(lp.y)-hq.y);
           b=b*.7+EMBER*(.30+.12*br)+GLOW*.18*rim;
-          b+=GLOW*(.55+.35*br)*step(bay+.001,smoothstep(D*1.5,-D*.5,fs)*(.75+.25*br));
+          b=mix(b,b+GLOW*(.55+.35*br),step(fs,0.));
         }else if(near(ty,4.)>0.){
           b=mix(F*.75,PALE*.5,.5)+PALE*.26*rim;
           float fc=fract((lp.x*.5+lp.y)/(sz.y*.8));
@@ -188,7 +191,7 @@ void main(){
    float sd=box(lp,hb,hb.y),hf=exp(-max(time-padFx.x,0.)*6.);
    vec3 eg=mix(GLOW,PALE,padFx.y*(.55+.25*sin(time*4.)));
    float pa=on*padFx.z,halo=smoothstep(D*2.6,0.,sd)*step(0.,sd);
-   col+=eg*(.35+.4*hf)*step(bay+.001,halo*.9)*pa;
+   col+=eg*(.35+.4*hf)*halo*halo*.5*pa;
    vec3 bd=vec3(.15,.10,.085)+F*.10+eg*.10+eg*.5*smoothstep(-D*2.2,0.,sd)+eg*.25*hf;
    col=mix(col,bd,step(sd,0.)*pa);}
 
@@ -317,7 +320,7 @@ const NT=4,GS=64,atlasTex=mkTex(true);
 }
 
 /* ---------- layout (game units: one brick width = 1) ---------- */
-const BH=.45,PW=2.3,PH=.2;
+let BH=.45;const PW=2.3,PH=.2;
 let W=0,H=0,px=1,D=3,fx=0,fy=0,fw=0,u=40,FH=0,cols=0,prow=0,rB=.15,scn=null,trA=null,trB=null;
 function safe(){const s=getComputedStyle(probe);return{t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};}
 function chooseCols(w){let c=Math.round(w/66);c=clamp(c,10,14);while(c>10&&w/c<28)c--;return c;}
@@ -325,7 +328,9 @@ function geometry(){
   const s=safe(),top=s.t+60,bot=s.b+42,side=10,aw=W-s.l-s.r-side*2,ah=H-top-bot;
   fw=Math.min(aw,ah*1.2);
   if(!cols)cols=chooseCols(fw);
-  u=fw/cols;fx=s.l+side+(aw-fw)/2;fy=top;
+  /* everything on the dither grid: cell size, row height and field origin are whole multiples of D */
+  u=Math.max(D,Math.round(fw/cols/D)*D);fw=u*cols;BH=Math.max(1,Math.round(.45*u/D))*D/u;
+  fx=Math.round((s.l+side+(aw-fw)/2)/D)*D;fy=Math.round(top/D)*D;
   const nFH=ah/u;
   if(FH&&Math.abs(nFH-FH)>1e-6){const k=nFH/FH;for(const b of balls)b.y*=k;for(const d of drops)d.y*=k;}
   FH=nFH;rB=clamp(u*.16,5,9)/u;
@@ -868,9 +873,10 @@ function render(t,dt){
   gl.uniform1f(U.D,D);gl.uniform1f(U.time,t);gl.uniform1f(U.ftime,still?0:t);
   gl.uniform1f(U.turb,1-.75*calm);gl.uniform1f(U.shown,shown);gl.uniform1f(U.fogOn,began?1:.75);
   gl.uniform1f(U.liney,Y(vanishY()));gl.uniform1f(U.clearT,clearT);gl.uniform1f(U.warn,warn);
-  gl.uniform1f(U.gap,Math.max(D*.5,u*.035));gl.uniform1f(U.still,still?1:0);
-  gl.uniform4f(U.fld,fx,fy,fw,FH*u);gl.uniform4f(U.grid,fx,Y(gt),u,BH*u);
-  gl.uniform4f(U.pad,X(pad.x),Y(padTop()),PW/2*u,PH*u);
+  gl.uniform1f(U.gap,Math.max(D,Math.round(u*.035/D)*D));gl.uniform1f(U.still,still?1:0);
+  gl.uniform4f(U.fld,fx,fy,fw,FH*u);gl.uniform4f(U.grid,fx,Math.round(Y(gt)/D)*D,u,BH*u);
+  {const ph=Math.max(1,Math.round(PH*u/(2*D)))*2*D,pw=Math.round(PW*u/2/D)*D;
+  gl.uniform4f(U.pad,Math.round(X(pad.x)/D)*D,Math.round(Y(padTop())/D)*D,pw,ph);}
   gl.uniform4f(U.padFx,pad.flash,0,phase==='intro'?0:1,0);
   gl.uniform4f(U.aim,...aim);
   gl.uniform4fv(U.balls,A.balls);gl.uniform4fv(U.ballB,A.ballB);gl.uniform1i(U.nb,nb);
