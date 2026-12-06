@@ -130,23 +130,23 @@ const LINK='path';   // 'path' for the repo; 'artifact' links to the claude.ai o
 
 /* m = preview drawn by the shader; f = the room's note in the Gmaj9#11 family */
 const GAMES=[
- {name:'Breath',kind:'Practice',m:7,f:880,path:'breath/',url:'https://claude.ai/artifact/Xobv9gKaTN8CNyyGzrTstW',
+ {name:'Breath',kind:'Practice',m:7,f:196,path:'breath/',url:'https://claude.ai/artifact/Xobv9gKaTN8CNyyGzrTstW',
   desc:'Paced breathing and quiet timed sits, for the desk, for falling asleep, or for a proper sit.'},
- {name:'Mandala',kind:'Listening',m:8,f:739.99,path:'mandala/',url:'https://claude.ai/artifact/9M4FFBr73peE7B6HGub92b',
+ {name:'Mandala',kind:'Listening',m:8,f:246.94,path:'mandala/',url:'https://claude.ai/artifact/9M4FFBr73peE7B6HGub92b',
   desc:'Touch anywhere: tap for a drum, slide for chimes, hold to sing. What you play loops back around and slowly fades.'},
- {name:'Ripples',kind:'Listening',m:6,f:587.33,path:'ripples/',url:'https://claude.ai/artifact/WpTg9zLNmHbm6ZF6VhMLwJ',
+ {name:'Ripples',kind:'Listening',m:6,f:293.66,path:'ripples/',url:'https://claude.ai/artifact/WpTg9zLNmHbm6ZF6VhMLwJ',
   desc:'Calmwell plays a phrase on the pond clock. Listen, then answer it with your own circles.'},
- {name:'Resonance',kind:'Listening',m:5,f:554.37,path:'resonance/',url:'https://claude.ai/artifact/NDYAMX3pBivUthNVe725HE',
+ {name:'Resonance',kind:'Listening',m:5,f:369.99,path:'resonance/',url:'https://claude.ai/artifact/NDYAMX3pBivUthNVe725HE',
   desc:'Tune the plate until the sand finds its shape. Your ears do more of the work as you go.'},
  {name:'Nonogram',kind:'Thinking',m:3,f:440,path:'nonogram/',url:'https://claude.ai/artifact/VUQ1MpPiUQjcrTuc9Tzvh2',
   desc:'Read the numbers along each line and reveal the hidden picture, five, ten or fifteen cells wide.'},
- {name:'Sweeper',kind:'Thinking',m:0,f:196,path:'sweeper/',url:'https://claude.ai/artifact/18tFDFy6ueriphqo7V8Cex',
+ {name:'Sweeper',kind:'Thinking',m:0,f:554.37,path:'sweeper/',url:'https://claude.ai/artifact/18tFDFy6ueriphqo7V8Cex',
   desc:'Touch the fog to settle it. Numbers count the disturbances nearby. Every field can be read without guessing.'},
- {name:'Chain',kind:'Thinking',m:4,f:293.66,path:'chain/',url:'https://claude.ai/artifact/CW31VzLg4am3B1jp7MDqWZ',
+ {name:'Chain',kind:'Thinking',m:4,f:587.33,path:'chain/',url:'https://claude.ai/artifact/CW31VzLg4am3B1jp7MDqWZ',
   desc:'Draw a thread through orbs of the same kind. Close a loop to settle them all. Nothing can be lost.'},
- {name:'Threads',kind:'Thinking',m:2,f:369.99,path:'threads/',url:'https://claude.ai/artifact/QW1EJuuZpbWDRYbav2HMxt',
+ {name:'Threads',kind:'Thinking',m:2,f:739.99,path:'threads/',url:'https://claude.ai/artifact/QW1EJuuZpbWDRYbav2HMxt',
   desc:'Join each pair of lights with a thread. Every tile must carry one before the board is calm.'},
- {name:'Breakout',kind:'Arcade',m:1,f:246.94,path:'breakout/',url:'https://claude.ai/artifact/Yay8b6Rj954FAGHzKsjRaU',
+ {name:'Breakout',kind:'Arcade',m:1,f:880,path:'breakout/',url:'https://claude.ai/artifact/Yay8b6Rj954FAGHzKsjRaU',
   desc:'A slow, unbroken stream of bricks. Keep the light in play and let the rhythm carry you.'}
 ];
 const N=GAMES.length;
@@ -261,6 +261,9 @@ float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/max(
 float linkD(vec2 f,int bits,float ext){vec2 c=vec2(.5);float d=bits==0?9.:length(f-c);
   if((bits&1)!=0)d=min(d,seg(f,c,vec2(.5,-ext)));if((bits&2)!=0)d=min(d,seg(f,c,vec2(.5,1.+ext)));
   if((bits&4)!=0)d=min(d,seg(f,c,vec2(-ext,.5)));if((bits&8)!=0)d=min(d,seg(f,c,vec2(1.+ext,.5)));return d;}
+vec3 wellSd(float sd,vec2 lp,float ec,vec3 F,vec3 col){
+  vec3 cell=vec3(.118,.084,.073)+F*.09+GLOW*.028*(1.-length(lp))+GLOW*.11*smoothstep(-ec*1.7,0.,sd);
+  return mix(mix(col,BG,.6),cell,step(sd,0.));}
 vec3 well(vec2 lp,float ec,vec3 F,vec3 col,out float sd){
   sd=sdBox(lp,vec2(.5-.05-.13))-.13;
   vec3 cell=vec3(.118,.084,.073)+F*.09+GLOW*.028*(1.-length(lp))+GLOW*.11*smoothstep(-ec*1.7,0.,sd);
@@ -268,11 +271,20 @@ vec3 well(vec2 lp,float ec,vec3 F,vec3 col,out float sd){
 vec3 win(vec3 F){return max(F*.98,EMBER*.36+GLOW*.13);}          // a window into the vivid fog
 float tri(float x){return abs(fract(x)-.5)*2.;}
 
-/* 0 Sweeper: a board that settles outward from one touch, then returns to fog */
+/* 0 Sweeper: a board that settles outward from one touch, then returns to fog.
+   Cells sit on whole dither pixels (pitch P, one-pixel gap) so every edge and gap renders the same, as in the game. */
+// whole-pixel cell pitch when the preview is at rest; while it zooms the pitch glides, so the board scales smoothly instead of jumping a pixel at a time
+float snapN(float p){return max(3.,zoom>.002&&zoom<.998?p:floor(p+.5));}
+vec2 snapPx(vec2 dc,float bw){return dc-floor(mc/D+.5)+floor(bw*.5);}   // dither pixels from the board's corner
 vec3 m0(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
-  vec2 g=(u+1.)*3.5,ci=floor(g),f=g-ci;
-  if(ci.x<0.||ci.y<0.||ci.x>6.||ci.y>6.)return col;
-  vec2 lp=f-.5;float ce=e*3.5,sd=sdBox(lp,vec2(.37))-.06;
+  float P=snapN(2./7./e),bw=P*7.;
+  vec2 x=snapPx(dc,bw);
+  if(x.x<0.||x.y<0.||x.x>=bw||x.y>=bw)return col;
+  vec2 ci=floor(x/P),kk=x-ci*P;
+  float rad=P*.13,hb=(P-1.)*.5;vec2 lpp=kk+.5-hb;
+  vec2 qd=abs(lpp)-vec2(hb-rad);
+  float sd=(length(max(qd,0.))+min(max(qd.x,qd.y),0.)-rad)/(P-1.);
+  vec2 lp=lpp/(P-1.);float ce=1./(P-1.);
   if(sd>0.)return col;
   float ph=fract(t/16.),dist=length(ci-vec2(2.,4.));
   float s=clamp((ph*1.6-dist*.13)*9.,0.,1.)*(1.-smoothstep(.86,.97,ph));
@@ -339,21 +351,24 @@ vec3 m2(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   }
   return cc;
 }
-/* 3 Nonogram: rounded cells, a brighter gap every fifth; a picture fills in line by line, with a few cells marked */
+/* 3 Nonogram: rounded cells, a brighter divider every fifth; a picture fills in line by line, with a few cells marked.
+   Same pixel layout as the game: cell pitch C, one-pixel gaps, a two-pixel divider after each block of five holding a bright line. */
 bool nf(vec2 c){vec2 q=c-4.5;float r=length(q);return abs(r-3.15)<.95||r<1.15;}
 const vec3 RULEC=vec3(.54,.475,.36);
 vec3 m3(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
-  const float S=.15;vec2 O=vec2(-.75);   // centred, 1.5 wide
-  vec2 g=(u-O)/S,ci=floor(g),f=g-ci;
-  vec3 o=col;float es=e/S,ph=fract(t/20.),vis=1.-smoothstep(.9,.98,ph),prog=ph*1.35;
-  bool inx=ci.x>=0.&&ci.x<10.,iny=ci.y>=0.&&ci.y<10.;
-  if(inx&&iny){
-    float sd;vec3 cell=well(f-.5,es,F,col,sd);
-    // every fifth gap carries a bright line
-    float dl=max(step(abs(g.x-5.),es*.9),step(abs(g.y-5.),es*.9));
-    o=mix(cell,RULEC*.78,dl*.6*step(0.,sd));
+  float C=snapN((1.5/e-2.)/10.),bw=C*10.+2.,blk=C*5.+2.;
+  vec2 x=snapPx(dc,bw);
+  vec3 o=col;float ph=fract(t/20.),vis=1.-smoothstep(.9,.98,ph),prog=ph*1.35;
+  if(x.x>=0.&&x.y>=0.&&x.x<bw&&x.y<bw){
+    vec2 bk=floor(x/blk),w=x-bk*blk,cw=min(floor(w/C),4.),ci=bk*5.+cw,kk=w-cw*C;
+    float rad=C*.13,hb=(C-1.)*.5;vec2 lpp=kk+.5-hb;
+    vec2 qd=abs(lpp)-vec2(hb-rad);
+    float sd=(length(max(qd,0.))+min(max(qd.x,qd.y),0.)-rad)/(C-1.),es=1./(C-1.);
+    vec3 cell=wellSd(sd,lpp/(C-1.),es,F,col);
+    vec2 dl=step(5.*C,w)*step(w,vec2(5.*C+.99));          // the bright line in each divider
+    o=mix(cell,RULEC*.78,max(dl.x,dl.y)*step(0.,sd));
     float sh=step(bay+.001,clamp((prog-(ci.y*10.+ci.x)/100.)*8.,0.,1.)*vis);
-    float d0=length(f-.5);
+    float d0=length(lpp/(C-1.));
     if(sd<0.&&sh>.5){
       if(nf(ci)){
         vec3 Fl=F*(.86+.12*hash(ci))*.95+EMBER*.13+GLOW*.16*smoothstep(-es*1.6,0.,sd);
