@@ -3,18 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Calmwell Ripples</title>
+<title>Ripples · Calmwell</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/calmwell.css">
 <link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* VOICE: Calmwell's gentle corporate calm, now with a pulse. IDEA: a pond that keeps time; Calmwell calls, you answer.
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a pond that keeps time; the game plays a phrase, you answer.
    PICTURE: one WebGL shader at the dither grid: fog, a dark pond, a clock of stones on its rim, ripples on every note.
-   COLOUR: night, ember, glow, cream ink; voices told apart by shape (disc, diamond, square). TYPE: IBM Plex Sans light, spaced capitals.
-   LAYOUT: thin HUD top, the pond centred with its turn word inside, progress and Rest/How right under it, voice line bottom. */
+   COLOUR: night, ember, glow, cream ink; voices told apart by shape (circle = your high part and the echo, diamond = your low part, square = the game's part). TYPE: IBM Plex Sans light, spaced capitals.
+   LAYOUT: thin HUD top, the pond centred with its turn word inside, progress and Pause/How right under it, voice line bottom. */
 #hud.on{opacity:1}#hud.on button{pointer-events:auto}
-.how{font-size:13px;letter-spacing:.08em;color:var(--rule);margin-top:3vh;line-height:1.9;max-width:31em;text-wrap:balance}
 /* the turn word sits in the middle of the pond, where the eyes already are */
 #turn{position:fixed;transform:translate(-50%,-50%);font-size:clamp(11px,1.7vmin,14px);letter-spacing:.32em;padding-left:.32em;text-transform:uppercase;
   color:var(--ink);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .5s}
@@ -40,82 +39,102 @@
 .dot.ok{background:var(--glow);border-color:var(--glow);box-shadow:0 0 10px #eda85c77}
 .dot.gone{border-style:dashed;border-color:var(--rule)}
 #ubtn{display:flex;gap:10px}
-.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,400px);background:var(--panel);border:1px solid var(--edge);
-  padding:26px 24px 22px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
-.panel[hidden]{display:none}
-.panel h2{font-weight:300;font-size:13px;letter-spacing:.32em;padding-left:.32em;text-transform:uppercase}
-.panel p{font-size:13px;letter-spacing:.06em;line-height:1.75;color:var(--muted)}
-.panel .small{font-size:12px;color:var(--rule)}
 #pad{width:100%;height:96px;font-size:13px;letter-spacing:.2em;touch-action:none}
 #pad.hot{background:var(--ink);color:var(--bg)}
 .row{display:flex;gap:12px;align-items:center;width:100%}
 .row label{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--rule);white-space:nowrap}
 #offV{font-variant-numeric:tabular-nums;font-size:13px;letter-spacing:.08em;min-width:5.5em;text-align:right;color:var(--ink)}
 input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
-.panel ul{list-style:none;text-align:left;font-size:13px;letter-spacing:.05em;line-height:1.7;color:var(--muted);display:flex;flex-direction:column;gap:8px}
-.panel li b{font-weight:400;color:var(--ink)}
 </style>
 </head>
-<body>
+<body data-game="ripples">
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <header id="hud">
-  <a class="back" href="../#lobby" aria-label="Back to rooms" title="Back to rooms">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b>Ripples</b></span>
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
+  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Ripples</b></span>
   <span id="moveNo" class="count no">no. 01</span>
-  <span id="run" class="count" aria-live="off">in time 0</span>
-  <button id="tim" title="Timing offset">Timing</button>
-  <button id="snd" aria-pressed="false" title="Sound">Sound</button>
-  <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
+  <span id="run" class="count" aria-live="off"></span>
+  <button id="tim" data-t="timing" data-t-title="timingTitle"></button>
+  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
+  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
 </header>
 <div id="turn"></div>
 <div id="next" aria-live="off"></div>
 <div id="under">
-  <div id="sides" aria-hidden="true"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0.5L9.5 5 5 9.5 0.5 5z"/></svg>Left · low</span><span>High · right<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.5"/></svg></span></div>
+  <div id="sides" aria-hidden="true"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0.5L9.5 5 5 9.5 0.5 5z"/></svg><span data-t="side.l"></span></span><span><span data-t="side.r"></span><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.5"/></svg></span></div>
   <div id="dots" aria-hidden="true"></div>
-  <div id="ubtn"><button id="rest" aria-pressed="false">Rest</button><button id="leave" hidden>Leave</button><button id="howB">How</button></div>
+  <div id="ubtn"><button id="rest" aria-pressed="false" data-t="pause"></button><button id="leave" hidden data-t="leave"></button><button id="howB" data-t="howShort"></button></div>
 </div>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
-  <h1>Calmwell</h1>
-  <p class="sub">Ripples</p>
-  <button id="go" class="primary">Begin</button>
-  <p class="how">I sing a short phrase on the pond. Then it is your turn: tap anywhere, in time, and echo it back. Sometimes I fall quiet and you keep the groove alone. Nothing ends here. A missed beat is only a ripple.</p>
-  <div class="opts">
-    <div class="opt"><span>Echo and keep</span><div class="seg" data-k="single"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
-    <div class="opt"><span>Weave</span><div class="seg" data-k="weave"><button data-v="one">One part</button><button data-v="both">Both parts</button><button data-v="off">Off</button></div></div>
-  </div>
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howIntro" data-t="how"></button></div>
   <p id="stats"></p>
-  <button class="reset" id="reset" hidden>Reset progress</button>
+  <button class="reset" id="reset" hidden></button>
 </main>
-<section class="panel" id="tune" hidden aria-label="Timing">
-  <h2>Timing</h2>
-  <p>If your taps feel early or late, tap along with eight soft beats.</p>
-  <button id="pad">Tap along</button>
-  <div class="row"><label for="off">Offset</label><input id="off" type="range" min="-200" max="200" step="5" value="0"><span id="offV">0 ms</span></div>
-  <p class="small">Positive means your taps land late, as with wireless headphones. They will count as on time.</p>
-  <button id="tuneDone">Done</button>
+<section class="panel" id="tune" hidden data-t-label="timing">
+  <h2 data-t="timing"></h2>
+  <p data-t="tune.p"></p>
+  <button id="pad" data-t="pad.idle"></button>
+  <div class="row"><label for="off" data-t="tune.offset"></label><input id="off" type="range" min="-200" max="200" step="5" value="0"><span id="offV">0 ms</span></div>
+  <p class="small" data-t="tune.small"></p>
+  <button id="tuneDone" data-t="done"></button>
 </section>
-<section class="panel" id="how" hidden aria-label="How to play">
-  <h2>How it goes</h2>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
   <ul>
-    <li><b>Listen.</b> I play a phrase on the tongue drum. Circles light around the rim as each note sounds.</li>
-    <li><b>Echo.</b> The hand comes round again. Tap anywhere, or press Space, in the same rhythm. Your taps ring as chimes.</li>
-    <li><b>Before the turn changes,</b> the last two beats light up on the rim and count down: Echo in 2, 1. A double click leads you in, and the chant moves from <b>oo</b> to <b>ah</b>.</li>
-    <li><b>Keep it going.</b> We play together, then I fall quiet. Hold the groove.</li>
-    <li><b>Weave.</b> I keep the squares on the outer ring; you play the circles. With both parts, tap the left side or F for the diamonds, the right side or J for the circles.</li>
+    <li data-th="how.1"></li>
+    <li data-th="how.2"></li>
+    <li data-th="how.3"></li>
+    <li data-th="how.4"></li>
+    <li data-th="how.5"></li>
   </ul>
   <div class="opts">
-    <div class="opt"><span>Echo and keep</span><div class="seg" data-k="single"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
-    <div class="opt"><span>Weave</span><div class="seg" data-k="weave"><button data-v="one">One part</button><button data-v="both">Both parts</button><button data-v="off">Off</button></div></div>
+    <div class="opt"><span data-t="opt.single"></span><div class="seg" data-k="single"><button data-v="on" data-t="on"></button><button data-v="off" data-t="off"></button></div></div>
+    <div class="opt"><span data-t="opt.weave"></span><div class="seg" data-k="weave"><button data-v="one" data-t="opt.one"></button><button data-v="both" data-t="opt.both"></button><button data-v="off" data-t="off"></button></div></div>
   </div>
-  <div class="row" style="justify-content:center"><button id="howDone">Back to the pond</button><button id="howLeave">Leave</button></div>
+  <p class="small" data-th="how.opts"></p>
+  <p class="small" data-t="how.timing"></p>
+  <div class="row" style="justify-content:center"><button id="howDone" class="close" data-t="close"></button><button id="howLeave" hidden data-t="leave"></button></div>
 </section>
-<p id="nogl">This room needs WebGL2 to breathe.</p>
+<p id="nogl" data-t="nogl"></p>
 
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  timing:'Timing', timingTitle:'Timing offset', pause:'Pause', resume:'Resume', leave:'Leave', howShort:'How', on:'On', off:'Off',
+  'side.l':'Left · low', 'side.r':'High · right',
+  'opt.single':'Echo and keep', 'opt.weave':'Weave', 'opt.one':'One part', 'opt.both':'Both parts',
+  'tune.p':'If your taps feel early or late, tap along with eight soft beats.', 'tune.offset':'Offset',
+  'tune.small':'Positive means your taps land late, as with wireless headphones. They will count as on time.',
+  'pad.idle':'Tap along', 'pad.go':'Tap with the drum', 'pad.set':'Set. Tap along again', 'pad.few':'Too few taps. Try again',
+  how:'How to play',
+  'how.1':'<b>Listen.</b> The game plays a short phrase on a drum. A stone on the rim lights up with each note.',
+  'how.2':'<b>Echo.</b> Then the hand comes round again. Tap anywhere, or press Space, in the same rhythm. Your taps sound as chimes.',
+  'how.3':'<b>Count-in.</b> Before each turn changes, the last two beats count down (for example “Echo in 2”).',
+  'how.4':'<b>Keep going.</b> The game plays along for a while, then goes quiet. Hold the rhythm on your own.',
+  'how.5':'<b>Weave.</b> Two rhythms at once. The game plays the squares on the outer ring and you play the circles. With both parts, tap the left side (or F) for the diamonds and the right side (or J) for the circles.',
+  'how.opts':'<b>Echo and keep</b> turns the echo and keep-going rounds on or off. <b>Weave</b> sets whether you play one part, both parts, or skip weave rounds.',
+  'how.timing':'Timing (top bar) corrects for taps that land early or late.',
+  'role.count':'Ready','role.call':'Listen','role.echo':'Echo','role.play':'Play along','role.keep':'Keep going','role.wcall':'Listen','role.weave':'Your part','role.breath':'Breathe',
+  'role.both':'Both parts', paused:'Paused', countdown:'{word} in {n}',
+  stats:'Phrases echoed {a} · longest run {b} · rounds {c}', run:'in time {n}',
+  'hint.1':'When you answer, the stones stay hidden.', 'hint.2':'Now the stones show only as they sound.', 'hint.3':'The hand fades. Keep time inside.',
+  'say.first':'Listen first, then tap it back in time.', 'say.grow':'This phrase is longer.', 'say.echo':['New phrase.','Listen.','Listen to this one.'],
+  'say.keep':'The game plays along, then goes quiet. Keep it going.',
+  'say.weave.both':'You play both parts. Left side for diamonds, right side for circles.', 'say.weave.one':'The game plays the squares. You play the circles.',
+  'say.skip':'Skipping that one. Here is another.', 'say.retry':['Not quite. Listen again.','Close. Once more.','Try that one again.'],
+  'say.alone':['Now on your own.','Keep it going.'],
+  'say.keepOk':['You kept the beat.','Steady.','Well kept.'], 'say.keepNo':'Not quite steady. Try again next round.',
+  'say.weaveNext':'A new weave.', 'say.weaveOk':['Two rhythms together.','Nicely woven.'], 'say.weaveNo':'Not quite. Try the next one.',
+  'say.perfect':['Perfect timing.','On the beat.'], 'say.good':['Good.','In time.','Yes.'],
+  'say.late':'Your taps run late. The Timing button can correct that.', 'say.early':'Your taps run early. The Timing button can correct that.',
+  'say.pause':'Paused.'
+}});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro'),turnEl=$('#turn'),underEl=$('#under'),nextEl=$('#next'),sidesEl=$('#sides');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -469,8 +488,7 @@ function ev(t,fn){evQ.push({t,fn});evQ.sort((a,b)=>a.t-b.t);}
 const audioDelayMs=t=>Snd.ac?Math.max(0,(t-Snd.ac.currentTime)*1000):0;
 
 /* ---------- the director: movements of echo, grow, keep and weave ---------- */
-const ROLE_WORD={count:'Ready',call:'Listen',echo:'Echo',play:'Play along',keep:'Keep it going',wcall:'Listen',weave:'Your layer',breath:'Breathe'};
-const wordOf=b=>b.role==='weave'&&b.both?'Both layers':ROLE_WORD[b.role]||'';
+const wordOf=b=>b.role==='weave'&&b.both?tr('role.both'):tr.has('role.'+b.role)?tr('role.'+b.role):'';
 const YOURS=new Set(['echo','play','keep','weave']);          // bars where you play
 const ownerOf=r=>YOURS.has(r)?'you':'me';
 const ROLE_VOWEL={count:'u',call:'u',echo:'a',play:'e',keep:'a',wcall:'o',weave:'a',breath:'o'};
@@ -484,14 +502,14 @@ function startMovement(){
   const type=nextType(),d=diff(),L=level();lastType=type;
   const bpm=pick([80,84,84,88,92].slice(0,2+Math.min(3,Math.floor(store.move/2))));
   mv={type,bpm,style:store.move%3,d,done:0,tries:0,marks:[],grow:type==='echo'&&store.move%2===1,stage:0};
-  $('#moveNo').textContent='no. '+String(store.move+1).padStart(2,'0');
+  $('#moveNo').textContent=tr('round',{n:String(store.move+1).padStart(2,'0')});
   let line=null;
-  if(L>hintL){line=['','When you answer, the stones stay hidden.','Now the stones show only as they sound.','The hand fades. Keep time inside.'][L];}
+  if(L>hintL){line=L?tr('hint.'+L):'';}
   hintL=L;
-  if(type==='echo'){mv.goal=4;mv.P=echoPhrase(d);line=line||(store.move===0?'Listen first. Then answer, in time.':mv.grow?'This phrase will grow.':pick(['Another phrase. No hurry.','Listen.','Whenever you’re ready.']));}
-  if(type==='keep'){mv.P=keepPhrase(d);mv.goal=L>=2?5:4;line=line||'We play together. Then I fall quiet. Keep it going.';}
+  if(type==='echo'){mv.goal=4;mv.P=echoPhrase(d);line=line||(store.move===0?tr('say.first'):mv.grow?tr('say.grow'):pick(tr.list('say.echo')));}
+  if(type==='keep'){mv.P=keepPhrase(d);mv.goal=L>=2?5:4;line=line||tr('say.keep');}
   if(type==='weave'){mv.goal=6;mv.both=wvPref()==='both';mv.ratios=[pick(WEAVE_R.slice(0,2+Math.min(4,store.move))),pick(WEAVE_R)];
-    line=line||(mv.both?'Both rhythms are yours. Left hand low, right hand high.':'I keep the squares. You play the circles.');}
+    line=line||tr(mv.both?'say.weave.both':'say.weave.one');}
   mv.line=line;drawDots();
 }
 const spec=(role,notes,extra)=>Object.assign({role,bpm:mv.bpm,style:mv.style,notes},extra||{});
@@ -511,10 +529,10 @@ function refill(){
         if(M.done>=M.goal){endMovement();return refill();}
         M.P=M.grow?grow(M.P,M.d):vary(M.P,M.d);
       }else{M.tries++;disturb(b.end);
-        if(M.tries>=3){M.marks.push(2);M.done++;M.tries=0;say('Let that one go. Here is another.',audioDelayMs(b.end));
+        if(M.tries>=3){M.marks.push(2);M.done++;M.tries=0;say(tr('say.skip'),audioDelayMs(b.end));
           if(M.done>=M.goal){endMovement();return refill();}
           M.P=echoPhrase(Math.max(0,M.d-2));}
-        else say(pick(['That’s alright. Listen again.','A small disturbance. It passes.','Let it ripple. Once more.']),audioDelayMs(b.end));}
+        else say(pick(tr.list('say.retry')),audioDelayMs(b.end));}
       drawDots();
     }
     const [c,e]=echoSpecs();Q.push(c,e);M.last=e;return;
@@ -522,19 +540,19 @@ function refill(){
   if(M.type==='keep'){
     if(M.stage===0){M.stage=1;const P=M.P,said=M.line;M.line=null;
       const pl=()=>spec('play',P.map(x=>({k:x.k,p:x.p,cpu:1,exp:1}))),kp=()=>spec('keep',P.map(x=>({k:x.k,p:x.p,exp:1})));
-      const s=[pl(),pl(),kp(),kp(),pl(),kp(),kp()];if(M.goal>4)s.push(kp());s[0].say=said;s[2].say=pick(['Now alone.','Keep it going.']);
+      const s=[pl(),pl(),kp(),kp(),pl(),kp(),kp()];if(M.goal>4)s.push(kp());s[0].say=said;s[2].say=pick(tr.list('say.alone'));
       Q.push(...s);return;}
     const ok=M.marks.filter(x=>x===1).length;
-    say(ok>=M.goal*.5?pick(['You kept it.','There. Much better.','The pond kept your time.']):'That’s alright. It comes with time.');
+    say(ok>=M.goal*.5?pick(tr.list('say.keepOk')):tr('say.keepNo'));
     endMovement();return refill();
   }
   if(M.type==='weave'){
     if(M.stage===0){M.stage=1;const s=[];
-      M.ratios.forEach(([a,b],i)=>{const w=spec('wcall',weaveNotes(a,b,'wcall',M.both),{inner:1,both:M.both});if(i===0)w.say=M.line;else w.say='Now a different weave.';
+      M.ratios.forEach(([a,b],i)=>{const w=spec('wcall',weaveNotes(a,b,'wcall',M.both),{inner:1,both:M.both});if(i===0)w.say=M.line;else w.say=tr('say.weaveNext');
         s.push(w);for(let j=0;j<3;j++)s.push(spec('weave',weaveNotes(a,b,'weave',M.both,M.both&&j===0),{inner:1,both:M.both,sup:M.both&&j===0}));});
       M.line=null;Q.push(...s);return;}
     const ok=M.marks.filter(x=>x===1).length;
-    say(ok>=M.goal*.5?pick(['Two rhythms, one breath.','There. Much better.']):'That’s alright. Let them weave.');
+    say(ok>=M.goal*.5?pick(tr.list('say.weaveOk')):tr('say.weaveNo'));
     endMovement();return refill();
   }
 }
@@ -547,11 +565,11 @@ function success(t,perfect,P){
   const last=P[P.length-1];fxOk=t;addRip(cx,cy,t,1.1,perfect?2:0);
   Snd.chime(SC[last.p]*2,t,.022,-.2);Snd.chime(SC[Math.min(7,last.p+2)]*2,t+.11,.018,.2);
   if(perfect)Snd.chime(SC[6]*2,t+.22,.014,0);
-  say(perfect?pick(['Perfectly in time.','Just like that.']):pick(['There.','Yes. Like that.','In time.']),audioDelayMs(t));
+  say(pick(tr.list(perfect?'say.perfect':'say.good')),audioDelayMs(t));
   bump(1);
 }
 function disturb(t){fxDist=t;Snd.swell(t);bump(0);setTimeout(()=>Hap.go([18,70,26]),audioDelayMs(t));}
-function bump(ok){run=ok?run+1:0;if(run>store.bestRun){store.bestRun=run;save();}$('#run').textContent='in time '+run;}
+function bump(ok){run=ok?run+1:0;if(run>store.bestRun){store.bestRun=run;save();}$('#run').textContent=tr('run',{n:run});}
 
 /* ---------- planning bars on the audio clock ---------- */
 const STY=[{doum:[[0,.072],[24,.048]],tek:[[12,.018],[36,.018]],shk:[.006,.012,.007,.013,.006,.012,.007,.015]},
@@ -627,7 +645,7 @@ function tapAt(perfMs,side=0){
   if(best){
     const a=Math.abs(be);let q=a<WP?3:a<WG?2:1;if(wrong)q=1;best.q=q;best.hitT=h;best.err=be;
     drift=clamp(drift+be*(q>=2?.12:.18),-.08,.08);          // a gentle pull towards your own feel
-    if(Math.abs(drift)>.07&&!store.leanSaid){store.leanSaid=1;save();say(drift>0?'Your taps lean late. Timing, above, can settle that.':'Your taps lean early. Timing, above, can settle that.');}
+    if(Math.abs(drift)>.07&&!store.leanSaid){store.leanSaid=1;save();say(tr(drift>0?'say.late':'say.early'));}
     youNote(best,Snd.ac.currentTime+.002,q);
     const ang=(best.k/TPB+(h-off-best.t)/best.bar.dur)*TAU,[X,Y]=posOf(ang,best.layer==='B'?Ri:Ro);
     addRip(X,Y,h,q===3?1:q===2?.8:.45,q===3?2:q===2?0:1);
@@ -655,10 +673,10 @@ addEventListener('keydown',e=>{
 
 /* ---------- rest and resume ---------- */
 function setRest(r,quiet){
-  resting=r;$('#rest').setAttribute('aria-pressed',r);$('#rest').textContent=r?'Resume':'Rest';$('#leave').hidden=!r;
+  resting=r;$('#rest').setAttribute('aria-pressed',r);$('#rest').textContent=tr(r?'resume':'pause');$('#leave').hidden=!r;
   if(r){evQ=evQ.filter(e=>e.t<Snd.ac.currentTime+.02);expQ=[];Q=[];
     bars=bars.filter(b=>b.t0<hNow());if(mv){mv.last=null;mv.stage=0;mv.line=null;}
-    Snd.breathe(Snd.ac.currentTime,.0,1);if(!quiet)say('Rest. Whenever you’re ready.');}
+    Snd.breathe(Snd.ac.currentTime,.0,1);if(!quiet)say(tr('say.pause'));}
   else{nextBarT=Snd.ac.currentTime+.35;Q=[{role:'count',bpm:mv?mv.bpm:84,style:0,notes:[]}];}
 }
 $('#rest').onclick=()=>{if(began)setRest(!resting);};
@@ -669,23 +687,24 @@ const showOff=()=>{offIn.value=store.off;offV.textContent=(store.off>0?'+':'')+s
 offIn.oninput=()=>{store.off=+offIn.value;showOff();save();};
 let wasResting=false,cal=null;
 $('#tim').onclick=()=>{if(!began)return;wasResting=resting;if(!resting)setRest(true);showOff();$('#tune').hidden=false;$('#pad').focus();};
-$('#tuneDone').onclick=()=>{calibrating=false;cal=null;$('#pad').textContent='Tap along';$('#pad').classList.remove('hot');$('#tune').hidden=true;if(!wasResting)setRest(false);};
+$('#tuneDone').onclick=()=>{calibrating=false;cal=null;$('#pad').textContent=tr('pad.idle');$('#pad').classList.remove('hot');$('#tune').hidden=true;if(!wasResting)setRest(false);};
 function calTap(ts){if(!cal)return;cal.taps.push(heard(ts));const p=$('#pad');p.classList.add('hot');setTimeout(()=>p.classList.remove('hot'),90);}
 $('#pad').addEventListener('pointerdown',e=>{e.preventDefault();if(calibrating)calTap(e.timeStamp);else startCal();});
 $('#pad').addEventListener('keydown',e=>{if(!calibrating&&(e.key==='Enter'||e.key===' ')){e.preventDefault();startCal();}});
 function startCal(){
   if(!Snd.ac)return;calibrating=true;const ac=Snd.ac,t0=ac.currentTime+.6,bt=60/90,beats=[];
   for(let i=0;i<12;i++){const t=t0+i*bt;if(i<4)Snd.tek(t,.03,0);else{Snd.tongue(293.66,t,.08,0);beats.push(t);}}
-  cal={beats,taps:[]};$('#pad').textContent='Tap with the drum';
+  cal={beats,taps:[]};$('#pad').textContent=tr('pad.go');
   setTimeout(()=>{
     const errs=[];for(const h of cal.taps){let b=null,e=1;for(const t of beats){if(Math.abs(h-t)<Math.abs(e)){e=h-t;b=t;}}if(Math.abs(e)<.3)errs.push(e);}
     calibrating=false;const p=$('#pad');
     if(errs.length>=4){errs.sort((a,b)=>a-b);const m=errs[errs.length>>1];store.off=Math.round(clamp(m*1000,-200,200)/5)*5;drift=0;save();showOff();
-      p.textContent='Set. Tap along again';}else p.textContent='Too few taps. Try again';
+      p.textContent=tr('pad.set');}else p.textContent=tr('pad.few');
     cal=null;},(t0-ac.currentTime+bt*8+.5)*1000);
 }
-$('#howB').onclick=()=>{if(!began)return;wasResting=resting;if(!resting)setRest(true);$('#how').hidden=false;$('#howDone').focus();};
-$('#howDone').onclick=()=>{$('#how').hidden=true;if(!wasResting)setRest(false);};
+const openHow=()=>{if(began){wasResting=resting;if(!resting)setRest(true);}$('#howLeave').hidden=!began;$('#how').hidden=false;$('#howDone').focus();};
+$('#howB').onclick=$('#howIntro').onclick=openHow;
+$('#howDone').onclick=()=>{$('#how').hidden=true;if(began&&!wasResting)setRest(false);};
 
 /* ---------- play options: which movements come up ---------- */
 function syncOpts(){
@@ -710,18 +729,19 @@ function drawDots(){const el=$('#dots');if(!mv){el.innerHTML='';return;}
 
 /* ---------- start ---------- */
 function showStats(){const any=store.echoed||store.move||store.total;
-  $('#stats').textContent=any?`Phrases echoed ${store.echoed} · longest run ${store.bestRun} · movements ${store.move}`:'';
-  const r=$('#reset');r.hidden=!any;r.textContent='Reset progress';r._armed=0;}
+  $('#stats').textContent=any?tr('stats',{a:store.echoed,b:store.bestRun,c:store.move}):'';
+  const r=$('#reset');r.hidden=!any;r.textContent=tr('reset');r._armed=0;}
+$('#run').textContent=tr('run',{n:0});
 showStats();
 /* clearing progress keeps your settings (timing, sound, haptics, options); a second press within 3 s confirms */
 $('#reset').onclick=()=>{const r=$('#reset');
-  if(!r._armed){r._armed=1;r.textContent='Tap again to reset';clearTimeout(r._t);r._t=setTimeout(()=>{r._armed=0;r.textContent='Reset progress';},3000);return;}
+  if(!r._armed){r._armed=1;r.textContent=tr('resetConfirm');clearTimeout(r._t);r._t=setTimeout(()=>{r._armed=0;r.textContent=tr('reset');},3000);return;}
   clearTimeout(r._t);Object.assign(store,{total:0,echoed:0,bestRun:0,move:0,leanSaid:0});save();hintL=0;lastType='';showStats();$('#go').focus();};
 /* back to the start screen: the groove stops, the record stays */
 function toStart(){
   if(!began)return;
   if(!resting)setRest(true,1);
-  began=false;calibrating=false;mv=null;bars=[];Q=[];expQ=[];evQ=[];run=0;$('#run').textContent='in time 0';
+  began=false;calibrating=false;mv=null;bars=[];Q=[];expQ=[];evQ=[];run=0;$('#run').textContent=tr('run',{n:0});
   $('#how').hidden=true;$('#tune').hidden=true;lineEl.style.opacity=0;
   intro.classList.remove('gone');hud.classList.remove('on');underEl.classList.remove('on');fade(0,1.2);
   drawDots();showStats();$('#go').focus();
@@ -748,14 +768,14 @@ let lastRole='',lastCd='',lastBoth=null,callG=0,respG=0,phA=0,innerA=0,cdA=0,cdY
 function frame(){
   const pt=pnow(),t=began?hNow():pt;
   const cur=bars.find(b=>t>=b.t0&&t<b.end),role=resting?'rest':cur?cur.role:'';
-  const word=!began?'':resting?'Resting':cur?wordOf(cur):'';
+  const word=!began?'':resting?tr('paused'):cur?wordOf(cur):'';
   if(word!==lastRole){lastRole=word;turnEl.textContent=word;turnEl.classList.toggle('on',!!word);}
   // the countdown: the last two beats before the turn changes
   let cdOn=0,cdTxt='',nx=null;
   if(cur&&!resting&&cur.change){
     const bi=Math.floor((t-cur.t0)/cur.dur*4);
     nx=bars.find(b=>b.t0>=cur.end-.01)||Q[0]||{role:'call'};
-    if(bi>=2){cdOn=1;cdTxt=wordOf(nx)+' in '+(4-bi);}
+    if(bi>=2){cdOn=1;cdTxt=tr('countdown',{word:wordOf(nx),n:4-bi});}
   }
   if(cdTxt!==lastCd){lastCd=cdTxt;nextEl.textContent=cdTxt;nextEl.classList.toggle('on',!!cdTxt);nextEl.classList.toggle('you',!!nx&&ownerOf(nx.role)==='you');}
   const bothNow=!!(cur&&cur.both&&!resting);if(bothNow!==lastBoth){lastBoth=bothNow;sidesEl.classList.toggle('on',bothNow);}

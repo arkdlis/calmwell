@@ -3,44 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Calmwell Threads</title>
+<title>Threads · Calmwell</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/calmwell.css">
 <link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* VOICE: Calmwell's gentle corporate calm. IDEA: warm threads laid between lights until the weave is at rest.
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: warm threads laid between lights until every square is covered.
    PICTURE: the whole screen is the loom, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink, six warm hues, each pair with its own dither texture.
    TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, square board centred, message line bottom. */
 #hud.on{opacity:1;pointer-events:auto}
 </style>
 </head>
-<body>
+<body data-game="threads">
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <header id="hud">
-  <a class="back" href="../#lobby" aria-label="Back to rooms" title="Back to rooms">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b>Threads</b></span>
-  <span id="puzNo" class="count no">no. 01</span>
-  <button id="reset" title="Clear every thread of this weave">Reset</button>
-  <button id="hint" title="Softly show one thread">Hint</button>
-  <button id="snd" aria-pressed="false" title="Sound">Sound</button>
-  <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
+  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Threads</b></span>
+  <span id="puzNo" class="count no"></span>
+  <button id="reset" data-t-title="reset.title" data-t="reset.btn"></button>
+  <button id="hint" data-t-title="hint.title" data-t="hint"></button>
+  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
+  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
 </header>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
-  <h1>Calmwell</h1>
-  <p class="sub">Please, take a seat.</p>
-  <button id="go" class="primary">Begin</button>
-  <p class="how">Draw a thread between two lights of the same kind.<br>Threads never cross. Lay one over another to move it aside.<br>Every square holds a thread.</p>
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button></div>
+  <p class="how" data-th="how"></p>
   <p id="stats"></p>
   <button class="reset" id="wipe" hidden></button>
 </main>
-<p id="nogl">These threads need WebGL2 to breathe.</p>
+<p id="nogl" data-t="nogl"></p>
 
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  'reset.btn':'Reset', 'reset.title':'Remove every thread from this puzzle', hint:'Hint', 'hint.title':'Show one correct thread',
+  how:'Drag from a light to its partner of the same colour.<br>Threads can’t cross: drawing over another thread cuts it.<br>The puzzle is done when every square holds a thread. Hint shows one correct thread.',
+  'say.empty':'Every pair is joined, but some squares are still empty.', 'say.solved':['Puzzle solved.','All squares covered.','Every thread in place.'],
+  'say.new':'New puzzle.', 'say.hint':['Hint: one correct thread.'], 'say.start':'Drag from a light to its partner.',
+  stats:'Puzzles solved {n}'
+}});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -293,7 +301,7 @@ function loadPuzzle(n){
   pairs.forEach((p,c)=>{epAt[p.a]=epAt[p.b]=c+1;});
   paths=pairs.map(()=>[]);tC=pairs.map(()=>-99);
   done=false;solvedT=-99;emptyT=-99;hintC=-1;calm=0;drag=null;
-  $('#puzNo').textContent='no. '+String(n).padStart(2,'0');
+  $('#puzNo').textContent=tr('round',{n:String(n).padStart(2,'0')});
   fit();uploadSol();upload();
 }
 const complete=c=>{const p=paths[c];return p.length>1&&epAt[p[p.length-1]]===c+1&&p[p.length-1]!==p[0];};
@@ -444,7 +452,7 @@ function onComplete(c){
   if(pairs.every((_,k)=>complete(k))){
     // every pair joined, but the weave is only done when every square holds a thread
     if(owner.every(x=>x>0))finish();
-    else{emptyT=now();Snd.almost();say('Let every square hold a thread.');}
+    else{emptyT=now();Snd.almost();say(tr('say.empty'));}
   }
 }
 function endDrag(){
@@ -457,8 +465,6 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 function commit(){rebuildOwner();upload();}
 
 /* ---------- finishing ---------- */
-const CLEAR=['There. Much better.','Another thread at rest.','Perfectly woven.'];
-const HINT=['Take your time.','Gently.'];
 const pick=a=>a[(Math.random()*a.length)|0];
 function finish(){
   done=true;
@@ -466,8 +472,8 @@ function finish(){
   solvedT=now();hintC=-1;commit();
   Snd.solved();Hap.go([12,110,12,110,24]);
   store.done++;store.n++;save();
-  say(pick(CLEAR));
-  setTimeout(()=>{fade(0,1.4);setTimeout(()=>{loadPuzzle(store.n);fade(1,1.8);say('A new weave. No hurry.');},1500);},3800);
+  say(pick(tr.list('say.solved')));
+  setTimeout(()=>{fade(0,1.4);setTimeout(()=>{loadPuzzle(store.n);fade(1,1.8);say(tr('say.new'));},1500);},3800);
 }
 let sayT;
 function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
@@ -481,7 +487,7 @@ $('#hint').onclick=()=>{
   const differs=c=>paths[c].length!==pairs[c].sol.length||!paths[c].every(q=>pairs[c].sol.includes(q));
   // all joined but squares left empty: show a thread that is drawn differently from the stored weave
   const pool=(open.length?open:all).filter(differs);hintC=(pool.length?pool:open.length?open:all)[0];
-  hintT=now();Snd.bell();say(pick(HINT));
+  hintT=now();Snd.bell();say(pick(tr.list('say.hint')));
 };
 document.addEventListener('keydown',e=>{if(e.key==='h')$('#hint').click();});
 
@@ -552,11 +558,11 @@ Calmwell.hapButton($('#hap'),Hap);
 Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
 
 /* ---------- start ---------- */
-if(store.done)$('#stats').textContent=`Weaves completed ${store.done}`;
+if(store.done)$('#stats').textContent=tr('stats',{n:store.done});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');
-  fade(1,2.4);say('Draw a line between the lights.');
+  fade(1,2.4);say(tr('say.start'));
 };
 
 

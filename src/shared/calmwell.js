@@ -6,6 +6,14 @@
    Settings   Calmwell.settings {ambient, effects, muted, hap, lang}; Calmwell.set(patch); Calmwell.on(fn) -> unsubscribe.
               Shared by every page and kept in sync across tabs.
    i18n       const t = Calmwell.i18n({en:{...}, pl:{...}}); t('key', {var}) uses settings.lang, falls back to en, then the key.
+              Shared strings (Begin, Sound, kinds, every game's name and desc...) live in COMMON below, and a page's dictionary
+              overrides them. Values are strings, or arrays (t.list('key')). Plurals: t.n('key', n) picks the form from
+              an array [one, other] (en) or [one, few, many] (pl) and fills {n}.
+              t.apply(root?) fills the markup: data-t="key" (text), data-th="key" (HTML: <b>, <br>), data-t-title / data-t-label (title / aria-label),
+              data-g="name|kind|desc" (this game's entry, from <body data-game="id">). It runs once now, sets <html lang>
+              and the page title (`Name · Calmwell`), and runs again whenever the language changes.
+              t.on(fn) runs fn on a language change, for text a page builds in JS (stats, lines).
+              To translate: add a `pl` object to COMMON and to each page's dictionary; nothing else changes.
    Audio      Calmwell.audio.master(ac, {gain, fade, compressor, suspendHidden}) -> GainNode that follows mute, with two buses
               feeding it: .ambient (wind, hum, drones) and .effects (everything you trigger, reverb returns included),
               which follow the ambient and effects volumes.
@@ -17,7 +25,8 @@
               Calmwell.audio.reverb(ac, seconds, decay) -> ConvolverNode with a soft noise impulse.
               Levels: ambient sits well under effects; the bed is the reference (wind .05, hum .006/.004 before the
               .7 dry). Effects follow Chain: frequent notes ~.035-.05, single actions ~.05-.06, accents and taps ~.07.
-   UI         Calmwell.muteButton(btn, onChange?); Calmwell.hapButton(btn, hap) wire the usual HUD toggles to settings.
+   UI         Calmwell.panel(btn, sheetEl, onChange?) wires a How-to-play sheet (.panel with a .close button) -> open(bool).
+              Calmwell.muteButton(btn, onChange?); Calmwell.hapButton(btn, hap) wire the usual HUD toggles to settings.
               Calmwell.resetButton(btn, app, {label, confirm}) makes the intro's small reset button (class .reset). */
 (() => {
 const PREFIX = 'calmwell:';
@@ -67,8 +76,63 @@ function resetAll() {
 }
 
 /* ---------- i18n ---------- */
-const i18n = dict => (k, vars) =>
-  String((dict[settings.lang] || {})[k] ?? dict.en?.[k] ?? k).replace(/\{(\w+)\}/g, (m, a) => vars?.[a] ?? '');
+/* shared strings; pages add theirs on top. Keys: game.<id>.name|kind|desc is the one source for the launcher and each intro. */
+const COMMON = { en: {
+  begin: 'Begin', how: 'How to play', close: 'Close', done: 'Done', back: 'Back to launcher',
+  sound: 'Sound', muted: 'Muted', hap: 'Haptics', noHap: 'No haptics', soundTitle: 'Sound on or off', hapTitle: 'Vibration feedback',
+  reset: 'Reset progress', resetConfirm: 'Tap again to reset',
+  nogl: "This game needs WebGL2, which your browser doesn't support.",
+  round: 'no. {n}',
+  'kind.practice': 'Practice', 'kind.listening': 'Listening', 'kind.thinking': 'Thinking', 'kind.arcade': 'Arcade',
+  'game.breath.name': 'Breath', 'game.breath.kind': 'Practice',
+  'game.breath.desc': 'Guided breathing at a steady pace, plus quiet timed sits.',
+  'game.mandala.name': 'Mandala', 'game.mandala.kind': 'Listening',
+  'game.mandala.desc': 'A looping instrument. What you play comes back around and slowly fades.',
+  'game.ripples.name': 'Ripples', 'game.ripples.kind': 'Listening',
+  'game.ripples.desc': 'A rhythm echo game. Listen to a short phrase, then tap it back in time.',
+  'game.resonance.name': 'Resonance', 'game.resonance.kind': 'Listening',
+  'game.resonance.desc': 'Find the note by ear. Tune the plate to match it and the sand draws its pattern.',
+  'game.nonogram.name': 'Nonogram', 'game.nonogram.kind': 'Thinking',
+  'game.nonogram.desc': 'Fill squares to reveal a hidden picture, using the numbers as clues.',
+  'game.sweeper.name': 'Sweeper', 'game.sweeper.kind': 'Thinking',
+  'game.sweeper.desc': 'Minesweeper without the explosions. Clear the board using the numbers.',
+  'game.chain.name': 'Chain', 'game.chain.kind': 'Thinking',
+  'game.chain.desc': 'Drag across touching orbs of one colour to clear them. Each round has a goal.',
+  'game.threads.name': 'Threads', 'game.threads.kind': 'Thinking',
+  'game.threads.desc': "Connect each pair of matching lights with a thread. Threads can't cross, and every square must be used.",
+  'game.breakout.name': 'Breakout', 'game.breakout.kind': 'Arcade',
+  'game.breakout.desc': 'An endless, unhurried Breakout. Bounce the ball to clear the patterns; a missed ball just comes back.'
+} };
+const PLURAL = { en: n => n === 1 ? 0 : 1, pl: n => n === 1 ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2 };
+function i18n(dict = {}, auto = true) {
+  const raw = k => {
+    for (const d of [dict[settings.lang], dict.en, COMMON[settings.lang], COMMON.en]) if (d && d[k] != null) return d[k];
+    return k;
+  };
+  const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, a) => vars?.[a] ?? '');
+  const t = (k, vars) => fill(Array.isArray(raw(k)) ? raw(k)[0] : raw(k), vars);
+  t.list = k => [].concat(raw(k));
+  t.n = (k, n, vars) => { const a = [].concat(raw(k)), f = (PLURAL[settings.lang] || PLURAL.en)(n); return fill(a[Math.min(f, a.length - 1)], { n, ...vars }); };
+  t.has = k => [dict[settings.lang], dict.en, COMMON[settings.lang], COMMON.en].some(d => d && d[k] != null);
+  t.apply = (root = document) => {
+    for (const el of root.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+    for (const el of root.querySelectorAll('[data-th]')) el.innerHTML = t(el.dataset.th);   // our own strings, may hold <b>
+    for (const el of root.querySelectorAll('[data-t-title]')) el.title = t(el.dataset.tTitle);
+    for (const el of root.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
+    const g = document.body?.dataset.game;
+    if (g) for (const el of root.querySelectorAll('[data-g]')) el.textContent = t(`game.${g}.${el.dataset.g}`);
+    document.documentElement.lang = settings.lang;
+    if (g) document.title = `${t(`game.${g}.name`)} · Calmwell`;
+  };
+  t.on = fn => { let l = settings.lang; return on(() => { if (settings.lang !== l) { l = settings.lang; fn(); } }); };
+  const run = () => t.apply();
+  if (auto) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+    let last = settings.lang; on(() => { if (settings.lang !== last) { last = settings.lang; run(); } });
+  }
+  return t;
+}
+const sharedT = () => (sharedT.t ||= i18n({}, false));
 
 /* ---------- audio ---------- */
 /* a GainNode that follows settings[key] (ambient or effects); g.off() stops following */
@@ -133,7 +197,7 @@ function reverb(ac, seconds = 3, decay = 2.6) {
 function muteButton(btn, onChange) {
   const paint = () => {
     const m = settings.muted;
-    btn.setAttribute('aria-pressed', String(m)); btn.textContent = m ? 'Muted' : 'Sound';
+    btn.setAttribute('aria-pressed', String(m)); btn.textContent = sharedT()(m ? 'muted' : 'sound');
     if (onChange) onChange(m);
   };
   btn.onclick = () => set({ muted: !settings.muted });
@@ -143,21 +207,32 @@ function muteButton(btn, onChange) {
 function hapButton(btn, hap) {
   const paint = () => {
     hap.on = !!settings.hap;
-    btn.setAttribute('aria-pressed', String(!hap.on)); btn.textContent = hap.on ? 'Haptics' : 'No haptics';
+    btn.setAttribute('aria-pressed', String(!hap.on)); btn.textContent = sharedT()(hap.on ? 'hap' : 'noHap');
   };
   btn.onclick = () => { set({ hap: !settings.hap }); if (settings.hap) hap.go(10); };
   on(paint); paint();
 }
 
 /* a two-tap reset for one app: shown once the app has a save; the second tap clears it and reloads the page */
-function resetButton(btn, app, { label = 'Reset progress', confirm = 'Tap again to reset' } = {}) {
+function resetButton(btn, app, { label, confirm } = {}) {
   let armed = null;
-  btn.hidden = read(PREFIX + app) == null; btn.textContent = label;
+  const T = sharedT(), lab = () => label || T('reset'), conf = () => confirm || T('resetConfirm');
+  btn.hidden = read(PREFIX + app) == null; btn.textContent = lab();
+  on(() => { if (!armed) btn.textContent = lab(); });
   btn.onclick = () => {
-    if (!armed) { btn.textContent = confirm; armed = setTimeout(() => { armed = null; btn.textContent = label; }, 3200); return; }
+    if (!armed) { btn.textContent = conf(); armed = setTimeout(() => { armed = null; btn.textContent = lab(); }, 3200); return; }
     clearTimeout(armed); reset(app); location.reload();
   };
 }
 
-window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, audio: { master, level, ambience, humFreq, reverb }, muteButton, hapButton, resetButton };
+/* a "How to play" sheet: btn opens it, its .close buttons and Esc shut it. onChange(open) lets the page pause or resume */
+function panel(btn, el, onChange) {
+  const open = v => { if (!el.hidden === v) return; el.hidden = !v; if (onChange) onChange(v); if (v) (el.querySelector('.close') || el).focus?.(); else btn?.focus?.(); };
+  if (btn) btn.onclick = () => open(true);
+  for (const c of el.querySelectorAll('.close')) c.onclick = () => open(false);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) open(false); });
+  return open;
+}
+
+window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { master, level, ambience, humFreq, reverb }, muteButton, hapButton, resetButton, panel };
 })();

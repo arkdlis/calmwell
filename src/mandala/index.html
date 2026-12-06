@@ -3,40 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Calmwell Mandala</title>
+<title>Mandala · Calmwell</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/calmwell.css">
 <link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* VOICE: Calmwell's gentle corporate calm, playful underneath. IDEA: a light organ that loops you; Psychedelia meets Bloom.
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a light organ that loops what you play.
    PICTURE: one WebGL shader at the dither grid, folded into a twelve-way mandala; light flows outward through a polar feedback buffer.
    COLOUR: night, ember, glow, cream ink; instruments told apart by shape (ring, spark, halo). TYPE: IBM Plex Sans light, spaced capitals.
    LAYOUT: thin HUD top, the mandala centred with a 32-step loop clock around it, voice line bottom. */
 </style>
 </head>
-<body>
+<body data-game="mandala">
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <header id="hud">
-  <a class="back" href="../#lobby" aria-label="Back to rooms" title="Back to rooms">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b>Mandala</b></span>
-  <button id="clr" title="Let everything fade">Clear</button>
-  <button id="snd" aria-pressed="false" title="Sound">Sound</button>
-  <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
+  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Mandala</b></span>
+  <button id="clr" data-t="clear" data-t-title="clearTitle"></button>
+  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
+  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
 </header>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
-  <h1>Calmwell</h1>
-  <p class="sub">Please, take a seat.</p>
-  <button id="go" class="primary">Begin</button>
-  <p class="how">Touch anywhere. Tap for a drum, slide for chimes, hold to sing.<br>Near the centre is low, the edge is high.<br>What you play comes back around, and slowly fades.<br>Nothing ends here. Sound on, headphones are lovely.</p>
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button></div>
+  <p class="how" data-th="how"></p>
 </main>
-<p id="nogl">This room needs WebGL2 to breathe.</p>
+<p id="nogl" data-t="nogl"></p>
 
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  how:'Tap for a drum, slide for chimes, hold to sing.<br>The centre is low, the edge is high.<br>Clear lets everything fade. Best with headphones.',
+  clear:'Clear', clearTitle:'Fade out everything you played',
+  'say.back':'It comes back around.', 'say.chime':'Slide for chimes. Hold to sing.', 'say.clear':'Cleared.', 'say.start':'Touch anywhere. What you play loops.'
+}});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -243,7 +249,7 @@ const Snd={muted:false,ac:null,
     wet.gain.value=.6;verb.connect(wet).connect(bass);
     this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(bass);this.send=verb;
     const nb=this.nb=ac.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-    Calmwell.audio.ambience(ac,master.ambient,{hum:null,wind:.45});   // quieter bed for the listening rooms
+    Calmwell.audio.ambience(ac,master.ambient,{hum:null,wind:.45});   // quieter bed for the listening games
     // the chant: additive sines through vowel formants, G2 with a D3 above, slow vibrato
     this.ch=[[98,26,1,-.25],[146.83,16,.55,.25]].map(([f0,nh,lv,pn])=>{
       const vg=ac.createGain(),p=ac.createStereoPanner();vg.gain.value=0;p.pan.value=pn;vg.connect(p);p.connect(this.dry);p.connect(verb);
@@ -351,7 +357,7 @@ function schedule(){
       if(e.rep>LIFE){e.dead=1;continue;}
       voice(e,w,Math.pow(FADE,e.rep));returned=true;}
     events=events.filter(e=>!e.dead);
-    if(returned&&!firstReturn){firstReturn=true;setTimeout(()=>say('There. It comes back to you.'),Math.max(0,(w-audioNow())*1000));}
+    if(returned&&!firstReturn){firstReturn=true;setTimeout(()=>say(tr('say.back')),Math.max(0,(w-audioNow())*1000));}
     groove(s,w);
     nextStep++;
   }
@@ -378,7 +384,7 @@ cv.addEventListener('pointerdown',e=>{
   const ev={type:'t',x,y,r:place(x,y),pan:panX(x)};
   voice(ev,w,1);record(ev,w);Hap.go(6);
   ptrs.set(e.pointerId,{x0:x,y0:y,x,y,t0:now(),mode:'tap',lastStep:Math.round(stepAt(w)),lx:x,ly:y,sx:x,sy:y});
-  if(!began.played){began.played=1;setTimeout(()=>say('Slide for chimes. Hold to sing.'),1800);}
+  if(!began.played){began.played=1;setTimeout(()=>say(tr('say.chime')),1800);}
 });
 cv.addEventListener('pointermove',e=>{
   const P=ptrs.get(e.pointerId);if(!P)return;
@@ -412,7 +418,7 @@ function inputTick(){
   }
 }
 addEventListener('keydown',e=>{if(!began&&(e.key==='Enter'||e.key===' ')&&document.activeElement!==$('#go')){e.preventDefault();$('#go').click();}});
-$('#clr').onclick=()=>{for(const e of events)e.dead=1;events=[];say('Let it go.');};
+$('#clr').onclick=()=>{for(const e of events)e.dead=1;events=[];say(tr('say.clear'));};
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
 
 /* ---------- start ---------- */
@@ -421,7 +427,7 @@ $('#go').onclick=()=>{
   began={};intro.classList.add('gone');hud.classList.add('on');
   LT0=audioNow()+.3;nextStep=0;
   fade(1,2.4);Snd.roll(audioNow()+.4);
-  say('Touch anywhere. It will come back to you.');
+  say(tr('say.start'));
 };
 let shownFrom=0,shownTo=0,shownT0=0,shownDur=1;
 function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=dur;}

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Calmwell Breath</title>
+<title>Breath · Calmwell</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/calmwell.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* VOICE: quiet, sincere, few words; a practice room, not a game.
+/* VOICE: plain and quiet, few words; a practice, not a game. Strings live in T (en, pl) and Calmwell.COMMON.
    IDEA: one warm light at night that breathes with you, seen as embers and glow, never as fire.
    PICTURE: one warm light, centred like the other rooms, that opens and closes with the breath; ordered dither cuts it into rings of texture.
    COLOUR and TYPE: Calmwell palette (ground, night, ember, glow, cream ink), IBM Plex Sans 300.
@@ -20,16 +20,17 @@ button{transition:background .3s,border-color .3s,color .3s,opacity .6s}
 </style>
 <style>.back{position:fixed;z-index:5;top:calc(12px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left))}</style>
 </head>
-<body>
+<body data-game="breath">
 <canvas id="c"></canvas>
-<a class="back" href="../#lobby" aria-label="Back to rooms" title="Back to rooms">←</a>
+<a class="back" href="../#lobby" data-t-label="backL" data-t-title="backL">←</a>
 
 <style>
 #intro{position:fixed;inset:0;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));display:flex;justify-content:center;transition:opacity 1.2s}
 #intro.gone{opacity:0;pointer-events:none}
 .col{width:100%;max-width:540px;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
-h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;padding-left:.42em;line-height:1.2;text-transform:uppercase;margin:0}
-.sub{font-size:clamp(14px,2.1vmin,17px);letter-spacing:.16em;color:var(--muted);margin:-8px 0 6px}
+h1{font-weight:300;font-size:clamp(30px,6vmin,54px);letter-spacing:.38em;padding-left:.38em;line-height:1.15;text-transform:uppercase;margin:0}
+.kind{font-size:12px;letter-spacing:.3em;padding-left:.3em;text-transform:uppercase;color:var(--rule);margin:0 0 -8px}
+.desc{font-size:clamp(14px,2vmin,16px);letter-spacing:.06em;line-height:1.75;color:var(--muted);max-width:30em;margin:-6px 0 4px;text-wrap:balance}
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
 .plan{text-transform:none;letter-spacing:0;text-align:left;padding:14px 16px;height:auto;display:flex;flex-direction:column;gap:3px;background:rgba(23,18,14,.6);border-color:var(--edge)}
 .plan b{font-weight:300;font-size:13px;letter-spacing:.24em;text-transform:uppercase}.plan span{color:var(--muted);font-size:14px;line-height:1.35}.plan em{font-style:normal;color:var(--rule);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-top:4px}
@@ -45,8 +46,9 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 </style>
 <main id="intro">
  <div class="col">
-  <h1>Calmwell</h1>
-  <p class="sub" data-t="title"></p>
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
   <div class="plans" id="plans"></div>
   <div class="bar">
    <span class="lab" data-t="length"></span>
@@ -123,7 +125,7 @@ const CW=Calmwell.settings;   // shared: lang, muted, volume
 
 /* ---------- text ---------- */
 const T={
-en:{title:'Breath',sub:'Paced breathing and quiet sitting',length:'Length',settings:'Settings',close:'Done',begin:'Begin',sound:'Sound',
+en:{backL:'Back to launcher',length:'Length',settings:'Settings',close:'Close',begin:'Begin',sound:'Sound',
 note:'A relaxation exercise, not medical advice. Breathe gently; stop if you feel unwell.',
 settle:'Settle',settleF:'A short reset at your desk',coherent:'Coherent',coherentF:'Slow, even breathing',long:'Long exhale',longF:'Winding down for sleep',sit:'Sit',sitF:'Silent meditation with bells',silent:'Silent',
 sitL:'Sit comfortably.',eyes:'Close your eyes if you like.',soft:'Breathe softly.',dizzy:'If you feel dizzy, breathe normally.',normal:'Breathe normally.',open:'Open your eyes when you like.',done:'Done. Take your time.',
@@ -135,18 +137,18 @@ ramp:'Ease in',words:'Phase words',first:'First minute',always:'Always',off:'Off
 eyesK:'Eyes',invite:'Invite to close',keepOpen:'Keep open',startBell:'Start bell',interval:'Interval bells',every:'{n} min',half:'Halfway',endBell:'End bell',
 bellVol:'Bell volume',drone:'Drone',droneG:'Gmaj9#11',droneE:'Em9',noise:'Background',wind:'Wind',steady:'Steady',noiseVol:'Background level',
 clock:'Clock',hidden:'Hidden',left:'Remaining',elapsed:'Elapsed',wake:'Keep screen awake',haptics:'Vibration (Android)',reset:'Reset this plan'},
-pl:{title:'Oddech',sub:'Spokojny oddech i cisza',length:'Czas',settings:'Ustawienia',close:'Zamknij',begin:'Zacznij',sound:'Dźwięk',
+pl:{backL:'Wróć do listy gier',length:'Czas',settings:'Ustawienia',close:'Zamknij',begin:'Zacznij',sound:'Dźwięk',
 note:'Ćwiczenie relaksacyjne, nie porada medyczna. Oddychaj łagodnie; przerwij, jeśli poczujesz się źle.',
 settle:'Wyciszenie',settleF:'Krótki reset przy biurku',coherent:'Równy oddech',coherentF:'Wolny, równy oddech',long:'Długi wydech',longF:'Wyciszenie przed snem',sit:'Cisza',sitF:'Medytacja w ciszy z dzwonkami',silent:'Bez rytmu',
 sitL:'Usiądź wygodnie.',eyes:'Zamknij oczy, jeśli chcesz.',soft:'Oddychaj łagodnie.',dizzy:'Jeśli poczujesz zawroty głowy, oddychaj normalnie.',normal:'Oddychaj normalnie.',open:'Otwórz oczy, kiedy zechcesz.',done:'Gotowe. Nie spiesz się.',
 in:'Wdech',hold:'Zatrzymaj',out:'Wydech',pause:'Pauza',paused:'Pauza',resume:'Wznów',stop:'Zakończ',again:'Jeszcze raz',back:'Wróć do planów',tapReturn:'Dotknij, aby wrócić',
 wakeNote:'Ta przeglądarka może wygasić ekran. Wyłącz wygaszanie w ustawieniach urządzenia.',
 rec:'Praktyka: {m} min · {n} {s}',wipe:'Wyczyść postęp',wipeQ:'Dotknij ponownie, by wyczyścić',
-pattern:'Rytm (sekundy)',pIn:'Wdech',pHold:'Pauza',pOut:'Wydech',rate:'Tempo: {r} na minutę',rateWarn:'Utrzymaj rytm od 3 do 10 oddechów na minutę.',
+pattern:'Rytm (sekundy)',pIn:'Wdech',pHold:'Zatrzymaj',pOut:'Wydech',rate:'Tempo: {r} na minutę',rateWarn:'Utrzymaj rytm od 3 do 10 oddechów na minutę.',
 ramp:'Łagodny start',words:'Podpowiedzi faz',first:'Pierwsza minuta',always:'Zawsze',off:'Wył.',on:'Wł.',cue:'Dźwięk oddechu',
-eyesK:'Oczy',invite:'Zaproś do zamknięcia',keepOpen:'Otwarte',startBell:'Dzwonek na start',interval:'Dzwonki w trakcie',every:'co {n} min',half:'W połowie',endBell:'Dzwonek na koniec',
+eyesK:'Oczy',invite:'Zachęcaj do zamknięcia',keepOpen:'Otwarte',startBell:'Dzwonek na start',interval:'Dzwonki w trakcie',every:'co {n} min',half:'W połowie',endBell:'Dzwonek na koniec',
 bellVol:'Głośność dzwonka',drone:'Dron',droneG:'Gmaj9#11',droneE:'Em9',noise:'Tło',wind:'Wiatr',steady:'Równy szum',noiseVol:'Głośność tła',
-clock:'Zegar',hidden:'Ukryty',left:'Pozostało',elapsed:'Upłynęło',wake:'Nie wygaszaj ekranu',haptics:'Wibracje (Android)',reset:'Przywróć domyślne'}};
+clock:'Zegar',hidden:'Ukryty',left:'Pozostało',elapsed:'Upłynęło',wake:'Nie wygaszaj ekranu',haptics:'Wibracje (Android)',reset:'Zresetuj ten plan'}};
 const plSess=n=>n===1?'sesja':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?'sesje':'sesji';
 
 /* ---------- plans and settings ---------- */

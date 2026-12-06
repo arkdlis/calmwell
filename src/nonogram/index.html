@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Calmwell Nonogram</title>
+<title>Nonogram · Calmwell</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/calmwell.css">
 <link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* VOICE: Calmwell's gentle corporate calm. IDEA: read the numbers and let a shape of light settle out of the fog.
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: read the numbers and let a shape of light settle out of the fog.
    PICTURE: the whole screen is the board, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink.
    TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, board with clues centred, tools and message line bottom. */
 .bar{position:fixed;left:0;right:0;display:flex;align-items:center;gap:10px;opacity:0;transition:opacity 1.2s;pointer-events:none}
@@ -27,7 +27,7 @@
 .sizes button[aria-pressed=true]{background:var(--ink)}
 .sizes.lv{gap:0;margin-top:8px}.sizes.lv button+button{margin-left:-1px}
 .note{font-size:11px;letter-spacing:.16em;color:var(--rule);margin-top:10px;min-height:1em;text-align:center}
-#introWrap{margin-bottom:3vh}
+#introWrap{margin:2.5vh 0 3vh}
 #panel{position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(62px + env(safe-area-inset-top));padding:14px;background:var(--panel);border:1px solid var(--edge);
   display:none;flex-direction:column;align-items:center;max-width:calc(100vw - 20px)}
 #panel.on{display:flex}
@@ -39,39 +39,44 @@ body.after #line{bottom:calc(150px + env(safe-area-inset-bottom))}
 @media (max-width:440px){#brand{display:none}#tools{gap:4px}#tools button{padding:0 7px 0 calc(7px + .12em);letter-spacing:.12em}}
 </style>
 </head>
-<body>
+<body data-game="nonogram">
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <header id="hud" class="bar">
-  <a class="back" href="../#lobby" aria-label="Back to rooms" title="Back to rooms">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b>Nonogram</b></span>
-  <button id="sizeBtn" title="Choose a size" aria-expanded="false">10 × 10</button>
-  <button id="snd" aria-pressed="false" title="Sound">Sound</button>
-  <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
-  <button id="reset" title="Clear the board">Reset</button>
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
+  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Nonogram</b></span>
+  <button id="sizeBtn" data-t-title="size.title" aria-expanded="false">10 × 10</button>
+  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
+  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
+  <button id="reset" data-t-title="reset.title" data-t="reset.btn"></button>
 </header>
-<div id="panel" role="dialog" aria-label="Size and level"><div class="sizes" id="hudSizes"></div><div class="sizes lv" id="hudLevels"></div><p class="note" id="hudNote"></p></div>
+<div id="panel" role="dialog" data-t-label="size.title"><div class="sizes" id="hudSizes"></div><div class="sizes lv" id="hudLevels"></div><p class="note" id="hudNote"></p></div>
 <p id="line" aria-live="polite"></p>
 <nav id="tools" class="bar">
-  <div class="seg" role="group" aria-label="Tool">
-    <button id="mFill" aria-pressed="true" title="Taps and drags fill">Fill</button><button id="mMark" aria-pressed="false" title="Taps and drags mark">Mark</button>
+  <div class="seg" role="group" data-t-label="tool">
+    <button id="mFill" aria-pressed="true" data-t-title="fill.title" data-t="fill"></button><button id="mMark" aria-pressed="false" data-t-title="mark.title" data-t="mark"></button>
   </div>
-  <button id="undo" title="Undo" disabled>Undo</button>
-  <button id="redo" title="Redo" disabled>Redo</button>
-  <button id="hint" title="Fill one square for you">Hint</button>
-  <button id="tidy" title="Clear the squares that don’t belong">Tidy</button>
+  <button id="undo" data-t-title="undo" data-t="undo" disabled></button>
+  <button id="redo" data-t-title="redo" data-t="redo" disabled></button>
+  <button id="hint" data-t-title="hint.title" data-t="hint"></button>
+  <button id="tidy" data-t-title="tidy.title" data-t="tidy"></button>
 </nav>
-<div id="after"><button id="another" class="primary">Another</button><div class="sizes" id="afterSizes"></div><div class="sizes lv" id="afterLevels"></div></div>
+<div id="after"><button id="another" class="primary" data-t="another"></button><div class="sizes" id="afterSizes"></div><div class="sizes lv" id="afterLevels"></div></div>
 <main id="intro">
-  <h1>Calmwell</h1>
-  <p class="sub">Please, take a seat.</p>
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
   <div id="introWrap"><div class="sizes" id="introSizes"></div><div class="sizes lv" id="introLevels"></div><p class="note" id="introNote"></p></div>
-  <button id="go" class="primary">Begin</button>
-  <p class="how">The numbers are runs of filled squares, in order.<br>Tap or drag along a line to fill. Hold, then swipe, to set small voids.<br>Every picture can be read without guessing.</p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
   <p id="stats"></p>
   <button class="reset" id="wipe" hidden></button>
 </main>
-<p id="nogl">This picture needs WebGL2 to breathe.</p>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
 
 <script>
 (()=>{
@@ -233,12 +238,26 @@ function makePuzzle(N,seed,d=0){
   const {rows,cols}=cluesFor(N,p);return{N,seed,d,sol:p,rows,cols,tries:-1,nudges:0,clues:0,rounds:0};
 }
 const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  'size.title':'Size and level', 'reset.btn':'Reset', 'reset.title':'Clear the board', 'reset.ask':'Clear all?', tool:'Tool',
+  fill:'Fill', 'fill.title':'Taps and drags fill squares', mark:'Mark', 'mark.title':'Taps and drags mark squares you know are empty',
+  undo:'Undo', redo:'Redo', hint:'Hint', 'hint.title':'Fill one square for you', tidy:'Tidy', 'tidy.title':'Clear the squares that are wrong', another:'Another',
+  levels:['Gentle','Steady','Deep'],
+  how:'How to play',
+  'how.1':'Each number is a run of filled squares in that row or column, in order, with at least one gap between runs.',
+  'how.2':'Tap or drag to fill. Switch to <b>Mark</b> (or hold, then drag) to mark squares you know are empty.',
+  'how.3':'<b>Hint</b> fills one square. <b>Tidy</b> clears the squares that are wrong. Gentle, Steady and Deep set the difficulty.',
+  'how.4':'Every puzzle can be solved without guessing.',
+  'need.big':'Larger sizes need a larger screen.',
+  'say.clean':'Nothing to fix.', 'say.tidy':'Wrong squares cleared.', 'say.solved':'Picture complete.', 'say.start':'Fill the squares the numbers describe.',
+  solved:'Solved · {list}'
+}});
 const cv=$('#gl'),probe=$('#probe'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now();
 const now=()=>(performance.now()-T0)/1000;
-const HOLD=.36,SIZES=[5,10,15],LEVELS=['Gentle','Steady','Deep'];
+const HOLD=.36,SIZES=[5,10,15],LVN=l=>tr.list('levels')[l];
 
 /* ---------- shaders ---------- */
 const VS=`#version 300 es
@@ -506,7 +525,7 @@ function loadPuzzle(n,lv,seed,cells){
   rowCnt=Math.max(...pz.rows.map(r=>r.length));colCnt=Math.max(...pz.cols.map(r=>r.length));
   if(rowOK.every(v=>v)&&colOK.every(v=>v)){st.fill(0);rowOK.fill(0);colOK.fill(0);rowT.fill(-99);colT.fill(-99);}
   calmTarget=calm=lineFrac();
-  $('#sizeBtn').textContent=N+' × '+N+' · '+LEVELS[LV];
+  $('#sizeBtn').textContent=N+' × '+N+' · '+LVN(LV);
   fit();uploadAll();drawInk();tools();
 }
 const lineFrac=()=>{let a=0;for(let k=0;k<N;k++)a+=rowOK[k]+colOK[k];return a/(2*N);};
@@ -711,17 +730,17 @@ function tidyUp(){
   if(!canPlay())return;
   const entry=[];
   for(let i=0;i<N*N;i++)if((st[i]===1&&!pz.sol[i])||(st[i]===2&&pz.sol[i])){entry.push([i,st[i],0]);setCell(i,0,false);}
-  if(!entry.length){Snd.tick(.4);say('Nothing out of place.');return;}
+  if(!entry.length){Snd.tick(.4);say(tr('say.clean'));return;}
   undoS.push(entry);redoS=[];checkLines(entry.map(e=>e[0]),true);persist();tools();
   const [x,y]=centre(entry[0][0]);Snd.erase(entry[0][0]%N,x);if(entry.length>1)setTimeout(()=>Snd.erase(entry[entry.length-1][0]%N,x),90);
-  say('Let those go.');
+  say(tr('say.tidy'));
 }
 let resetArm=0;
 function reset(){
   if(!canPlay())return;const b=$('#reset');
-  if(!resetArm){resetArm=setTimeout(()=>{resetArm=0;b.textContent='Reset';b.setAttribute('aria-pressed','false');},3200);
-    b.textContent='Clear all?';b.setAttribute('aria-pressed','true');return;}
-  clearTimeout(resetArm);resetArm=0;b.textContent='Reset';b.setAttribute('aria-pressed','false');
+  if(!resetArm){resetArm=setTimeout(()=>{resetArm=0;b.textContent=tr('reset.btn');b.setAttribute('aria-pressed','false');},3200);
+    b.textContent=tr('reset.ask');b.setAttribute('aria-pressed','true');return;}
+  clearTimeout(resetArm);resetArm=0;b.textContent=tr('reset.btn');b.setAttribute('aria-pressed','false');
   const entry=[];for(let i=0;i<N*N;i++)if(st[i]){entry.push([i,st[i],0]);setCell(i,0,false);}
   if(!entry.length)return;
   undoS.push(entry);redoS=[];checkLines(entry.map(e=>e[0]),true);persist();tools();Snd.erase(N>>1,W/2);
@@ -741,7 +760,7 @@ function finish(){
   for(let k=0;k<4;k++)addRipple(cx,cy,.75-k*.12,k*.55);
   Snd.solved();Hap.go([12,110,12,110,24]);
   store.solved[LV]=(store.solved[LV]||0)+1;delete store.cur[key(N,LV)];save();
-  say('There. Much better.');
+  say(tr('say.solved'));
   afterT=setTimeout(()=>{store.size=N;store.level=LV;pickRows();$('#after').classList.add('on');document.body.classList.add('after');},still?1500:4400);
   $('#tools').classList.remove('on');
 }
@@ -769,16 +788,16 @@ function pickRows(){
       b.onclick=()=>choose(id,n,curL);
       sizes.appendChild(b);
     }
-    LEVELS.forEach((name,l)=>{
-      const b=document.createElement('button');b.textContent=name;
+    [0,1,2].forEach(l=>{
+      const b=document.createElement('button');b.textContent=LVN(l);
       b.setAttribute('aria-pressed',String(l===curL));
       b.onclick=()=>choose(id,curN,l);
       levels.appendChild(b);
     });
-    const note=$('#'+id+'Note');if(note)note.textContent=locked?'Larger sizes need a larger screen.':'';
+    const note=$('#'+id+'Note');if(note)note.textContent=locked?tr('need.big'):'';
   }
-  const parts=[0,1,2].filter(l=>store.solved[l]).map(l=>`${LEVELS[l]} ${store.solved[l]}`);
-  $('#stats').textContent=parts.length?'Solved · '+parts.join(' · '):'';
+  const parts=[0,1,2].filter(l=>store.solved[l]).map(l=>`${LVN(l)} ${store.solved[l]}`);
+  $('#stats').textContent=parts.length?tr('solved',{list:parts.join(' · ')}):'';
 }
 function choose(id,n,lv){
   if(id==='intro'){store.size=n;store.level=lv;save();pickRows();return;}
@@ -790,6 +809,7 @@ const sizeRows=pickRows;
 function togglePanel(on){$('#panel').classList.toggle('on',on);$('#sizeBtn').setAttribute('aria-expanded',String(on));if(on)pickRows();}
 $('#sizeBtn').onclick=e=>{e.stopPropagation();if(!began||done)return;togglePanel(!$('#panel').classList.contains('on'));};
 document.addEventListener('pointerdown',e=>{if($('#panel').classList.contains('on')&&!e.target.closest('#panel,#sizeBtn')){togglePanel(false);e.stopPropagation();}},true);
+Calmwell.panel($('#howB'),$('#how'));
 $('#another').onclick=()=>next(+store.size,+store.level);
 
 /* ---------- controls ---------- */
@@ -893,7 +913,7 @@ $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   if(+store.size!==N||+store.level!==LV)start(+store.size,+store.level);
   began=true;intro.classList.add('gone');$('#hud').classList.add('on');$('#tools').classList.add('on');
-  fade(1,2.4);say('Fill what the numbers say.');
+  fade(1,2.4);say(tr('say.start'));
 };
 
 /* ---------- frame ---------- */

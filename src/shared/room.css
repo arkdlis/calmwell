@@ -19,6 +19,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @media (max-width:480px){#hud{gap:6px}#brand{letter-spacing:.22em}#hud button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}.count{letter-spacing:.06em}}
 @media (max-width:480px){.no{display:none}}   /* the movement number is the first thing to go on a narrow bar */
 @media (max-width:440px){#brand .w{display:none}}
+@media (max-height:520px){.desc{display:none}}
 
 /* the voice line at the bottom */
 #line{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;
@@ -27,8 +28,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 /* intro screen */
 #intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity 1.4s}
 #intro.gone{opacity:0;pointer-events:none}
-h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;padding-left:.42em;line-height:1.2;text-transform:uppercase}
-.sub{font-size:clamp(14px,2.1vmin,17px);letter-spacing:.16em;margin:1.4vh 0 3vh;color:var(--muted)}
-.how{font-size:13px;letter-spacing:.08em;color:var(--rule);margin-top:3vh;line-height:1.9;max-width:34em}
+.kind{font-size:12px;letter-spacing:.3em;padding-left:.3em;text-transform:uppercase;color:var(--rule)}
+h1{font-weight:300;font-size:clamp(30px,6vmin,54px);letter-spacing:.38em;padding-left:.38em;line-height:1.15;text-transform:uppercase;margin:.3em 0 .4em}
+.desc{font-size:clamp(14px,2vmin,16px);letter-spacing:.06em;line-height:1.75;color:var(--muted);max-width:30em;text-wrap:balance}
+.acts{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:3vh}
+.how{font-size:13px;letter-spacing:.06em;color:var(--rule);margin-top:3vh;line-height:1.8;max-width:34em;text-wrap:balance}
+/* a centred sheet over the room: How to play, timing. Above the intro; hidden until opened */
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);max-height:86vh;overflow:auto;z-index:3;background:var(--panel);border:1px solid var(--edge);
+  padding:26px 24px 22px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.panel[hidden]{display:none}
+.panel h2{font-weight:300;font-size:13px;letter-spacing:.32em;padding-left:.32em;text-transform:uppercase}
+.panel p{font-size:13px;letter-spacing:.06em;line-height:1.75;color:var(--muted)}
+.panel .small{font-size:12px;color:var(--rule)}
+.panel ul{list-style:none;padding:0;margin:0;text-align:left;font-size:13px;letter-spacing:.05em;line-height:1.7;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+.panel li b{font-weight:400;color:var(--ink)}
 #stats{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--rule);margin-top:1.6vh;min-height:1em}
 #nogl{display:none;position:fixed;inset:0;place-items:center;text-align:center;padding:24px;letter-spacing:.14em}

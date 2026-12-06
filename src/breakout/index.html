@@ -3,42 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Calmwell Breakout</title>
+<title>Breakout · Calmwell</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/calmwell.css">
 <link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* VOICE: Calmwell's gentle corporate calm. IDEA: a ball of light loosening fog windows, one movement at a time.
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a ball of light loosening fog windows, one movement at a time.
    PICTURE: the whole screen is one WebGL shader, rendered at the dither grid. COLOUR: night, ember, glow, cream ink.
    TYPE: IBM Plex Sans light, spaced capitals. LAYOUT: thin HUD top, the field fitted between, message line bottom. */
 </style>
 </head>
-<body>
+<body data-game="breakout">
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <header id="hud">
-  <a class="back" href="../#lobby" aria-label="Back to rooms" title="Back to rooms">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b>Breakout</b></span>
-  <span id="moveNo" class="count no">no. 01</span>
-  <span id="calm" class="count" aria-live="polite">calm 0</span>
-  <button id="snd" aria-pressed="false" title="Sound">Sound</button>
-  <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
+  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Breakout</b></span>
+  <span id="moveNo" class="count no"></span>
+  <span id="calm" class="count" aria-live="polite"></span>
+  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
+  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
 </header>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
-  <h1>Calmwell</h1>
-  <p class="sub">Please, take a seat.</p>
-  <button id="go" class="primary">Begin</button>
-  <p class="how">Slide anywhere to guide the bar. Tap to let the light go.<br>The fog keeps drifting in. Loosen what you can.<br>Nothing ends here. Lost light simply returns.</p>
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
   <p id="stats"></p>
   <button class="reset" id="wipe" hidden></button>
 </main>
-<p id="nogl">This room needs WebGL2 to breathe.</p>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li><li data-th="how.5"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
 
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  how:'How to play',
+  'how.1':'<b>Slide</b> anywhere to move the paddle. <b>Tap</b> to launch the ball. A missed ball just comes back.',
+  'how.2':'<b>Streak</b> counts bricks broken since you last lost the ball. The longer it runs, the faster the ball.',
+  'how.3':'<b>Special bricks:</b> tough bricks take two hits, TNT blasts the bricks around it, and crystal bricks pass a hit on to the crystals next to them.',
+  'how.4':'<b>Pickups</b> fall from broken bricks. Catch them with the paddle: three dots add balls, a dot with rays makes hits blast nearby bricks, a ring lets the ball pass through bricks, and waves slow the ball down. The last three last for a short time.',
+  'how.5':'New patterns keep arriving, so there is no end.',
+  streak:'streak {n}',
+  'say.round':['New pattern.','Keep it going.','New pattern. Take your time.','Nice run.','New pattern.'],
+  'say.lost':'Ball lost. Launch another.', 'say.start':'Slide to move the paddle. Tap to launch.',
+  stats:'Best streak {a} · best round {b}'
+}});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -428,11 +445,10 @@ function spawnRow(y){
   for(let c=0;c<cols;c++)if(row.t[c])alive++;
   dirty=true;
 }
-const MOVE=['Breathe in.','There. Much better.','Whenever you’re ready.','Stillness suits you.','Let it drift. No hurry.'];
 function beginMovement(m){
-  move=m;$('#moveNo').textContent='no. '+String(m).padStart(2,'0');
+  move=m;$('#moveNo').textContent=tr('round',{n:String(m).padStart(2,'0')});
   if(m>(store.bestMove||0)){store.bestMove=m;save();}
-  if(m>1){Snd.setChord((m-1)%2);clearT=now();if(m%2===0)say(MOVE[(m/2-1)%MOVE.length]);}
+  if(m>1){Snd.setChord((m-1)%2);clearT=now();if(m%2===0)say(tr.list('say.round')[(m/2-1)%tr.list('say.round').length]);}
 }
 function startStream(){
   rows=[];queue=[];nextM=1;alive=0;
@@ -664,7 +680,7 @@ function step(h){
   for(const b of balls)moveBall(b,h);
   if(balls.some(b=>b.lost))balls=balls.filter(b=>!b.lost);
   if(!balls.length&&!waiting&&began){
-    waiting=true;mistake();Snd.lost();Hap.go(14);say('Breathe.');
+    waiting=true;mistake();Snd.lost();Hap.go(14);say(tr('say.lost'));
     later(1.5,()=>{spawnHeld();waiting=false;});
   }
   updateDrops(h);
@@ -678,7 +694,7 @@ const pick=a=>a[(Math.random()*a.length)|0];
 let sayT;
 function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
   sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
-function hudCalm(){$('#calm').textContent='calm '+streak;}
+function hudCalm(){$('#calm').textContent=tr('streak',{n:streak});}
 
 /* ---------- textures ---------- */
 function upload(){
@@ -811,18 +827,20 @@ const Hap={on:true,lab:null,last:0,busy:0,
 };
 if(Hap.ok())$('#hap').hidden=false;
 Calmwell.hapButton($('#hap'),Hap);
+Calmwell.panel($('#howB'),$('#how'));
 Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
 
 /* ---------- start ---------- */
-if(store.bestCalm||store.bestMove)$('#stats').textContent=`Best calm ${store.bestCalm} · movements ${store.bestMove}`;
+hudCalm();
+if(store.bestCalm||store.bestMove)$('#stats').textContent=tr('stats',{a:store.bestCalm,b:store.bestMove});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');
   fade(1,2.4);
   setCols(chooseCols(fw));pad.x=cols/2;curSpeed=base();startStream();spawnHeld();
-  say('Guide the light. Tap to let it go.');
+  say(tr('say.start'));
 };
-addEventListener('keydown',e=>{if(!began&&(e.key==='Enter'||e.key===' ')&&document.activeElement!==$('#go')){e.preventDefault();$('#go').click();}});
+addEventListener('keydown',e=>{if(!began&&(e.key==='Enter'||e.key===' ')&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();$('#go').click();}});
 
 /* ---------- frame ---------- */
 const A={balls:new Float32Array(24),ballB:new Float32Array(24),drops:new Float32Array(32),mods:new Float32Array(12),

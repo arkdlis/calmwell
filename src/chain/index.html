@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Calmwell Chain</title>
+<title>Chain · Calmwell</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/calmwell.css">
 <link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* VOICE: Calmwell's gentle corporate calm. IDEA: draw a thread of light through glowing orbs and let them settle, endlessly.
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: draw a line through glowing orbs and let them settle, endlessly.
    PICTURE: the whole screen is one WebGL shader: fog behind a dark-warm board of breathing orbs. COLOUR: night, ember, glow, cream ink, six quiet hues.
    TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD and a gentle goal at the top, board centred, message line at the bottom. */
 #hud.on{opacity:1;pointer-events:auto}
@@ -21,31 +21,51 @@
 @media (max-height:500px){#goal{top:calc(15px + env(safe-area-inset-top))}}
 </style>
 </head>
-<body>
+<body data-game="chain">
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <header id="hud">
-  <a class="back" href="../#lobby" aria-label="Back to rooms" title="Back to rooms">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b>Chain</b></span>
-  <span id="moveNo" class="count no">no. 01</span>
-  <button id="snd" aria-pressed="false" title="Sound">Sound</button>
-  <button id="hap" aria-pressed="false" title="Vibration feedback" hidden>Haptics</button>
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
+  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Chain</b></span>
+  <span id="moveNo" class="count no"></span>
+  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
+  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
 </header>
 <div id="goal" aria-live="polite"><span id="goalText"></span><div id="goalBar"></div></div>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
-  <h1>Calmwell</h1>
-  <p class="sub">Please, take a seat.</p>
-  <button id="go" class="primary">Begin</button>
-  <p class="how">Drag through touching orbs of one kind. Three or more settle.<br>Close a loop to settle every orb of that kind.<br>A chain of six or more leaves a bloom: it matches any kind, and when it settles it clears the 3×3 around it (nine or more: its whole row and column).<br>Frost locks an orb. Settle something next to it to crack it, twice, then it is free.<br>There is no hurry, and nothing can be lost.</p>
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
   <p id="stats"></p>
   <button class="reset" id="wipe" hidden></button>
 </main>
-<p id="nogl">This chain needs WebGL2 to breathe.</p>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li><li data-th="how.5"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
 
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
+const pick=a=>a[(Math.random()*a.length)|0];
+const tr=Calmwell.i18n({en:{
+  how:'How to play',
+  'how.1':'<b>Clear 3 or more.</b> Drag through touching orbs of one colour.',
+  'how.2':'<b>Close a loop</b> to clear every orb around it.',
+  'how.3':'<b>A chain of 6 or more leaves a bloom.</b> A bloom matches any colour and clears the 3×3 around it. From a chain of 9, it clears its whole row and column.',
+  'how.4':'<b>Frost</b> locks an orb. Clear next to it twice to free it.',
+  'how.5':'The goal for each round is shown at the top.',
+  colors:['ember','cream','rose','glow','plum','ash'],
+  'goal.clear':'Clear {n} · {c}', 'goal.loop':['Make a loop','Make {n} loops'], 'goal.frost':'Crack {n} frost', 'goal.chain':'A chain of {n}',
+  'say.done':['Round complete.','Goal reached.'], 'say.new':['New round.','New goal.'],
+  'say.frost':'Frost. Clear next to it to crack it.', 'say.bloom':'A bloom. It joins any chain, and clears the area around it.',
+  'say.shuffle':'No moves left. Shuffling.', 'say.loop':'A loop.', 'say.start':'Drag through touching orbs of one colour.',
+  stats:'Best chain {a} · loops {b} · rounds {c}'
+}});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro'),goalEl=$('#goal');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,7 +76,7 @@ const now=()=>(performance.now()-T0)/1000;
    Hue is never the only cue: each kind also owns a dither texture (TEX in the shader), and kinds whose
    lightness is close never share one. 0 solid, 1 grain (a fine two-tone checker), 2 dusk (the lower half dissolves into shade). */
 const PAL=['#cc4f21','#e8dcc0','#c97b6b','#eda85c','#8a4f6e','#8c7c64'];
-const NAMES=['ember','cream','rose','glow','plum','ash'];
+const NAMES=tr.list('colors');
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);   // display values, like the fog constants
 const DUR_DIE=still?.28:.42;
 
@@ -378,6 +398,7 @@ function addRipple(x,y,s){if(still)return;rip.set([x,y,now(),s],ripI*4);ripI=(ri
 let store=Calmwell.load('chain',{best:0,rings:0,moves:0,m:1},'calmwell-chain');
 const save=()=>{store.m=movement;store.goal=goal;Calmwell.save('chain',store);};
 Calmwell.resetButton($('#wipe'),'chain');
+Calmwell.panel($('#howB'),$('#how'));
 const nCol=()=>movement<3?4:movement<5?5:6;
 const frostOn=()=>movement>=3;
 const frostCap=()=>Math.floor(cols*rows*.1);
@@ -445,7 +466,11 @@ function resolve(cells,ringCell){
     const far=Math.max(...G.map((_,i)=>Math.hypot(centre(i)[0]-rc[0],centre(i)[1]-rc[1])))+C;
     ringV=still?far/1.2:Math.max(far/2.6,C*2.4);
     ringT=t+.15;ringO=[rc[0],rc[1],far,0];ringColI=col;
-    if(col>=0)G.forEach((o,i)=>{if(!o||o.k||o.c!==col||clear.has(i))return;
+    // the wave clears every orb touching the loop, diagonals included
+    const ring8=new Set();
+    cells.forEach(c=>{const x=c%cols,y=(c/cols)|0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<cols&&ny<rows)ring8.add(ny*cols+nx);}});
+    ring8.forEach(i=>{const o=G[i];if(!o||clear.has(i))return;
       const at=ringT+Math.hypot(centre(i)[0]-rc[0],centre(i)[1]-rc[1])/ringV;
       if(o.f)crack(i,at);else clear.set(i,at);});
   }
@@ -472,7 +497,7 @@ function resolve(cells,ringCell){
   for(const [c,at] of clear){const o=G[c];o.die=at;o.sel=-99;dying.push(o);G[c]=null;if(!o.k)settled[o.c]++;last=Math.max(last,at);}
   const hold=last+DUR_DIE*.75;
   if(bloomAt>=0){const o=mk(-1,bloomK,0,bloomAt%cols,(bloomAt/cols)|0);o.showT=clear.get(bloomAt)+DUR_DIE*.6;o.flash=o.showT;G[bloomAt]=o;
-    Snd.bloom(o.showT);hintOnce('bloom','A bloom. It joins any chain, and opens when it settles.');}
+    Snd.bloom(o.showT);hintOnce('bloom','say.bloom');}
   collapse(hold);
   if(!hasChain())pendShuffle=true;
   stats.freed+=freed;
@@ -573,13 +598,13 @@ function makeGoal(m){
   return{type,n:Math.min(10,8+Math.floor(Math.max(0,m-4)/8)),have:0};
 }
 function goalText(g){
-  if(g.type==='settle')return`Settle ${g.n} · ${NAMES[g.c]}`;
-  if(g.type==='ring')return g.n>1?`Make ${g.n} rings`:'Make a ring';
-  if(g.type==='frost')return`Crack ${g.n} frost`;
-  return`A chain of ${g.n}`;
+  if(g.type==='settle')return tr('goal.clear',{n:g.n,c:tr.list('colors')[g.c]});
+  if(g.type==='ring')return tr.n('goal.loop',g.n);
+  if(g.type==='frost')return tr('goal.frost',{n:g.n});
+  return tr('goal.chain',{n:g.n});
 }
 let gfill=0;
-function showGoal(){$('#goalText').textContent=goalText(goal);$('#moveNo').textContent='no. '+String(movement).padStart(2,'0');}
+function showGoal(){$('#goalText').textContent=goalText(goal);$('#moveNo').textContent=tr('round',{n:String(movement).padStart(2,'0')});}
 const goalProgress=()=>goal?Math.min(1,goal.have/goal.n):0;
 function advanceGoal(r){
   if(!goal||goal.done)return;
@@ -595,15 +620,15 @@ function completeGoal(){
   breathT=t;calm=Math.min(1,calm+.25);
   addRipple(ox+cols*C/2,oy+rows*C/2,.85);
   Snd.chord();Hap.go([12,110,12,110,24]);
-  say(Math.random()<.5?'Breathe in.':'There. Much better.');
+  say(pick(tr.list('say.done')));
   store.moves++;movement++;save();
   setTimeout(()=>{
     goal=makeGoal(movement);gfill=0;
     $('#goalText').style.opacity=0;
     setTimeout(()=>{showGoal();$('#goalText').style.opacity=1;},700);
     Snd.shift(movement);
-    if(movement===3){seedFrost(3);hintOnce('frost','Frost. Settle beside it to crack it.');}
-    say('A new movement. No hurry.');save();
+    if(movement===3){seedFrost(3);hintOnce('frost','say.frost');}
+    say(pick(tr.list('say.new')));save();
   },3200);
 }
 function seedFrost(n){
@@ -615,7 +640,7 @@ function seedFrost(n){
 
 /* ---------- words ---------- */
 let sayT;
-function hintOnce(k,t){store.seen=store.seen||{};if(store.seen[k])return;store.seen[k]=1;setTimeout(()=>say(t),1800);}
+function hintOnce(k,t){store.seen=store.seen||{};if(store.seen[k])return;store.seen[k]=1;setTimeout(()=>say(tr(t)),1800);}
 function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
   sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
 
@@ -640,7 +665,7 @@ function step(t){
     pendShuffle=false;reshuffle();
     G.forEach(o=>{if(o&&!o.k&&o.dc!==codeOf(o))o.shuf=t;});
     shufEnd=t+.95;busy=true;dirty=true;
-    say('Let it settle.');Snd.shuffle();
+    say(tr('say.shuffle'));Snd.shuffle();
   }
   if(!busy&&pendGoal)completeGoal();
   return anim;
@@ -741,7 +766,7 @@ function release(){
   const notes=cells.map((_,i)=>i+1);
   chain=[];ring=-1;numShown=0;
   const r=resolve(cells,rcell);
-  if(r.ring){store.rings++;Snd.ring(ringT);Hap.go([18,60,24]);addRipple(r.rc[0],r.rc[1],1);say('A ring. How lovely.');}
+  if(r.ring){store.rings++;Snd.ring(ringT);Hap.go([18,60,24]);addRipple(r.rc[0],r.rc[1],1);say(tr('say.loop'));}
   else{Snd.release(chainC,notes,x);Hap.go(cells.length>=6?14:8);
     let sx=0,sy=0;cells.forEach(c=>{const [a,b]=centre(c);sx+=a;sy+=b;});
     addRipple(sx/cells.length,sy/cells.length,Math.min(.8,.25+.05*cells.length));}
@@ -867,11 +892,11 @@ Calmwell.hapButton($('#hap'),Hap);
 Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
 
 /* ---------- start ---------- */
-if(store.best)$('#stats').textContent=`Best chain ${store.best} · rings ${store.rings} · movements ${store.moves}`;
+if(store.best)$('#stats').textContent=tr('stats',{a:store.best,b:store.rings,c:store.moves});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');goalEl.classList.add('on');
-  lastInput=now();fade(1,2.4);say('Draw through the light.');
+  lastInput=now();fade(1,2.4);say(tr('say.start'));
 };
 
 /* ---------- frame ---------- */

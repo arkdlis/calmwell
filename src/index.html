@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Calmwell Rooms</title>
+<title>Calmwell</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared/calmwell.css">
 <script src="shared/calmwell.js"></script>
 <style>
-/* VOICE: Calmwell's gentle corporate calm, a lobby before the rooms.
-   IDEA: the logo orb blooms, then swells into the room fog; each room shows a symbolic living preview behind it.
+/* VOICE: plain and short; names what things are. Strings live in the t() dictionary below and in Calmwell.COMMON (shared/calmwell.js).
+   IDEA: the logo orb blooms, then swells into the game fog; each game shows a symbolic living preview behind it.
    PICTURE: one WebGL shader at the 3px dither grid; previews dissolve into each other through the Bayer matrix.
    COLOUR and TYPE: night, ember, glow, cream ink; IBM Plex Sans light in spaced capitals, as in every game.
-   LAYOUT: thin bar on top, PS5-like tile row under it, room name and Enter bottom left, preview fills the screen. */
+   LAYOUT: thin bar on top, PS5-like tile row under it, game name and Enter bottom left, preview fills the screen. */
 *{margin:0}
 body{-webkit-user-select:none;user-select:none}
 body.nogl{background:radial-gradient(circle at 62% 50%,#3b2018 0,#21160f 38%,var(--bg) 72%)}
@@ -34,10 +34,10 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 </style>
 <main id="ui">
   <h1 id="title">Calmwell</h1>
-  <p id="line" aria-live="polite">Please, take a seat.</p>
-  <button id="begin" class="primary">Begin</button>
+  <p id="line" aria-live="polite" data-t="intro.0"></p>
+  <button id="begin" class="primary" data-t="begin"></button>
 </main>
-<button id="skip" class="off">Skip</button>
+<button id="skip" class="off" data-t="skip"></button>
 
 <style>
 #bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;height:calc(56px + env(safe-area-inset-top));
@@ -56,11 +56,11 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 @media (max-width:600px){.tile{width:44px;height:44px}.tile[aria-current=true]{width:64px;height:64px}#row{gap:8px}}
 </style>
 <header id="bar" class="fade off">
-  <span id="brand">Calmwell <b>· Rooms</b></span>
-  <button id="snd" aria-pressed="true" title="Sound on or off">Sound</button>
-  <button id="cog" aria-expanded="false" aria-controls="sheet">Settings</button>
+  <span id="brand">Calmwell <b data-t="bar.games"></b></span>
+  <button id="snd" aria-pressed="true" data-t="sound" data-t-title="soundTitle"></button>
+  <button id="cog" aria-expanded="false" aria-controls="sheet" data-t="settings"></button>
 </header>
-<nav id="row" class="off" aria-label="Rooms"></nav>
+<nav id="row" class="off" data-t-label="bar.nav"></nav>
 
 <style>
 #info{position:fixed;left:calc(max(5vw,18px) + env(safe-area-inset-left));bottom:calc(7vh + env(safe-area-inset-bottom));width:min(500px,88vw)}
@@ -88,13 +88,13 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
   <p id="desc"></p>
   </div>
   <div class="acts">
-    <a id="enter" class="btn primary" href="#" target="_blank" rel="noopener">Enter</a>
-    <button class="nav" id="prev" aria-label="Previous room"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <a id="enter" class="btn primary" href="#" data-t="enter"></a>
+    <button class="nav" id="prev" data-t-label="prev"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
     <span id="count"></span>
-    <button class="nav" id="next" aria-label="Next room"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+    <button class="nav" id="next" data-t-label="next"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
   </div>
 </section>
-<p id="hint" class="fade off">← → browse · Enter to open</p>
+<p id="hint" class="fade off" data-t="hint"></p>
 
 <style>
 #sheet{position:fixed;top:calc(60px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:min(300px,calc(100vw - 28px));
@@ -105,20 +105,27 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 #sheet button{width:100%}
 .small{font-size:12px;letter-spacing:.04em;line-height:1.6;color:var(--rule)}
 </style>
-<div id="sheet" class="off" role="dialog" aria-label="Settings">
-  <label class="lbl" for="volFx"><span>Effects</span><output id="volFxOut"></output></label>
+<div id="sheet" class="off" role="dialog" data-t-label="settings">
+  <label class="lbl" for="volFx"><span data-t="effects"></span><output id="volFxOut"></output></label>
   <input id="volFx" type="range" min="0" max="100" step="1">
-  <label class="lbl" for="volAmb"><span>Ambient</span><output id="volAmbOut"></output></label>
+  <label class="lbl" for="volAmb"><span data-t="ambient"></span><output id="volAmbOut"></output></label>
   <input id="volAmb" type="range" min="0" max="100" step="1">
-  <button id="replay">Replay intro</button>
-  <button id="reset">Reset saved progress</button>
-  <p class="small" id="resetMsg">Clears saved fields, puzzles and settings for every Calmwell room on this device.</p>
-  <p class="small">Prototype: Enter opens each room's shared artifact in a new tab.</p>
+  <button id="replay" data-t="replay"></button>
+  <button id="reset" data-t="reset.all"></button>
+  <p class="small" id="resetMsg" data-t="reset.note"></p>
 </div>
 
 <script>
 {
 const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  'intro.0':'Quiet games for a short break.',
+  skip:'Skip', settings:'Settings', enter:'Enter', prev:'Previous game', next:'Next game', 'bar.games':'· Games', 'bar.nav':'Games',
+  hint:'← → browse · Enter to open', effects:'Effects', ambient:'Ambient', replay:'Replay intro',
+  'reset.all':'Reset saved progress', 'reset.note':'Deletes progress and settings for every Calmwell game on this device.',
+  'reset.done':'Done. Every game starts fresh.', 'reset.none':'Nothing was saved yet.',
+  'enter.aria':'Enter {name}'
+}});
 const txt=$('#txt'),cv=$('#gl'),title=$('#title'),line=$('#line'),begin=$('#begin'),skip=$('#skip'),bar=$('#bar'),row=$('#row'),info=$('#info'),
       kindEl=$('#kind'),nameEl=$('#name'),descEl=$('#desc'),enter=$('#enter'),countEl=$('#count'),sheet=$('#sheet'),cog=$('#cog'),snd=$('#snd'),
       vols={effects:[$('#volFx'),$('#volFxOut')],ambient:[$('#volAmb'),$('#volAmbOut')]},hint=$('#hint'),resetBtn=$('#reset'),resetMsg=$('#resetMsg');
@@ -126,29 +133,20 @@ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now(),now=()=>(performance.now()-T0)/1000;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const DUR=3.8;
-const LINK='path';   // 'path' for the repo; 'artifact' links to the claude.ai originals
 
 /* m = preview drawn by the shader; f = the room's note in the Gmaj9#11 family */
 const GAMES=[
- {name:'Breath',kind:'Practice',m:7,f:196,path:'breath/',url:'https://claude.ai/artifact/Xobv9gKaTN8CNyyGzrTstW',
-  desc:'Paced breathing and quiet timed sits, for the desk, for falling asleep, or for a proper sit.'},
- {name:'Mandala',kind:'Listening',m:8,f:246.94,path:'mandala/',url:'https://claude.ai/artifact/9M4FFBr73peE7B6HGub92b',
-  desc:'Touch anywhere: tap for a drum, slide for chimes, hold to sing. What you play loops back around and slowly fades.'},
- {name:'Ripples',kind:'Listening',m:6,f:293.66,path:'ripples/',url:'https://claude.ai/artifact/WpTg9zLNmHbm6ZF6VhMLwJ',
-  desc:'Calmwell plays a phrase on the pond clock. Listen, then answer it with your own circles.'},
- {name:'Resonance',kind:'Listening',m:5,f:369.99,path:'resonance/',url:'https://claude.ai/artifact/NDYAMX3pBivUthNVe725HE',
-  desc:'Tune the plate until the sand finds its shape. Your ears do more of the work as you go.'},
- {name:'Nonogram',kind:'Thinking',m:3,f:440,path:'nonogram/',url:'https://claude.ai/artifact/VUQ1MpPiUQjcrTuc9Tzvh2',
-  desc:'Read the numbers along each line and reveal the hidden picture, five, ten or fifteen cells wide.'},
- {name:'Sweeper',kind:'Thinking',m:0,f:554.37,path:'sweeper/',url:'https://claude.ai/artifact/18tFDFy6ueriphqo7V8Cex',
-  desc:'Touch the fog to settle it. Numbers count the disturbances nearby. Every field can be read without guessing.'},
- {name:'Chain',kind:'Thinking',m:4,f:587.33,path:'chain/',url:'https://claude.ai/artifact/CW31VzLg4am3B1jp7MDqWZ',
-  desc:'Draw a thread through orbs of the same kind. Close a loop to settle them all. Nothing can be lost.'},
- {name:'Threads',kind:'Thinking',m:2,f:739.99,path:'threads/',url:'https://claude.ai/artifact/QW1EJuuZpbWDRYbav2HMxt',
-  desc:'Join each pair of lights with a thread. Every tile must carry one before the board is calm.'},
- {name:'Breakout',kind:'Arcade',m:1,f:880,path:'breakout/',url:'https://claude.ai/artifact/Yay8b6Rj954FAGHzKsjRaU',
-  desc:'A slow, unbroken stream of bricks. Keep the light in play and let the rhythm carry you.'}
+ {id:'breath',m:7,f:196,path:'breath/'},
+ {id:'mandala',m:8,f:246.94,path:'mandala/'},
+ {id:'ripples',m:6,f:293.66,path:'ripples/'},
+ {id:'resonance',m:5,f:369.99,path:'resonance/'},
+ {id:'nonogram',m:3,f:440,path:'nonogram/'},
+ {id:'sweeper',m:0,f:554.37,path:'sweeper/'},
+ {id:'chain',m:4,f:587.33,path:'chain/'},
+ {id:'threads',m:2,f:739.99,path:'threads/'},
+ {id:'breakout',m:1,f:880,path:'breakout/'}
 ];
+const gname=g=>tr('game.'+g.id+'.name');
 const N=GAMES.length;
 
 /* ---------- glyphs for the tile row ---------- */
@@ -165,7 +163,7 @@ const GLYPH={
  8:[0,60,120,180,240,300].map(a=>`<ellipse cx="12" cy="7" rx="2.1" ry="4.1" transform="rotate(${a} 12 12)"/>`).join('')+dot(12,12,1.3),
  7:`<circle cx="12" cy="12" r="8.5" stroke-dasharray="1.5 2.6"/><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".35"/>`
 };
-row.innerHTML=GAMES.map((g,i)=>`<button class="tile" style="--d:${(i*70)}ms" data-i="${i}" aria-label="${g.name}" aria-current="false"><svg viewBox="0 0 24 24">${GLYPH[g.m]}</svg></button>`).join('');
+row.innerHTML=GAMES.map((g,i)=>`<button class="tile" style="--d:${(i*70)}ms" data-i="${i}" aria-label="${gname(g)}" aria-current="false"><svg viewBox="0 0 24 24">${GLYPH[g.m]}</svg></button>`).join('');
 const tiles=[...row.children];
 
 /* ---------- storage ---------- */
@@ -313,7 +311,10 @@ vec3 m1(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   o+=GLOW*.16*exp(-pow(d/.13,2.));
   o=mix(o,GLOW*1.05,step(d,.034));
   float pxx=(tri((t-.5)*.11)*2.-1.)*.88;
-  if(sdBox(u-vec2(pxx,.9),vec2(.17,.011))<0.)o=CREAM*.72;
+  {vec2 q=u-vec2(pxx,.9);float hy=.022,sd=sdBox(q,vec2(.17-hy,0.))-hy;
+   o+=GLOW*.2*smoothstep(e*7.,0.,sd)*step(0.,sd)*smoothstep(e*7.,0.,sd);
+   vec3 bd=vec3(.15,.10,.085)+F*.10+GLOW*.5*smoothstep(-e*3.,0.,sd);
+   o=mix(o,bd,step(sd,0.));}
   return o;
 }
 /* 2 Threads: five textured threads laid one after another until every square is covered */
@@ -621,7 +622,6 @@ function playIntro(){
   phase='intro';introStart=now();gStart=null;
   timers.forEach(clearTimeout);timers=[];
   begin.classList.add('off');skip.classList.remove('off');
-  [[0,'Breathe in.'],[1500,'Let go of what you wanted.'],[DUR*1000,'There. Much better.']].forEach(([ms,s])=>later(ms,()=>line.textContent=s));
 }
 function toLobby(instant){
   if(phase==='lobby')return;
@@ -657,12 +657,12 @@ function show(i,sound=true,first=false){
   const g=GAMES[i];
   info.classList.remove('off');
   countEl.textContent=`${i+1} / ${N}`;
-  enter.href=LINK==='path'?g.path:g.url;enter.setAttribute('aria-label',`Enter ${g.name}`);
+  enter.href=g.path;enter.setAttribute('aria-label',tr('enter.aria',{name:gname(g)}));
   txt.classList.remove('in');clearTimeout(show.t);
   show.t=setTimeout(()=>{
-    kindEl.textContent=g.kind;descEl.textContent=g.desc;
-    nameEl.innerHTML=[...g.name.toUpperCase()].map((ch,j)=>`<span style="--d:${j*45}ms">${ch}</span>`).join('');
-    nameEl.setAttribute('aria-label',g.name);
+    kindEl.textContent=tr('game.'+g.id+'.kind');descEl.textContent=tr('game.'+g.id+'.desc');
+    nameEl.innerHTML=[...gname(g).toUpperCase()].map((ch,j)=>`<span style="--d:${j*45}ms">${ch}</span>`).join('');
+    nameEl.setAttribute('aria-label',gname(g));
     void txt.offsetWidth;txt.classList.add('in');
   },first?0:220);
   if(sound)pluck(g.f,.11);
@@ -674,9 +674,11 @@ $('#next').addEventListener('click',()=>{audio();show(cur+1)});
 enter.addEventListener('click',e=>{
   audio();const g=GAMES[cur];pluck(g.f,.12);pluck(g.f*1.5,.09,.12);pluck(g.f*2,.07,.24);
   tween('zoom',1,1.3);setTimeout(()=>tween('fade',1,.7),700);
-  if(LINK==='path'){e.preventDefault();setTimeout(()=>location.href=g.path,1400)}
-  else setTimeout(()=>{tween('zoom',0,1.2);tween('fade',0,1)},2600);   // the room opened in a new tab: settle back
+  e.preventDefault();setTimeout(()=>location.href=g.path,1400);
 });
+tr.on(()=>{if(phase==='lobby'){const g=GAMES[cur];kindEl.textContent=tr('game.'+g.id+'.kind');descEl.textContent=tr('game.'+g.id+'.desc');
+  nameEl.innerHTML=[...gname(g).toUpperCase()].map((ch,j)=>`<span style="--d:${j*45}ms">${ch}</span>`).join('');nameEl.setAttribute('aria-label',gname(g));
+  enter.setAttribute('aria-label',tr('enter.aria',{name:gname(g)}));tiles.forEach((b,j)=>b.setAttribute('aria-label',gname(GAMES[j])))}});
 addEventListener('pageshow',()=>{tw.zoom=tw.fade=null});
 
 /* keyboard, wheel and swipe */
@@ -708,10 +710,10 @@ cog.addEventListener('click',()=>toggleSheet(sheet.classList.contains('off')));
 addEventListener('pointerdown',e=>{if(!sheet.classList.contains('off')&&!sheet.contains(e.target)&&e.target!==cog)toggleSheet(false)});
 let armed=null;
 resetBtn.addEventListener('click',()=>{
-  if(!armed){resetBtn.textContent='Tap again to reset';armed=setTimeout(()=>{armed=null;resetBtn.textContent='Reset saved progress'},3200);return}
-  clearTimeout(armed);armed=null;resetBtn.textContent='Reset saved progress';
+  if(!armed){resetBtn.textContent=tr('resetConfirm');armed=setTimeout(()=>{armed=null;resetBtn.textContent=tr('reset.all')},3200);return}
+  clearTimeout(armed);armed=null;resetBtn.textContent=tr('reset.all');
   const n=Calmwell.resetAll();
-  resetMsg.textContent=n?'Cleared. Every room starts fresh.':'Nothing was saved yet. Every room starts fresh.';
+  resetMsg.textContent=tr(n?'reset.done':'reset.none');
 });
 $('#replay').addEventListener('click',()=>{
   toggleSheet(false);tween('fade',1,.5);
@@ -719,7 +721,7 @@ $('#replay').addEventListener('click',()=>{
     phase='cta';gStart=null;introStart=null;mxS=null;ma=mb=GAMES[cur].m;
     [bar,row,hint,info].forEach(x=>x.classList.add('off'));txt.classList.remove('in');
     const ui=$('#ui');ui.style.display='';title.getAnimations().forEach(a=>a.cancel());title.style.opacity=0;
-    line.style.opacity=1;begin.style.opacity='';line.textContent='Please, take a seat.';
+    line.style.opacity=1;begin.style.opacity='';line.textContent=tr('intro.0');
     tween('fade',0,.4);playIntro();
   },550);
 });
