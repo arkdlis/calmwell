@@ -11,9 +11,9 @@
 <style>
 /* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a plate that sings; sand settles where it is still.
    PICTURE: one WebGL shader at the dither grid, sand simulated as real grains. COLOUR: night, ember, glow, cream ink.
-   TYPE: IBM Plex Sans light, spaced capitals. LAYOUT: thin HUD top, call marks, the plate, a pitch strip, message line bottom. */
+   TYPE: IBM Plex Sans light, spaced capitals. LAYOUT: HUD top (round, call marks), message line, the plate, then the hands' zone: pitch strip, Pattern / Play note. */
 #line{display:flex;align-items:center;justify-content:center;height:46px;padding:0;font-size:clamp(14px,2.2vmin,17px);line-height:1.35;letter-spacing:.14em;color:var(--ink);transition:opacity .7s}
-@media (max-width:420px){#cue .cb{font-size:10px;padding:0 10px 0 9px;gap:6px}#cue .cb.cta{padding:0 12px 0 10px}#dots{gap:12px}}
+@media (max-width:420px){#cue .cb{font-size:10px;padding:0 10px 0 9px;gap:6px}#cue .cb.cta{padding:0 12px 0 10px}#dots{gap:7px}}
 #cue{position:fixed;display:flex;align-items:center;justify-content:space-between;height:52px;opacity:0;transition:opacity 1.2s;pointer-events:none}
 #cue.on{opacity:1}
 #cue .cb{pointer-events:auto;display:flex;align-items:center;gap:9px;height:38px;width:auto;padding:0 14px 0 12px;font-size:11px;letter-spacing:.16em;color:var(--ink);background:transparent;border:1px solid var(--rule);white-space:nowrap}
@@ -25,9 +25,9 @@
 #cue .cb.cta.nudge{animation:nd 1.8s ease-in-out infinite}
 #cue .cb[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 @keyframes nd{0%,100%{box-shadow:0 0 0 0 rgba(237,168,92,0)}50%{box-shadow:0 0 18px 2px rgba(237,168,92,.65)}}
-#dots{display:flex;gap:16px;flex:none}
+#dots{display:flex;gap:9px;flex:none;margin:0 6px 0 2px}
 #cue .cb{flex:none}
-.dot{width:15px;height:15px;border-radius:50%;border:1px solid var(--rule);position:relative;display:block;transition:background .6s,box-shadow .6s,border-color .6s}
+.dot{width:11px;height:11px;border-radius:50%;border:1px solid var(--rule);position:relative;display:block;transition:background .6s,box-shadow .6s,border-color .6s}
 .dot.cur{border-color:var(--glow);background:conic-gradient(var(--glow) calc(var(--p,0)*1turn),#eda85c1f 0)}
 .dot.done{background:var(--glow);border-color:var(--glow);box-shadow:0 0 14px #eda85c77}
 #slider{position:fixed;height:44px;opacity:0;transition:opacity 1.2s;pointer-events:none}
@@ -50,17 +50,17 @@
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Resonance</b></a>
   <span id="moveNo" class="count no">no. 01</span>
+  <div id="dots" data-t-label="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
   <button id="cog" class="gear"></button>
 </header>
-<div id="cue">
-  <button class="cb cta" id="hear" data-t-title="hear.title" data-t-label="hear.title">
-    <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 5l16 9-16 9z"/></svg><span data-t="hear"></span></button>
-  <div id="dots" data-t-label="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
-  <button class="cb" id="show" data-t-title="show.title" data-t-label="show.title">
-    <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4.5" y="4.5" width="19" height="19"/><path d="M4.5 4.5l19 19M23.5 4.5l-19 19M14 4.5v19M4.5 14h19" opacity=".55"/></svg><span data-t="show"></span></button>
-</div>
 <div id="slider" aria-hidden="true"><span class="track"></span><span class="ticks"></span><span class="thumb"></span>
   <span class="end l" data-t="low"></span><span class="end r" data-t="high"></span></div>
+<div id="cue">
+  <button class="cb" id="show" data-t-title="show.title" data-t-label="show.title">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4.5" y="4.5" width="19" height="19"/><path d="M4.5 4.5l19 19M23.5 4.5l-19 19M14 4.5v19M4.5 14h19" opacity=".55"/></svg><span data-t="show"></span></button>
+  <button class="cb cta" id="hear" data-t-title="hear.title" data-t-label="hear.title">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 5l16 9-16 9z"/></svg><span data-t="hear"></span></button>
+</div>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
   <p class="kind" data-g="kind"></p>
@@ -287,20 +287,21 @@ function target(w,h){
 const dropT=T=>{if(T){gl.deleteTexture(T.t);gl.deleteFramebuffer(T.f);}};
 
 /* ---------- layout ---------- */
-let W=0,H=0,px=1,D=3,N=100,plX=0,plY=0,plS=0,scn=null,densTex=null,dens=null,slotY=0,stripY=0,slotR=8;
+let W=0,H=0,px=1,D=3,N=100,plX=0,plY=0,plS=0,scn=null,densTex=null,dens=null,stripY=0,slotR=8;
 function safe(){const s=getComputedStyle(probe);return{t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};}
 function geometry(){
-  const s=safe(),top=s.t+60,bot=s.b+46,pad=18,aw=W-s.l-s.r-pad*2,ah=H-top-bot;
-  const zL=50,zS=52,zT=48,gap=14;                   // line, cue row, slider
-  const side=Math.max(120,Math.min(aw,ah-zL-zS-zT-gap*2,820));
+  const s=safe(),top=s.t+60,bot=s.b+14,pad=18,aw=W-s.l-s.r-pad*2,ah=H-top-bot;
+  const zL=50,zT=48,zS=52,gap=14,gs=6;              // line, slider, cue row (the hands' zone sits at the bottom)
+  const side=Math.max(120,Math.min(aw,ah-zL-zT-zS-gap-gs,820));
   N=clamp(Math.floor(side/D),40,210);plS=N*D;
-  const gh=zL+zS+gap+plS+gap+zT,gy0=top+Math.max(0,(ah-gh)/2),gy=gy0+zL;
+  // spare height goes mostly above, so the strip and Play note stay within thumb reach on tall phones
+  const gh=zL+plS+gap+zT+gs+zS,gy0=top+Math.max(0,ah-gh)*.75;
   plX=Math.round((s.l+(W-s.l-s.r-plS)/2)/D)*D;
-  slotY=Math.round((gy+zS/2)/D)*D;plY=Math.round((gy+zS+gap)/D)*D;
+  plY=Math.round((gy0+zL)/D)*D;
   stripY=Math.round((plY+plS+gap+zT/2)/D)*D;slotR=Math.max(5,D*2.6);
   const cue=$('#cue'),sl=$('#slider');
   lineEl.style.left=plX+'px';lineEl.style.width=plS+'px';lineEl.style.top=(gy0+2)+'px';
-  cue.style.left=plX+'px';cue.style.width=plS+'px';cue.style.top=(gy+(zS-52)/2)+'px';
+  cue.style.left=plX+'px';cue.style.width=plS+'px';cue.style.top=(stripY+zT/2+gs)+'px';
   sl.style.left=plX+'px';sl.style.width=plS+'px';sl.style.top=(stripY-22)+'px';
   const tk=sl.querySelector('.ticks');
   if(tk.childElementCount!==NK){tk.innerHTML='';for(let k=0;k<NK;k++){const t=document.createElement('i');t.className='tick';tk.appendChild(t);}}
