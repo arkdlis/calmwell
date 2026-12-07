@@ -3,7 +3,7 @@
 Feedback from playing on Android (Chrome). Items are roughly in suggested order.
 
 ## 1. Choppy audio
-- [ ] **Find the cause.** With several sounds at once, audio turns choppy, almost like a bit crusher.
+- [x] **Find the cause.** With several sounds at once, audio turns choppy, almost like a bit crusher.
   - Mandala: all the time (worst).
   - Breath: almost all the time.
   - Ripples: when several notes reverberate.
@@ -30,7 +30,7 @@ Feedback from playing on Android (Chrome). Items are roughly in suggested order.
 - [x] **Order:** haptics, sound/mute, volume sliders, language, reset.
   - In a game, reset clears that game's progress (it replaces the intro's reset button); on the launcher it clears everything.
   - Breath's own per-plan button is now "Customise", and its vibration option follows the shared haptics toggle.
-- [ ] **Check on the phone.**
+- [x] **Check on the phone.**
 
 ## 3. Ripples
 - [x] **How to play** opens scrolled to the bottom; it should open at the top.
@@ -39,4 +39,5 @@ Feedback from playing on Android (Chrome). Items are roughly in suggested order.
 ## 4. Nonogram
 - [x] **Remove text messages** such as "Picture complete". It overlaps the buttons and stays visible after the next puzzle starts. The game doesn't need this kind of message at all.
 - [x] **Rename "Another" to "Next"** (and update the Polish label).
-- [x] **Even spacing** between the button rows after solving.
+- [x] **Even spacing** between the button rows after solving
+

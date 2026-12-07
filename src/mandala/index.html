@@ -11,15 +11,18 @@
 <style>
 /* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a light organ that loops what you play.
    PICTURE: one WebGL shader at the dither grid, folded into a twelve-way mandala; light flows outward through a polar feedback buffer.
+   The loop clock is drawn sharp on a 2D canvas over it (no dither): beats as ticks, drum rings on it, chime sparks outside, sung arcs inside.
    COLOUR: night, ember, glow, cream ink; instruments told apart by shape (ring, spark, halo). TYPE: IBM Plex Sans light, spaced capitals.
    LAYOUT: thin HUD top, the mandala centred with a 32-step loop clock around it, voice line bottom. */
+#clock{pointer-events:none}
 </style>
 </head>
 <body data-game="mandala">
 <canvas id="gl"></canvas>
+<canvas id="clock"></canvas>
 <div id="probe"></div>
 <header id="hud">
-  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Mandala</b></a>
   <button id="clr" data-t="clear" data-t-title="clearTitle"></button>
   <button id="cog" class="gear"></button>
@@ -47,7 +50,7 @@ const tr=Calmwell.i18n({en:{
   clear:'Wyczyść', clearTitle:'Wycisz wszystko, co zagrano',
   'say.back':'Wraca w kółko.', 'say.chime':'Przesuń palec: dzwonki. Przytrzymaj: śpiew.', 'say.clear':'Wyczyszczono.', 'say.start':'Dotknij gdziekolwiek. To, co zagrasz, zapętla się.'
 }});
-const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
+const cv=$('#gl'),clk=$('#clock'),g2=clk.getContext('2d'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now();
@@ -82,7 +85,7 @@ float sdist(vec2 q,vec2 b){float c=cos(SEC),s=sin(SEC);vec2 b1=vec2(c*b.x-s*b.y,
 const SCENE=`#version 300 es
 precision highp float;
 uniform vec2 sres,view,ctr;
-uniform float D,time,ftime,turb,bright,shown,Rm,Rc,Rmax,step_,pulse,occ[32];
+uniform float D,time,ftime,turb,bright,shown,Rm,Rmax,pulse;
 uniform vec4 bl[32],hd[4];
 uniform sampler2D trail;
 out vec4 o;
@@ -136,17 +139,6 @@ void main(){
   /* held voices: a breathing halo */
   for(int i=0;i<4;i++){vec4 h=hd[i];if(h.w<=0.)continue;float dd=sdist(fq,h.xy),br=.75+.25*sin(time*2.4+float(i));
     col+=(GLOW*.55*exp(-pow(dd/(Rm*.11),2.))+EMBER*.35*exp(-pow(dd/(Rm*.26),2.)))*h.w*br*on;}
-
-  /* the loop clock: 32 dots, beats larger, steps holding notes brighter, the playhead brightest */
-  {float a=atan(d.x,-d.y);if(a<0.)a+=6.2831853;
-   float k=floor(a/6.2831853*32.+.5);float ak=k/32.*6.2831853;
-   vec2 c=ctr+vec2(sin(ak),-cos(ak))*Rc;float dd=length(p-c);
-   float km=mod(k,32.),beat=step(mod(km,4.),.5);
-   float rad=D*(beat>.5?1.05:.7);
-   float ph=mod(step_-km+32.,32.);float head=exp(-ph*.9);
-   float oc=occ[int(km)];
-   float lit=.10+.18*beat+.45*oc+1.*head;
-   col+=mix(EMBER,GLOW,clamp(oc+head,0.,1.))*lit*step(dd,rad)*on;}
 
   col=floor(col*28.+bay)/28.;
   col+=(hash(dc+fract(time))-.5)*.025;
@@ -203,7 +195,7 @@ function program(fs,names){
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const U={};for(const n of names)U[n]=gl.getUniformLocation(p,n);return{p,U};
 }
-const PS=program(SCENE,['sres','view','ctr','D','time','ftime','turb','bright','shown','Rm','Rc','Rmax','step_','pulse','occ','bl','hd','trail']);
+const PS=program(SCENE,['sres','view','ctr','D','time','ftime','turb','bright','shown','Rm','Rmax','pulse','bl','hd','trail']);
 const PC=program(COMP,['scene','res','sres','px','D']);
 const PT=program(TRAIL,['prev','tres','dt','Rmax','flow','decR','decG','decB','sub','seg','sk','ns']);
 gl.useProgram(PS.p);gl.uniform1i(PS.U.trail,1);
@@ -229,6 +221,7 @@ function safe(){const s=getComputedStyle(probe);return{t:parseFloat(s.paddingTop
 function resize(){
   W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
   cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
+  const dc=Math.min(devicePixelRatio||1,3);clk.width=Math.round(W*dc);clk.height=Math.round(H*dc);g2.setTransform(clk.width/W,0,0,clk.height/H,0,0);
   D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
   const s=safe(),top=s.t+58,bot=s.b+44;
   cx=W/2;cy=(top+H-bot)/2;
@@ -382,15 +375,21 @@ function schedule(){
     nextStep++;
   }
 }
-// a soft frame-drum groove that grows in as the mandala fills
+// a soft frame-drum groove that grows in as the mandala fills. Before that, and under it, a faint rim tick on every
+// beat as soon as something is looping: a little stronger on each bar, with a low drum where the loop starts over
 function groove(s,w){
   const k=s%16,n=events.length;density+=(clamp((n-3)/14,0,1)-density)*.08;
-  if(density<.04)return;const g=density;
-  if(k===0){Snd.doum(w,.145*g);lastPulse=toPerf(w);}
-  if(k===10&&g>.35)Snd.doum(w,.078*g,98);
-  if(k===4||k===12)Snd.tek(w,.07*g,k===4?-.3:.3);
-  if(k===7&&g>.55)Snd.tek(w,.035*g,.2);
-  if(g>.25&&k%2===1)Snd.shaker(w,.018*g*(k%4===3?1:.6),(k%4===1?-.4:.4));
+  const g=density<.04?0:density;
+  let tick=n&&k%4===0?(k===0?.034:.018)*(1-.5*g):0;
+  if(n&&s%STEPS===0&&g<.3)Snd.doum(w,.05);
+  if(g){
+    if(k===0){Snd.doum(w,.145*g);lastPulse=toPerf(w);}
+    if(k===10&&g>.35)Snd.doum(w,.078*g,98);
+    if(k===4||k===12)tick=Math.max(tick,.07*g);
+    if(k===7&&g>.55)Snd.tek(w,.035*g,.2);
+    if(g>.25&&k%2===1)Snd.shaker(w,.018*g*(k%4===3?1:.6),(k%4===1?-.4:.4));
+  }
+  if(tick)Snd.tek(w,tick,k===4?-.3:k===12?.3:0);
 }
 
 /* ---------- input: tap = drum, slide = chimes on the grid, hold = chant ---------- */
@@ -453,8 +452,41 @@ let shownFrom=0,shownTo=0,shownT0=0,shownDur=1;
 function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=dur;}
 function shownNow(){const x=Math.min(Math.max((now()-shownT0)/shownDur,0),1),e=x*x*(3-2*x);return shownFrom+(shownTo-shownFrom)*e;}
 
+/* ---------- the loop clock ---------- */
+const drums=new Float32Array(STEPS),sparks=new Float32Array(STEPS);
+const angle=k=>k/STEPS*TAU-Math.PI/2;                       // step 0 at the top
+function arc(r,a,b,w,col){g2.beginPath();g2.arc(cx,cy,r,a,b);g2.lineWidth=w;g2.strokeStyle=col;g2.stroke();}
+function spoke(a,r0,r1,w,col){const c=Math.cos(a),n=Math.sin(a);g2.beginPath();g2.moveTo(cx+c*r0,cy+n*r0);g2.lineTo(cx+c*r1,cy+n*r1);g2.lineWidth=w;g2.strokeStyle=col;g2.stroke();}
+function drawClock(step,shown){
+  g2.clearRect(0,0,W,H);if(shown<=0)return;
+  g2.globalAlpha=shown;g2.lineCap='round';
+  // how long since the playhead passed step k, as a flash from 1 down to 0
+  const hit=k=>step<0?0:Math.exp(-((step-k+STEPS)%STEPS)*.9);
+  arc(Rc,0,TAU,24,'rgba(23,12,18,.5)');                      // a dark bed, so the marks hold over bright light
+  arc(Rc,0,TAU,1,'rgba(217,204,176,.35)');
+  drums.fill(0);sparks.fill(0);
+  for(const e of events){const life=Math.pow(FADE,e.rep);
+    if(e.type==='t')drums[e.step]=Math.max(drums[e.step],life);
+    else if(e.type==='c')sparks[e.step]=Math.max(sparks[e.step],life);
+    else arc(Rc-8,angle(e.step),angle(e.step+e.len-.4),3,`rgba(237,168,92,${.3+.6*life})`);}
+  for(let k=0;k<STEPS;k++){const a=angle(k),f=hit(k),c=Math.cos(a),n=Math.sin(a);
+    if(k%4===0){const bar=k%16===0,len=(bar?10:6)+3*f;
+      spoke(a,Rc-len,Rc+len,bar?3:2,`rgba(${k===0?'255,237,199':'217,204,176'},${(bar?.85:.6)+.15*f})`);}
+    else{g2.beginPath();g2.arc(cx+c*Rc,cy+n*Rc,1.5,0,TAU);g2.fillStyle=`rgba(217,204,176,${.5+.5*f})`;g2.fill();}
+    if(drums[k]){const x=cx+c*Rc,y=cy+n*Rc;g2.beginPath();g2.arc(x,y,5+3*f,0,TAU);
+      g2.fillStyle=f>.4?'#ffedc7':'rgba(23,12,18,.85)';g2.fill();
+      g2.lineWidth=2.5;g2.strokeStyle=`rgba(237,168,92,${.4+.6*drums[k]})`;g2.stroke();}
+    if(sparks[k]){const x=cx+c*(Rc+10),y=cy+n*(Rc+10),r=3.5+3*f;g2.beginPath();
+      g2.moveTo(x,y-r);g2.lineTo(x+r,y);g2.lineTo(x,y+r);g2.lineTo(x-r,y);g2.closePath();
+      g2.fillStyle=`rgba(255,237,199,${.4+.6*sparks[k]})`;g2.fill();}}
+  if(step>=0){const a=angle(step);g2.lineCap='butt';
+    for(let i=0;i<3;i++)arc(Rc,a-(i+1)/STEPS*TAU,a-i/STEPS*TAU,4,`rgba(255,237,199,${.55-.18*i})`);
+    g2.lineCap='round';spoke(a,Rc-13,Rc+13,2.5,'#ffedc7');}
+  g2.globalAlpha=1;
+}
+
 /* ---------- frame ---------- */
-const A={bl:new Float32Array(128),hd:new Float32Array(16),occ:new Float32Array(32),seg:new Float32Array(96),sk:new Float32Array(96)};
+const A={bl:new Float32Array(128),hd:new Float32Array(16),seg:new Float32Array(96),sk:new Float32Array(96)};
 const liveSegs=[];
 let last=now();
 function frame(){
@@ -477,9 +509,9 @@ function render(tn,dt){
     const [fx,fy]=fold(h.x,h.y);if(nh<4){A.hd.set([fx,fy,0,a],nh*4);nh++;}
     if(a>.05&&Math.random()<.6)seg(fx,fy,fx,fy,Rm*.04,.35*a,.15*a,0);}
   for(let i=0;i<32;i++){const b=blooms[i];if(b)A.bl.set(b,i*4);else A.bl.set([0,0,-99,0],i*4);}
-  A.occ.fill(0);for(const e of events)A.occ[e.step]=Math.min(1,A.occ[e.step]+Math.pow(FADE,e.rep)*.6);
   const stepF=Snd.ac&&began?((stepAt(audioNow()-(Snd.ac.outputLatency||0))%STEPS)+STEPS)%STEPS:-9;
   const shown=shownNow();
+  drawClock(stepF,shown);
 
   // 1. the flow
   gl.useProgram(PT.p);gl.bindFramebuffer(gl.FRAMEBUFFER,trB.f);gl.viewport(0,0,trB.w,trB.h);
@@ -499,8 +531,8 @@ function render(tn,dt){
   gl.uniform2f(U.sres,scn.w,scn.h);gl.uniform2f(U.view,W,H);gl.uniform2f(U.ctr,cx,cy);
   gl.uniform1f(U.D,D);gl.uniform1f(U.time,tn);gl.uniform1f(U.ftime,still?0:tn);
   gl.uniform1f(U.turb,.2+.8*density);gl.uniform1f(U.bright,.12+.1*density);gl.uniform1f(U.shown,shown);
-  gl.uniform1f(U.Rm,Rm);gl.uniform1f(U.Rc,Rc);gl.uniform1f(U.Rmax,Rmax);gl.uniform1f(U.step_,stepF);gl.uniform1f(U.pulse,lastPulse);
-  gl.uniform1fv(U.occ,A.occ);gl.uniform4fv(U.bl,A.bl);gl.uniform4fv(U.hd,A.hd);
+  gl.uniform1f(U.Rm,Rm);gl.uniform1f(U.Rmax,Rmax);gl.uniform1f(U.pulse,lastPulse);
+  gl.uniform4fv(U.bl,A.bl);gl.uniform4fv(U.hd,A.hd);
   gl.drawArrays(gl.TRIANGLES,0,3);
 
   // 3. composite

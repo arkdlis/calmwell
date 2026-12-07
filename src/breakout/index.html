@@ -18,7 +18,7 @@
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <header id="hud">
-  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Breakout</b></a>
   <span id="moveNo" class="count no"></span>
   <span id="calm" class="count" aria-live="polite"></span>
@@ -59,7 +59,7 @@ const tr=Calmwell.i18n({en:{
   'how.1':'<b>Przesuń</b> palec w dowolnym miejscu, by ruszać paletką. <b>Stuknij</b>, by wystrzelić piłkę. Zgubiona piłka po prostu wraca.',
   'how.2':'<b>Seria</b> liczy cegły zbite od ostatniej straty piłki. Im dłuższa, tym szybsza piłka.',
   'how.3':'<b>Specjalne cegły:</b> twarde wytrzymują dwa uderzenia, TNT wysadza sąsiednie cegły, a kryształowe przekazują uderzenie sąsiednim kryształom.',
-  'how.4':'<b>Bonusy</b> spadają ze zbitych cegieł. Złap je paletką: trzy kropki dodają piłki, kropka z promieniami sprawia, że uderzenia niszczą pobliskie cegły, pierścień pozwala piłce przenikać przez cegły, a fale ją spowalniają. Ostatnie trzy działają krótko.',
+  'how.4':'<b>Bonusy</b> spadają ze zbitych cegieł. Złap je paletką: trzy kropki dodają piłki, kropka z promieniami sprawia, że uderzenia niszczą pobliskie cegły, a pierścień pozwala piłce przenikać przez cegły przez jeden lot w górę i z powrotem. Promienie działają krótko.',
   'how.5':'Wciąż pojawiają się nowe wzory, więc gra nie ma końca.',
   streak:'seria {n}',
   'say.round':['Nowy wzór.','Tak trzymaj.','Nowy wzór. Bez pośpiechu.','Świetna seria.','Nowy wzór.'],
@@ -328,7 +328,7 @@ const brickTex=mkTex(false);
 gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,brickTex);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,2,1,0,gl.RGBA,gl.FLOAT,new Float32Array(8));
 
-/* glyph atlas, drawn once with Canvas 2D: multiball, ember, ghost, slow drift */
+/* glyph atlas, drawn once with Canvas 2D: multiball, ember, ghost (slot 3, slow drift, is no longer dropped) */
 const NT=4,GS=64,atlasTex=mkTex(true);
 {
   const c=document.createElement('canvas');c.width=GS*NT;c.height=GS;const x=c.getContext('2d');
@@ -377,11 +377,11 @@ const X=x=>fx+x*u,Y=y=>fy+y*u;
 
 /* ---------- state ---------- */
 const NORM=1,TOUGH=2,TNT=3,CRY=4;
-const MULTI=0,EMBERM=1,GLOWM=2,SLOW=3,MAXMODS=3,MAXDROPS=8;
+const MULTI=0,EMBERM=1,GLOWM=2,MAXMODS=3,MAXDROPS=8;
 /* the ghost ball lasts one trip to the top and back, no more */
 const durOf=t=>t===GLOWM?2*padTop()/Math.max(curSpeed,1e-3)+.3:12;
 let rows=[],queue=[],nextM=1,alive=0,dirty=true,move=0,phase='intro',clearT=-99,gt=0,scrollV=0,kindShift=(Math.random()*5)|0;
-let balls=[],drops=[],mods=new Map(),events=[],simT=0,acc=0,ts=1,waiting=false,streak=0,curSpeed=0,calm=0,warn=0,began=false,paused=false;
+let balls=[],drops=[],mods=new Map(),events=[],simT=0,acc=0,crowd=0,waiting=false,streak=0,curSpeed=0,calm=0,warn=0,began=false,paused=false;
 const pad={x:5,flash:-99};
 const rings=new Float32Array(24).fill(-99),rip=new Float32Array(16).fill(-99);let ringI=0,ripI=0;
 let store=Calmwell.load('breakout',{bestCalm:0,bestMove:0},'calmwell-breakout');
@@ -390,9 +390,9 @@ const later=(d,fn)=>{events.push({t:simT+d,fn});events.sort((a,b)=>a.t-b.t);};
 const base=()=>FH/2.1;
 /* bricks dissolve, unscored, once they come within ~30% of the screen of the paddle */
 const vanishY=()=>padTop()-.32*FH;
-/* about 40 s from the top to the vanish line once settled; it starts at 45% and eases up over the first 90 s */
+/* about 57 s from the top to the vanish line once settled; it starts at 45% and eases up over the first 90 s */
 const ramp=()=>{const x=clamp(simT/90,0,1);return .45+.55*x*x*(3-2*x);};
-const scrollBase=()=>Math.max(2,vanishY())/40*ramp();
+const scrollBase=()=>Math.max(2,vanishY())/57*ramp();
 const rowOff=row=>row.amp?row.amp*Math.sin(simT*.45+row.ph):0;
 function addRing(x,y,rad){rings.set([X(x),Y(y),now(),rad],ringI*4);ringI=(ringI+1)%6;}
 function addRipple(x,y,s){if(still)return;rip.set([X(x),Y(y),now(),s],ripI*4);ripI=(ripI+1)%4;}
@@ -440,12 +440,15 @@ function planSpecials(out,band,m){
   if(m>=2){const l=cells(plain);pick(l,Math.round(l.length*Math.min(.22,.08+.03*(m-2))),TOUGH,2);}
   if(m>=6&&m%3===0)return;
   const bc={};for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(band[r][c]>=0)bc[band[r][c]]=(bc[band[r][c]]||0)+1;
-  const maxB=m<=1?10:m<=3?18:28;
-  if(Math.random()<(m<=1?.5:.75)){const ok=Object.keys(bc).filter(k=>bc[k]>=4&&bc[k]<=maxB);
-    if(ok.length){const b=+ok[(Math.random()*ok.length)|0];for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(band[r][c]===b){out[r].t[c]=CRY;out[r].h[c]=1;}}}
+  const maxB=m<=1?10:m<=3?18:m<=6?28:36;
+  // crystal bands: one from the start, a second one likely from the fourth pattern on
+  const nCry=(Math.random()<(m<=1?.5:.9)?1:0)+(m>=4&&Math.random()<Math.min(.8,.3+.1*(m-4))?1:0);
+  const ok=Object.keys(bc).filter(k=>bc[k]>=4&&bc[k]<=maxB);
+  for(let i=0;i<nCry&&ok.length;i++){const b=+ok.splice((Math.random()*ok.length)|0,1)[0];
+    for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(band[r][c]===b){out[r].t[c]=CRY;out[r].h[c]=1;}}
   // TNT where a bloom has something to take: at least three neighbours
   const nbrs=(r,c)=>{let n=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&rr<R&&cc>=0&&cc<C&&out[rr].t[cc])n++;}return n;};
-  pick(cells((r,c)=>plain(r,c)&&nbrs(r,c)>=3),m<=1?1:Math.min(4,1+Math.floor(m/2)),TNT,1);
+  pick(cells((r,c)=>plain(r,c)&&nbrs(r,c)>=3),m<=1?1:Math.min(7,1+Math.floor(m*.75)),TNT,1);
 }
 /* rows enter at the top: queue holds a block bottom row first, then two quiet rows */
 function spawnRow(y){
@@ -463,14 +466,17 @@ function startStream(){
   rows=[];queue=[];nextM=1;alive=0;
   spawnRow(.7+(clamp(Math.round(FH*.3/BH),6,12)-1)*BH);   // the first pattern, settled at the top
   while(rows[0].y>-BH*.5)spawnRow(rows[0].y-BH);
-  gt=rows[0].y;scrollV=scrollBase();phase='play';
+  gt=rows[0].y;scrollV=scrollBase();crowd=0;phase='play';
 }
 function stream(h){
   const vy=vanishY();let vis=0,cap=0,low=-1;
   for(const row of rows){if(row.gone)continue;let n=0;for(let c=0;c<cols;c++)if(row.t[c]&&row.h[c]>0)n++;
     if(row.y>=0){vis+=n;cap+=cols;}if(n)low=Math.max(low,row.y+BH);}
-  // catch up when the field thins out, so the top never sits empty
-  const fill=cap?vis/(cap*.4):0,k=clamp(1-fill,0,1),want=scrollBase()*(1+5*k*k);
+  // catch up when the field thins out, so the top never sits empty;
+  // ease off as it packs up (an untouched field sits at 35-45% full), down to a third of the speed, until it clears
+  const dens=cap?vis/cap:0,k=clamp(1-dens/.25,0,1);
+  crowd+=(clamp((dens-.3)/.12,0,1)-crowd)*Math.min(1,h*.5);
+  const want=scrollBase()*(1+5*k*k)*(1-.65*crowd);
   scrollV+=(want-scrollV)*Math.min(1,h*.6);
   const dy=scrollV*h;for(const row of rows)row.y+=dy;
   while(rows[0].y>-BH*.5)spawnRow(rows[0].y-BH);
@@ -599,11 +605,11 @@ function kill(row,c,src,depth=0){
 }
 function explode(row,c){
   const r=rows.indexOf(row);if(r<0)return;
-  const [x,y]=centre(row,c);addRing(x,y,1.6);addRipple(x,y,1);
+  const [x,y]=centre(row,c);addRing(x,y,2.1);addRipple(x,y,1.2);
   let n=0;
-  for(let rr=Math.max(0,r-2);rr<=Math.min(rows.length-1,r+2);rr++){const R=rows[rr],off=rowOff(R);
+  for(let rr=Math.max(0,r-4);rr<=Math.min(rows.length-1,r+4);rr++){const R=rows[rr],off=rowOff(R);
     for(let cc=0;cc<cols;cc++){if(!live(R,cc))continue;
-      const dx=(cc+.5+off-x)/1.5,dy=(rr-r)/1.6;if(dx*dx+dy*dy<=1){kill(R,cc,'blast');n++;}}}
+      const dx=(cc+.5+off-x)/1.9,dy=(rr-r)/3.1;if(dx*dx+dy*dy<=1){kill(R,cc,'blast');n++;}}}
   Snd.run(n+2,panX(x));Hap.go([18,60,24]);
 }
 function emberBlast(row,c){
@@ -626,21 +632,25 @@ function mistake(){if(streak>0){streak=0;hudCalm();save();}}
    The chance falls steeply with what is already going on (drops falling, timed modifiers, extra balls),
    chained breaks never drop, and a quiet spell raises it until a drop is certain, weighted toward
    clearing power: a lull ends in a satisfying wipe, never a steady rain. */
-const Dir={last:-99,calm:0,cd:[-99,-99,-99,-99],n:[0,0,0,0]};
+const Dir={last:-99,calm:0,cd:[-99,-99,-99],n:[0,0,0]};
 function maybeDrop(x,y){
   const t=simT,falling=drops.filter(d=>!d.dying).length;
-  if(falling>=2||t-Dir.last<4)return;
+  if(falling>=2||t-Dir.last<3.5)return;
+  // a packed field calls for a ghost ball to pierce it: likely, then certain after a short wait
+  const ghostFalling=drops.some(d=>!d.dying&&d.type===GLOWM);
+  if(crowd>.6&&!mods.has(GLOWM)&&!ghostFalling&&t-Dir.cd[GLOWM]>10&&Math.random()<(t-Dir.cd[GLOWM]>16?1:.3)){
+    Dir.last=t;Dir.cd[GLOWM]=t;Dir.n[GLOWM]++;spawnDrop(x,y,GLOWM);return;}
   const load=falling+mods.size+Math.max(0,balls.length-1)*.5,q=t-Dir.calm;
-  let p=.06*Math.max(0,1-.45*load)**2;
-  if(q>10)p+=(q-10)*.012;
-  if(mods.has(EMBERM)||mods.has(GLOWM))p*=.25;
-  if(q>28)p=1;
+  let p=.075*Math.max(0,1-.42*load)**2;
+  if(q>9)p+=(q-9)*.013;
+  if(mods.has(EMBERM)||mods.has(GLOWM))p*=.3;
+  if(q>25)p=1;
   if(Math.random()>=p)return;
   const w=[balls.length>=6?0:balls.length<=1?3:balls.length<=2?1:0,
            t-Dir.cd[EMBERM]>20?2.4:.4,
-           t-Dir.cd[GLOWM]>40&&q>5?1.6:0,
-           1.2];
-  if(q>18){w[0]*=2.5;w[1]*=2.5;w[2]*=2.5;w[3]*=.3;}
+           t-Dir.cd[GLOWM]>40&&q>5?1.6:0];
+  if(q>18){w[0]*=2.5;w[1]*=2.5;w[2]*=2.5;}
+  if(!w[0]&&!w[1]&&!w[2])w[1]=1;
   let s=w.reduce((a,b)=>a+b),r=Math.random()*s,k=0;while(r>w[k]){r-=w[k];k++;}
   Dir.last=t;Dir.cd[k]=t;Dir.n[k]++;spawnDrop(x,y,k);
 }
@@ -676,9 +686,8 @@ let keyDir=0,auto=false;
 function movePaddle(dx){pad.x=clamp(pad.x+dx,PW/2,cols-PW/2);}
 function update(dt){
   for(const [k,m] of [...mods]){m.left-=dt;if(m.left<=0){mods.delete(k);endMod(k);}}
-  ts+=((mods.has(SLOW)?.6:1)-ts)*Math.min(1,dt*3);
   if(keyDir)movePaddle(keyDir*cols*.95*dt);
-  acc+=dt*ts;
+  acc+=dt;
   while(acc>=STEP){acc-=STEP;step(STEP);}
   const tc=1-Math.exp(-streak/30);calm+=(tc-calm)*Math.min(1,dt*.6);
 }

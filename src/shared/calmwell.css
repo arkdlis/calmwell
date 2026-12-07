@@ -25,7 +25,9 @@ button[hidden]{display:none}
 /* the one call to action on a screen: Begin, Enter, Another */
 .primary{font-size:13px;letter-spacing:.28em;height:auto;min-height:46px;padding:12px 32px 12px calc(32px + .28em);background:var(--bg);border-color:var(--rule)}
 .primary:hover:not(:disabled),.primary:focus-visible{background:var(--ink);color:var(--bg)}
-.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid var(--edge);text-decoration:none;font-size:15px;line-height:1}
+.back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid var(--edge);text-decoration:none}
+/* drawn, not the ← glyph: fonts place that at different heights */
+.back::before{content:'';width:18px;height:18px;background:currentColor;--arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.3'%3E%3Cpath d='M17 10H3M8 5l-5 5 5 5'/%3E%3C/svg%3E");-webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat}
 .back:hover,.back:focus-visible{border-color:var(--ink);outline:none}
 
 /* settings menu (Calmwell.menu): the gear button, a click-away layer and the sheet under it */
@@ -38,6 +40,8 @@ button.gear{flex:none;width:36px;height:36px;padding:0}
 .cw-menu>*{flex:none;margin:0}
 .cw-menu button{width:100%;height:36px;gap:10px;font-size:12px}
 .cw-menu button[hidden]{display:none}
+/* balances the icon, so the label is what's centred */
+.cw-menu button:has(svg)::after{content:'';width:18px;flex:none}
 .cw-menu .cw-lab{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.24em;text-transform:uppercase}
 .cw-menu output{color:var(--rule);font-variant-numeric:tabular-nums}
 .cw-menu input[type=range]{width:100%;height:28px}

@@ -14,8 +14,10 @@
    COLOUR: night, ember, glow, cream ink; voices told apart by shape (circle = your high part and the echo, diamond = your low part, square = the game's part). TYPE: IBM Plex Sans light, spaced capitals.
    LAYOUT: thin HUD top, the pond centred with its turn word inside, progress and Pause/How right under it, voice line bottom. */
 #hud.on{opacity:1}#hud.on button{pointer-events:auto}
-/* narrow bar: the name goes (the empty brand still pushes the rest right), and while paused the counter makes way for Exit */
-@media (max-width:480px){#brand{font-size:0}#hud:has(#leave:not([hidden])) #run{display:none}}
+/* narrow bar: "Calmwell ·" goes first, then (while paused) the counter makes way for Leave, then the name (the empty brand still pushes the rest right) */
+@media (max-width:760px){#brand .w{display:none}}
+@media (max-width:640px){#hud:has(#leave:not([hidden])) #run{display:none}}
+@media (max-width:540px){#brand{font-size:0}}
 /* the turn word sits in the middle of the pond, where the eyes already are */
 #turn{position:fixed;transform:translate(-50%,-50%);font-size:clamp(11px,1.7vmin,14px);letter-spacing:.32em;padding-left:.32em;text-transform:uppercase;
   color:var(--ink);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .5s}
@@ -52,8 +54,8 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <header id="hud">
-  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Ripples</b></span>
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Ripples</b></a>
   <span id="moveNo" class="count no">no. 01</span>
   <span id="run" class="count" aria-live="off"></span>
   <button id="tim" data-t="timing" data-t-title="timingTitle"></button>
@@ -791,6 +793,7 @@ function toStart(){
   drawDots();showStats();$('#go').focus();
 }
 $('#leave').onclick=toStart;$('#howLeave').onclick=toStart;
+$('#brand').onclick=e=>{e.preventDefault();toStart();};
 let shownFrom=0,shownTo=0,shownT0=0,shownDur=1;
 const pnow=()=>performance.now()/1000;
 function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=pnow();shownDur=dur;}
