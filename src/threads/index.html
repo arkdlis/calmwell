@@ -60,12 +60,12 @@ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now();
 const now=()=>(performance.now()-T0)/1000;
 
-/* ---------- palette: the warm Calmwell hues of Chain, spread in lightness (L* about 40 to 87; ash sits low so it never reads as a dim cream) ---------- */
+/* ---------- palette: the warm Calmwell hues of Chain, spread in lightness (L* about 40 to 87; olive sits low and leans green so it never reads as a dim cream) ---------- */
 // Pairs are told apart by hue, lightness and a dither texture together: hues close in lightness never share a texture.
 // Texture: 0 solid, 1 grain (a fine two-tone checker), 2 dusk (lights: the lower half dissolves into shade; threads: a shaded core).
 // The first kinds are the most distinct, since small weaves use only those.
-const HUE={ember:'#cc4f21',cream:'#e8dcc0',rose:'#c97b6b',glow:'#eda85c',plum:'#8a4f6e',ash:'#8c7c64'};
-const KIND=[['glow',0],['ember',1],['rose',2],['plum',0],['cream',1],['ash',0],['glow',2],['plum',2],['glow',1],['cream',2]];
+const HUE={ember:'#cc4f21',cream:'#e8dcc0',rose:'#c97b6b',glow:'#eda85c',plum:'#8a4f6e',olive:'#857f45'};
+const KIND=[['glow',0],['ember',1],['rose',2],['plum',0],['cream',1],['olive',0],['glow',2],['plum',2],['glow',1],['cream',2]];
 const PAL=KIND.map(k=>HUE[k[0]]),TEX=KIND.map(k=>k[1]);
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);   // the shader works in display values, like the fog constants
 
@@ -123,6 +123,17 @@ float threadD(vec2 f,int bits){
   if((bits&4)!=0)d=min(d,seg(f,c,vec2(-.03,.5)));
   if((bits&8)!=0)d=min(d,seg(f,c,vec2(1.03,.5)));
   return d;}
+/* glass: each orb is a bead over the fog. Its hue stays put; only its light comes from the fog.
+   Fi is the fog seen through the bead (inverted, minified), Fo the fog it reflects at the rim, F the fog under this pixel.
+   The lens follows the fog's gradient across the bead, not its level, so each kind keeps its overall brightness. u in radii, y down. */
+float fogLum(vec3 F){return smoothstep(.06,.72,dot(F,vec3(.2126,.7152,.0722)));}
+vec3 glass(vec3 c,vec3 pc,vec2 u,float d,vec3 F,vec3 Fi,vec3 Fo){
+  float li=fogLum(Fi),dl=li-fogLum(F),lp=smoothstep(.6,.85,dot(pc,vec3(.2126,.7152,.0722)));
+  if(dl<0.)dl*=1.-.8*lp;                        // light kinds (cream) barely darken, so they never drift toward olive
+  c*=1.+.6*dl+.1*(li-.5)*(1.-lp);
+  float fr=pow(smoothstep(.45,1.,d),2.)*(.55-.45*u.y);
+  return c+Fo*.3*fr;
+}
 void main(){
   vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y));
   vec2 p=(dc+.5)*D;
@@ -180,6 +191,7 @@ void main(){
         vec3 core=pc*sh*lit*mix(vec3(1),SHADE,pat(tk,dc,bay,vec2(0),dd/w,false));
         core+=(GLOW*.45+pc*.3)*fl+pc*.42*pulse+GLOW*.12*pulse;
         core+=GLOW*.3*exp(-max(time-tP,0.)*7.)*appear;
+        core*=.9+.2*fogLum(F);                          // the fog's light runs along the thread too
         core/=max(1.,max(core.r,max(core.g,core.b)));   // brighten without bleaching the hue
         cc=mix(cc,core,a);
       }
@@ -189,7 +201,10 @@ void main(){
         float sh=floor((.5+.5*z)*4.+bay)/4.;                                  // shading in four dithered tones, as in Chain
         vec3 orb=pc*sh*br*(1.+.25*fl+.3*sb)*mix(vec3(1),SHADE,pat(tk,dc,bay,u,0.,true));
         orb+=pc*.28*smoothstep(.7,.97,length(u));                             // lit inner rim
-        orb+=vec3(1.,.95,.86)*.12*exp(-dot(u+vec2(.34,.4),u+vec2(.34,.4))*7.);
+        vec2 op=(f-.5)*C,oc=p-op;float rw2;
+        vec3 Fi=fog(oc-op*4.,bc,R,1.-.75*calm,rw2),Fo=fog(oc+op*2.2,bc,R,1.-.75*calm,rw2);
+        orb+=vec3(1.,.95,.86)*.12*(.4+1.2*fogLum(Fo))*exp(-dot(u+vec2(.34,.4),u+vec2(.34,.4))*7.);
+        orb=glass(orb,pc,u,length(u),F,Fi,Fo);
         orb/=max(1.,max(orb.r,max(orb.g,orb.b)));
         float a=clamp((.31-d0)/e+.5,0.,1.);
         cc=mix(cc,orb,a);

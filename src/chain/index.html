@@ -54,7 +54,7 @@ const pick=a=>a[(Math.random()*a.length)|0];
 const tr=Calmwell.i18n({en:{
   how:'How to play',
   'how.1':'<b>Clear 3 or more.</b> Drag through touching orbs of one colour.',
-  'how.2':'<b>Close a loop</b> to clear every orb around it.',
+  'how.2':'<b>Close a loop</b>: end the chain on the orb it started from to clear every orb around it.',
   'how.3':'<b>A chain of 6 or more leaves a bloom.</b> A bloom matches any colour and clears the 3×3 around it. From a chain of 9, it clears its whole row and column.',
   'how.4':'<b>Frost</b> locks an orb. Clear next to it twice to free it.',
   'how.5':'The goal for each round is shown at the top.',
@@ -67,7 +67,7 @@ const tr=Calmwell.i18n({en:{
  pl:{
   how:'Jak grać',
   'how.1':'<b>Zbierz 3 lub więcej.</b> Przeciągnij przez stykające się kulki jednego koloru.',
-  'how.2':'<b>Zamknij pętlę</b>, by usunąć wszystkie kulki wewnątrz niej.',
+  'how.2':'<b>Zamknij pętlę</b>: zakończ łańcuch na kulce, od której się zaczął, by usunąć wszystkie kulki wokół niej.',
   'how.3':'<b>Łańcuch z 6 lub więcej zostawia kwiat.</b> Kwiat pasuje do każdego koloru i czyści pole 3×3 wokół siebie. Przy łańcuchu z 9 czyści cały swój wiersz i kolumnę.',
   'how.4':'<b>Szron</b> blokuje kulkę. Wyczyść coś obok niej dwa razy, by ją uwolnić.',
   'how.5':'Cel każdej rundy widać u góry.',
@@ -86,7 +86,7 @@ const now=()=>(performance.now()-T0)/1000;
 /* ---------- palette: six warm Calmwell hues, spread in lightness (L* about 40 to 87) ----------
    Hue is never the only cue: each kind also owns a dither texture (TEX in the shader), and kinds whose
    lightness is close never share one. 0 solid, 1 grain (a fine two-tone checker), 2 dusk (the lower half dissolves into shade). */
-const PAL=['#cc4f21','#e8dcc0','#c97b6b','#eda85c','#8a4f6e','#8c7c64'];
+const PAL=['#cc4f21','#e8dcc0','#c97b6b','#eda85c','#8a4f6e','#857f45'];
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);   // display values, like the fog constants
 const DUR_DIE=still?.28:.42;
 
@@ -172,6 +172,17 @@ float kindTex(int code,vec2 u,vec2 dc,float bay){
   return step(bay+.001,smoothstep(-.15,.75,u.y));
 }
 const vec3 SHADE=vec3(.66,.5,.44);
+/* glass: each orb is a bead over the fog. Its hue stays put; only its light comes from the fog.
+   Fi is the fog seen through the bead (inverted, minified), Fo the fog it reflects at the rim, F the fog under this pixel.
+   The lens follows the fog's gradient across the bead, not its level, so each kind keeps its overall brightness. u in radii, y down. */
+float fogLum(vec3 F){return smoothstep(.06,.72,dot(F,vec3(.2126,.7152,.0722)));}
+vec3 glass(vec3 c,vec3 pc,vec2 u,float d,vec3 F,vec3 Fi,vec3 Fo){
+  float li=fogLum(Fi),dl=li-fogLum(F),lp=smoothstep(.6,.85,dot(pc,vec3(.2126,.7152,.0722)));
+  if(dl<0.)dl*=1.-.8*lp;                        // light kinds (cream) barely darken, so they never drift toward olive
+  c*=1.+.6*dl+.1*(li-.5)*(1.-lp);
+  float fr=pow(smoothstep(.45,1.,d),2.)*(.55-.45*u.y);
+  return c+Fo*.3*fr;
+}
 void main(){
   vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y));
   vec2 p=(dc+.5)*D;
@@ -245,11 +256,14 @@ void main(){
         float sh=floor((.5+.5*z)*4.+bay)/4.;                               // shading in four dithered tones
         vec3 c=pc*sh*mix(vec3(1),SHADE,kindTex(ob.code,q/ob.r,dc,bay));
         c+=pc*.28*smoothstep(.7,.97,d)+GLOW*.04*smoothstep(.8,.99,d);      // lit inner rim
-        c+=vec3(1.,.95,.86)*.12*exp(-dot(q/ob.r+vec2(.34,.4),q/ob.r+vec2(.34,.4))*7.);
+        vec2 op=p-ob.c;float rw2;
+        vec3 Fi=fog(ob.c-op*4.,bc,R,1.-.75*calm,rw2),Fo=fog(ob.c+op*2.2,bc,R,1.-.75*calm,rw2);
+        c+=vec3(1.,.95,.86)*.12*(.4+1.2*fogLum(Fo))*exp(-dot(q/ob.r+vec2(.34,.4),q/ob.r+vec2(.34,.4))*7.);
         if(bloom){
           float ang=atan(q.y,q.x),sp=pow(abs(cos(ang*2.+time*.6*mot)),18.);
           c=BLOOM*(.78+.22*z)+GLOW*(.12+.1*sin(time*1.7*mot+ob.ph))+GLOW*.25*sp*(1.-z);
         }
+        c=glass(c,pc,q/ob.r,d,F,Fi,Fo);
         float lum=dot(pc,vec3(.2126,.7152,.0722));
         c*=1.+.5*(1.-smoothstep(.05,.2,lum));                               // lift the darkest hue a little
         if(sel)c*=1.18;
@@ -742,7 +756,7 @@ function walk(x,y){
 }
 const canStep=n=>{if(ring>=0)return n===chain[chain.length-1];
   if(chain.length>1&&n===chain[chain.length-2])return true;
-  if(chain.includes(n))return chain.length>=4&&chainC>=0;
+  if(chain.includes(n))return n===chain[0]&&chain.length>=4&&chainC>=0;   // a loop closes only on its first orb
   return playable(G[n])&&fits(chainC,G[n]);};
 function stepTo(n,x){
   const t=now();
@@ -756,7 +770,7 @@ function stepTo(n,x){
     Snd.undo(chainC,chain.length,x);return true;
   }
   if(chain.includes(n)){
-    if(chain.length>=4&&chainC>=0){ring=n;Snd.ringClose(chainC,x);Hap.go(4,true);return false;}
+    if(n===chain[0]&&chain.length>=4&&chainC>=0){ring=n;Snd.ringClose(chainC,x);Hap.go(4,true);return false;}
     return false;
   }
   const o=G[n];if(!playable(o)||!fits(chainC,o))return false;

@@ -209,7 +209,7 @@ const dirBit=(a,b)=>b[1]<a[1]?1:b[1]>a[1]?2:b[0]<a[0]?4:8;
 const TC=[];TPATH.forEach((pth,id)=>pth.forEach((c,i)=>{TC[c[1]*6+c[0]]=[id+1,i?dirBit(c,pth[i-1]):0,i<pth.length-1?dirBit(c,pth[i+1]):0,i]}));
 /* Chain: three six-orb chains on a 7 x 7 board, the game's six hues */
 const CPATH=[[1,1],[2,1],[3,1],[3,2],[3,3],[2,3], [4,5],[5,5],[5,4],[5,3],[4,3],[4,2], [0,4],[1,4],[1,5],[2,5],[3,5],[3,4]];
-const CHUE=['#cc4f21','#e8dcc0','#c97b6b','#eda85c','#8a4f6e','#8c7c64'];
+const CHUE=['#cc4f21','#e8dcc0','#c97b6b','#eda85c','#8a4f6e','#857f45'];
 const DATA=`
 const vec3 TP[5]=vec3[5](${TCOL.map(h=>v3(disp(h))).join(',')});
 const float TT[5]=float[5](${TTEX.map(x=>x.toFixed(1)).join(',')});
@@ -249,6 +249,26 @@ vec3 well(vec2 lp,float ec,vec3 F,vec3 col,out float sd){
   sd=sdBox(lp,vec2(.5-.05-.13))-.13;
   vec3 cell=vec3(.118,.084,.073)+F*.09+GLOW*.028*(1.-length(lp))+GLOW*.11*smoothstep(-ec*1.7,0.,sd);
   return mix(mix(col,BG,.6),cell,step(sd,0.));}
+/* the fog, as a function so a motif can look at it elsewhere (glass orbs); main sets its frame */
+vec2 gC;float gR,gT,gNa,gDr,gSc;
+vec3 fogAt(vec2 p,out float r,out float drift){
+  vec2 q=(p-gC)/gR,n=vec2(noise(q*1.3+vec2(gT,0)),noise(q*1.3+vec2(7.3,-gT)))-.5;
+  vec2 w=q+n*gNa;
+  w*=vec2(1.+.07*sin(gT*1.7),1.-.07*sin(gT*1.7));
+  r=length(w);drift=length(w-.15*vec2(cos(gT*1.3),sin(gT*.9))*gDr);
+  float a=.5+.5*sin(r*9.-gT*3.1),b=.5+.5*sin(drift*6.2+gT*1.9+1.6),v=smoothstep(0.,1.,a*.55+b*.45);
+  vec3 F=mix(NIGHT,EMBER,smoothstep(.12,.78,v));return mix(F,GLOW,smoothstep(.62,1.,v)*.85);}
+vec3 fogU(vec2 u){float r,dr;return fogAt(mc+u*gSc,r,dr);}   // the fog at a motif position
+/* glass: each orb is a bead over the fog, as in Chain and Threads. u in radii (y down), o the orb centre and
+   op the offset to this pixel, both in motif units */
+float fogLum(vec3 F){return smoothstep(.06,.72,dot(F,vec3(.2126,.7152,.0722)));}
+vec3 glassU(vec3 c,vec3 pc,vec2 u,float d,vec3 F,vec2 o,vec2 op,out float hl){
+  vec3 Fi=fogU(o-op*4.),Fo=fogU(o+op*2.2);
+  hl=.4+1.2*fogLum(Fo);
+  float li=fogLum(Fi),dl=li-fogLum(F),lp=smoothstep(.6,.85,dot(pc,vec3(.2126,.7152,.0722)));
+  if(dl<0.)dl*=1.-.8*lp;                        // light kinds (cream) barely darken, so they never drift toward olive
+  c*=1.+.6*dl+.1*(li-.5)*(1.-lp);
+  return c+Fo*.3*pow(smoothstep(.45,1.,d),2.)*(.55-.45*u.y);}
 vec3 win(vec3 F){return max(F*.98,EMBER*.36+GLOW*.13);}          // a window into the vivid fog
 float tri(float x){return abs(fract(x)-.5)*2.;}
 
@@ -322,13 +342,15 @@ vec3 m2(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
     float hh=mod((head-L+1.)*.2*2.6,L+7.)-2.,pulse=comp?exp(-pow((idx-hh)/1.5,2.)):0.;
     float sh=floor((.66+.34*clamp(1.-dd/w,0.,1.))*4.+bay)/4.;
     vec3 core=pc*sh*(comp?1.:.74)*mix(vec3(1),SHADE,pat(tk,dc,bay,vec2(0),dd/w,false))+pc*.42*pulse+GLOW*.12*pulse;
+    core*=.9+.2*fogLum(F);
     cc=mix(cc,peak(core),a);
   }
   if(idx<.5||idx>L-1.5){
     vec2 ou=(f-.5)/.31;float z=sqrt(max(1.-dot(ou,ou),0.));
     float osh=floor((.5+.5*z)*4.+bay)/4.;
     vec3 orb=pc*osh*(1.+.06*sin(t*1.1+float(id)*1.7))*mix(vec3(1),SHADE,pat(tk,dc,bay,ou,0.,true));
-    orb+=pc*.28*smoothstep(.7,.97,length(ou))+vec3(1.,.95,.86)*.12*exp(-dot(ou+vec2(.34,.4),ou+vec2(.34,.4))*7.);
+    float hl;orb=glassU(orb,pc,ou,length(ou),F,u-(f-.5)/3.,(f-.5)/3.,hl);
+    orb+=pc*.28*smoothstep(.7,.97,length(ou))+vec3(1.,.95,.86)*.12*hl*exp(-dot(ou+vec2(.34,.4),ou+vec2(.34,.4))*7.);
     orb=peak(orb);
     float a=clamp((.31-d0)/ec+.5,0.,1.);
     cc=mix(cc,orb,a);
@@ -401,7 +423,8 @@ vec3 m4(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
     float tx=tk<.5?0.:tk<1.5?step(.5,mod(dc.x+dc.y,2.)):step(bay+.001,smoothstep(-.15,.75,q.y/r));
     vec3 c=pc*osh*mix(vec3(1),SHADE,tx);
     c+=pc*.28*smoothstep(.7,.97,d)+GLOW*.04*smoothstep(.8,.99,d);
-    c+=vec3(1.,.95,.86)*.12*exp(-dot(hl,hl)*7.);
+    float hs;c=glassU(c,pc,q/r,d,F,u-q/3.5,q/3.5,hs);
+    c+=vec3(1.,.95,.86)*.12*hs*exp(-dot(hl,hl)*7.);
     c*=1.+.5*(1.-smoothstep(.05,.2,dot(pc,vec3(.2126,.7152,.0722))));
     if(sel)c*=1.18;
     c=mix(peak(c),GLOW*1.05,dm*.8);
@@ -499,12 +522,8 @@ void main(){
   /* one fog, two scales: the logo orb (ge=0) and the room ground (ge=1) */
   float Rl=min(view.x*.42,view.y*.31)*.7*(.65+.35*shown),Rg=max(view.x,view.y)*.62;
   vec2 c=mix(cl,mc,ge);float R=mix(Rl,Rg,ge);
-  vec2 q=(p-c)/R,n=vec2(noise(q*1.3+vec2(t,0)),noise(q*1.3+vec2(7.3,-t)))-.5;
-  vec2 w=q+n*mix(.20+.22*pulse,.10+.26*(.45+turbx),ge);
-  w*=vec2(1.+.07*sin(t*1.7),1.-.07*sin(t*1.7));
-  float r=length(w),drift=length(w-.15*vec2(cos(t*1.3),sin(t*.9))*mix(1.-.7*smoothstep(.5,1.,k),.9,ge));
-  float a=.5+.5*sin(r*9.-t*3.1),b=.5+.5*sin(drift*6.2+t*1.9+1.6),v=smoothstep(0.,1.,a*.55+b*.45);
-  vec3 F=mix(NIGHT,EMBER,smoothstep(.12,.78,v));F=mix(F,GLOW,smoothstep(.62,1.,v)*.85);
+  gC=c;gR=R;gT=t;gNa=mix(.20+.22*pulse,.10+.26*(.45+turbx),ge);gDr=mix(1.-.7*smoothstep(.5,1.,k),.9,ge);
+  float r,drift;vec3 F=fogAt(p,r,drift);
   vec3 Fv=mix(F,NIGHT*.55,exp(-pow(drift*3.6,2.)));
   float body=1.-smoothstep(mix(.35,.55,ge),mix(1.45,1.7,ge),r);
   vec3 col=mix(BG,Fv*mix(1.,.30+.35*zoom,ge)+BG*.5*ge,body);
@@ -515,7 +534,7 @@ void main(){
 
   /* the room preview, dissolving through the dither between rooms */
   if(mv>0.){
-    bool pb=bay+.001<mx;float id=pb?mb:ma,tt=pb?tb:ta,sc=ms*(1.+zoom*1.4*step(5.5,id));  // breath, ripples, mandala (ids 6-8) zoom in on enter; the rest only dither out
+    bool pb=bay+.001<mx;float id=pb?mb:ma,tt=pb?tb:ta,sc=ms*(1.+zoom*1.4*step(5.5,id));gSc=sc;  // breath, ripples, mandala (ids 6-8) zoom in on enter; the rest only dither out
     col=mix(col,motif(id,(p-mc)/sc,D/sc,tt,F,col,bay,dc),step(bay+.001,mv));
   }
   /* quiet the corner where the room's name sits */
