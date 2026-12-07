@@ -20,9 +20,8 @@
 <div id="probe"></div>
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Mandala</b></span>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Mandala</b></a>
   <button id="clr" data-t="clear" data-t-title="clearTitle"></button>
-  <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
@@ -336,7 +335,7 @@ const Hap={on:true,lab:null,last:0,busy:0,
     }catch(e){}}
 };
 Calmwell.menu($('#cog'),{hap:Hap,onMute:m=>Snd.muted=m});
-Calmwell.exitButton($('#exit'));
+Calmwell.homeTitle($('#brand'));
 
 let sayT;
 function say(s){lineEl.style.opacity=0;clearTimeout(sayT);

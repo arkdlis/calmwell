@@ -32,7 +32,7 @@
    UI         Calmwell.panel(btn, sheetEl, onChange?) wires a How-to-play sheet (.panel with a .close button) -> open(bool).
               Calmwell.menu(btn, options) turns btn (class .gear) into the settings menu every page shares -> open(bool),
               with open.isOpen(). Options are listed above menu().
-              Calmwell.exitButton(btn, beforeLeave?) wires the HUD's Exit button (back to the intro). */
+              Calmwell.homeTitle(link, beforeLeave?) makes the HUD's game title lead back to the intro. */
 (() => {
 const PREFIX = 'calmwell:';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -89,7 +89,7 @@ const COMMON = { en: {
   settings: 'Settings', effects: 'Effects', ambient: 'Ambient', language: 'Language',
   resetAll: 'Reset saved progress', resetNote: 'Deletes progress and settings for every Calmwell game on this device.',
   resetDone: 'Done. Every game starts fresh.', resetNone: 'Nothing was saved yet.',
-  reset: 'Reset progress', resetConfirm: 'Tap again to reset', exit: 'Exit', exitTitle: 'Back to the intro screen',
+  reset: 'Reset progress', resetConfirm: 'Tap again to reset', exitTitle: 'Back to the intro screen',
   nogl: "This game needs WebGL2, which your browser doesn't support.",
   round: 'no. {n}',
   'kind.practice': 'Practice', 'kind.listening': 'Listening', 'kind.thinking': 'Thinking', 'kind.arcade': 'Arcade',
@@ -118,7 +118,7 @@ const COMMON_PL = {
   settings: 'Ustawienia', effects: 'Efekty', ambient: 'Tło', language: 'Język',
   resetAll: 'Zresetuj zapisany postęp', resetNote: 'Usuwa postęp i ustawienia wszystkich gier Calmwell na tym urządzeniu.',
   resetDone: 'Gotowe. Każda gra zaczyna od nowa.', resetNone: 'Nic jeszcze nie zapisano.',
-  reset: 'Zresetuj postęp', resetConfirm: 'Stuknij ponownie, by zresetować', exit: 'Wyjdź', exitTitle: 'Wróć do ekranu startowego',
+  reset: 'Zresetuj postęp', resetConfirm: 'Stuknij ponownie, by zresetować', exitTitle: 'Wróć do ekranu startowego',
   nogl: 'Ta gra wymaga WebGL2, którego twoja przeglądarka nie obsługuje.',
   round: 'nr {n}',
   'kind.practice': 'Ćwiczenie', 'kind.listening': 'Słuchanie', 'kind.thinking': 'Myślenie', 'kind.arcade': 'Zręcznościowe',
@@ -383,9 +383,9 @@ function menu(btn, { app, reset: custom, all, hap, onMute, onToggle, onTouch, on
   return open;
 }
 
-/* the HUD's Exit button: drops the current play and returns to the game's intro screen (saved progress stays). beforeLeave() can flush a save. */
-function exitButton(btn, beforeLeave) {
-  btn.onclick = () => { if (beforeLeave) beforeLeave(); location.reload(); };
+/* the HUD's game title: drops the current play and returns to the game's intro screen (saved progress stays). beforeLeave() can flush a save. */
+function homeTitle(link, beforeLeave) {
+  link.onclick = e => { e.preventDefault(); if (beforeLeave) beforeLeave(); location.reload(); };
 }
 
 /* a "How to play" sheet: btn opens it, its .close buttons and Esc shut it. onChange(open) lets the page pause or resume */
@@ -397,5 +397,5 @@ function panel(btn, el, onChange) {
   return open;
 }
 
-window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, menu, exitButton, panel };
+window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, menu, homeTitle, panel };
 })();

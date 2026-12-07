@@ -35,7 +35,8 @@
 #after.on{opacity:1;pointer-events:auto}
 #after .sizes.lv{margin-top:0}   /* the three rows sit one gap apart */
 @media (max-width:480px){.bar{gap:6px}#tools button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}}
-@media (max-width:440px){#brand{display:none}#tools{gap:4px}#tools button{padding:0 7px 0 calc(7px + .12em);letter-spacing:.12em}}
+@media (max-width:440px){#tools{gap:4px}#tools button{padding:0 7px 0 calc(7px + .12em);letter-spacing:.12em}}
+@media (max-width:440px){#sizeBtn .lvl{display:none}}   /* the title needs the room; the size menu still names the level */
 @media (max-width:400px){#hud #sizeBtn{letter-spacing:0;padding:0 6px}}   /* room for the Polish labels */
 </style>
 </head>
@@ -44,10 +45,9 @@
 <div id="probe"></div>
 <header id="hud" class="bar">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Nonogram</b></span>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Nonogram</b></a>
   <button id="sizeBtn" data-t-title="size.title" aria-expanded="false">10 × 10</button>
   <button id="reset" data-t-title="reset.title" data-t="reset.btn"></button>
-  <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
 <div id="panel" role="dialog" data-t-label="size.title"><div class="sizes" id="hudSizes"></div><div class="sizes lv" id="hudLevels"></div><p class="note" id="hudNote"></p></div>
@@ -534,7 +534,7 @@ function loadPuzzle(n,lv,seed,cells){
   rowCnt=Math.max(...pz.rows.map(r=>r.length));colCnt=Math.max(...pz.cols.map(r=>r.length));
   if(rowOK.every(v=>v)&&colOK.every(v=>v)){st.fill(0);rowOK.fill(0);colOK.fill(0);rowT.fill(-99);colT.fill(-99);}
   calmTarget=calm=lineFrac();
-  $('#sizeBtn').textContent=N+' × '+N+' · '+LVN(LV);
+  $('#sizeBtn').innerHTML=sizeLabel();
   fit();uploadAll();drawInk();tools();
 }
 const lineFrac=()=>{let a=0;for(let k=0;k<N;k++)a+=rowOK[k]+colOK[k];return a/(2*N);};
@@ -815,7 +815,8 @@ $('#sizeBtn').onclick=e=>{e.stopPropagation();if(!began||done)return;togglePanel
 document.addEventListener('pointerdown',e=>{if($('#panel').classList.contains('on')&&!e.target.closest('#panel,#sizeBtn')){togglePanel(false);e.stopPropagation();}},true);
 Calmwell.panel($('#howB'),$('#how'));
 $('#another').onclick=()=>next(+store.size,+store.level);
-tr.on(()=>{pickRows();if(began)$('#sizeBtn').textContent=N+' × '+N+' · '+LVN(LV);});
+function sizeLabel(){return N+' × '+N+'<span class="lvl"> · '+LVN(LV)+'</span>';}
+tr.on(()=>{pickRows();if(began)$('#sizeBtn').innerHTML=sizeLabel();});
 
 /* ---------- controls ---------- */
 const setMode=m=>{mode=m;$('#mFill').setAttribute('aria-pressed',String(m===1));$('#mMark').setAttribute('aria-pressed',String(m===2));};
@@ -909,7 +910,7 @@ const Hap={on:true,lab:null,last:0,busy:0,
     }catch(e){}}
 };
 Calmwell.menu($('#cog'),{app:'nonogram',hap:Hap,onMute:m=>Snd.muted=m});
-Calmwell.exitButton($('#exit'));
+Calmwell.homeTitle($('#brand'));
 
 /* ---------- start ---------- */
 $('#go').onclick=()=>{

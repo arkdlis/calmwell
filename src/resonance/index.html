@@ -48,9 +48,8 @@
 <div id="probe"></div>
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Resonance</b></span>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Resonance</b></a>
   <span id="moveNo" class="count no">no. 01</span>
-  <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
 <div id="cue">
@@ -511,7 +510,7 @@ const Hap={on:true,last:0,
   go(p){if(!this.on||!this.ok())return;const t=performance.now();if(t-this.last<80)return;this.last=t;try{navigator.vibrate(p);}catch(e){}}
 };
 Calmwell.menu($('#cog'),{app:'resonance',hap:Hap,onMute:m=>Snd.muted=m});
-Calmwell.exitButton($('#exit'));
+Calmwell.homeTitle($('#brand'));
 
 /* ---------- input: relative drag, finer when slower ---------- */
 let pd=null,keyHeldFast=false;

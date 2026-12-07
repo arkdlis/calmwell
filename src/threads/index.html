@@ -13,7 +13,6 @@
    PICTURE: the whole screen is the loom, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink, six warm hues, each pair with its own dither texture.
    TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, square board centred, message line bottom. */
 #hud.on{opacity:1;pointer-events:auto}
-@media (max-width:400px){#brand{font-size:0}}   /* the buttons need the room; the empty brand still pushes them right */
 </style>
 </head>
 <body data-game="threads">
@@ -21,11 +20,10 @@
 <div id="probe"></div>
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Threads</b></span>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Threads</b></a>
   <span id="puzNo" class="count no"></span>
   <button id="reset" data-t-title="reset.title" data-t="reset.btn"></button>
   <button id="hint" data-t-title="hint.title" data-t="hint"></button>
-  <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
@@ -559,7 +557,7 @@ const Hap={on:true,lab:null,last:0,
   }catch(e){}}
 };
 Calmwell.menu($('#cog'),{app:'threads',hap:Hap,onMute:m=>Snd.muted=m});
-Calmwell.exitButton($('#exit'));
+Calmwell.homeTitle($('#brand'));
 
 /* ---------- start ---------- */
 const showStats=()=>{if(store.done)$('#stats').textContent=tr('stats',{n:store.done});};

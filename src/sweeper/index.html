@@ -20,11 +20,10 @@
 <div id="probe"></div>
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Sweeper</b></span>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Sweeper</b></a>
   <span id="fieldNo" class="count no"></span>
   <span id="left" class="count" aria-live="polite"></span>
   <button id="flag" aria-pressed="false" data-t-title="mark.title" data-t="mark"></button>
-  <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
@@ -468,7 +467,7 @@ const Hap={on:true,lab:null,
   }catch(e){}}
 };
 Calmwell.menu($('#cog'),{app:'sweeper',hap:Hap,onMute:m=>Snd.muted=m});
-Calmwell.exitButton($('#exit'));
+Calmwell.homeTitle($('#brand'));
 
 /* ---------- start ---------- */
 const showStats=()=>{if(store.fields)$('#stats').textContent=tx('stats',{a:store.fields,b:store.still});};

@@ -27,9 +27,8 @@
 <div id="probe"></div>
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
-  <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Chain</b></span>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Chain</b></a>
   <span id="moveNo" class="count no"></span>
-  <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
 <div id="goal" aria-live="polite"><span id="goalText"></span><div id="goalBar"></div></div>
@@ -898,7 +897,7 @@ const Hap={on:true,lab:null,last:0,
   }catch(e){}}
 };
 Calmwell.menu($('#cog'),{app:'chain',hap:Hap,onMute:m=>Snd.muted=m});
-Calmwell.exitButton($('#exit'));
+Calmwell.homeTitle($('#brand'));
 
 /* ---------- start ---------- */
 const showStats=()=>{if(store.best)$('#stats').textContent=tr('stats',{a:store.best,b:store.rings,c:store.moves});};
