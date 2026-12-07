@@ -461,22 +461,7 @@ function resume(){if(!S||!S.paused)return;S.paused=0;ac.resume();show('');if(S.c
 $('#begin').onclick=begin;$('#againB').onclick=()=>{show('');begin();};$('#backB').onclick=toIntro;
 $('#pauseB').onclick=pause;$('#resumeB').onclick=resume;$('#stopB').onclick=stop;$('#stopB2').onclick=stop;
 $('#tap').onclick=toIntro;
-/* audio runs on its own clock even when the script sleeps (locked screen, other tab), so on hide the rest of the
-   session's audio is queued at once; the timer only catches up stats and cleanup, however rarely it gets to run */
-function pump(st,ahead=0){
- const s=S;
- for(const e of s.ev){if(e.done)continue;if(e.au?st>=e.t-1.5-ahead:st>=e.t){e.done=1;e.au?e.f(s.T0+e.t):e.f();}else if(e.t>st+2+ahead)break;if(S!==s)return;}
- while(s.si<s.breaths.length&&s.breaths[s.si].t<st+3+ahead){schedBreath(s,s.breaths[s.si]);s.si++;}
-}
-let hideT=0;
-document.addEventListener('visibilitychange',()=>{
- clearInterval(hideT);
- if(document.hidden){if(S&&!S.done){pump(S.now(),1e6);hideT=setInterval(()=>{if(S)pump(S.now());},1000);}}
- else if(S&&!S.done){
-  if(!S.paused&&ac.state!=='running')pause();   // the system took the audio (a call, another app): let them choose to go on
-  else if(S.c.wake&&!S.paused)wake(1);
- }
-});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else if(S&&S.c.wake&&!S.done)wake(1);});
 let touchT;
 addEventListener('pointerdown',()=>{if(!S)return;document.body.classList.add('touched');clearTimeout(touchT);touchT=setTimeout(()=>document.body.classList.remove('touched'),4000);});
 addEventListener('keydown',e=>{if(!S||S.done)return;if(e.key===' '){e.preventDefault();S.paused?resume():pause();}else if(e.key==='Escape')stop();});
@@ -501,7 +486,8 @@ function frame(ms){
  let v=null,target=.3,calm=.3,motes=.8,burn=0,bellAge=99;
  if(S){
   const st=S.now();
-  pump(st);
+  for(const e of S.ev){if(e.done)continue;if(e.au?st>=e.t-1.5:st>=e.t){e.done=1;e.au?e.f(S.T0+e.t):e.f();}else if(e.t>st+2)break;}
+  while(S.si<S.breaths.length&&S.breaths[S.si].t<st+3){schedBreath(S,S.breaths[S.si]);S.si++;}
   const p=Math.min(1,Math.max(0,(st-S.A)/S.L));calm=.15+.85*p;motes=1-.65*p;burn=p*(S.sleep?1:S.pace?.25:.5);
   const b=S.pace?breathAt(st):null;
   if(b){v=b.v;
