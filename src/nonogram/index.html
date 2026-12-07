@@ -251,6 +251,20 @@ const tr=Calmwell.i18n({en:{
   'need.big':'Larger sizes need a larger screen.',
   'say.clean':'Nothing to fix.', 'say.tidy':'Wrong squares cleared.', 'say.solved':'Picture complete.', 'say.start':'Fill the squares the numbers describe.',
   solved:'Solved · {list}'
+},
+ pl:{
+  'size.title':'Rozmiar i poziom', 'reset.btn':'Wyczyść', 'reset.title':'Wyczyść planszę', 'reset.ask':'Wyczyścić wszystko?', tool:'Narzędzie',
+  fill:'Wypełnij', 'fill.title':'Stuknięcia i przeciągnięcia wypełniają pola', mark:'Zaznacz', 'mark.title':'Stuknięcia i przeciągnięcia zaznaczają pola, o których wiesz, że są puste',
+  undo:'Cofnij', redo:'Ponów', hint:'Podpowiedź', 'hint.title':'Wypełnij za ciebie jedno pole', tidy:'Porządki', 'tidy.title':'Wyczyść błędne pola', another:'Kolejna',
+  levels:['Łagodny','Równy','Głęboki'],
+  how:'Jak grać',
+  'how.1':'Każda liczba to ciąg wypełnionych pól w tym wierszu lub kolumnie, po kolei, z co najmniej jednym wolnym polem między ciągami.',
+  'how.2':'Stuknij lub przeciągnij, by wypełnić. Przełącz na <b>Zaznacz</b> (albo przytrzymaj i przeciągnij), by oznaczyć pola, o których wiesz, że są puste.',
+  'how.3':'<b>Podpowiedź</b> wypełnia jedno pole. <b>Porządki</b> czyszczą błędne pola. Poziomy Łagodny, Równy i Głęboki ustalają trudność.',
+  'how.4':'Każdą łamigłówkę da się rozwiązać bez zgadywania.',
+  'need.big':'Większe rozmiary wymagają większego ekranu.',
+  'say.clean':'Nie ma co poprawiać.', 'say.tidy':'Błędne pola wyczyszczone.', 'say.solved':'Obrazek gotowy.', 'say.start':'Wypełnij pola opisane liczbami.',
+  solved:'Rozwiązane · {list}'
 }});
 const cv=$('#gl'),probe=$('#probe'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});

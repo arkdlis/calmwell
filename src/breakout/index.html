@@ -55,6 +55,18 @@ const tr=Calmwell.i18n({en:{
   'say.round':['New pattern.','Keep it going.','New pattern. Take your time.','Nice run.','New pattern.'],
   'say.lost':'Ball lost. Launch another.', 'say.start':'Slide to move the paddle. Tap to launch.',
   stats:'Best streak {a} · best round {b}'
+},
+ pl:{
+  how:'Jak grać',
+  'how.1':'<b>Przesuń</b> palec w dowolnym miejscu, by ruszać paletką. <b>Stuknij</b>, by wystrzelić piłkę. Zgubiona piłka po prostu wraca.',
+  'how.2':'<b>Seria</b> liczy cegły zbite od ostatniej straty piłki. Im dłuższa, tym szybsza piłka.',
+  'how.3':'<b>Specjalne cegły:</b> twarde wytrzymują dwa uderzenia, TNT wysadza sąsiednie cegły, a kryształowe przekazują uderzenie sąsiednim kryształom.',
+  'how.4':'<b>Bonusy</b> spadają ze zbitych cegieł. Złap je paletką: trzy kropki dodają piłki, kropka z promieniami sprawia, że uderzenia niszczą pobliskie cegły, pierścień pozwala piłce przenikać przez cegły, a fale ją spowalniają. Ostatnie trzy działają krótko.',
+  'how.5':'Wciąż pojawiają się nowe wzory, więc gra nie ma końca.',
+  streak:'seria {n}',
+  'say.round':['Nowy wzór.','Tak trzymaj.','Nowy wzór. Bez pośpiechu.','Świetna seria.','Nowy wzór.'],
+  'say.lost':'Piłka stracona. Wystrzel kolejną.', 'say.start':'Przesuń, by ruszać paletką. Stuknij, by wystrzelić.',
+  stats:'Najlepsza seria {a} · najlepsza runda {b}'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});

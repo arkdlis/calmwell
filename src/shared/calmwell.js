@@ -103,6 +103,33 @@ const COMMON = { en: {
   'game.breakout.name': 'Breakout', 'game.breakout.kind': 'Arcade',
   'game.breakout.desc': 'An endless, unhurried Breakout. Bounce the ball to clear the patterns; a missed ball just comes back.'
 } };
+const COMMON_PL = {
+  begin: 'Zacznij', how: 'Jak grać', close: 'Zamknij', done: 'Gotowe', back: 'Wróć do listy gier',
+  sound: 'Dźwięk', muted: 'Wyciszono', hap: 'Wibracje', noHap: 'Bez wibracji', soundTitle: 'Dźwięk wł. lub wył.', hapTitle: 'Wibracje przy dotyku',
+  reset: 'Zresetuj postęp', resetConfirm: 'Stuknij ponownie, by zresetować',
+  nogl: 'Ta gra wymaga WebGL2, którego twoja przeglądarka nie obsługuje.',
+  round: 'nr {n}',
+  'kind.practice': 'Ćwiczenie', 'kind.listening': 'Słuchanie', 'kind.thinking': 'Myślenie', 'kind.arcade': 'Zręcznościowe',
+  'game.breath.name': 'Oddech', 'game.breath.kind': 'Ćwiczenie',
+  'game.breath.desc': 'Prowadzone oddychanie w stałym tempie oraz ciche, odmierzane chwile ciszy.',
+  'game.mandala.name': 'Mandala', 'game.mandala.kind': 'Słuchanie',
+  'game.mandala.desc': 'Zapętlony instrument. To, co zagrasz, wraca i powoli cichnie.',
+  'game.ripples.name': 'Fale', 'game.ripples.kind': 'Słuchanie',
+  'game.ripples.desc': 'Gra w rytmiczne echo. Posłuchaj krótkiej frazy, a potem odtwórz ją stukaniem w rytmie.',
+  'game.resonance.name': 'Rezonans', 'game.resonance.kind': 'Słuchanie',
+  'game.resonance.desc': 'Znajdź dźwięk ze słuchu. Dostrój płytę do nuty, a piasek ułoży swój wzór.',
+  'game.nonogram.name': 'Nonogram', 'game.nonogram.kind': 'Myślenie',
+  'game.nonogram.desc': 'Wypełniaj pola, by odkryć ukryty obrazek, korzystając z liczb jako wskazówek.',
+  'game.sweeper.name': 'Saper', 'game.sweeper.kind': 'Myślenie',
+  'game.sweeper.desc': 'Saper bez wybuchów. Oczyść planszę, korzystając z liczb.',
+  'game.chain.name': 'Łańcuch', 'game.chain.kind': 'Myślenie',
+  'game.chain.desc': 'Przeciągnij przez stykające się kulki jednego koloru, by je usunąć. Każda runda ma cel.',
+  'game.threads.name': 'Nici', 'game.threads.kind': 'Myślenie',
+  'game.threads.desc': 'Połącz nicią każdą parę pasujących świateł. Nici nie mogą się krzyżować, a każde pole musi być zajęte.',
+  'game.breakout.name': 'Breakout', 'game.breakout.kind': 'Zręcznościowe',
+  'game.breakout.desc': 'Niekończący się, spokojny Breakout. Odbijaj piłkę, by czyścić wzory; zgubiona piłka po prostu wraca.'
+};
+COMMON.pl = COMMON_PL;
 const PLURAL = { en: n => n === 1 ? 0 : 1, pl: n => n === 1 ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2 };
 function i18n(dict = {}, auto = true) {
   const raw = k => {

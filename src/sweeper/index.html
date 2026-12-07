@@ -49,6 +49,14 @@ const tx=Calmwell.i18n({en:{
   clear:['Board clear.','All clear.','Board cleared.'], perfect:'Board clear. No mines hit.',
   next:['New board.','New board. Take your time.'], start:'Tap a tile to begin.', left:'clear',
   stats:'Boards cleared {a} · no mines hit {b}'
+},
+ pl:{
+  mark:'Flaga', 'mark.title':'Tryb flag: stuknięcie oznacza minę',
+  how:'Stuknij kafelek, by go odsłonić. Liczba pokazuje, ile min się z nim styka.<br>Przytrzymaj (albo przełącz na Flagę), by oznaczyć minę. Stuknij liczbę, której wszystkie miny są oznaczone, by odsłonić pola wokół niej.<br>Trafienie w minę nie kończy rundy. Każdą planszę da się rozwiązać bez zgadywania.',
+  mine:['Trafiona mina. Gramy dalej.','To była mina. Runda trwa.','Trafiona mina. Nic się nie stało.'],
+  clear:['Plansza czysta.','Wszystko czyste.','Plansza oczyszczona.'], perfect:'Plansza czysta. Bez trafionych min.',
+  next:['Nowa plansza.','Nowa plansza. Bez pośpiechu.'], start:'Stuknij kafelek, by zacząć.', left:'zostało',
+  stats:'Oczyszczone plansze {a} · bez trafionych min {b}'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});

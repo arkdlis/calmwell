@@ -48,6 +48,13 @@ const tr=Calmwell.i18n({en:{
   'say.empty':'Every pair is joined, but some squares are still empty.', 'say.solved':['Puzzle solved.','All squares covered.','Every thread in place.'],
   'say.new':'New puzzle.', 'say.hint':['Hint: one correct thread.'], 'say.start':'Drag from a light to its partner.',
   stats:'Puzzles solved {n}'
+},
+ pl:{
+  'reset.btn':'Wyczyść', 'reset.title':'Usuń wszystkie nici z tej łamigłówki', hint:'Podpowiedź', 'hint.title':'Pokaż jedną poprawną nić',
+  how:'Przeciągnij od światła do jego pary w tym samym kolorze.<br>Nici nie mogą się krzyżować: przeciągnięcie po innej nici ją przecina.<br>Łamigłówka jest gotowa, gdy każde pole ma nić. Podpowiedź pokazuje jedną poprawną nić.',
+  'say.empty':'Wszystkie pary są połączone, ale niektóre pola są wciąż puste.', 'say.solved':['Łamigłówka rozwiązana.','Wszystkie pola zapełnione.','Każda nić na miejscu.'],
+  'say.new':'Nowa łamigłówka.', 'say.hint':['Podpowiedź: jedna poprawna nić.'], 'say.start':'Przeciągnij od światła do jego pary.',
+  stats:'Rozwiązane łamigłówki {n}'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});

@@ -134,6 +134,36 @@ const tr=Calmwell.i18n({en:{
   'say.perfect':['Perfect timing.','On the beat.'], 'say.good':['Good.','In time.','Yes.'],
   'say.late':'Your taps run late. The Timing button can correct that.', 'say.early':'Your taps run early. The Timing button can correct that.',
   'say.pause':'Paused.'
+},
+ pl:{
+  timing:'Czas', timingTitle:'Przesunięcie czasu', pause:'Pauza', resume:'Wznów', leave:'Wyjdź', howShort:'Jak', on:'Wł.', off:'Wył.',
+  'side.l':'Lewa · niskie', 'side.r':'Wysokie · prawa',
+  'opt.single':'Echo i trzymanie', 'opt.weave':'Splot', 'opt.one':'Jedna partia', 'opt.both':'Obie partie',
+  'tune.p':'Jeśli twoje stuknięcia wypadają za wcześnie lub za późno, stukaj razem z ośmioma cichymi uderzeniami.', 'tune.offset':'Przesunięcie',
+  'tune.small':'Wartość dodatnia oznacza, że stukasz z opóźnieniem, jak przy słuchawkach bezprzewodowych. Takie stuknięcia zostaną uznane za zgodne z rytmem.',
+  'pad.idle':'Stukaj razem', 'pad.go':'Stukaj z bębnem', 'pad.set':'Ustawiono. Stuknij jeszcze raz', 'pad.few':'Za mało stuknięć. Spróbuj ponownie',
+  how:'Jak grać',
+  'how.1':'<b>Słuchaj.</b> Gra odtwarza krótką frazę na bębnie. Kamień na obręczy rozjaśnia się przy każdej nucie.',
+  'how.2':'<b>Echo.</b> Potem wskazówka znów robi obrót. Stukaj gdziekolwiek lub naciskaj spację w tym samym rytmie. Twoje stuknięcia brzmią jak dzwonki.',
+  'how.3':'<b>Odliczanie.</b> Przed zmianą tury dwa ostatnie uderzenia odliczają (na przykład „Echo za 2”).',
+  'how.4':'<b>Trzymaj rytm.</b> Gra gra z tobą przez chwilę, po czym milknie. Utrzymaj rytm sam.',
+  'how.5':'<b>Splot.</b> Dwa rytmy naraz. Gra odtwarza kwadraty na zewnętrznym pierścieniu, a ty grasz kółka. Przy obu partiach stukaj w lewą stronę (lub F) dla rombów, a w prawą (lub J) dla kółek.',
+  'how.opts':'<b>Echo i trzymanie</b> włącza lub wyłącza rundy echa i trzymania rytmu. <b>Splot</b> ustala, czy grasz jedną partię, obie, czy pomijasz rundy splotu.',
+  'how.timing':'Czas (górny pasek) koryguje stuknięcia, które wypadają za wcześnie lub za późno.',
+  'role.count':'Gotowi','role.call':'Słuchaj','role.echo':'Echo','role.play':'Graj razem','role.keep':'Trzymaj rytm','role.wcall':'Słuchaj','role.weave':'Twoja partia','role.breath':'Oddychaj',
+  'role.both':'Obie partie', paused:'Pauza', countdown:'{word} za {n}',
+  stats:'Powtórzone frazy {a} · najdłuższa seria {b} · rundy {c}', run:'w rytmie {n}',
+  'hint.1':'Gdy odpowiadasz, kamienie pozostają ukryte.', 'hint.2':'Teraz kamienie pokazują się tylko w trakcie dźwięku.', 'hint.3':'Wskazówka znika. Trzymaj rytm w głowie.',
+  'say.first':'Najpierw posłuchaj, potem odtwórz to w rytmie.', 'say.grow':'Ta fraza jest dłuższa.', 'say.echo':['Nowa fraza.','Słuchaj.','Posłuchaj tej.'],
+  'say.keep':'Gra gra z tobą, potem milknie. Trzymaj rytm.',
+  'say.weave.both':'Grasz obie partie. Lewa strona to romby, prawa to kółka.', 'say.weave.one':'Gra odtwarza kwadraty. Ty grasz kółka.',
+  'say.skip':'Pomijam tę. Oto kolejna.', 'say.retry':['Nie całkiem. Posłuchaj jeszcze raz.','Blisko. Jeszcze raz.','Spróbuj tę jeszcze raz.'],
+  'say.alone':['Teraz sam.','Tak trzymaj.'],
+  'say.keepOk':['Utrzymałeś rytm.','Równo.','Dobrze utrzymane.'], 'say.keepNo':'Nie całkiem równo. Spróbuj w następnej rundzie.',
+  'say.weaveNext':'Nowy splot.', 'say.weaveOk':['Dwa rytmy razem.','Ładnie splecione.'], 'say.weaveNo':'Nie całkiem. Spróbuj następnego.',
+  'say.perfect':['Idealnie w rytmie.','Równo z uderzeniem.'], 'say.good':['Dobrze.','W rytmie.','Tak.'],
+  'say.late':'Twoje stuknięcia są spóźnione. Przycisk Czas może to skorygować.', 'say.early':'Twoje stuknięcia są za wczesne. Przycisk Czas może to skorygować.',
+  'say.pause':'Pauza.'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro'),turnEl=$('#turn'),underEl=$('#under'),nextEl=$('#next'),sidesEl=$('#sides');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});

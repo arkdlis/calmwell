@@ -94,6 +94,20 @@ const tr=Calmwell.i18n({en:{
   'say.round':['Round complete.','Three notes found.','A short melody.'], 'say.found':['That’s the one.','In tune.','Found it.'],
   'say.start':'Slide to sweep the plate. Listen for it to ring.',
   stats:'Notes found {a} · patterns {b} of {c} · best round {d}'
+},
+ pl:{
+  hear:'Odtwórz nutę', 'hear.title':'Odtwórz nutę jeszcze raz', show:'Wzór', 'show.title':'Pokaż wzór piasku dla tej nuty',
+  dots:'Postęp w tej rundzie', low:'nisko', high:'wysoko',
+  how:'Jak grać',
+  'how.1':'<b>Odtwórz nutę</b> odtwarza szukany dźwięk jeszcze raz.',
+  'how.2':'Przesuwaj palec, by zmieniać wysokość dźwięku, albo stuknij pasek pod płytą, by przeskoczyć w dane miejsce. Zwolnij, by stroić dokładnie.',
+  'how.3':'Trzymaj palec nieruchomo na właściwej nucie, a piasek ułoży się we wzór.',
+  'how.4':'<b>Wzór</b> pokazuje kształt, którego szukasz. W dalszych rundach znaczniki wysokości zanikają.',
+  'stage.1':'Tym razem bez obrazka. Najpierw posłuchaj.', 'stage.2':'Obrazek czeka, aż o niego poprosisz.', 'stage.3':'Znaczniki znikają. Zaufaj uchu.',
+  'say.first':'Gra nuta. Stuknij Odtwórz nutę, by usłyszeć ją jeszcze raz.', 'say.next':['Nowa nuta.','Posłuchaj, potem ją znajdź.','Posłuchaj tej.'],
+  'say.round':['Runda ukończona.','Trzy nuty znalezione.','Krótka melodia.'], 'say.found':['To ta.','Czysto.','Jest.'],
+  'say.start':'Przesuwaj palec po płycie. Nasłuchuj, aż zabrzmi.',
+  stats:'Znalezione nuty {a} · wzory {b} z {c} · najlepsza runda {d}'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});

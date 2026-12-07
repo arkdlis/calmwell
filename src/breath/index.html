@@ -55,10 +55,6 @@ h1{font-weight:300;font-size:clamp(30px,6vmin,54px);letter-spacing:.38em;padding
    <div class="step"><button id="lenDn" aria-label="−">−</button><output id="lenV"></output><button id="lenUp" aria-label="+">+</button></div>
    <button id="openSet" data-t="settings"></button>
   </div>
-  <div class="bar">
-   <button data-lang="en">EN</button><button data-lang="pl">PL</button>
-   <button class="sndBtn" data-t="sound"></button>
-  </div>
   <button id="begin" class="primary" data-t="begin"></button>
   <p class="small" id="warn" hidden></p>
   <p class="small" data-t="note"></p>
@@ -175,7 +171,6 @@ const recText=()=>{const n=store.rec.n,m=Math.floor(store.rec.min);return n?t('r
 function render(){
  document.documentElement.lang=CW.lang;
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
- document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===CW.lang));
  document.querySelectorAll('.sndBtn').forEach(b=>b.setAttribute('aria-pressed',!CW.muted));
  $('#plans').innerHTML=Object.keys(PLANS).map(p=>{const c=cfg(p);
   const pat=PLANS[p].pace?c.pat.filter((x,i)=>x||i%2===0).map(num).join(' · ')+' s':t('silent');
@@ -209,7 +204,6 @@ function renderSet(c){
 $('#plans').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(b){store.plan=b.dataset.plan;save();render();}});
 const lenStep=d=>{const c=cfg(store.plan);let i=LENS.indexOf(c.len);if(i<0)i=LENS.findIndex(x=>x>=c.len);i=Math.max(0,Math.min(LENS.length-1,i+d));setCfg('len',LENS[i]);};
 $('#lenDn').onclick=()=>lenStep(-1);$('#lenUp').onclick=()=>lenStep(1);
-document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>Calmwell.set({lang:b.dataset.lang}));
 const sheet=$('#sheet');
 $('#openSet').onclick=()=>{sheet.classList.add('open');sheet.setAttribute('aria-hidden','false');$('#closeSet').focus();};
 $('#closeSet').onclick=()=>{sheet.classList.remove('open');sheet.setAttribute('aria-hidden','true');};
