@@ -158,7 +158,7 @@ let ac=null,bus,verb,introGain,drone;
 function audio(){
   if(ac){if(ac.state==='suspended')ac.resume();return ac}
   try{ac=Calmwell.audio.context()}catch(e){return null}
-  bus=Calmwell.audio.master(ac,{gain:.8,compressor:false,suspendHidden:false});   // follows shared mute; .ambient/.effects follow the two volumes
+  bus=Calmwell.audio.master(ac,{gain:.8,compressor:false});   // follows shared mute; .ambient/.effects follow the two volumes
   verb=Calmwell.audio.reverb(ac,2.5,2.5);const wet=ac.createGain();wet.gain.value=.55;verb.connect(wet).connect(bus.effects);
   return ac;
 }
