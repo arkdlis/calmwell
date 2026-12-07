@@ -26,6 +26,7 @@
   <button id="flag" aria-pressed="false" data-t-title="mark.title" data-t="mark"></button>
   <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
   <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
+  <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
 </header>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
@@ -473,6 +474,7 @@ const Hap={on:true,lab:null,
 if(Hap.ok())$('#hap').hidden=false;
 Calmwell.hapButton($('#hap'),Hap);
 Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+Calmwell.exitButton($('#exit'));
 
 /* ---------- start ---------- */
 if(store.fields)$('#stats').textContent=tx('stats',{a:store.fields,b:store.still});

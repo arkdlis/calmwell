@@ -24,6 +24,7 @@
   <button id="clr" data-t="clear" data-t-title="clearTitle"></button>
   <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
   <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
+  <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
 </header>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
@@ -321,6 +322,7 @@ const Hap={on:true,lab:null,last:0,busy:0,
 if(Hap.ok())$('#hap').hidden=false;
 Calmwell.hapButton($('#hap'),Hap);
 Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+Calmwell.exitButton($('#exit'));
 
 let sayT;
 function say(s){lineEl.style.opacity=0;clearTimeout(sayT);

@@ -27,6 +27,7 @@
               .7 dry). Effects follow Chain: frequent notes ~.035-.05, single actions ~.05-.06, accents and taps ~.07.
    UI         Calmwell.panel(btn, sheetEl, onChange?) wires a How-to-play sheet (.panel with a .close button) -> open(bool).
               Calmwell.muteButton(btn, onChange?); Calmwell.hapButton(btn, hap) wire the usual HUD toggles to settings.
+              Calmwell.exitButton(btn, beforeLeave?) wires the HUD's Exit button (back to the intro).
               Calmwell.resetButton(btn, app, {label, confirm}) makes the intro's small reset button (class .reset). */
 (() => {
 const PREFIX = 'calmwell:';
@@ -80,7 +81,7 @@ function resetAll() {
 const COMMON = { en: {
   begin: 'Begin', how: 'How to play', close: 'Close', done: 'Done', back: 'Back to launcher',
   sound: 'Sound', muted: 'Muted', hap: 'Haptics', noHap: 'No haptics', soundTitle: 'Sound on or off', hapTitle: 'Vibration feedback',
-  reset: 'Reset progress', resetConfirm: 'Tap again to reset',
+  reset: 'Reset progress', resetConfirm: 'Tap again to reset', exit: 'Exit', exitTitle: 'Back to the intro screen',
   nogl: "This game needs WebGL2, which your browser doesn't support.",
   round: 'no. {n}',
   'kind.practice': 'Practice', 'kind.listening': 'Listening', 'kind.thinking': 'Thinking', 'kind.arcade': 'Arcade',
@@ -106,7 +107,7 @@ const COMMON = { en: {
 const COMMON_PL = {
   begin: 'Zacznij', how: 'Jak grać', close: 'Zamknij', done: 'Gotowe', back: 'Wróć do listy gier',
   sound: 'Dźwięk', muted: 'Wyciszono', hap: 'Wibracje', noHap: 'Bez wibracji', soundTitle: 'Dźwięk wł. lub wył.', hapTitle: 'Wibracje przy dotyku',
-  reset: 'Zresetuj postęp', resetConfirm: 'Stuknij ponownie, by zresetować',
+  reset: 'Zresetuj postęp', resetConfirm: 'Stuknij ponownie, by zresetować', exit: 'Wyjdź', exitTitle: 'Wróć do ekranu startowego',
   nogl: 'Ta gra wymaga WebGL2, którego twoja przeglądarka nie obsługuje.',
   round: 'nr {n}',
   'kind.practice': 'Ćwiczenie', 'kind.listening': 'Słuchanie', 'kind.thinking': 'Myślenie', 'kind.arcade': 'Zręcznościowe',
@@ -252,6 +253,11 @@ function resetButton(btn, app, { label, confirm } = {}) {
   };
 }
 
+/* the HUD's Exit button: drops the current play and returns to the game's intro screen (saved progress stays). beforeLeave() can flush a save. */
+function exitButton(btn, beforeLeave) {
+  btn.onclick = () => { if (beforeLeave) beforeLeave(); location.reload(); };
+}
+
 /* a "How to play" sheet: btn opens it, its .close buttons and Esc shut it. onChange(open) lets the page pause or resume */
 function panel(btn, el, onChange) {
   const open = v => { if (!el.hidden === v) return; el.hidden = !v; if (onChange) onChange(v); if (v) (el.querySelector('.close') || el).focus?.(); else btn?.focus?.(); };
@@ -261,5 +267,5 @@ function panel(btn, el, onChange) {
   return open;
 }
 
-window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { master, level, ambience, humFreq, reverb }, muteButton, hapButton, resetButton, panel };
+window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { master, level, ambience, humFreq, reverb }, muteButton, hapButton, resetButton, exitButton, panel };
 })();

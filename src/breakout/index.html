@@ -24,6 +24,7 @@
   <span id="calm" class="count" aria-live="polite"></span>
   <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
   <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
+  <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
 </header>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
@@ -841,6 +842,7 @@ if(Hap.ok())$('#hap').hidden=false;
 Calmwell.hapButton($('#hap'),Hap);
 Calmwell.panel($('#howB'),$('#how'));
 Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+Calmwell.exitButton($('#exit'),()=>{try{save()}catch(e){}});
 
 /* ---------- start ---------- */
 hudCalm();

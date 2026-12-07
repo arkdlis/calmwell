@@ -38,7 +38,6 @@
 .dot.cur{border-color:var(--glow)}
 .dot.ok{background:var(--glow);border-color:var(--glow);box-shadow:0 0 10px #eda85c77}
 .dot.gone{border-style:dashed;border-color:var(--rule)}
-#ubtn{display:flex;gap:10px}
 #pad{width:100%;height:96px;font-size:13px;letter-spacing:.2em;touch-action:none}
 #pad.hot{background:var(--ink);color:var(--bg)}
 .row{display:flex;gap:12px;align-items:center;width:100%}
@@ -58,13 +57,14 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
   <button id="tim" data-t="timing" data-t-title="timingTitle"></button>
   <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
   <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
+  <button id="leave" hidden data-t="leave"></button>
+  <button id="rest" aria-pressed="false" data-t="pause"></button>
 </header>
 <div id="turn"></div>
 <div id="next" aria-live="off"></div>
 <div id="under">
   <div id="sides" aria-hidden="true"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0.5L9.5 5 5 9.5 0.5 5z"/></svg><span data-t="side.l"></span></span><span><span data-t="side.r"></span><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.5"/></svg></span></div>
   <div id="dots" aria-hidden="true"></div>
-  <div id="ubtn"><button id="rest" aria-pressed="false" data-t="pause"></button><button id="leave" hidden data-t="leave"></button><button id="howB" data-t="howShort"></button></div>
 </div>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
@@ -733,7 +733,7 @@ function startCal(){
     cal=null;},(t0-ac.currentTime+bt*8+.5)*1000);
 }
 const openHow=()=>{if(began){wasResting=resting;if(!resting)setRest(true);}$('#howLeave').hidden=!began;$('#how').hidden=false;$('#howDone').focus();};
-$('#howB').onclick=$('#howIntro').onclick=openHow;
+$('#howIntro').onclick=openHow;
 $('#howDone').onclick=()=>{$('#how').hidden=true;if(began&&!wasResting)setRest(false);};
 
 /* ---------- play options: which movements come up ---------- */

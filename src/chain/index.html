@@ -31,6 +31,7 @@
   <span id="moveNo" class="count no"></span>
   <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
   <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
+  <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
 </header>
 <div id="goal" aria-live="polite"><span id="goalText"></span><div id="goalBar"></div></div>
 <p id="line" aria-live="polite"></p>
@@ -903,6 +904,7 @@ const Hap={on:true,lab:null,last:0,
 if(Hap.ok())$('#hap').hidden=false;
 Calmwell.hapButton($('#hap'),Hap);
 Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+Calmwell.exitButton($('#exit'));
 
 /* ---------- start ---------- */
 if(store.best)$('#stats').textContent=tr('stats',{a:store.best,b:store.rings,c:store.moves});
