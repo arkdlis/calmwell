@@ -25,10 +25,25 @@ button[hidden]{display:none}
 /* the one call to action on a screen: Begin, Enter, Another */
 .primary{font-size:13px;letter-spacing:.28em;height:auto;min-height:46px;padding:12px 32px 12px calc(32px + .28em);background:var(--bg);border-color:var(--rule)}
 .primary:hover:not(:disabled),.primary:focus-visible{background:var(--ink);color:var(--bg)}
-.reset{margin-top:2vh;height:30px;font-size:11px;color:var(--rule);border-color:transparent}   /* intro's per-app reset (Calmwell.resetButton) */
-.reset:hover,.reset:focus-visible{color:var(--ink)}
 .back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:inherit;border:1px solid var(--edge);text-decoration:none;font-size:15px;line-height:1}
 .back:hover,.back:focus-visible{border-color:var(--ink);outline:none}
+
+/* settings menu (Calmwell.menu): the gear button, a click-away layer and the sheet under it */
+button.gear{flex:none;width:36px;height:36px;padding:0}
+.gear svg,.cw-menu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.3}
+.cw-back{position:fixed;inset:0;z-index:8}
+.cw-back[hidden],.cw-menu[hidden]{display:none}
+.cw-menu{position:fixed;z-index:9;top:calc(56px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:min(300px,calc(100vw - 28px));
+  max-height:calc(100% - 70px - env(safe-area-inset-top));overflow:auto;touch-action:pan-y;background:var(--panel);border:1px solid var(--edge);padding:20px;display:flex;flex-direction:column;gap:14px;text-align:left;outline:none}
+.cw-menu>*{flex:none;margin:0}
+.cw-menu button{width:100%;height:36px;gap:10px;font-size:12px}
+.cw-menu button[hidden]{display:none}
+.cw-menu .cw-lab{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.24em;text-transform:uppercase}
+.cw-menu output{color:var(--rule);font-variant-numeric:tabular-nums}
+.cw-menu input[type=range]{width:100%;height:28px}
+.cw-langs{display:flex;gap:8px}
+.cw-note{font-size:12px;letter-spacing:.04em;line-height:1.6;color:var(--rule)}
+.cw-note[hidden]{display:none}
 
 /* sliders: a hairline track and a small square thumb */
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
@@ -38,5 +53,5 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--ink);border:0;border-radius:0}
 input[type=range]:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
 
-@media (max-width:480px){.back{width:34px;height:34px}}
+@media (max-width:480px){.back,button.gear{width:34px;height:34px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

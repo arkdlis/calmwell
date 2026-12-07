@@ -1,7 +1,7 @@
 /* Calmwell shared runtime: saves, settings, i18n, audio master. A classic script (works on file:// too);
    load it before a page's own script and use the global `Calmwell`.
 
-   Saves      Calmwell.load(app, defaults, legacyKey?) -> object; Calmwell.save(app, data); Calmwell.reset(app); Calmwell.resetAll()
+   Saves      Calmwell.load(app, defaults, legacyKey?) -> object; Calmwell.save(app, data); Calmwell.reset(app) (later saves of that app are ignored until reload); Calmwell.resetAll()
               Every key lives under `calmwell:`; a legacy key is moved over on first load.
    Settings   Calmwell.settings {ambient, effects, muted, hap, lang}; Calmwell.set(patch); Calmwell.on(fn) -> unsubscribe.
               Shared by every page and kept in sync across tabs.
@@ -30,9 +30,9 @@
               Levels: ambient sits well under effects; the bed is the reference (wind .05, hum .006/.004 before the
               .7 dry). Effects follow Chain: frequent notes ~.035-.05, single actions ~.05-.06, accents and taps ~.07.
    UI         Calmwell.panel(btn, sheetEl, onChange?) wires a How-to-play sheet (.panel with a .close button) -> open(bool).
-              Calmwell.muteButton(btn, onChange?); Calmwell.hapButton(btn, hap) wire the usual HUD toggles to settings.
-              Calmwell.exitButton(btn, beforeLeave?) wires the HUD's Exit button (back to the intro).
-              Calmwell.resetButton(btn, app, {label, confirm}) makes the intro's small reset button (class .reset). */
+              Calmwell.menu(btn, options) turns btn (class .gear) into the settings menu every page shares -> open(bool),
+              with open.isOpen(). Options are listed above menu().
+              Calmwell.exitButton(btn, beforeLeave?) wires the HUD's Exit button (back to the intro). */
 (() => {
 const PREFIX = 'calmwell:';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -45,8 +45,9 @@ function load(app, defaults = {}, legacy) {
   if (saved == null && legacy) { saved = read(legacy); if (saved != null) { write(PREFIX + app, saved); drop(legacy); } }
   return Object.assign(defaults, saved && typeof saved === 'object' ? saved : {});
 }
-const save = (app, data) => write(PREFIX + app, data);
-const reset = app => drop(PREFIX + app);
+const wiped = new Set();   // so nothing writes a save back between a reset and the reload
+const save = (app, data) => { if (!wiped.has(app)) write(PREFIX + app, data); };
+const reset = app => { wiped.add(app); drop(PREFIX + app); };
 
 /* ---------- settings ---------- */
 const DEFAULTS = {
@@ -85,6 +86,9 @@ function resetAll() {
 const COMMON = { en: {
   begin: 'Begin', how: 'How to play', close: 'Close', done: 'Done', back: 'Back to launcher',
   sound: 'Sound', muted: 'Muted', hap: 'Haptics', noHap: 'No haptics', soundTitle: 'Sound on or off', hapTitle: 'Vibration feedback',
+  settings: 'Settings', effects: 'Effects', ambient: 'Ambient', language: 'Language',
+  resetAll: 'Reset saved progress', resetNote: 'Deletes progress and settings for every Calmwell game on this device.',
+  resetDone: 'Done. Every game starts fresh.', resetNone: 'Nothing was saved yet.',
   reset: 'Reset progress', resetConfirm: 'Tap again to reset', exit: 'Exit', exitTitle: 'Back to the intro screen',
   nogl: "This game needs WebGL2, which your browser doesn't support.",
   round: 'no. {n}',
@@ -111,6 +115,9 @@ const COMMON = { en: {
 const COMMON_PL = {
   begin: 'Zacznij', how: 'Jak grać', close: 'Zamknij', done: 'Gotowe', back: 'Wróć do listy gier',
   sound: 'Dźwięk', muted: 'Wyciszono', hap: 'Wibracje', noHap: 'Bez wibracji', soundTitle: 'Dźwięk wł. lub wył.', hapTitle: 'Wibracje przy dotyku',
+  settings: 'Ustawienia', effects: 'Efekty', ambient: 'Tło', language: 'Język',
+  resetAll: 'Zresetuj zapisany postęp', resetNote: 'Usuwa postęp i ustawienia wszystkich gier Calmwell na tym urządzeniu.',
+  resetDone: 'Gotowe. Każda gra zaczyna od nowa.', resetNone: 'Nic jeszcze nie zapisano.',
   reset: 'Zresetuj postęp', resetConfirm: 'Stuknij ponownie, by zresetować', exit: 'Wyjdź', exitTitle: 'Wróć do ekranu startowego',
   nogl: 'Ta gra wymaga WebGL2, którego twoja przeglądarka nie obsługuje.',
   round: 'nr {n}',
@@ -298,37 +305,82 @@ function reverb(ac, seconds = 3, decay = 2.6) {
   return verb;
 }
 
-/* ---------- HUD toggles ---------- */
-/* aria-pressed means "muted", as in the games' HUD; onChange(muted) runs now and on every change */
-function muteButton(btn, onChange) {
-  const paint = () => {
-    const m = settings.muted;
-    btn.setAttribute('aria-pressed', String(m)); btn.textContent = sharedT()(m ? 'muted' : 'sound');
-    if (onChange) onChange(m);
-  };
-  btn.onclick = () => set({ muted: !settings.muted });
-  on(paint); paint();
-}
-/* hap: the page's haptics object, with .on and .go(pattern) */
-function hapButton(btn, hap) {
-  const paint = () => {
-    hap.on = !!settings.hap;
-    btn.setAttribute('aria-pressed', String(!hap.on)); btn.textContent = sharedT()(hap.on ? 'hap' : 'noHap');
-  };
-  btn.onclick = () => { set({ hap: !settings.hap }); if (settings.hap) hap.go(10); };
-  on(paint); paint();
-}
+/* ---------- settings menu ---------- */
+const svg = d => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  gear: svg('<circle cx="10" cy="10" r="2.5"/><path d="M8.6 2h2.8l.4 2.2 1.5.9 2.1-.8 1.4 2.4-1.7 1.5v1.7l1.7 1.5-1.4 2.4-2.1-.8-1.5.9-.4 2.2H8.6l-.4-2.2-1.5-.9-2.1.8-1.4-2.4 1.7-1.5V8.2L3.2 6.7l1.4-2.4 2.1.8 1.5-.9z"/>'),
+  sound: svg('<path d="M3 7.5h3l4-3.5v12l-4-3.5H3zM13 7.5a3.5 3.5 0 0 1 0 5M15 5a7 7 0 0 1 0 10"/>'),
+  muted: svg('<path d="M3 7.5h3l4-3.5v12l-4-3.5H3zM13 8l4 4M17 8l-4 4"/>'),
+  hap: svg('<path d="M7 3h6v14H7zM4 7v6M1.5 8.5v3M16 7v6M18.5 8.5v3"/>'),
+  noHap: svg('<path d="M7 3h6v14H7zM3 17 17 3"/>')
+};
+/* Order: haptics, sound, volumes, language, reset. Options:
+   app: this game's save; "Reset progress" shows once it exists, and the second tap clears it and reloads.
+   reset: replaces clearing the whole save (a game that keeps some options). all: true = reset everything (launcher).
+   hap: the page's haptics object, with .on, .ok() and .go(pattern); without one the toggle follows navigator.vibrate.
+   onMute(muted): now and on every change. onToggle(open): the menu opened or closed.
+   onTouch(): a sound control was used (a chance to start audio). onPreview(): the effects slider was let go. */
+function menu(btn, { app, reset: custom, all, hap, onMute, onToggle, onTouch, onPreview } = {}) {
+  const T = sharedT();
+  const el = (tag, cls, parent) => { const n = document.createElement(tag); if (cls) n.className = cls; parent?.append(n); return n; };
+  const back = el('div', 'cw-back', document.body), box = el('div', 'cw-menu', document.body);
+  back.hidden = box.hidden = true; box.setAttribute('role', 'dialog'); box.tabIndex = -1;
+  const button = (parent, click) => { const b = el('button', '', parent); b.type = 'button'; b.onclick = click; return b; };
+  const toggle = (b, icon, label, on) => { b.innerHTML = ICON[icon] + '<span></span>'; b.lastChild.textContent = label; b.setAttribute('aria-pressed', String(on)); };
 
-/* a two-tap reset for one app: shown once the app has a save; the second tap clears it and reloads the page */
-function resetButton(btn, app, { label, confirm } = {}) {
-  let armed = null;
-  const T = sharedT(), lab = () => label || T('reset'), conf = () => confirm || T('resetConfirm');
-  btn.hidden = read(PREFIX + app) == null; btn.textContent = lab();
-  on(() => { if (!armed) btn.textContent = lab(); });
-  btn.onclick = () => {
-    if (!armed) { btn.textContent = conf(); armed = setTimeout(() => { armed = null; btn.textContent = lab(); }, 3200); return; }
-    clearTimeout(armed); reset(app); location.reload();
+  const hapB = button(box, () => { set({ hap: !settings.hap }); if (settings.hap) { if (hap) hap.go(10); else navigator.vibrate?.(10); } });
+  hapB.hidden = !(hap ? hap.ok() : 'vibrate' in navigator);
+  hapB.title = T('hapTitle');
+  const sndB = button(box, () => { onTouch?.(); set({ muted: !settings.muted }); });
+  const vols = ['effects', 'ambient'].map(key => {
+    const lab = el('label', 'cw-lab', box), name = el('span', '', lab), out = el('output', '', lab), r = el('input', '', box);
+    Object.assign(r, { type: 'range', min: 0, max: 100, step: 1, id: 'cw-' + key }); lab.htmlFor = r.id;
+    r.oninput = () => { onTouch?.(); const v = r.value / 100; set(v > 0 ? { [key]: v, muted: false } : { [key]: v }); };
+    if (key === 'effects') r.onchange = () => onPreview?.();
+    return { key, name, out, r };
+  });
+  const langLab = el('div', 'cw-lab', box), langs = el('div', 'cw-langs', box);
+  const langB = ['en', 'pl'].map(l => { const b = button(langs, () => set({ lang: l })); b.textContent = l.toUpperCase(); b.dataset.lang = l; return b; });
+  const resetB = button(box), note = el('p', 'cw-note', box);
+  note.hidden = !all;
+
+  let armed = null, msg = 'resetNote';
+  const label = () => T(armed ? 'resetConfirm' : all ? 'resetAll' : 'reset');
+  const disarm = () => { clearTimeout(armed); armed = null; resetB.textContent = label(); };
+  resetB.onclick = () => {
+    if (!armed) { armed = setTimeout(disarm, 3200); resetB.textContent = label(); return; }
+    disarm();
+    if (all) { msg = resetAll() ? 'resetDone' : 'resetNone'; paint(); return; }
+    (custom || (() => reset(app)))(); location.reload();
   };
+  const paint = () => {
+    if (hap) hap.on = !!settings.hap;
+    toggle(hapB, settings.hap ? 'hap' : 'noHap', T(settings.hap ? 'hap' : 'noHap'), !!settings.hap);
+    toggle(sndB, settings.muted ? 'muted' : 'sound', T(settings.muted ? 'muted' : 'sound'), !settings.muted);
+    sndB.title = T('soundTitle');
+    for (const v of vols) { v.name.textContent = T(v.key); v.r.value = Math.round(settings[v.key] * 100); v.out.textContent = v.r.value + '%'; }
+    langLab.textContent = T('language');
+    for (const b of langB) b.setAttribute('aria-pressed', String(b.dataset.lang === settings.lang));
+    resetB.textContent = label(); note.textContent = T(msg);
+    btn.title = T('settings'); btn.setAttribute('aria-label', T('settings')); box.setAttribute('aria-label', T('settings'));
+    onMute?.(settings.muted);
+  };
+
+  const open = v => {
+    if (!box.hidden === v) return;
+    if (v) { resetB.hidden = !all && (!app || read(PREFIX + app) == null); msg = 'resetNote'; paint(); } else disarm();
+    back.hidden = box.hidden = !v; btn.setAttribute('aria-expanded', String(v));
+    onToggle?.(v);
+    if (v) box.focus({ preventScroll: true }); else btn.blur();
+  };
+  open.isOpen = () => !box.hidden;
+  btn.innerHTML = ICON.gear; btn.setAttribute('aria-expanded', 'false');
+  btn.onclick = () => open(box.hidden);
+  back.onclick = () => open(false);
+  /* while it is open, keys stay here: no game shortcuts behind it */
+  addEventListener('keydown', e => { if (box.hidden) return; e.stopPropagation(); if (e.key === 'Escape') { open(false); btn.focus(); } }, true);
+  on(paint); paint();
+  return open;
 }
 
 /* the HUD's Exit button: drops the current play and returns to the game's intro screen (saved progress stays). beforeLeave() can flush a save. */
@@ -338,12 +390,12 @@ function exitButton(btn, beforeLeave) {
 
 /* a "How to play" sheet: btn opens it, its .close buttons and Esc shut it. onChange(open) lets the page pause or resume */
 function panel(btn, el, onChange) {
-  const open = v => { if (!el.hidden === v) return; el.hidden = !v; if (onChange) onChange(v); if (v) (el.querySelector('.close') || el).focus?.(); else btn?.focus?.(); };
+  const open = v => { if (!el.hidden === v) return; el.hidden = !v; if (onChange) onChange(v); if (v) { (el.querySelector('.close') || el).focus?.({ preventScroll: true }); el.scrollTop = 0; } else btn?.focus?.(); };
   if (btn) btn.onclick = () => open(true);
   for (const c of el.querySelectorAll('.close')) c.onclick = () => open(false);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) open(false); });
   return open;
 }
 
-window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, muteButton, hapButton, resetButton, exitButton, panel };
+window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, menu, exitButton, panel };
 })();

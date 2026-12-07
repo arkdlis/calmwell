@@ -13,6 +13,7 @@
    PICTURE: the whole screen is the loom, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink, six warm hues, each pair with its own dither texture.
    TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, square board centred, message line bottom. */
 #hud.on{opacity:1;pointer-events:auto}
+@media (max-width:400px){#brand{font-size:0}}   /* the buttons need the room; the empty brand still pushes them right */
 </style>
 </head>
 <body data-game="threads">
@@ -24,9 +25,8 @@
   <span id="puzNo" class="count no"></span>
   <button id="reset" data-t-title="reset.title" data-t="reset.btn"></button>
   <button id="hint" data-t-title="hint.title" data-t="hint"></button>
-  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
-  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
   <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
+  <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
@@ -36,7 +36,6 @@
   <div class="acts"><button id="go" class="primary" data-t="begin"></button></div>
   <p class="how" data-th="how"></p>
   <p id="stats"></p>
-  <button class="reset" id="wipe" hidden></button>
 </main>
 <p id="nogl" data-t="nogl"></p>
 
@@ -296,7 +295,6 @@ const rip=new Float32Array(16).fill(-99);let ripI=0;
 function addRipple(x,y,s){if(still)return;rip.set([x,y,now(),s],ripI*4);ripI=(ripI+1)%4;}
 let store=Calmwell.load('threads',{n:1,done:0},'calmwell-threads');
 const save=()=>{Calmwell.save('threads',store);};
-Calmwell.resetButton($('#wipe'),'threads');
 const cxy=c=>[c%N,(c/N)|0];
 const centre=c=>[ox+(c%N+.5)*C,oy+(((c/N)|0)+.5)*C];
 
@@ -560,13 +558,13 @@ const Hap={on:true,lab:null,last:0,
     if(this.ios){const a=[].concat(p);let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
   }catch(e){}}
 };
-if(Hap.ok())$('#hap').hidden=false;
-Calmwell.hapButton($('#hap'),Hap);
-Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+Calmwell.menu($('#cog'),{app:'threads',hap:Hap,onMute:m=>Snd.muted=m});
 Calmwell.exitButton($('#exit'));
 
 /* ---------- start ---------- */
-if(store.done)$('#stats').textContent=tr('stats',{n:store.done});
+const showStats=()=>{if(store.done)$('#stats').textContent=tr('stats',{n:store.done});};
+showStats();
+tr.on(()=>{showStats();if(ready)$('#puzNo').textContent=tr('round',{n:String(store.n).padStart(2,'0')});});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');

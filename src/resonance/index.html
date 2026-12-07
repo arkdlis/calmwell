@@ -50,9 +50,8 @@
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
   <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Resonance</b></span>
   <span id="moveNo" class="count no">no. 01</span>
-  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
-  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
   <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
+  <button id="cog" class="gear"></button>
 </header>
 <div id="cue">
   <button class="cb cta" id="hear" data-t-title="hear.title" data-t-label="hear.title">
@@ -70,7 +69,6 @@
   <p class="desc" data-g="desc"></p>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
   <p id="stats"></p>
-  <button class="reset" id="wipe" hidden></button>
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
@@ -365,7 +363,6 @@ let store=Calmwell.load('resonance',{bestMove:0,found:0,discovered:[]},'calmwell
 found=store.found||0;calm=1-Math.exp(-found/18);
 if(Array.isArray(store.discovered))store.discovered.forEach(k=>{if(k>=0&&k<NK)disc[k]=0;});
 const save=()=>{Calmwell.save('resonance',store);};
-Calmwell.resetButton($('#wipe'),'resonance');
 const pick=a=>a[(Math.random()*a.length)|0];
 /* a line stays fully readable for at least 5 s (longer for longer lines) before the next may replace it */
 let sayT,dimT,shownAt=-99,shownHold=0;
@@ -513,9 +510,7 @@ const Hap={on:true,last:0,
   ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator);},
   go(p){if(!this.on||!this.ok())return;const t=performance.now();if(t-this.last<80)return;this.last=t;try{navigator.vibrate(p);}catch(e){}}
 };
-if(Hap.ok())$('#hap').hidden=false;
-Calmwell.hapButton($('#hap'),Hap);
-Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+Calmwell.menu($('#cog'),{app:'resonance',hap:Hap,onMute:m=>Snd.muted=m});
 Calmwell.exitButton($('#exit'));
 
 /* ---------- input: relative drag, finer when slower ---------- */
@@ -554,7 +549,8 @@ document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
 
 /* ---------- start ---------- */
 const nDisc=()=>disc.reduce((n,v)=>n+(v>=0?1:0),0);
-if(found||nDisc()){$('#stats').textContent=tr('stats',{a:found,b:nDisc(),c:NK,d:store.bestMove||0});}
+const showStats=()=>{if(found||nDisc()){$('#stats').textContent=tr('stats',{a:found,b:nDisc(),c:NK,d:store.bestMove||0});}};
+showStats();tr.on(()=>{showStats();$('#moveNo').textContent=tr('round',{n:String(movement).padStart(2,'0')});});
 let shownFrom=0,shownTo=0,shownT0=0,shownDur=1;
 function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=dur;}
 function shownNow(){const x=Math.min(Math.max((now()-shownT0)/shownDur,0),1),e=x*x*(3-2*x);return shownFrom+(shownTo-shownFrom)*e;}

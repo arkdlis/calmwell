@@ -59,7 +59,6 @@ h1{font-weight:300;font-size:clamp(30px,6vmin,54px);letter-spacing:.38em;padding
   <p class="small" id="warn" hidden></p>
   <p class="small" data-t="note"></p>
   <p class="small" id="rec"></p>
-  <button class="reset" id="wipe" hidden></button>
  </div>
 </main>
 
@@ -100,6 +99,9 @@ body.dim .ctl{opacity:0;pointer-events:none}body.dim.touched .ctl{opacity:.7;poi
 .ctl button{font-size:11px;height:34px;letter-spacing:.2em;padding:0 10px 0 calc(10px + .2em)}
 .over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;padding:24px;background:rgba(23,18,14,.4)}
 .over.on{display:flex}.over p{margin:0;font-size:clamp(14px,2.2vmin,17px);letter-spacing:.14em}.over .small{font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+#cog{position:fixed;z-index:4;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));transition:opacity 1.2s}
+body.session #cog{opacity:.45}body.dim #cog{opacity:0;pointer-events:none}body.dim.touched #cog{opacity:.7;pointer-events:auto}
+.ctl{margin-right:42px}
 @media(max-width:560px){#clock{top:calc(58px + env(safe-area-inset-top))}#note{top:calc(82px + env(safe-area-inset-top))}}   /* the controls take the top row */
 #tap{background:none}#tap p{opacity:.3;font-size:12px;letter-spacing:.24em;text-transform:uppercase}
 </style>
@@ -107,9 +109,10 @@ body.dim .ctl{opacity:0;pointer-events:none}body.dim.touched .ctl{opacity:.7;poi
  <div id="clock"></div>
  <div id="word"></div>
  <div id="line"></div>
- <div class="ctl"><button class="sndBtn" data-t="sound"></button><button id="pauseB" data-t="pause"></button><button id="stopB" data-t="stop"></button></div>
+ <div class="ctl"><button id="pauseB" data-t="pause"></button><button id="stopB" data-t="stop"></button></div>
 </section>
 <div id="note"></div>
+<button id="cog" class="gear"></button>
 <div class="over" id="pausedO"><p data-t="paused"></p><div class="bar"><button id="resumeB" data-t="resume"></button><button id="stopB2" data-t="stop"></button></div></div>
 <div class="over" id="endO"><p data-t="done"></p><p class="small" id="rec2"></p><div class="bar"><button id="againB" data-t="again"></button><button id="backB" data-t="back"></button></div></div>
 <div class="over" id="tap"><p data-t="tapReturn"></p></div>
@@ -121,41 +124,41 @@ const CW=Calmwell.settings;   // shared: lang, muted, volume
 
 /* ---------- text ---------- */
 const T={
-en:{backL:'Back to launcher',length:'Length',settings:'Settings',close:'Close',begin:'Begin',sound:'Sound',
+en:{backL:'Back to launcher',length:'Length',settings:'Customise',close:'Close',begin:'Begin',sound:'Sound',
 note:'A relaxation exercise, not medical advice. Breathe gently; stop if you feel unwell.',
 settle:'Settle',settleF:'A short reset at your desk',coherent:'Coherent',coherentF:'Slow, even breathing',long:'Long exhale',longF:'Winding down for sleep',sit:'Sit',sitF:'Silent meditation with bells',silent:'Silent',
 sitL:'Sit comfortably.',eyes:'Close your eyes if you like.',soft:'Breathe softly.',dizzy:'If you feel dizzy, breathe normally.',normal:'Breathe normally.',open:'Open your eyes when you like.',done:'Done. Take your time.',
 in:'In',hold:'Hold',out:'Out',pause:'Pause',paused:'Paused',resume:'Resume',stop:'Stop',again:'Again',back:'Back to plans',tapReturn:'Tap to return',
 wakeNote:'This browser may let the screen sleep. Keep it awake in your device settings.',
-rec:'Practised {m} min · {n} {s}',wipe:'Reset progress',wipeQ:'Tap again to reset',sess1:'session',sessN:'sessions',
+rec:'Practised {m} min · {n} {s}',sess1:'session',sessN:'sessions',
 pattern:'Pattern (seconds)',pIn:'In',pHold:'Hold',pOut:'Out',rate:'{r} breaths a minute',rateWarn:'Keep the pattern between 3 and 10 breaths a minute.',
 ramp:'Ease in',words:'Phase words',first:'First minute',always:'Always',off:'Off',on:'On',cue:'Breath sound',
 eyesK:'Eyes',invite:'Invite to close',keepOpen:'Keep open',startBell:'Start bell',interval:'Interval bells',every:'{n} min',half:'Halfway',endBell:'End bell',
 bellVol:'Bell volume',drone:'Drone',droneG:'Gmaj9#11',droneE:'Em9',noise:'Background',wind:'Wind',steady:'Steady',noiseVol:'Background level',
-clock:'Clock',hidden:'Hidden',left:'Remaining',elapsed:'Elapsed',wake:'Keep screen awake',haptics:'Vibration (Android)',reset:'Reset this plan'},
-pl:{backL:'Wróć do listy gier',length:'Czas',settings:'Ustawienia',close:'Zamknij',begin:'Zacznij',sound:'Dźwięk',
+clock:'Clock',hidden:'Hidden',left:'Remaining',elapsed:'Elapsed',wake:'Keep screen awake',reset:'Reset this plan'},
+pl:{backL:'Wróć do listy gier',length:'Czas',settings:'Dostosuj',close:'Zamknij',begin:'Zacznij',sound:'Dźwięk',
 note:'Ćwiczenie relaksacyjne, nie porada medyczna. Oddychaj łagodnie; przerwij, jeśli poczujesz się źle.',
 settle:'Wyciszenie',settleF:'Krótki reset przy biurku',coherent:'Równy oddech',coherentF:'Wolny, równy oddech',long:'Długi wydech',longF:'Wyciszenie przed snem',sit:'Cisza',sitF:'Medytacja w ciszy z dzwonkami',silent:'Bez rytmu',
 sitL:'Usiądź wygodnie.',eyes:'Zamknij oczy, jeśli chcesz.',soft:'Oddychaj łagodnie.',dizzy:'Jeśli poczujesz zawroty głowy, oddychaj normalnie.',normal:'Oddychaj normalnie.',open:'Otwórz oczy, kiedy zechcesz.',done:'Gotowe. Nie spiesz się.',
 in:'Wdech',hold:'Zatrzymaj',out:'Wydech',pause:'Pauza',paused:'Pauza',resume:'Wznów',stop:'Zakończ',again:'Jeszcze raz',back:'Wróć do planów',tapReturn:'Dotknij, aby wrócić',
 wakeNote:'Ta przeglądarka może wygasić ekran. Wyłącz wygaszanie w ustawieniach urządzenia.',
-rec:'Praktyka: {m} min · {n} {s}',wipe:'Wyczyść postęp',wipeQ:'Dotknij ponownie, by wyczyścić',
+rec:'Praktyka: {m} min · {n} {s}',
 pattern:'Rytm (sekundy)',pIn:'Wdech',pHold:'Zatrzymaj',pOut:'Wydech',rate:'Tempo: {r} na minutę',rateWarn:'Utrzymaj rytm od 3 do 10 oddechów na minutę.',
 ramp:'Łagodny start',words:'Podpowiedzi faz',first:'Pierwsza minuta',always:'Zawsze',off:'Wył.',on:'Wł.',cue:'Dźwięk oddechu',
 eyesK:'Oczy',invite:'Zachęcaj do zamknięcia',keepOpen:'Otwarte',startBell:'Dzwonek na start',interval:'Dzwonki w trakcie',every:'co {n} min',half:'W połowie',endBell:'Dzwonek na koniec',
 bellVol:'Głośność dzwonka',drone:'Dron',droneG:'Gmaj9#11',droneE:'Em9',noise:'Tło',wind:'Wiatr',steady:'Równy szum',noiseVol:'Głośność tła',
-clock:'Zegar',hidden:'Ukryty',left:'Pozostało',elapsed:'Upłynęło',wake:'Nie wygaszaj ekranu',haptics:'Wibracje (Android)',reset:'Zresetuj ten plan'}};
+clock:'Zegar',hidden:'Ukryty',left:'Pozostało',elapsed:'Upłynęło',wake:'Nie wygaszaj ekranu',reset:'Zresetuj ten plan'}};
 const plSess=n=>n===1?'sesja':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?'sesje':'sesji';
 
 /* ---------- plans and settings ---------- */
-const DEF={len:10,pat:[5,0,5,0],ramp:1,words:'first',cue:1,eyes:'invite',startBell:1,interval:0,endBell:2,bellVol:.6,drone:'g',noise:'off',noiseVol:.2,clock:'left',wake:1,haptics:1};
+const DEF={len:10,pat:[5,0,5,0],ramp:1,words:'first',cue:1,eyes:'invite',startBell:1,interval:0,endBell:2,bellVol:.6,drone:'g',noise:'off',noiseVol:.2,clock:'left',wake:1};
 const PLANS={
  settle:{pace:1,def:{len:3,pat:[4,0,6,0],eyes:'open'}},
  coherent:{pace:1,def:{len:10,pat:[5.5,0,5.5,0]}},
  long:{pace:1,sleep:1,ease:1,def:{len:15,pat:[4,0,7,0],endBell:0}},
  sit:{pace:0,def:{len:20,interval:5,words:'off'}}};
 const LENS=[2,3,5,7,10,12,15,20,25,30,40,45,60];
-const NUMK=['ramp','cue','startBell','interval','endBell','wake','haptics'];
+const NUMK=['ramp','cue','startBell','interval','endBell','wake'];
 
 const store=Calmwell.load('breath',{},'calmwell-breath');
 const save=()=>Calmwell.save('breath',store);
@@ -171,7 +174,6 @@ const recText=()=>{const n=store.rec.n,m=Math.floor(store.rec.min);return n?t('r
 function render(){
  document.documentElement.lang=CW.lang;
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
- document.querySelectorAll('.sndBtn').forEach(b=>b.setAttribute('aria-pressed',!CW.muted));
  $('#plans').innerHTML=Object.keys(PLANS).map(p=>{const c=cfg(p);
   const pat=PLANS[p].pace?c.pat.filter((x,i)=>x||i%2===0).map(num).join(' · ')+' s':t('silent');
   return `<button class="plan" data-plan="${p}" aria-pressed="${p===store.plan}"><b>${t(p)}</b><span>${t(p+'F')}</span><em>${pat} · ${c.len} min</em></button>`}).join('');
@@ -180,7 +182,6 @@ function render(){
  const bad=PLANS[store.plan].pace&&(period(c)<6||period(c)>20);
  $('#begin').disabled=bad;$('#warn').hidden=!bad;$('#warn').textContent=t('rateWarn');
  $('#rec').textContent=recText();
- Calmwell.resetButton($('#wipe'),'breath',{label:t('wipe'),confirm:t('wipeQ')});   // practice record and every plan's settings
  renderSet(c);
 }
 function renderSet(c){
@@ -197,7 +198,7 @@ function renderSet(c){
  h+=seg('eyes',['invite','open'],v=>t(v==='open'?'keepOpen':'invite'));
  h+=seg('startBell',[1,0],onoff)+seg('interval',[0,1,2,5,10,-1],v=>v===0?t('off'):v<0?t('half'):t('every',{n:v}))+seg('endBell',[0,1,2,3],v=>v?String(v):t('off'))+range('bellVol');
  h+=seg('drone',['g','e','off'],v=>v==='off'?t('off'):t(v==='g'?'droneG':'droneE'))+seg('noise',['wind','steady','off'],tl)+range('noiseVol');
- h+=seg('clock',['left','elapsed'],tl)+seg('wake',[1,0],onoff)+seg('haptics',[1,0],onoff);
+ h+=seg('clock',['left','elapsed'],tl)+seg('wake',[1,0],onoff);
  h+=`<div class="row"><button id="resetB">${t('reset')}</button></div>`;
  $('#setTitle').textContent=t(store.plan);$('#setBody').innerHTML=h;
 }
@@ -214,7 +215,7 @@ $('#setBody').addEventListener('click',e=>{
  if(b.dataset.pi){const c=cfg(store.plan),i=+b.dataset.pi,p=[...c.pat],lim=[[2,10],[0,7],[2,12],[0,7]][i];p[i]=Math.max(lim[0],Math.min(lim[1],p[i]+Number(b.dataset.d)));setCfg('pat',p);}
 });
 $('#setBody').addEventListener('change',e=>{if(e.target.dataset.r)setCfg(e.target.dataset.r,Number(e.target.value));});
-document.querySelectorAll('.sndBtn').forEach(b=>b.onclick=()=>Calmwell.set({muted:!CW.muted}));
+Calmwell.menu($('#cog'),{app:'breath'});   // reset clears the practice record and every plan's settings
 
 /* ---------- visual: ember field ---------- */
 const cv=$('#c');const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
@@ -493,7 +494,7 @@ function frame(ms){
    if(b.k!==S.lastK){S.lastK=b.k;
     const w=S.c.words,show=w==='always'||(w==='first'&&(st<S.A+62||b.k<20));
     const we=$('#word');if(show){we.textContent=t(b.ph);we.className='on';}else we.className='';
-    if(S.c.haptics&&navigator.vibrate&&!document.hidden&&(b.ph==='in'||b.ph==='out'))try{navigator.vibrate(b.ph==='in'?12:[8,70,8])}catch(e){}}
+    if(CW.hap&&navigator.vibrate&&!document.hidden&&(b.ph==='in'||b.ph==='out'))try{navigator.vibrate(b.ph==='in'?12:[8,70,8])}catch(e){}}
   }else{
    if(S.lastK!==-1&&!(S.pace&&st<S.rel)){S.lastK=-1;$('#word').className='';}
    target=st>=S.E?.06:S.pace&&st>=S.rel?.28+.07*Math.sin(st*.7):S.pace?(.3+.05*Math.sin(st*.5))*Math.min(1,Math.max(0,(S.A-st)/5)):.32+.04*Math.sin(st*.45);

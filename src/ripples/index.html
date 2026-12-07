@@ -14,6 +14,8 @@
    COLOUR: night, ember, glow, cream ink; voices told apart by shape (circle = your high part and the echo, diamond = your low part, square = the game's part). TYPE: IBM Plex Sans light, spaced capitals.
    LAYOUT: thin HUD top, the pond centred with its turn word inside, progress and Pause/How right under it, voice line bottom. */
 #hud.on{opacity:1}#hud.on button{pointer-events:auto}
+/* narrow bar: the name goes (the empty brand still pushes the rest right), and while paused the counter makes way for Exit */
+@media (max-width:480px){#brand{font-size:0}#hud:has(#leave:not([hidden])) #run{display:none}}
 /* the turn word sits in the middle of the pond, where the eyes already are */
 #turn{position:fixed;transform:translate(-50%,-50%);font-size:clamp(11px,1.7vmin,14px);letter-spacing:.32em;padding-left:.32em;text-transform:uppercase;
   color:var(--ink);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .5s}
@@ -55,10 +57,9 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
   <span id="moveNo" class="count no">no. 01</span>
   <span id="run" class="count" aria-live="off"></span>
   <button id="tim" data-t="timing" data-t-title="timingTitle"></button>
-  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
-  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
   <button id="leave" hidden data-t="leave"></button>
   <button id="rest" aria-pressed="false" data-t="pause"></button>
+  <button id="cog" class="gear"></button>
 </header>
 <div id="turn"></div>
 <div id="next" aria-live="off"></div>
@@ -73,7 +74,6 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
   <p class="desc" data-g="desc"></p>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howIntro" data-t="how"></button></div>
   <p id="stats"></p>
-  <button class="reset" id="reset" hidden></button>
 </main>
 <section class="panel" id="tune" hidden data-t-label="timing">
   <h2 data-t="timing"></h2>
@@ -747,7 +747,7 @@ function startCal(){
       p.textContent=tr('pad.set');}else p.textContent=tr('pad.few');
     cal=null;},(t0-ac.currentTime+bt*8+.5)*1000);
 }
-const openHow=()=>{if(began){wasResting=resting;if(!resting)setRest(true);}$('#howLeave').hidden=!began;$('#how').hidden=false;$('#howDone').focus();};
+const openHow=()=>{if(began){wasResting=resting;if(!resting)setRest(true);}$('#howLeave').hidden=!began;$('#how').hidden=false;$('#howDone').focus({preventScroll:true});$('#how').scrollTop=0;};
 $('#howIntro').onclick=openHow;
 $('#howDone').onclick=()=>{$('#how').hidden=true;if(began&&!wasResting)setRest(false);};
 
@@ -763,9 +763,11 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{
 syncOpts();
 
 /* ---------- settings ---------- */
-if(Hap.ok())$('#hap').hidden=false;
-Calmwell.hapButton($('#hap'),Hap);
-Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+let menuWas=false;
+/* opening the menu rests the groove, as How to play does; clearing progress keeps the options (timing, which movements) */
+Calmwell.menu($('#cog'),{app:'ripples',hap:Hap,onMute:m=>Snd.muted=m,
+  reset:()=>{Object.assign(store,{total:0,echoed:0,bestRun:0,move:0,leanSaid:0});save();},
+  onToggle:v=>{if(!began)return;if(v){menuWas=resting;if(!resting)setRest(true,1);}else if(!menuWas)setRest(false);}});
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(document.hidden&&began&&!resting)setRest(true);});
 
 /* ---------- progress dots under the pond ---------- */
@@ -774,14 +776,11 @@ function drawDots(){const el=$('#dots');if(!mv){el.innerHTML='';return;}
 
 /* ---------- start ---------- */
 function showStats(){const any=store.echoed||store.move||store.total;
-  $('#stats').textContent=any?tr('stats',{a:store.echoed,b:store.bestRun,c:store.move}):'';
-  const r=$('#reset');r.hidden=!any;r.textContent=tr('reset');r._armed=0;}
+  $('#stats').textContent=any?tr('stats',{a:store.echoed,b:store.bestRun,c:store.move}):'';}
 $('#run').textContent=tr('run',{n:0});
 showStats();
-/* clearing progress keeps your settings (timing, sound, haptics, options); a second press within 3 s confirms */
-$('#reset').onclick=()=>{const r=$('#reset');
-  if(!r._armed){r._armed=1;r.textContent=tr('resetConfirm');clearTimeout(r._t);r._t=setTimeout(()=>{r._armed=0;r.textContent=tr('reset');},3000);return;}
-  clearTimeout(r._t);Object.assign(store,{total:0,echoed:0,bestRun:0,move:0,leanSaid:0});save();hintL=0;lastType='';showStats();$('#go').focus();};
+tr.on(()=>{showStats();$('#run').textContent=tr('run',{n:run});$('#moveNo').textContent=tr('round',{n:String(store.move+1).padStart(2,'0')});
+  $('#rest').textContent=tr(resting?'resume':'pause');$('#pad').textContent=tr('pad.idle');});
 /* back to the start screen: the groove stops, the record stays */
 function toStart(){
   if(!began)return;

@@ -22,9 +22,8 @@
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
   <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Mandala</b></span>
   <button id="clr" data-t="clear" data-t-title="clearTitle"></button>
-  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
-  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
   <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
+  <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
@@ -336,9 +335,7 @@ const Hap={on:true,lab:null,last:0,busy:0,
       if(this.ios){let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
     }catch(e){}}
 };
-if(Hap.ok())$('#hap').hidden=false;
-Calmwell.hapButton($('#hap'),Hap);
-Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+Calmwell.menu($('#cog'),{hap:Hap,onMute:m=>Snd.muted=m});
 Calmwell.exitButton($('#exit'));
 
 let sayT;
@@ -441,7 +438,7 @@ function inputTick(){
     }
   }
 }
-addEventListener('keydown',e=>{if(!began&&(e.key==='Enter'||e.key===' ')&&document.activeElement!==$('#go')){e.preventDefault();$('#go').click();}});
+addEventListener('keydown',e=>{if(!began&&(e.key==='Enter'||e.key===' ')&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();$('#go').click();}});
 $('#clr').onclick=()=>{for(const e of events)e.dead=1;events=[];say(tr('say.clear'));};
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
 

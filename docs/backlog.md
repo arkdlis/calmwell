@@ -22,18 +22,21 @@ Feedback from playing on Android (Chrome). Items are roughly in suggested order.
 - [x] **Verify on the phone**: confirmed on Android, the choppiness is gone.
 
 ## 2. Settings menu (all pages)
-- [ ] **One shared settings menu** on every page, including the launcher.
-- [ ] **Icon button:** replace the "Settings" text with a single icon.
-- [ ] **Move sound/mute into the menu.**
-- [ ] **Remove the top-bar sound and haptics toggles** in Mandala and the other games.
-- [ ] **Icons** on the sound and haptics toggles inside the menu.
-- [ ] **Order:** haptics, sound/mute, volume sliders, language, reset.
+- [x] **One shared settings menu** on every page, including the launcher.
+- [x] **Icon button:** replace the "Settings" text with a single icon.
+- [x] **Move sound/mute into the menu.**
+- [x] **Remove the top-bar sound and haptics toggles** in Mandala and the other games.
+- [x] **Icons** on the sound and haptics toggles inside the menu.
+- [x] **Order:** haptics, sound/mute, volume sliders, language, reset.
+  - In a game, reset clears that game's progress (it replaces the intro's reset button); on the launcher it clears everything.
+  - Breath's own per-plan button is now "Customise", and its vibration option follows the shared haptics toggle.
+- [ ] **Check on the phone.**
 
 ## 3. Ripples
-- [ ] **How to play** opens scrolled to the bottom; it should open at the top.
-- [ ] **Top buttons** are cramped and don't fit the screen. Recheck after section 2.
+- [x] **How to play** opens scrolled to the bottom; it should open at the top.
+- [x] **Top buttons** are cramped and don't fit the screen. Recheck after section 2.
 
 ## 4. Nonogram
-- [ ] **Remove text messages** such as "Picture complete". It overlaps the buttons and stays visible after the next puzzle starts. The game doesn't need this kind of message at all.
-- [ ] **Rename "Another" to "Next"** (and update the Polish label).
-- [ ] **Even spacing** between the button rows after solving.
+- [x] **Remove text messages** such as "Picture complete". It overlaps the buttons and stays visible after the next puzzle starts. The game doesn't need this kind of message at all.
+- [x] **Rename "Another" to "Next"** (and update the Polish label).
+- [x] **Even spacing** between the button rows after solving.

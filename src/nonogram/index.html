@@ -11,17 +11,16 @@
 <style>
 /* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: read the numbers and let a shape of light settle out of the fog.
    PICTURE: the whole screen is the board, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink.
-   TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, board with clues centred, tools and message line bottom. */
+   TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, board with clues centred, tools bottom. */
 .bar{position:fixed;left:0;right:0;display:flex;align-items:center;gap:10px;opacity:0;transition:opacity 1.2s;pointer-events:none}
 .bar.on,#hud.on{opacity:1;pointer-events:auto}
 #hud{top:0;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));height:calc(56px + env(safe-area-inset-top))}
-#tools{bottom:0;justify-content:center;padding:0 calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+#tools{bottom:0;justify-content:center;flex-wrap:wrap;padding:0 calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 #brand{margin-right:0}
 #sizeBtn{margin-right:auto;letter-spacing:.14em;padding:0 12px 0 calc(12px + .14em)}
 .seg{display:flex}
 .seg button+button{margin-left:-1px}
 .seg button{padding:0 12px 0 calc(12px + .24em)}
-#line{bottom:calc(62px + env(safe-area-inset-bottom))}
 .sizes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .sizes button{letter-spacing:.12em;padding:0 12px 0 calc(12px + .12em);background:#17120ecc}
 .sizes button[aria-pressed=true]{background:var(--ink)}
@@ -34,9 +33,10 @@
 #after{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;
   opacity:0;pointer-events:none;transition:opacity 1.2s}
 #after.on{opacity:1;pointer-events:auto}
-body.after #line{bottom:calc(150px + env(safe-area-inset-bottom))}
+#after .sizes.lv{margin-top:0}   /* the three rows sit one gap apart */
 @media (max-width:480px){.bar{gap:6px}#tools button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}}
 @media (max-width:440px){#brand{display:none}#tools{gap:4px}#tools button{padding:0 7px 0 calc(7px + .12em);letter-spacing:.12em}}
+@media (max-width:400px){#hud #sizeBtn{letter-spacing:0;padding:0 6px}}   /* room for the Polish labels */
 </style>
 </head>
 <body data-game="nonogram">
@@ -46,13 +46,11 @@ body.after #line{bottom:calc(150px + env(safe-area-inset-bottom))}
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
   <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Nonogram</b></span>
   <button id="sizeBtn" data-t-title="size.title" aria-expanded="false">10 × 10</button>
-  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
-  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
   <button id="reset" data-t-title="reset.title" data-t="reset.btn"></button>
   <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
+  <button id="cog" class="gear"></button>
 </header>
 <div id="panel" role="dialog" data-t-label="size.title"><div class="sizes" id="hudSizes"></div><div class="sizes lv" id="hudLevels"></div><p class="note" id="hudNote"></p></div>
-<p id="line" aria-live="polite"></p>
 <nav id="tools" class="bar">
   <div class="seg" role="group" data-t-label="tool">
     <button id="mFill" aria-pressed="true" data-t-title="fill.title" data-t="fill"></button><button id="mMark" aria-pressed="false" data-t-title="mark.title" data-t="mark"></button>
@@ -70,7 +68,6 @@ body.after #line{bottom:calc(150px + env(safe-area-inset-bottom))}
   <div id="introWrap"><div class="sizes" id="introSizes"></div><div class="sizes lv" id="introLevels"></div><p class="note" id="introNote"></p></div>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
   <p id="stats"></p>
-  <button class="reset" id="wipe" hidden></button>
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
@@ -242,7 +239,7 @@ const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   'size.title':'Size and level', 'reset.btn':'Reset', 'reset.title':'Clear the board', 'reset.ask':'Clear all?', tool:'Tool',
   fill:'Fill', 'fill.title':'Taps and drags fill squares', mark:'Mark', 'mark.title':'Taps and drags mark squares you know are empty',
-  undo:'Undo', redo:'Redo', hint:'Hint', 'hint.title':'Fill one square for you', tidy:'Tidy', 'tidy.title':'Clear the squares that are wrong', another:'Another',
+  undo:'Undo', redo:'Redo', hint:'Hint', 'hint.title':'Fill one square for you', tidy:'Tidy', 'tidy.title':'Clear the squares that are wrong', another:'Next',
   levels:['Gentle','Steady','Deep'],
   how:'How to play',
   'how.1':'Each number is a run of filled squares in that row or column, in order, with at least one gap between runs.',
@@ -250,13 +247,12 @@ const tr=Calmwell.i18n({en:{
   'how.3':'<b>Hint</b> fills one square. <b>Tidy</b> clears the squares that are wrong. Gentle, Steady and Deep set the difficulty.',
   'how.4':'Every puzzle can be solved without guessing.',
   'need.big':'Larger sizes need a larger screen.',
-  'say.clean':'Nothing to fix.', 'say.tidy':'Wrong squares cleared.', 'say.solved':'Picture complete.', 'say.start':'Fill the squares the numbers describe.',
   solved:'Solved · {list}'
 },
  pl:{
   'size.title':'Rozmiar i poziom', 'reset.btn':'Wyczyść', 'reset.title':'Wyczyść planszę', 'reset.ask':'Wyczyścić wszystko?', tool:'Narzędzie',
   fill:'Wypełnij', 'fill.title':'Stuknięcia i przeciągnięcia wypełniają pola', mark:'Zaznacz', 'mark.title':'Stuknięcia i przeciągnięcia zaznaczają pola, o których wiesz, że są puste',
-  undo:'Cofnij', redo:'Ponów', hint:'Podpowiedź', 'hint.title':'Wypełnij za ciebie jedno pole', tidy:'Porządki', 'tidy.title':'Wyczyść błędne pola', another:'Kolejna',
+  undo:'Cofnij', redo:'Ponów', hint:'Podpowiedź', 'hint.title':'Wypełnij za ciebie jedno pole', tidy:'Porządki', 'tidy.title':'Wyczyść błędne pola', another:'Następna',
   levels:['Łagodny','Równy','Głęboki'],
   how:'Jak grać',
   'how.1':'Każda liczba to ciąg wypełnionych pól w tym wierszu lub kolumnie, po kolei, z co najmniej jednym wolnym polem między ciągami.',
@@ -264,10 +260,9 @@ const tr=Calmwell.i18n({en:{
   'how.3':'<b>Podpowiedź</b> wypełnia jedno pole. <b>Porządki</b> czyszczą błędne pola. Poziomy Łagodny, Równy i Głęboki ustalają trudność.',
   'how.4':'Każdą łamigłówkę da się rozwiązać bez zgadywania.',
   'need.big':'Większe rozmiary wymagają większego ekranu.',
-  'say.clean':'Nie ma co poprawiać.', 'say.tidy':'Błędne pola wyczyszczone.', 'say.solved':'Obrazek gotowy.', 'say.start':'Wypełnij pola opisane liczbami.',
   solved:'Rozwiązane · {list}'
 }});
-const cv=$('#gl'),probe=$('#probe'),lineEl=$('#line'),intro=$('#intro');
+const cv=$('#gl'),probe=$('#probe'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now();
@@ -485,7 +480,6 @@ let store={v:2,size:10,level:0,cur:{},solved:{}};
 }
 store.cur=store.cur||{};store.solved=store.solved||{};
 const save=()=>{Calmwell.save('nonogram',store);};
-Calmwell.resetButton($('#wipe'),'nonogram');
 const newSeed=()=>(Math.random()*2147483647)|0;
 
 /* ---------- layout ---------- */
@@ -745,10 +739,9 @@ function tidyUp(){
   if(!canPlay())return;
   const entry=[];
   for(let i=0;i<N*N;i++)if((st[i]===1&&!pz.sol[i])||(st[i]===2&&pz.sol[i])){entry.push([i,st[i],0]);setCell(i,0,false);}
-  if(!entry.length){Snd.tick(.4);say(tr('say.clean'));return;}
+  if(!entry.length){Snd.tick(.4);return;}
   undoS.push(entry);redoS=[];checkLines(entry.map(e=>e[0]),true);persist();tools();
   const [x,y]=centre(entry[0][0]);Snd.erase(entry[0][0]%N,x);if(entry.length>1)setTimeout(()=>Snd.erase(entry[entry.length-1][0]%N,x),90);
-  say(tr('say.tidy'));
 }
 let resetArm=0;
 function reset(){
@@ -762,9 +755,6 @@ function reset(){
 }
 
 /* ---------- finishing ---------- */
-let sayT;
-function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
-  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
 let afterT;
 function finish(){
   if(done)return;done=true;
@@ -775,13 +765,12 @@ function finish(){
   for(let k=0;k<4;k++)addRipple(cx,cy,.75-k*.12,k*.55);
   Snd.solved();Hap.go([12,110,12,110,24]);
   store.solved[LV]=(store.solved[LV]||0)+1;delete store.cur[key(N,LV)];save();
-  say(tr('say.solved'));
-  afterT=setTimeout(()=>{store.size=N;store.level=LV;pickRows();$('#after').classList.add('on');document.body.classList.add('after');},still?1500:4400);
+  afterT=setTimeout(()=>{store.size=N;store.level=LV;pickRows();$('#after').classList.add('on');},still?1500:4400);
   $('#tools').classList.remove('on');
 }
 function next(n,lv=LV){
   if(!began)return;
-  clearTimeout(afterT);$('#after').classList.remove('on');document.body.classList.remove('after');$('#panel').classList.remove('on');$('#sizeBtn').setAttribute('aria-expanded','false');
+  clearTimeout(afterT);$('#after').classList.remove('on');$('#panel').classList.remove('on');$('#sizeBtn').setAttribute('aria-expanded','false');
   fade(0,1.3);
   setTimeout(()=>{
     start(n,lv);fade(1,1.9);$('#tools').classList.add('on');
@@ -817,7 +806,7 @@ function pickRows(){
 function choose(id,n,lv){
   if(id==='intro'){store.size=n;store.level=lv;save();pickRows();return;}
   if(id==='hud'&&n===N&&lv===LV&&!done){togglePanel(false);return;}
-  if(id==='after'){store.size=n;store.level=lv;pickRows();return;}   // after a solve, Another starts it
+  if(id==='after'){store.size=n;store.level=lv;pickRows();return;}   // after a solve, Next starts it
   next(n,lv);
 }
 const sizeRows=pickRows;
@@ -826,6 +815,7 @@ $('#sizeBtn').onclick=e=>{e.stopPropagation();if(!began||done)return;togglePanel
 document.addEventListener('pointerdown',e=>{if($('#panel').classList.contains('on')&&!e.target.closest('#panel,#sizeBtn')){togglePanel(false);e.stopPropagation();}},true);
 Calmwell.panel($('#howB'),$('#how'));
 $('#another').onclick=()=>next(+store.size,+store.level);
+tr.on(()=>{pickRows();if(began)$('#sizeBtn').textContent=N+' × '+N+' · '+LVN(LV);});
 
 /* ---------- controls ---------- */
 const setMode=m=>{mode=m;$('#mFill').setAttribute('aria-pressed',String(m===1));$('#mMark').setAttribute('aria-pressed',String(m===2));};
@@ -918,9 +908,7 @@ const Hap={on:true,lab:null,last:0,busy:0,
       if(this.ios){let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
     }catch(e){}}
 };
-if(Hap.ok())$('#hap').hidden=false;
-Calmwell.hapButton($('#hap'),Hap);
-Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+Calmwell.menu($('#cog'),{app:'nonogram',hap:Hap,onMute:m=>Snd.muted=m});
 Calmwell.exitButton($('#exit'));
 
 /* ---------- start ---------- */
@@ -928,7 +916,7 @@ $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   if(+store.size!==N||+store.level!==LV)start(+store.size,+store.level);
   began=true;intro.classList.add('gone');$('#hud').classList.add('on');$('#tools').classList.add('on');
-  fade(1,2.4);say(tr('say.start'));
+  fade(1,2.4);
 };
 
 /* ---------- frame ---------- */

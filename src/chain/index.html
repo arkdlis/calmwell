@@ -29,9 +29,8 @@
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back">←</a>
   <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Chain</b></span>
   <span id="moveNo" class="count no"></span>
-  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
-  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
   <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
+  <button id="cog" class="gear"></button>
 </header>
 <div id="goal" aria-live="polite"><span id="goalText"></span><div id="goalBar"></div></div>
 <p id="line" aria-live="polite"></p>
@@ -41,7 +40,6 @@
   <p class="desc" data-g="desc"></p>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
   <p id="stats"></p>
-  <button class="reset" id="wipe" hidden></button>
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
@@ -410,7 +408,6 @@ const rip=new Float32Array(16).fill(-99);let ripI=0;
 function addRipple(x,y,s){if(still)return;rip.set([x,y,now(),s],ripI*4);ripI=(ripI+1)%4;}
 let store=Calmwell.load('chain',{best:0,rings:0,moves:0,m:1},'calmwell-chain');
 const save=()=>{store.m=movement;store.goal=goal;Calmwell.save('chain',store);};
-Calmwell.resetButton($('#wipe'),'chain');
 Calmwell.panel($('#howB'),$('#how'));
 const nCol=()=>movement<3?4:movement<5?5:6;
 const frostOn=()=>movement>=3;
@@ -900,13 +897,12 @@ const Hap={on:true,lab:null,last:0,
     if(this.ios){const a=[].concat(p);let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
   }catch(e){}}
 };
-if(Hap.ok())$('#hap').hidden=false;
-Calmwell.hapButton($('#hap'),Hap);
-Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+Calmwell.menu($('#cog'),{app:'chain',hap:Hap,onMute:m=>Snd.muted=m});
 Calmwell.exitButton($('#exit'));
 
 /* ---------- start ---------- */
-if(store.best)$('#stats').textContent=tr('stats',{a:store.best,b:store.rings,c:store.moves});
+const showStats=()=>{if(store.best)$('#stats').textContent=tr('stats',{a:store.best,b:store.rings,c:store.moves});};
+showStats();tr.on(()=>{showStats();if(began)showGoal();});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');goalEl.classList.add('on');

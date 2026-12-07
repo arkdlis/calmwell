@@ -44,7 +44,7 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
   padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left))}
 #brand{font-size:12px;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap;margin-right:auto}
 #brand b{font-weight:300;color:var(--rule)}
-@media (max-width:480px){#bar{gap:6px}#brand{letter-spacing:.22em}#bar button{font-size:11px;letter-spacing:.16em;padding:0 9px 0 calc(9px + .16em);height:34px}}
+@media (max-width:480px){#bar{gap:6px}#brand{letter-spacing:.22em}}
 @media (max-width:440px){#brand b{display:none}}
 #row{position:fixed;left:0;right:0;top:calc(64px + env(safe-area-inset-top));display:flex;gap:10px;align-items:flex-start;overflow-x:auto;scrollbar-width:none;
   padding:6px calc(14px + env(safe-area-inset-right)) 14px calc(18px + env(safe-area-inset-left))}
@@ -57,8 +57,7 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 </style>
 <header id="bar" class="fade off">
   <span id="brand">Calmwell <b data-t="bar.games"></b></span>
-  <button id="snd" aria-pressed="true" data-t="sound" data-t-title="soundTitle"></button>
-  <button id="cog" aria-expanded="false" aria-controls="sheet" data-t="settings"></button>
+  <button id="cog" class="gear"></button>
 </header>
 <nav id="row" class="off" data-t-label="bar.nav"></nav>
 
@@ -96,50 +95,23 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 </section>
 <p id="hint" class="fade off" data-t="hint"></p>
 
-<style>
-#sheet{position:fixed;top:calc(60px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:min(300px,calc(100vw - 28px));
-  background:var(--panel);border:1px solid var(--edge);padding:20px;display:flex;flex-direction:column;gap:14px;transition:opacity .35s,transform .35s}
-#sheet.off{transform:translateY(-6px)}
-#sheet .lbl{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.24em;text-transform:uppercase}
-#sheet output{color:var(--rule);font-variant-numeric:tabular-nums}
-#sheet button{width:100%}
-#langs button{flex:1}
-.small{font-size:12px;letter-spacing:.04em;line-height:1.6;color:var(--rule)}
-</style>
-<div id="sheet" class="off" role="dialog" data-t-label="settings">
-  <label class="lbl" for="volFx"><span data-t="effects"></span><output id="volFxOut"></output></label>
-  <input id="volFx" type="range" min="0" max="100" step="1">
-  <label class="lbl" for="volAmb"><span data-t="ambient"></span><output id="volAmbOut"></output></label>
-  <input id="volAmb" type="range" min="0" max="100" step="1">
-  <div class="lbl"><span data-t="language"></span></div>
-  <div id="langs" style="display:flex;gap:8px"><button data-lang="en">EN</button><button data-lang="pl">PL</button></div>
-  <button id="hapT" aria-pressed="true" data-t="hap" data-t-title="hapTitle" hidden></button>
-  <button id="reset" data-t="reset.all"></button>
-  <p class="small" id="resetMsg" data-t="reset.note"></p>
-</div>
-
 <script>
 {
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   'intro.0':'Quiet games for a short break',
-  skip:'Skip', settings:'Settings', enter:'Enter', prev:'Previous game', next:'Next game', 'bar.games':'· Games', 'bar.nav':'Games',
-  hint:'← → browse · Enter to open', effects:'Effects', ambient:'Ambient', language:'Language',
-  'reset.all':'Reset saved progress', 'reset.note':'Deletes progress and settings for every Calmwell game on this device.',
-  'reset.done':'Done. Every game starts fresh.', 'reset.none':'Nothing was saved yet.',
+  skip:'Skip', enter:'Enter', prev:'Previous game', next:'Next game', 'bar.games':'· Games', 'bar.nav':'Games',
+  hint:'← → browse · Enter to open',
   'enter.aria':'Enter {name}'
 },
  pl:{
   'intro.0':'Ciche gry na krótką przerwę',
-  skip:'Pomiń', settings:'Ustawienia', enter:'Wejdź', prev:'Poprzednia gra', next:'Następna gra', 'bar.games':'· Gry', 'bar.nav':'Gry',
-  hint:'← → przeglądaj · Enter otwiera', effects:'Efekty', ambient:'Tło', language:'Język', hap:'Wibracje',
-  'reset.all':'Zresetuj zapisany postęp', 'reset.note':'Usuwa postęp i ustawienia wszystkich gier Calmwell na tym urządzeniu.',
-  'reset.done':'Gotowe. Każda gra zaczyna od nowa.', 'reset.none':'Nic jeszcze nie zapisano.',
+  skip:'Pomiń', enter:'Wejdź', prev:'Poprzednia gra', next:'Następna gra', 'bar.games':'· Gry', 'bar.nav':'Gry',
+  hint:'← → przeglądaj · Enter otwiera',
   'enter.aria':'Wejdź do: {name}'
 }});
 const txt=$('#txt'),cv=$('#gl'),title=$('#title'),line=$('#line'),begin=$('#begin'),skip=$('#skip'),bar=$('#bar'),row=$('#row'),info=$('#info'),
-      kindEl=$('#kind'),nameEl=$('#name'),descEl=$('#desc'),enter=$('#enter'),countEl=$('#count'),sheet=$('#sheet'),cog=$('#cog'),snd=$('#snd'),
-      vols={effects:[$('#volFx'),$('#volFxOut')],ambient:[$('#volAmb'),$('#volAmbOut')]},hint=$('#hint'),resetBtn=$('#reset'),hapT=$('#hapT'),resetMsg=$('#resetMsg');
+      kindEl=$('#kind'),nameEl=$('#name'),descEl=$('#desc'),enter=$('#enter'),countEl=$('#count'),hint=$('#hint');
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now(),now=()=>(performance.now()-T0)/1000;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
@@ -695,14 +667,13 @@ addEventListener('pageshow',()=>{tw.zoom=tw.fade=null});
 
 /* keyboard, wheel and swipe */
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!sheet.classList.contains('off')){toggleSheet(false);cog.focus();return}
-  if(phase!=='lobby'||!sheet.classList.contains('off'))return;
+  if(phase!=='lobby')return;
   if(e.key==='ArrowRight'){audio();show(cur+1);e.preventDefault()}
   else if(e.key==='ArrowLeft'){audio();show(cur-1);e.preventDefault()}
   else if(e.key==='Enter'&&!(document.activeElement&&document.activeElement.matches('button,a,input'))){enter.click()}
 });
 let wheelLock=0,wacc=0;
-addEventListener('wheel',e=>{if(phase!=='lobby'||!sheet.classList.contains('off'))return;
+addEventListener('wheel',e=>{if(phase!=='lobby'||menu.isOpen())return;
   wacc+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
   if(Math.abs(wacc)>60&&now()>wheelLock){audio();show(cur+Math.sign(wacc));wheelLock=now()+.55;wacc=0}},{passive:true});
 let sx=null,sy=0;
@@ -711,25 +682,7 @@ addEventListener('pointerup',e=>{if(sx===null||phase!=='lobby')return;const dx=e
   if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.3){audio();startDrone();show(cur+(dx<0?1:-1))}});
 
 /* ---------- settings ---------- */
-function paintSound(){hapT.setAttribute('aria-pressed',!!set.hap);document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===set.lang));snd.setAttribute('aria-pressed',!set.muted);for(const k in vols){const [r,o]=vols[k];r.value=Math.round(set[k]*100);o.textContent=r.value+'%'}}
-paintSound();Calmwell.on(paintSound);
-snd.addEventListener('click',()=>{audio();startDrone();Calmwell.set({muted:!set.muted})});
-for(const k in vols){const r=vols[k][0];               // effects previews with a pluck, ambient with the lobby hum
-  r.addEventListener('input',()=>{audio();startDrone();const v=r.value/100;Calmwell.set(v>0?{[k]:v,muted:false}:{[k]:v})});
-  if(k==='effects')r.addEventListener('change',()=>pluck(GAMES[cur].f,.1));}
-function toggleSheet(open){sheet.classList.toggle('off',!open);cog.setAttribute('aria-expanded',open);cog.setAttribute('aria-pressed',open);if(open)vols.effects[0].focus()}
-cog.addEventListener('click',()=>toggleSheet(sheet.classList.contains('off')));
-addEventListener('pointerdown',e=>{if(!sheet.classList.contains('off')&&!sheet.contains(e.target)&&e.target!==cog)toggleSheet(false)});
-let armed=null;
-resetBtn.addEventListener('click',()=>{
-  if(!armed){resetBtn.textContent=tr('resetConfirm');armed=setTimeout(()=>{armed=null;resetBtn.textContent=tr('reset.all')},3200);return}
-  clearTimeout(armed);armed=null;resetBtn.textContent=tr('reset.all');
-  const n=Calmwell.resetAll();
-  resetMsg.textContent=tr(n?'reset.done':'reset.none');
-});
-document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>Calmwell.set({lang:b.dataset.lang})));
-if('vibrate' in navigator)hapT.hidden=false;
-hapT.addEventListener('click',()=>{Calmwell.set({hap:!set.hap});if(set.hap)navigator.vibrate?.(10)});
+const menu=Calmwell.menu($('#cog'),{all:true,onTouch:()=>{audio();startDrone()},onPreview:()=>pluck(GAMES[cur].f,.1)});   // effects previews with a pluck, ambient with the lobby hum
 
 /* a link back from a game (index.html#lobby) lands straight in the lobby */
 if(location.hash==='#lobby')toLobby(true);

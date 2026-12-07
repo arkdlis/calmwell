@@ -24,9 +24,8 @@
   <span id="fieldNo" class="count no"></span>
   <span id="left" class="count" aria-live="polite"></span>
   <button id="flag" aria-pressed="false" data-t-title="mark.title" data-t="mark"></button>
-  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
-  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
   <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
+  <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
@@ -36,7 +35,6 @@
   <div class="acts"><button id="go" class="primary" data-t="begin"></button></div>
   <p class="how" data-th="how"></p>
   <p id="stats"></p>
-  <button class="reset" id="wipe" hidden></button>
 </main>
 <p id="nogl" data-t="nogl"></p>
 
@@ -232,7 +230,6 @@ function nb(i,fn){const x=i%cols,y=(i/cols)|0;
     const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<cols&&b<rows)fn(b*cols+a);}}
 let store=Calmwell.load('sweeper',{fields:0,still:0},'calmwell:field');
 const save=()=>{Calmwell.save('sweeper',store);};
-Calmwell.resetButton($('#wipe'),'sweeper');
 
 function newBoard(){
   pickDims();fit();total=cols*rows;
@@ -470,13 +467,13 @@ const Hap={on:true,lab:null,
     if(this.ios){const a=[].concat(p);let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
   }catch(e){}}
 };
-if(Hap.ok())$('#hap').hidden=false;
-Calmwell.hapButton($('#hap'),Hap);
-Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
+Calmwell.menu($('#cog'),{app:'sweeper',hap:Hap,onMute:m=>Snd.muted=m});
 Calmwell.exitButton($('#exit'));
 
 /* ---------- start ---------- */
-if(store.fields)$('#stats').textContent=tx('stats',{a:store.fields,b:store.still});
+const showStats=()=>{if(store.fields)$('#stats').textContent=tx('stats',{a:store.fields,b:store.still});};
+showStats();
+tx.on(()=>{showStats();if(st){$('#fieldNo').textContent=tx('round',{n:String(field).padStart(2,'0')});hudCount();}});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');

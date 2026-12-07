@@ -22,9 +22,8 @@
   <span id="brand"><span class="w">Calmwell · </span><b data-g="name">Breakout</b></span>
   <span id="moveNo" class="count no"></span>
   <span id="calm" class="count" aria-live="polite"></span>
-  <button id="snd" aria-pressed="false" data-t-title="soundTitle">Sound</button>
-  <button id="hap" aria-pressed="false" data-t-title="hapTitle" hidden>Haptics</button>
   <button id="exit" data-t="exit" data-t-title="exitTitle"></button>
+  <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
@@ -33,7 +32,6 @@
   <p class="desc" data-g="desc"></p>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
   <p id="stats"></p>
-  <button class="reset" id="wipe" hidden></button>
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
@@ -389,7 +387,6 @@ const pad={x:5,flash:-99};
 const rings=new Float32Array(24).fill(-99),rip=new Float32Array(16).fill(-99);let ringI=0,ripI=0;
 let store=Calmwell.load('breakout',{bestCalm:0,bestMove:0},'calmwell-breakout');
 let saveT=0;const save=()=>{Calmwell.save('breakout',store);};
-Calmwell.resetButton($('#wipe'),'breakout');
 const later=(d,fn)=>{events.push({t:simT+d,fn});events.sort((a,b)=>a.t-b.t);};
 const base=()=>FH/2.1;
 /* bricks dissolve, unscored, once they come within ~30% of the screen of the paddle */
@@ -758,7 +755,7 @@ addEventListener('keydown',e=>{
   else if((e.key===' '||e.key==='ArrowUp')&&began){e.preventDefault();tap();}
 });
 addEventListener('keyup',e=>{if((e.key==='ArrowLeft'||e.key==='a')&&keyDir<0)keyDir=0;if((e.key==='ArrowRight'||e.key==='d')&&keyDir>0)keyDir=0;});
-document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
+document.addEventListener('visibilitychange',()=>{paused=document.hidden||menuOpen;});
 
 /* ---------- sound ---------- */
 const Snd={muted:false,ac:null,ci:0,last:3,sl:new Map(),hums:[],
@@ -837,15 +834,15 @@ const Hap={on:true,lab:null,last:0,busy:0,
       if(this.ios){let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
     }catch(e){}}
 };
-if(Hap.ok())$('#hap').hidden=false;
-Calmwell.hapButton($('#hap'),Hap);
+let menuOpen=false;
+Calmwell.menu($('#cog'),{app:'breakout',hap:Hap,onMute:m=>Snd.muted=m,onToggle:v=>{menuOpen=v;paused=v;keyDir=0;}});
 Calmwell.panel($('#howB'),$('#how'));
-Calmwell.muteButton($('#snd'),m=>Snd.muted=m);
 Calmwell.exitButton($('#exit'),()=>{try{save()}catch(e){}});
 
 /* ---------- start ---------- */
 hudCalm();
-if(store.bestCalm||store.bestMove)$('#stats').textContent=tr('stats',{a:store.bestCalm,b:store.bestMove});
+const showStats=()=>{if(store.bestCalm||store.bestMove)$('#stats').textContent=tr('stats',{a:store.bestCalm,b:store.bestMove});};
+showStats();tr.on(()=>{showStats();if(began){hudCalm();$('#moveNo').textContent=tr('round',{n:String(move).padStart(2,'0')});}});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');
