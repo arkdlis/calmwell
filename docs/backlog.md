@@ -19,7 +19,7 @@ Feedback from playing on Android (Chrome). Items are roughly in suggested order.
   - At 0 the master (muted), ambient or effects bus disconnects after its fade, so nothing behind it is rendered: muting, or turning the background to 0, frees that load.
   - Touch devices ask for a `'balanced'` buffer instead of the smallest. Ripples judges taps on the heard time, so it compensates.
   - Leaving a page closes its AudioContext (`pagehide`); a page restored from the back/forward cache reloads. This should stop the old room's echoes on iPad after going back to the launcher.
-- [ ] **Verify on the phone**, starting with Mandala, then Breath and Ripples.
+- [x] **Verify on the phone**: confirmed on Android, the choppiness is gone.
 
 ## 2. Settings menu (all pages)
 - [ ] **One shared settings menu** on every page, including the launcher.
