@@ -461,7 +461,7 @@ function update(dt){
 /* ---------- sound ---------- */
 const Snd={muted:false,ac:null,
   init(){
-    const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
+    const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
     const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
     wet.gain.value=.6;verb.connect(wet).connect(master.effects);
@@ -471,16 +471,16 @@ const Snd={muted:false,ac:null,
     // ambient wind and a breathing hum, as in the other rooms
     Calmwell.audio.ambience(ac,master.ambient,{wind:.45,humLevel:.6});   // quieter bed: this room is about hearing pitch
     // your voice: a thin sine that follows the slider
-    const mk=(f,hs)=>{const g=ac.createGain();g.gain.value=0;const os=hs.map(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
-        o.frequency.value=f*h;og.gain.value=a;o.connect(og).connect(g);o.start();return[o,h];});return{g,os};};
-    this.uv=mk(220,[[1,1],[2,.16]]);this.uv.g.connect(this.bus);
+    // each voice's partials are one wavetable oscillator (15 running, not 44)
+    const mk=(f,hs)=>{const g=ac.createGain();g.gain.value=0;return{g,o:Calmwell.audio.partials(ac,f,hs,g,ac.currentTime,1e9,0)[0]};};
+    this.uv=mk(220,[[1,1],[2,.16]]);this.uv.g.connect(this.bus);Calmwell.audio.krate(this.uv.o.frequency);
     // the plate's own voices: one per mode, fuller, and wetter
-    this.mv=FREQ.map(f=>{const v=mk(f,[[1,1],[2,.24],[3,.07]]);v.os[0][0].detune.value=-1.5;v.os[1][0].detune.value=2;
+    this.mv=FREQ.map(f=>{const v=mk(f,[[1,1],[2,.24],[3,.07]]);v.o.detune.value=-1.5;
       v.g.connect(this.bus);return v;});
   },
   update(f,Rm,p){
     const ac=this.ac;if(!ac)return;const t=ac.currentTime;
-    this.uv.os.forEach(([o,h])=>o.frequency.setTargetAtTime(f*h,t,.02));
+    this.uv.o.frequency.setTargetAtTime(f,t,.02);
     this.uv.g.gain.setTargetAtTime(p*.048*(1-sstep(.75,.98,Rm)),t,.04);
     for(let k=0;k<NK;k++){const r=Rk[k];this.mv[k].g.gain.setTargetAtTime(r>.02?p*.09*Math.pow(r,1.2):0,t,.05);}
   },
@@ -489,8 +489,7 @@ const Snd={muted:false,ac:null,
     const g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.018);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
     g.connect(p);p.connect(this.dry);p.connect(this.send);
-    [[1,1],[2,.22],[3,.06]].forEach(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
-      o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*6;og.gain.value=a;o.connect(og).connect(g);o.start(when);o.stop(when+dur+.05);});
+    Calmwell.audio.partials(ac,f,[[1,1],[2,.22],[3,.06]],g,when,when+dur+.05);
   },
   chime(f,when,level){this.tone(f,when,level,0,3.4);},
   /* the cue: brighter, longer, and the plate steps back while it rings */

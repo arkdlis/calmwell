@@ -307,7 +307,7 @@ addEventListener('resize',resize);resize();
 let ac=null,master=null,verb=null;
 function initAudio(){
  if(!ac){
-  ac=new (window.AudioContext||window.webkitAudioContext)();
+  ac=Calmwell.audio.context();
   master=Calmwell.audio.master(ac,{compressor:{threshold:-20,ratio:3},suspendHidden:false});   // follows shared volume and mute
   verb=Calmwell.audio.reverb(ac,4,3);const wet=ac.createGain();wet.gain.value=.5;verb.connect(wet).connect(master);   // sends are already scaled by the ambient/effects volumes
  }
@@ -318,11 +318,12 @@ const nbuf=(sec,k)=>{const sr=ac.sampleRate,N=sr*sec,M=sr>>2,b=ac.createBuffer(2
   for(let i=0;i<N;i++)d[i]=i<M?tmp[i]*(i/M)+tmp[N+i]*(1-i/M):tmp[i];}          // seamless loop
  return b;};
 function strike(at,f,amp,dest){
- [[1,1,10],[2.76,.42,6.5],[5.4,.2,3.6],[8.93,.09,2.2]].forEach(([r,a,d],i)=>[-1,1].forEach(s=>{
-  const o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();
-  o.frequency.value=f*r+s*(.7+i*.45);p.pan.value=s*.22;            // detuned pairs beat like a bowl
-  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(amp*a*.16,at+.006);g.gain.exponentialRampToValueAtTime(1e-4,at+d);
-  o.connect(g).connect(p).connect(dest);o.start(at);o.stop(at+d+.05);}));
+ [-1,1].forEach(s=>{const p=ac.createStereoPanner();p.pan.value=s*.22;p.connect(dest);
+  [[1,1,10],[2.76,.42,6.5],[5.4,.2,3.6],[8.93,.09,2.2]].forEach(([r,a,d],i)=>{
+   const o=ac.createOscillator(),g=ac.createGain();
+   o.frequency.value=f*r+s*(.7+i*.45);                              // detuned pairs beat like a bowl
+   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(amp*a*.16,at+.006);g.gain.exponentialRampToValueAtTime(1e-4,at+d);
+   o.connect(g).connect(p);o.start(at);o.stop(at+d+.05);});});
 }
 function buildAudio(S){
  const c=S.c,src=S.src,T0=S.T0;
@@ -337,8 +338,8 @@ function buildAudio(S){
  if(c.drone!=='off'){
   const notes=c.drone==='e'?[82.41,123.47,196,293.66,369.99]:[98,146.83,246.94,369.99,440],lv=[.05,.04,.026,.018,.014];
   notes.forEach((f,i)=>{const ng=G(lv[i]),lfo=ac.createOscillator(),lg=G(lv[i]*.5);lfo.frequency.value=.03+i*.013;lfo.connect(lg).connect(ng.gain);lfo.start();src.push(lfo);
-   [[1,1],[2,.25],[3,.08]].forEach(([h,a])=>[-1,1].forEach(s=>{const o=ac.createOscillator(),p=ac.createStereoPanner();o.frequency.value=f*h;o.detune.value=s*(3+i*.7);p.pan.value=s*(.2+i*.12);
-    o.connect(G(a*.5)).connect(p).connect(ng);o.start();src.push(o);}));
+   [-1,1].forEach(s=>{const o=ac.createOscillator(),p=ac.createStereoPanner();o.setPeriodicWave(Calmwell.audio.wave(ac,[0,.5,.125,.04]));   // harmonics 1-3, one wavetable
+    o.frequency.value=f;o.detune.value=s*(3+i*.7);p.pan.value=s*(.2+i*.12);o.connect(p).connect(ng);o.start();src.push(o);});
    ng.connect(bus.drone);});
  }
  const loop=b=>{const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.start();src.push(s);return s;};
@@ -346,14 +347,14 @@ function buildAudio(S){
   const b=nbuf(8,.2);
   [[-1,420,.5],[1,900,.5],[-.4,1800,.28],[.4,3000,.2]].forEach(([pan,f,l],i)=>{
    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.3;bp.frequency.value=f;
-   const lf=ac.createOscillator();lf.frequency.value=.031+i*.017;lf.connect(G(f*.45)).connect(bp.frequency);lf.start();src.push(lf);
+   const lf=ac.createOscillator();lf.frequency.value=.031+i*.017;Calmwell.audio.krate(bp.frequency);lf.connect(G(f*.45)).connect(bp.frequency);lf.start();src.push(lf);
    const g=G(l),gl2=ac.createOscillator();gl2.frequency.value=.047+i*.021;gl2.connect(G(l*.45)).connect(g.gain);gl2.start();src.push(gl2);
    const p=ac.createStereoPanner();p.pan.value=pan;loop(b).connect(bp).connect(g).connect(p).connect(bus.noise);});
  }else if(c.noise==='steady'){
   const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.Q.value=.5;loop(nbuf(9,.12)).connect(lp).connect(G(1.1)).connect(bus.noise);
  }
  // breath cue: a warm pad on the drone's chord; it swells and its filter opens on the way in, and closes on the way out
- const cg=S.cg=G(1e-4),cf=S.cf=ac.createBiquadFilter();cf.type='lowpass';cf.Q.value=1.1;cf.frequency.value=240;
+ const cg=S.cg=G(1e-4),cf=S.cf=ac.createBiquadFilter();cf.type='lowpass';cf.Q.value=1.1;cf.frequency.value=240;Calmwell.audio.krate(cf.frequency);   // slow sweeps: k-rate is enough
  cf.connect(cg).connect(bus.cue);
  const n=24,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<n;k++)im[k]=Math.pow(k,-1.7);   // soft harmonics: between a sine and a saw
  const wave=ac.createPeriodicWave(re,im);
@@ -361,7 +362,7 @@ function buildAudio(S){
  chord.forEach((f,i)=>[-1,1].forEach(s=>{
   const o=ac.createOscillator(),p=ac.createStereoPanner(),lf=ac.createOscillator();
   o.setPeriodicWave(wave);o.frequency.value=f;o.detune.value=s*(5+i*1.5);p.pan.value=s*(.2+i*.1);
-  lf.frequency.value=.07+i*.023+(s>0?.011:0);lf.connect(G(4)).connect(o.detune);                         // slow chorus drift
+  lf.frequency.value=.07+i*.023+(s>0?.011:0);Calmwell.audio.krate(o.detune);lf.connect(G(4)).connect(o.detune);                         // slow chorus drift
   o.connect(G(amp[i])).connect(p).connect(cf);o.start();lf.start();src.push(o,lf);}));
  const sub=ac.createOscillator();sub.frequency.value=chord[0]/2;sub.connect(G(.09)).connect(cf);sub.start();src.push(sub);
 }

@@ -14,7 +14,8 @@
               and the page title (`Name · Calmwell`), and runs again whenever the language changes.
               t.on(fn) runs fn on a language change, for text a page builds in JS (stats, lines).
               To translate: add a `pl` object to COMMON and to each page's dictionary; nothing else changes.
-   Audio      Calmwell.audio.master(ac, {gain, fade, compressor, suspendHidden}) -> GainNode that follows mute, with two buses
+   Audio      Calmwell.audio.context() -> a new AudioContext (a roomier buffer on touch devices; closed when the page is left).
+              Calmwell.audio.master(ac, {gain, fade, compressor, suspendHidden}) -> GainNode that follows mute, with two buses
               feeding it: .ambient (wind, hum, drones) and .effects (everything you trigger, reverb returns included),
               which follow the ambient and effects volumes.
               Calmwell.audio.level(ac, 'ambient'|'effects') -> a loose GainNode following that volume, for pages that
@@ -23,6 +24,9 @@
               dest at the common level; returns the hum oscillators so a page can retune them
               (pass new pitches through Calmwell.audio.humFreq(f), which keeps them above ~130 Hz).
               Calmwell.audio.reverb(ac, seconds, decay) -> ConvolverNode with a soft noise impulse.
+              Calmwell.audio.partials(ac, f, [[ratio, amp]...], dest, when, end, spread) starts a note's partials (one
+              wavetable oscillator for the whole-number ones); wave(ac, amps) is that cached PeriodicWave.
+              Calmwell.audio.krate(...params) sets params to k-rate, for slow LFOs. See the cost notes above context().
               Levels: ambient sits well under effects; the bed is the reference (wind .05, hum .006/.004 before the
               .7 dry). Effects follow Chain: frequent notes ~.035-.05, single actions ~.05-.06, accents and taps ~.07.
    UI         Calmwell.panel(btn, sheetEl, onChange?) wires a How-to-play sheet (.panel with a .close button) -> open(bool).
@@ -163,11 +167,49 @@ function i18n(dict = {}, auto = true) {
 const sharedT = () => (sharedT.t ||= i18n({}, false));
 
 /* ---------- audio ---------- */
+/* Cost notes (phones run out of audio time long before desktops, and an overrun sounds like a bit crusher):
+   - on touch devices the context asks for a 'balanced' buffer instead of the smallest one, so a busy frame
+     doesn't starve the audio thread; games that judge timing read getOutputTimestamp/outputLatency anyway.
+   - a bus at 0 (muted, or a volume slider at 0) is disconnected once it has faded, and then nothing upstream
+     of it is rendered at all.
+   - slow LFOs drive params at k-rate (one value per 128 samples): an audio-rate input on a filter frequency
+     or a detune recomputes coefficients or pitch for every sample.
+   - harmonic stacks under one envelope are one PeriodicWave oscillator (partials()), not one sine per partial. */
+const contexts = [];
+function context() {
+  const C = window.AudioContext || window.webkitAudioContext;
+  let ac;
+  try { ac = new C({ latencyHint: matchMedia('(pointer:coarse)').matches ? 'balanced' : 'interactive' }); } catch (e) { ac = new C(); }
+  contexts.push(ac);
+  return ac;
+}
+/* leaving the page closes its audio, so no reverb tail or suspended voice survives into the next page;
+   a page restored from the back/forward cache reloads, since its audio is gone */
+addEventListener('pagehide', () => { for (const ac of contexts) try { ac.close(); } catch (e) {} contexts.length = 0; });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+const krate = (...params) => { for (const p of params) try { p.automationRate = 'k-rate'; } catch (e) {} };
+/* g's gain follows value(); at 0 it disconnects after the fade, and reconnects before fading back in.
+   Returns update(), to run on every change. */
+function gate(ac, g, value, tc = .15) {
+  const outs = [], connect = g.connect.bind(g);
+  let cut = false, timer = 0;
+  g.connect = (...a) => { outs.push(a); return cut ? a[0] : connect(...a); };
+  const update = (ramp = true) => {
+    const v = value(); clearTimeout(timer);
+    if (v > 0 && cut) { cut = false; for (const a of outs) connect(...a); }
+    if (ramp) g.gain.setTargetAtTime(v, ac.currentTime, tc);
+    if (v <= 0 && !cut) timer = setTimeout(() => { if (value() <= 0) { cut = true; g.disconnect(); } }, tc * 8000);
+  };
+  g.unGate = () => clearTimeout(timer);
+  return update;
+}
 /* a GainNode that follows settings[key] (ambient or effects); g.off() stops following */
 function level(ac, key) {
   const g = ac.createGain(), v = () => +settings[key] || 0;
   g.gain.value = v();
-  g.off = on(() => g.gain.setTargetAtTime(v(), ac.currentTime, .15));
+  const update = gate(ac, g, v); update(false);
+  const off = on(() => update());
+  g.off = () => { off(); g.unGate(); };
   return g;
 }
 /* gain: the page's own nominal level; the bus sits at gain, or 0 when muted.
@@ -180,14 +222,47 @@ function master(ac, { gain = 1, fade = 0, compressor = true, suspendHidden = tru
     if (typeof compressor === 'object') for (const k in compressor) c[k].value = compressor[k];
     c.connect(out); out = c;
   }
+  const update = gate(ac, g, lvl);
   g.connect(out);
   if (fade) { g.gain.value = 0; g.gain.linearRampToValueAtTime(lvl(), ac.currentTime + fade); }
   else g.gain.value = lvl();
-  on(() => g.gain.setTargetAtTime(lvl(), ac.currentTime, .15));
-  if (suspendHidden) document.addEventListener('visibilitychange', () => { document.hidden ? ac.suspend() : ac.resume(); });
+  update(false);
+  on(() => update());
+  if (suspendHidden) document.addEventListener('visibilitychange', () => { if (ac.state === 'closed') return; document.hidden ? ac.suspend() : ac.resume(); });
   g.ambient = level(ac, 'ambient'); g.ambient.connect(g);
   g.effects = level(ac, 'effects'); g.effects.connect(g);
   return g;
+}
+/* the partials of one note into dest, from when to end: harm is [[ratio, amp], ...]. Whole-number ratios share one
+   PeriodicWave oscillator (cached per context and harm); others get a sine each. spread: random detune in cents.
+   Returns the oscillators, for pages that glide them. */
+const waves = new WeakMap();
+function wave(ac, amps) {
+  const key = amps.join(','); let m = waves.get(ac);
+  if (!m) waves.set(ac, m = new Map());
+  if (!m.has(key)) {
+    const n = amps.length, re = new Float32Array(n), im = new Float32Array(n);
+    amps.forEach((a, h) => im[h] = a);
+    m.set(key, ac.createPeriodicWave(re, im, { disableNormalization: true }));
+  }
+  return m.get(key);
+}
+function partials(ac, f, harm, dest, when, end, spread = 6) {
+  const amps = [0], os = [];
+  for (const [h, a] of harm) {
+    if (Number.isInteger(h)) { amps[h] = (amps[h] || 0) + a; continue; }
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f * h; o.detune.value = (Math.random() - .5) * spread; g.gain.value = a;
+    o.connect(g).connect(dest); o.start(when); o.stop(end); os.push(o);
+  }
+  if (amps.length > 1) {
+    for (let i = 0; i < amps.length; i++) amps[i] ||= 0;
+    const o = ac.createOscillator();
+    if (amps.length === 2 && amps[1] === 1) o.type = 'sine'; else o.setPeriodicWave(wave(ac, amps));
+    o.frequency.value = f; o.detune.value = (Math.random() - .5) * spread;
+    o.connect(dest); o.start(when); o.stop(end); os.unshift(o);
+  }
+  return os;
 }
 /* the shared bed: a band of wind drifting across the ears, and a hum (root and fifth) breathing in and out.
    No reverb: on steady noise and sines it only adds level. wind/hum scale the common level (1 = reference). */
@@ -198,23 +273,26 @@ function ambience(ac, dest, { wind = 1, hum = [98, 146.83], humLevel = 1 } = {})
   for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let l = 0; for (let j = 0; j < d.length; j++) { l += .18 * ((Math.random() * 2 - 1) - l); d[j] = l; } }
   const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
   const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 600; bp.Q.value = .8;
-  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .045; lg.gain.value = 380; lfo.connect(lg).connect(bp.frequency);
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .045; lg.gain.value = 380; krate(bp.frequency); lfo.connect(lg).connect(bp.frequency);
   const wg = ac.createGain(); wg.gain.value = .05 * wind;
-  const pan = ac.createStereoPanner(), pl = ac.createOscillator(), plg = ac.createGain(); pl.frequency.value = .031; plg.gain.value = .6; pl.connect(plg).connect(pan.pan);
+  const pan = ac.createStereoPanner(), pl = ac.createOscillator(), plg = ac.createGain(); pl.frequency.value = .031; plg.gain.value = .6; krate(pan.pan); pl.connect(plg).connect(pan.pan);
   src.connect(bp).connect(wg).connect(pan).connect(dest); src.start(); lfo.start(); pl.start();
   return (hum || []).map((f, i) => {
     const l = ([.0034, .0022][i] ?? .0016) * humLevel, r = [.07, .05][i] ?? .04;
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.createOscillator(), tg = ac.createGain();
-    o.frequency.value = humFreq(f); g.gain.value = l; t.frequency.value = r; tg.gain.value = l * .7; t.connect(tg).connect(g.gain);
+    o.frequency.value = humFreq(f); g.gain.value = l; t.frequency.value = r; tg.gain.value = l * .7; krate(g.gain); t.connect(tg).connect(g.gain);
     o.connect(g).connect(dest); o.start(); t.start();
     return o;
   });
 }
+/* the envelope (1 - x)^decay over `seconds`; the tail under -40 dB is left out (about a sixth of the length,
+   and convolution cost grows with it) */
 function reverb(ac, seconds = 3, decay = 2.6) {
-  const sr = ac.sampleRate, ir = ac.createBuffer(2, sr * seconds, sr), verb = ac.createConvolver();
+  const sr = ac.sampleRate, N = sr * seconds, keep = Math.ceil(N * (1 - Math.pow(.01, 1 / decay)));
+  const ir = ac.createBuffer(2, keep, sr), verb = ac.createConvolver();
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch); let l = 0;
-    for (let i = 0; i < d.length; i++) { l += .35 * ((Math.random() * 2 - 1) - l); d[i] = l * Math.pow(1 - i / d.length, decay); }
+    for (let i = 0; i < keep; i++) { l += .35 * ((Math.random() * 2 - 1) - l); d[i] = l * Math.pow(1 - i / N, decay); }
   }
   verb.buffer = ir;
   return verb;
@@ -267,5 +345,5 @@ function panel(btn, el, onChange) {
   return open;
 }
 
-window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { master, level, ambience, humFreq, reverb }, muteButton, hapButton, resetButton, exitButton, panel };
+window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, muteButton, hapButton, resetButton, exitButton, panel };
 })();

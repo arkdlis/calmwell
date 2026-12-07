@@ -371,9 +371,13 @@ function say(s,delay=0){if(!s)return;setTimeout(()=>{lineEl.style.opacity=0;clea
 /* ---------- sound: the suite's sines and noise reverb, plus a tongue drum, chimes, a frame drum and a chant ---------- */
 const VOW={u:[[320,90,1],[800,110,.3],[2240,170,.1]],o:[[480,90,1],[830,110,.55],[2600,170,.1]],
            a:[[740,100,1],[1180,120,.7],[2600,180,.18]],e:[[480,90,1],[1900,150,.4],[2550,170,.2]]};
-const Snd={muted:false,ac:null,
+/* a vowel's harmonic levels for a chant voice on f0 with nh harmonics, summing to 1 */
+function formant(f0,nh,v){const F=VOW[v],a=[0];let sum=0;
+  for(let h=1;h<=nh;h++){let x=.06;for(const [fc,bw,am] of F)x+=am*Math.exp(-(((f0*h-fc)/bw)**2));x/=Math.pow(h,.55);a[h]=x;sum+=x;}
+  return a.map(x=>x/sum);}
+const Snd={muted:false,ac:null,baked:new Map(),
   init(){
-    const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}),sr=ac.sampleRate;
+    const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2});
     const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
     wet.gain.value=.55;verb.connect(wet).connect(master.effects);
@@ -381,18 +385,18 @@ const Snd={muted:false,ac:null,
     const nb=this.nb=ac.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
     // wind bed, very quiet, drifting between the ears
     Calmwell.audio.ambience(ac,master.ambient,{hum:null,wind:.45});   // quieter bed for the listening rooms
-    // the chant: additive sines through vowel formants, G2 with a D3 above, slow vibrato
+    // the chant: harmonics through vowel formants, G2 with a D3 above, slow vibrato. Each vowel is one wavetable, and
+    // moving between vowels crossfades them (the same as moving every harmonic's level): 8 oscillators, not 42
     this.ch=[[98,26,1,-.25],[146.83,16,.55,.25]].map(([f0,nh,lv,pn])=>{
       const vg=ac.createGain(),p=ac.createStereoPanner();vg.gain.value=0;p.pan.value=pn;vg.connect(p);p.connect(this.dry);p.connect(verb);
       const vib=ac.createOscillator(),vb=ac.createGain();vib.frequency.value=4.4+Math.random()*.7;vb.gain.value=7;vib.connect(vb);vib.start();
-      const hs=[];for(let h=1;h<=nh;h++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f0*h;o.detune.value=(Math.random()-.5)*4;
-        vb.connect(o.detune);g.gain.value=0;o.connect(g).connect(vg);o.start();hs.push({g,f:f0*h,h});}
-      return{vg,hs,lv};});
+      const vs={};for(const v in VOW){const o=ac.createOscillator(),g=ac.createGain();o.setPeriodicWave(Calmwell.audio.wave(ac,formant(f0,nh,v)));
+        o.frequency.value=f0;Calmwell.audio.krate(o.detune);vb.connect(o.detune);g.gain.value=0;o.connect(g).connect(vg);o.start();vs[v]=g;}
+      return{vg,vs,lv};});
     this.vowel('u',ac.currentTime,.5);
+    SC.forEach(f=>{this.bake('t',f);this.bake('c',f);});[98,146.83].forEach(f=>{this.bake('t',f);this.bake('c',f*2);});
   },
-  vowel(v,when,tc=.18){if(!this.ac)return;const F=VOW[v];
-    for(const c of this.ch){let sum=0;const amps=c.hs.map(({f,h})=>{let a=.06;for(const [fc,bw,am] of F)a+=am*Math.exp(-(((f-fc)/bw)**2));a/=Math.pow(h,.55);sum+=a;return a;});
-      c.hs.forEach((x,i)=>x.g.gain.setTargetAtTime(amps[i]/sum,when,tc));}},
+  vowel(v,when,tc=.18){if(!this.ac)return;for(const c of this.ch)for(const k in c.vs)c.vs[k].gain.setTargetAtTime(k===v?1:0,when,tc);},
   breathe(when,lvl,hold){if(!this.ac)return;for(const c of this.ch){c.vg.gain.setTargetAtTime(lvl*c.lv,when,.09);c.vg.gain.setTargetAtTime(lvl*c.lv*.4,when+hold,.5);}},
   noise(when,lvl,freq,Q,dur,dest,type='bandpass',att=.002){const ac=this.ac,src=ac.createBufferSource();src.buffer=this.nb;
     const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=Q;const g=ac.createGain();
@@ -401,19 +405,31 @@ const Snd={muted:false,ac:null,
   out(pan,send=1,dull=0){const ac=this.ac,g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);
     let o=g;if(dull){const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=650;g.connect(lp);o=lp;}
     o.connect(p);p.connect(this.dry);if(send){const s=ac.createGain();s.gain.value=send;p.connect(s).connect(this.send);}return g;},
-  /* steel tongue drum: a soft strike, a tiny downward bend, long sine bloom with faint upper partials */
-  tongue(f,when,lvl,pan=0,dull=0,send=1){if(!this.ac)return;const ac=this.ac,g=this.out(pan,send,dull);g.gain.value=lvl;
+  /* steel tongue drum (a soft strike, a tiny downward bend, long sine bloom with faint upper partials) and chime (bell
+     partials, the suite's D6 bell family): their partials into dest from when, live or into an OfflineAudioContext */
+  tongueP(ac,f,when,dest,spread){
     for(const [h,a,dec] of [[1,1,1.9],[2,.13,.55],[3,.045,.28],[4.18,.02,.12]]){const o=ac.createOscillator(),og=ac.createGain(),fd=dec*(f<220?1.35:1);
-      o.frequency.setValueAtTime(f*h*1.012,when);o.frequency.exponentialRampToValueAtTime(f*h,when+.035);o.detune.value=(Math.random()-.5)*5;
+      o.frequency.setValueAtTime(f*h*1.012,when);o.frequency.exponentialRampToValueAtTime(f*h,when+.035);o.detune.value=(Math.random()-.5)*spread;
       og.gain.setValueAtTime(0,when);og.gain.linearRampToValueAtTime(a,when+.006);og.gain.exponentialRampToValueAtTime(.0001,when+fd);
-      o.connect(og).connect(g);o.start(when);o.stop(when+fd+.05);}
-    this.noise(when,lvl*.25,2600,1.1,.014,g);},
-  /* chime: bell partials, the suite's D6 bell family */
-  chime(f,when,lvl,pan=0,dull=0){if(!this.ac)return;const ac=this.ac,g=this.out(pan,1.2,dull);g.gain.value=lvl;
+      o.connect(og).connect(dest);o.start(when);o.stop(when+fd+.05);}},
+  chimeP(ac,f,when,dest,spread){
     for(const [h,a,dec] of [[1,1,2.1],[2.76,.28,.9],[5.4,.09,.45],[8.93,.03,.24]]){const o=ac.createOscillator(),og=ac.createGain();
-      o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*4;
+      o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*spread;
       og.gain.setValueAtTime(0,when);og.gain.linearRampToValueAtTime(a,when+.003);og.gain.exponentialRampToValueAtTime(.0001,when+dec);
-      o.connect(og).connect(g);o.start(when);o.stop(when+dec+.05);}},
+      o.connect(og).connect(dest);o.start(when);o.stop(when+dec+.05);}},
+  /* each tongue and chime pitch is rendered once and then played from its buffer: one node a note instead of eight.
+     Until a pitch is ready it plays live. The whole note is detuned at random instead of each partial. */
+  bake(k,f){const key=k+f;if(this.baked.has(key))return this.baked.get(key);this.baked.set(key,null);
+    const sr=this.ac.sampleRate,dur=k==='t'?(f<220?2.62:1.96):2.16,oc=new OfflineAudioContext(1,Math.ceil(sr*dur),sr);
+    this[k==='t'?'tongueP':'chimeP'](oc,f,0,oc.destination,0);
+    oc.startRendering().then(b=>this.baked.set(key,b),()=>{});return null;},
+  play(k,f,when,g,spread){const b=this.bake(k,f);if(!b)return false;const s=this.ac.createBufferSource();s.buffer=b;
+    if(s.detune)s.detune.value=(Math.random()-.5)*spread;s.connect(g);s.start(when);return true;},
+  tongue(f,when,lvl,pan=0,dull=0,send=1){if(!this.ac)return;const g=this.out(pan,send,dull);g.gain.value=lvl;
+    if(!this.play('t',f,when,g,5))this.tongueP(this.ac,f,when,g,5);
+    this.noise(when,lvl*.25,2600,1.1,.014,g);},
+  chime(f,when,lvl,pan=0,dull=0){if(!this.ac)return;const g=this.out(pan,1.2,dull);g.gain.value=lvl;
+    if(!this.play('c',f,when,g,4))this.chimeP(this.ac,f,when,g,4);},
   /* frame drum: doum (low, round) and tek (dry rim), shaker (breath of seeds) */
   doum(when,lvl,f=98){if(!this.ac)return;const ac=this.ac,g=this.out(0,.35);g.gain.value=lvl;
     for(const [h,a] of [[1,1],[2,.18]]){const o=ac.createOscillator(),og=ac.createGain();
@@ -428,8 +444,7 @@ const Snd={muted:false,ac:null,
   /* the suite's plain tone (rolled chords) */
   tone(f,when,level,pan=0,dur=2.8){if(!this.ac)return;const ac=this.ac,g=this.out(pan);
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.018);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
-    [[1,1],[2,.22],[3,.06]].forEach(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
-      o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*6;og.gain.value=a;o.connect(og).connect(g);o.start(when);o.stop(when+dur+.05);});},
+    Calmwell.audio.partials(ac,f,[[1,1],[2,.22],[3,.06]],g,when,when+dur+.05);},
   /* Sweeper's tok: a stray tap, quiet and wooden */
   tok(pan){if(!this.ac)return;const ac=this.ac,t=ac.currentTime+.003,g=this.out(pan*.6,.3);
     const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(587.33,t);o.frequency.exponentialRampToValueAtTime(293.66,t+.06);

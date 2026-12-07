@@ -765,7 +765,7 @@ const Snd={muted:false,ac:null,ci:0,last:3,sl:new Map(),hums:[],
   CH:[{s:[196,246.94,293.66,369.99,440,554.37,587.33,739.99,880],roll:[196,246.94,293.66,369.99,440,554.37,739.99],root:98,hum:[98,146.83],pair:[587.33,880]},
       {s:[164.81,196,246.94,293.66,369.99,392,493.88,587.33,739.99],roll:[164.81,246.94,293.66,369.99,392,493.88,739.99],root:82.41,hum:[82.41,123.47],pair:[493.88,739.99]}],
   init(){
-    const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
+    const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
     const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
     wet.gain.value=.6;verb.connect(wet).connect(master.effects);
@@ -779,8 +779,7 @@ const Snd={muted:false,ac:null,ci:0,last:3,sl:new Map(),hums:[],
     const g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.018);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
     g.connect(p);p.connect(this.dry);p.connect(this.send);
-    [[1,1],[2,.22],[3,.06]].forEach(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
-      o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*6;og.gain.value=a;o.connect(og).connect(g);o.start(when);o.stop(when+dur+.05);});
+    Calmwell.audio.partials(ac,f,[[1,1],[2,.22],[3,.06]],g,when,when+dur+.05);
   },
   // soft 1/8 grid at 70 BPM: snap to the next eighth if it is close, else to the next 1/32 (never more than 107 ms late)
   q(){const t=this.ac.currentTime+.01,e=60/70/2,s=e/4,n=Math.ceil(t/e-1e-6)*e;return n-t<=.107?n:Math.ceil(t/s-1e-6)*s;},

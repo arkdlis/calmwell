@@ -185,7 +185,7 @@ const lobby=Calmwell.load('launcher',{last:0});
 let ac=null,bus,verb,introGain,drone;
 function audio(){
   if(ac){if(ac.state==='suspended')ac.resume();return ac}
-  try{ac=new AudioContext()}catch(e){return null}
+  try{ac=Calmwell.audio.context()}catch(e){return null}
   bus=Calmwell.audio.master(ac,{gain:.8,compressor:false,suspendHidden:false});   // follows shared mute; .ambient/.effects follow the two volumes
   verb=Calmwell.audio.reverb(ac,2.5,2.5);const wet=ac.createGain();wet.gain.value=.55;verb.connect(wet).connect(bus.effects);
   return ac;
@@ -219,7 +219,7 @@ function startDrone(){                             // the lobby hum: D3 and G3 (
   [[147.025,.016],[196.01,.014],[294.05,.004]].forEach(([f,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=a;o.connect(g).connect(drone);o.start()});
   const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
   s.buffer=noiseBuf(6,.12);s.loop=true;bp.type='bandpass';bp.frequency.value=520;bp.Q.value=.8;g.gain.value=.05;
-  lfo.frequency.value=.07;lg.gain.value=260;lfo.connect(lg).connect(bp.frequency);s.connect(bp).connect(g).connect(drone);s.start();lfo.start();
+  lfo.frequency.value=.07;lg.gain.value=260;Calmwell.audio.krate(bp.frequency);lfo.connect(lg).connect(bp.frequency);s.connect(bp).connect(g).connect(drone);s.start();lfo.start();
 }
 
 /* ---------- preview data (from the games' own palettes) ---------- */

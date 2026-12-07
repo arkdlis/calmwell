@@ -504,7 +504,7 @@ const TONE=[196,246.94,293.66,369.99,440,554.37,587.33,739.99,880,987.77];      
 const SCALE=[196,246.94,293.66,369.99,440,554.37,587.33,739.99,880,987.77,1108.73,1174.66];
 const Snd={muted:false,ac:null,next:0,
   init(){
-    const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
+    const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
     const verb=Calmwell.audio.reverb(ac,3.4,2.4),wet=ac.createGain();
     wet.gain.value=.62;verb.connect(wet).connect(master.effects);
@@ -518,8 +518,7 @@ const Snd={muted:false,ac:null,next:0,
     const g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.018);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
     g.connect(p);p.connect(this.dry);p.connect(this.send);
-    harm.forEach(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
-      o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*6;og.gain.value=a;o.connect(og).connect(g);o.start(when);o.stop(when+dur+.05);});
+    Calmwell.audio.partials(ac,f,harm,g,when,when+dur+.05);
   },
   panX:x=>(x/W*2-1)*.7,
   // one chord tone per cell, rate-limited to about 60 ms; the length of the thread sets the pitch

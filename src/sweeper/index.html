@@ -411,7 +411,7 @@ document.addEventListener('keydown',e=>{if(e.key==='m'||e.key==='f')$('#flag').c
 const Snd={muted:false,ac:null,
   SCALE:[196,246.94,293.66,369.99,440,554.37,587.33,739.99,880],idx:3,
   init(){
-    const ac=this.ac=new (window.AudioContext||window.webkitAudioContext)(),sr=ac.sampleRate;
+    const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
     const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
     wet.gain.value=.6;verb.connect(wet).connect(master.effects);
@@ -425,8 +425,7 @@ const Snd={muted:false,ac:null,
     const g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=pan;
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.018);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
     g.connect(p);p.connect(this.dry);p.connect(this.send);
-    [[1,1],[2,.22],[3,.06]].forEach(([h,a])=>{const o=ac.createOscillator(),og=ac.createGain();
-      o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*6;og.gain.value=a;o.connect(og).connect(g);o.start(when);o.stop(when+dur+.05);});
+    Calmwell.audio.partials(ac,f,[[1,1],[2,.22],[3,.06]],g,when,when+dur+.05);
   },
   step(){this.idx=Math.max(0,Math.min(this.SCALE.length-1,this.idx+[-2,-1,1,1,2][(Math.random()*5)|0]));return this.idx;},
   reveal(count){if(!this.ac)return;const t=this.ac.currentTime+.02;
