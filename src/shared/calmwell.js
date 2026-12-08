@@ -51,7 +51,7 @@ const reset = app => { wiped.add(app); drop(PREFIX + app); };
 
 /* ---------- settings ---------- */
 const DEFAULTS = {
-  ambient: 1,      // 0..1, wind, hum and drones in every page
+  ambient: .5,     // 0..1, wind, hum and drones in every page
   effects: 1,      // 0..1, every sound you trigger
   muted: false,
   hap: true,       // vibration on supporting phones
@@ -99,8 +99,12 @@ const COMMON = { en: {
   'game.mandala.desc': 'A looping instrument. What you play comes back around and slowly fades.',
   'game.ripples.name': 'Ripples', 'game.ripples.kind': 'Listening',
   'game.ripples.desc': 'A rhythm echo game. Listen to a short phrase, then tap it back in time.',
+  'game.duets.name': 'Duets', 'game.duets.kind': 'Listening',
+  'game.duets.desc': 'Drum along with a partner who listens. Learn the grooves, call the changes, trade solos.',
   'game.resonance.name': 'Resonance', 'game.resonance.kind': 'Listening',
   'game.resonance.desc': 'Find the note by ear. Tune the plate to match it and the sand draws its pattern.',
+  'game.grove.name': 'Grove', 'game.grove.kind': 'Thinking',
+  'game.grove.desc': 'Send swarms of glowing seeds between drifting islands, grow a grove and win back the land. The land you hold plays its own music.',
   'game.nonogram.name': 'Nonogram', 'game.nonogram.kind': 'Thinking',
   'game.nonogram.desc': 'Fill squares to reveal a hidden picture, using the numbers as clues.',
   'game.sweeper.name': 'Sweeper', 'game.sweeper.kind': 'Thinking',
@@ -118,7 +122,7 @@ const COMMON_PL = {
   settings: 'Ustawienia', effects: 'Efekty', ambient: 'Tło', language: 'Język',
   resetAll: 'Zresetuj zapisany postęp', resetNote: 'Usuwa postęp i ustawienia wszystkich gier Calmwell na tym urządzeniu.',
   resetDone: 'Gotowe. Każda gra zaczyna od nowa.', resetNone: 'Nic jeszcze nie zapisano.',
-  reset: 'Zresetuj postęp', resetConfirm: 'Stuknij ponownie, by zresetować', exitTitle: 'Wróć do ekranu startowego',
+  reset: 'Zresetuj postęp', resetConfirm: 'Stuknij ponownie', exitTitle: 'Wróć do ekranu startowego',
   nogl: 'Ta gra wymaga WebGL2, którego twoja przeglądarka nie obsługuje.',
   round: 'nr {n}',
   'kind.practice': 'Ćwiczenie', 'kind.listening': 'Słuchanie', 'kind.thinking': 'Myślenie', 'kind.arcade': 'Zręcznościowe',
@@ -128,8 +132,12 @@ const COMMON_PL = {
   'game.mandala.desc': 'Zapętlony instrument. To, co zagrasz, wraca i powoli cichnie.',
   'game.ripples.name': 'Fale', 'game.ripples.kind': 'Słuchanie',
   'game.ripples.desc': 'Gra w rytmiczne echo. Posłuchaj krótkiej frazy, a potem odtwórz ją stukaniem w rytmie.',
+  'game.duets.name': 'Duety', 'game.duets.kind': 'Słuchanie',
+  'game.duets.desc': 'Bębnij razem z partnerem, który słucha. Ucz się rytmów, wołaj zmiany, wymieniaj sola.',
   'game.resonance.name': 'Rezonans', 'game.resonance.kind': 'Słuchanie',
   'game.resonance.desc': 'Znajdź dźwięk ze słuchu. Dostrój płytę do nuty, a piasek ułoży swój wzór.',
+  'game.grove.name': 'Zagajnik', 'game.grove.kind': 'Myślenie',
+  'game.grove.desc': 'Wysyłaj roje świetlistych nasion między dryfującymi wyspami, hoduj gaj i odzyskuj ziemię. Ziemia, którą trzymasz, gra własną muzykę.',
   'game.nonogram.name': 'Nonogram', 'game.nonogram.kind': 'Myślenie',
   'game.nonogram.desc': 'Wypełniaj pola, by odkryć ukryty obrazek, korzystając z liczb jako wskazówek.',
   'game.sweeper.name': 'Saper', 'game.sweeper.kind': 'Myślenie',

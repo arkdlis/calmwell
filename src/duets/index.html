@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Duets · Calmwell</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<style>
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a djembe circle for two. The circle is your partner: it keeps the low drum and the bell, and breathes when it plays.
+   You play seven pads on a triangular grid; rings close in on a pad when it is time to play it.
+   LAYOUT: HUD top, the partner circle with every word inside it (what's next, this bar, what to do, the lesson), the pads below.
+   Landscape puts the circle left and the pads right. */
+#word{position:fixed;transform:translate(-50%,-50%);font-size:clamp(11px,1.7vmin,14px);letter-spacing:.32em;padding-left:.32em;text-transform:uppercase;
+  color:var(--ink);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;text-align:center}
+#word.on{opacity:.88}
+#next{position:fixed;transform:translate(-50%,0);font-size:clamp(10px,1.4vmin,12px);letter-spacing:.26em;padding-left:.26em;text-transform:uppercase;
+  color:var(--muted);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s;font-variant-numeric:tabular-nums}
+#next.on{opacity:.95}#next.you{color:#f4e6c8}
+#under{position:fixed;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:9px;opacity:0;transition:opacity 1.2s;pointer-events:none;z-index:1}
+#under.on{opacity:1}#under.on button{pointer-events:auto}
+#under .row{display:flex;gap:10px;align-items:center}
+.seg{display:flex;justify-content:center}#lib{display:flex;flex-direction:column;gap:6px}#lib[hidden]{display:none}.seg button{height:36px;font-size:11px;letter-spacing:.14em;padding:0 10px 0 calc(10px + .14em)}
+.seg button+button{border-left:0}
+@media (max-width:400px){.seg button{font-size:10px;letter-spacing:.08em;padding:0 7px 0 calc(7px + .08em)}}
+.lab{position:fixed;transform:translateX(-50%);font-size:10px;letter-spacing:.22em;padding-left:.22em;text-transform:uppercase;color:var(--rule);
+  pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .8s}
+.lab.on{opacity:.9}
+#sharp{pointer-events:none}
+/* the voice line sits above the pads, where the eyes are */
+#line{bottom:auto;transform:translateX(-50%);padding:0;font-size:clamp(11px,1.6vmin,13px);letter-spacing:.08em;line-height:1.5;color:var(--rule);text-wrap:balance}
+#hint{position:fixed;transform:translate(-50%,0);font-size:clamp(11px,1.6vmin,13px);letter-spacing:.08em;line-height:1.45;color:var(--muted);text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .4s;text-align:center}
+#hint.on{opacity:.9}
+#howP{flex:none}
+#stepNo{position:fixed;transform:translate(-50%,0);font-size:11px;letter-spacing:.2em;padding-left:.2em;text-transform:uppercase;color:var(--rule);white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+@media (max-width:420px){#brand{font-size:0}}
+</style>
+</head>
+<body data-game="duets">
+<canvas id="gl"></canvas>
+<canvas id="sharp"></canvas>
+<div id="probe"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name"></b></a>
+  <button id="warmB" data-t="btn.warm" hidden></button>
+  <button id="howP" data-t="howShort" hidden></button>
+  <button id="cog" class="gear"></button>
+</header>
+<div id="word"></div>
+<div id="next" aria-live="off"></div>
+<div id="hint"></div>
+
+<div id="under">
+  <div class="row"><button id="startB" class="primary" data-t="btn.start" hidden></button><button id="practiceB" data-t="btn.practice" hidden></button></div>
+  <div id="lib" hidden><div class="seg"><button data-it="A" data-t="sec.A"></button><button data-it="B" data-t="sec.B"></button><button data-it="C" data-t="sec.C"></button></div>
+  <div class="seg"><button data-it="next" data-t="it.next"></button><button data-it="prev" data-t="it.prev"></button><button data-it="solo" data-t="it.solo"></button><button data-it="rec" data-t="it.rec"></button></div></div>
+  <button id="backB" data-t="btn.back" hidden></button>
+</div>
+<div id="labs" aria-hidden="true"></div>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+  <p id="stats"></p>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li><li data-th="how.6"></li><li data-th="how.5"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  'how.1':'<b>The circle is your partner.</b> It keeps the low drum and the bell, and plays the groove with you. The hand goes round once a bar; the top is the one.',
+  'how.2':'<b>Play along.</b> Your part and your partner’s tongue drum fit together into one rhythm. A disc grows inside a pad and fills it on the beat to play. A small ripple inside a pad is your partner playing back a note you added. Add any notes you like: your partner picks them up and plays them in the next bar, shown as dots on the circle.',
+  'how.3':'<b>Calls</b> change the groove on the next one. The next call (five slaps, then a bass) moves on to the next of three grooves; the back call (bass, slap, slap, bass, slap, slap) returns to the one before. Your partner calls now and then; play a call yourself whenever you want.',
+  'how.4':'<b>The solo call</b>, three basses and three slaps, starts solos. You take turns: in your bar play anything; in your partner’s bar keep the groove while it plays your idea back, a little changed. Any call ends solos.',
+  'how.6':'<b>The record call</b>, five tones and a slap, records the next bar you play. Your partner keeps it going as your own groove until the next call.',
+  'how.5':'<b>Practice</b> pauses the jam and loops any groove or call, with your partner playing it with you. Missing notes costs nothing: the groove holds. Pads: low, slap, high on top; bass and tone below; small bells at the sides. Keys: W E R and A S D F.',
+  'btn.start':'Start the groove','btn.warm':'Warm up',howShort:'How','btn.practice':'Practice','btn.back':'Back to the groove',
+  'it.next':'Next call','it.prev':'Back call','it.solo':'Solo call','it.rec':'Record call',
+  'w.custom':'Your groove','do.rec':'Play a bar to record it.','do.custom':'Your partner keeps it. Play over it.','do.practice':'Play it with your partner, on repeat.',
+  'sec.A':'Groove A','sec.B':'Groove B','sec.C':'Groove C','w.warm':'Warm up','w.solos':'Solos',
+  'do.warm':'Play anything. It comes back.','do.count':'Get ready.',
+  'do.learn':'Play as each pad fills.','do.tryCall':'Play the call to change.','do.groove':'Play along. Add your own.',
+  'do.call':'The call. Play along.','do.soloCall':'The solo call. Play along.',
+  'do.soloYou':'Your solo. Play anything.','do.soloMe':'Partner’s solo. Keep the groove.',
+  'do.led':'Your call. Your partner follows.',
+  inN:'{w} in {n}',onOne:'{w} on the one',
+  'pad.B':'Bass','pad.T':'Tone','pad.S':'Slap','pad.L':'Low','pad.H':'High','pad.b':'Bell',
+  stats:'Bars played {n} · changes called {m}'
+},
+ pl:{
+  'how.1':'<b>Koło to twój partner.</b> Trzyma niski bęben i dzwonek i gra z tobą rytm. Wskazówka obiega je raz na takt; góra to jedynka.',
+  'how.2':'<b>Graj razem.</b> Twoja partia i bęben językowy partnera składają się w jeden rytm. Krąg rośnie wewnątrz padu i wypełnia go na uderzenie. Mała fala w padzie to partner powtarzający dodaną przez ciebie nutę. Dodawaj, co chcesz: partner to podchwyci i zagra w następnym takcie, co widać jako kropki na kole.',
+  'how.3':'<b>Zawołania</b> zmieniają rytm od następnej jedynki. Zawołanie dalej (pięć slapów, potem bas) przechodzi do następnego z trzech rytmów; zawołanie wstecz (bas, slap, slap, bas, slap, slap) wraca do poprzedniego. Partner czasem woła sam; ty wołaj, kiedy chcesz.',
+  'how.4':'<b>Zawołanie solówek</b>, trzy basy i trzy slapy, zaczyna sola. Gracie na zmianę: w swoim takcie graj cokolwiek; w takcie partnera trzymaj rytm, a on zagra twój pomysł, trochę zmieniony. Każde zawołanie kończy sola.',
+  'how.6':'<b>Zawołanie nagrywania</b>, pięć tonów i slap, nagrywa następny zagrany takt. Partner gra go jako twój rytm aż do kolejnego zawołania.',
+  'how.5':'<b>Ćwicz</b> wstrzymuje grę i zapętla dowolny rytm lub zawołanie, a partner gra je z tobą. Pomyłka nic nie kosztuje: rytm trwa. Pady: niska, slap, wysoka na górze; bas i ton na dole; małe dzwonki po bokach. Klawisze: W E R i A S D F.',
+  'btn.start':'Zacznij rytm','btn.warm':'Rozgrzewka',howShort:'Jak','btn.practice':'Ćwicz','btn.back':'Wróć do rytmu',
+  'it.next':'Dalej','it.prev':'Wstecz','it.solo':'Solówki','it.rec':'Nagraj',
+  'w.custom':'Twój rytm','do.rec':'Zagraj takt, by go nagrać.','do.custom':'Partner go trzyma. Graj na nim.','do.practice':'Graj z partnerem, w kółko.',
+  'sec.A':'Rytm A','sec.B':'Rytm B','sec.C':'Rytm C','w.warm':'Rozgrzewka','w.solos':'Sola',
+  'do.warm':'Graj cokolwiek. Wróci do ciebie.','do.count':'Przygotuj się.',
+  'do.learn':'Graj, gdy pad się wypełni.','do.tryCall':'Zawołaj, by zmienić rytm.','do.groove':'Graj razem. Dodawaj swoje.',
+  'do.call':'Zawołanie. Graj razem.','do.soloCall':'Zawołanie solówek. Graj razem.',
+  'do.soloYou':'Twoje solo. Graj cokolwiek.','do.soloMe':'Solo partnera. Trzymaj rytm.',
+  'do.led':'Twoje zawołanie. Partner idzie za tobą.',
+  inN:'{w} za {n}',onOne:'{w} od jedynki',
+  'pad.B':'Bas','pad.T':'Ton','pad.S':'Slap','pad.L':'Nisko','pad.H':'Wysoko','pad.b':'Dzwonek',
+  stats:'Zagrane takty {n} · wywołane zmiany {m}'
+}});
+const store=Calmwell.load('duets',{bars:0,led:0,part:2,callsHeard:0,solos:0});
+const save=()=>Calmwell.save('duets',store);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('#gl'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line'),wordEl=$('#word'),nextEl=$('#next'),hintEl=$('#hint'),underEl=$('#under');
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const PI=Math.PI,TAU=PI*2;
+const pick=a=>a[(Math.random()*a.length)|0];
+const DEBUG=location.hash==='#debug';
+
+/* ---------- palette beyond the CSS tokens ---------- */
+const HUE={ember:'#cc4f21',cream:'#e8dcc0',rose:'#c97b6b',glow:'#eda85c',plum:'#a8627f',olive:'#9a9350',night:'#1b0f18'};
+
+/* ---------- music ---------- */
+/* 16 steps to the bar. Parts are short figures with rests, never a steady pulse: your partner keeps that. */
+const BASE_BPM=88;
+/* Three short grooves, easy to keep, each two interlocking lines: your part on the hand drum, your partner's on the tongue drum, in each
+   other's gaps, so together they make one richer rhythm (as kotekan does). The ground (low drum, bell, seeds) avoids
+   your notes, so nothing doubles you. */
+const SECS=['A','B','C'];
+/* Your parts stand on their own: each starts on the one with a bass, keeps to a few notes you can feel, and leaves
+   room to add your own. Your partner's tongue line answers in the gaps, on the chord's notes. */
+const PARTS={
+  A:[['B',0],['T',4],['T',6],['B',8],['T',12]],                  // boom, tak-taka, boom, tak: the djembe's home figure
+  B:[['B',0],['L',6],['H',12],['T',14]],                         // boom on one, then low and high on the 3-3-2, a tone leading home
+  C:[['B',0],['H',4],['B',10],['H',12],['L',14]]                 // a backbeat: highs on two and four, the second bass pushed late
+};
+const NOTE={G3:196,B3:246.94,D4:293.66,Fs4:369.99,A4:440,Cs5:554.37,D5:587.33};
+const TONGUE={
+  A:[[NOTE.B3,2],[NOTE.D4,10],[NOTE.A4,14],[NOTE.Fs4,15]],
+  B:[[NOTE.D4,3],[NOTE.A4,4],[NOTE.B3,8],[NOTE.D4,10]],
+  C:[[NOTE.D4,2],[NOTE.A4,6],[NOTE.Fs4,8],[NOTE.D5,9]]
+};
+/* the calls: next groove, previous groove, solos. Each pair shares at most three notes, so they are hard to mix up. */
+const CALL=[['S',0],['S',3],['S',6],['S',8],['S',10],['B',12]];
+const PREV_CALL=[['B',0],['S',3],['S',6],['B',8],['S',10],['S',12]];
+const SOLO_CALL=[['B',0],['B',3],['B',6],['S',8],['S',10],['S',12]];
+/* the record call: five tones, then a slap. The next bar you play becomes a groove your partner keeps. */
+const REC_CALL=[['T',0],['T',3],['T',6],['T',8],['T',10],['S',12]];
+const CALLS={next:CALL,prev:PREV_CALL,solo:SOLO_CALL,end:SOLO_CALL,rec:REC_CALL};
+const GROUND={
+  W:{doum:[[0,.05]],bell:[[0,.02],[8,.013]]},
+  A:{doum:[[3,.045],[11,.05]],bell:[[0,.022],[4,.013],[8,.018],[12,.013]]},
+  B:{doum:[[4,.04],[8,.06]],bell:[[2,.016],[6,.016],[10,.016],[14,.02]]},
+  C:{doum:[[6,.045],[8,.06]],bell:[[0,.02],[2,.01],[4,.014],[6,.01],[8,.018],[10,.01],[12,.014],[14,.01]]},
+  X:{doum:[[0,.05],[8,.04]],bell:[[0,.02],[4,.012],[8,.016],[12,.012]]}
+};
+const WP=.05,WG=.10,WN=.16;            // perfect, good, near windows (s): generous
+const LA=.12;                          // audio events go out this far ahead
+const CUE_EARLY=.02;                   // cues fill a hair before the beat; their growth is linear, so the moment is easy to predict
+
+/* ---------- pads: a triangular grid, three on top, two below, two small bells at the outer corners ---------- */
+const PAD_IDS=['L','S','H','b1','B','T','b2'];
+const PADS={
+  L:{col:HUE.glow,lvl:.06,lab:'pad.L'},
+  S:{col:HUE.glow,lvl:.12,lab:'pad.S'},
+  H:{col:HUE.glow,lvl:.05,lab:'pad.H'},
+  b1:{col:HUE.glow,lvl:.03,lab:'pad.b',small:1},
+  B:{col:HUE.glow,lvl:.09,lab:'pad.B'},
+  T:{col:HUE.glow,lvl:.08,lab:'pad.T'},
+  b2:{col:HUE.glow,lvl:.024,lab:'pad.b',small:1}
+};
+const fx={};for(const id of PAD_IDS)fx[id]={hit:-9,q:0,ghost:-9,pp:[]};
+/* your partner's notes on a pad that has no cue (playing back what you added): seen as a small ripple inside it */
+const seen=(id,t)=>{const a=fx[id]?.pp;if(!a)return;a.push(t);if(a.length>6)a.shift();};
+const bellsOn=()=>store.bars>=24;
+const padOn=id=>!PADS[id].small||bellsOn();
+
+/* ---------- picture: fog + an overlay drawn at the dither grid, dithered together ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const HEAD=`#version 300 es
+precision highp float;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+`;
+const FS_SCENE=HEAD+`
+uniform vec2 sres,view;
+uniform float D,time,shown,heat;
+uniform vec3 rip;            // x, y in CSS px, start time
+uniform vec4 pond,cd;        // the partner: centre, radius, pulse; the closing arc: amount, hand angle, yours
+uniform vec4 lights[7];      // pad glow: centre, radius, amount
+uniform vec3 lcol[7];
+out vec4 o;
+const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058);
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y)),p=(dc+.5)*D;
+  float bay=bayer4(dc),R=min(view.x,view.y)*.62,t=time*.22;
+  vec2 q=(p-view*.5)/R;
+  float age=time-rip.z,rw=0.;
+  if(age>=0.&&age<7.){float ring=length(p-rip.xy)/R-age*.42;rw=exp(-ring*ring*70.)*exp(-age*.6);}
+  vec2 n=vec2(noise(q*1.3+vec2(t,0)),noise(q*1.3+vec2(7.3,-t)))-.5;
+  vec2 w=q+n*.28+normalize(q+1e-4)*rw*.06;
+  w*=vec2(1.+.07*sin(t*1.7),1.-.07*sin(t*1.7));
+  float r=length(w),drift=length(w-.16*vec2(cos(t*1.3),sin(t*.9)));
+  float a=.5+.5*sin(r*9.-t*3.1),b=.5+.5*sin(drift*6.2+t*1.9+1.6);
+  float v=smoothstep(0.,1.,a*.55+b*.45);
+  vec3 F=mix(NIGHT,EMBER,smoothstep(.12,.78,v));
+  F=mix(F,GLOW,smoothstep(.62,1.,v)*.85);
+  F=mix(F,NIGHT*.55,exp(-pow(drift*3.6,2.)))+GLOW*rw*.4;
+  float rr=length(q),body=1.-smoothstep(.5,1.9,rr);
+  vec3 col=mix(BG,F*(.30+.12*heat)+BG*.45,body);
+  /* the partner: a dark pond that warms each time it plays */
+  vec2 pc=p-pond.xy;float pr=length(pc),Rp=pond.z,pu=pond.w,sdP=pr-Rp;
+  if(Rp>0.){
+    float inP=1.-smoothstep(-D,0.,sdP);
+    vec3 water=NIGHT*.40+F*.07+EMBER*(.03+.16*pu*exp(-pow(pr/Rp,2.)*1.5))+GLOW*.04*pu;
+    col=mix(col,water,inP);
+    col+=GLOW*inP*exp(-pow((sdP+D*1.4)/D,2.))*(.08+.30*pu);
+    col+=EMBER*.08*exp(-pow(sdP/(D*5.),2.));
+    if(cd.x>.01){float an=atan(pc.x,-pc.y);if(an<0.)an+=6.2831853;          // the rest of the bar, glowing just inside the rim
+      float band=exp(-pow((sdP+D*3.)/(D*1.4),2.))*step(cd.y,an);
+      col+=mix(GLOW,vec3(1.,.93,.78),cd.z)*.42*cd.x*band;}
+  }
+  /* pads glow up through the fog */
+  for(int i=0;i<7;i++){vec4 L=lights[i];if(L.w<=.001)continue;
+    float d=max(length(p-L.xy)-L.z*.85,0.);col+=lcol[i]*L.w*.28*exp(-pow(d/(L.z*.75),2.));}
+  col=mix(BG,col,step(bay+.001,clamp(shown*2.4-rr*.9,0.,1.)));   // dithered dissolve from the centre
+  col=floor(col*28.+bay)/28.;                                    // ordered dither, 28 levels
+  col+=(hash(dc+fract(time))-.5)*.025;                           // faint grain
+  o=vec4(col,1);
+}`;
+const FS_COMP=HEAD+`
+uniform vec2 res,sres;
+uniform float px,D;
+uniform sampler2D scene;
+out vec4 o;
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
+  vec3 col=texelFetch(scene,ivec2(min(dc.x,sres.x-1.),sres.y-1.-min(dc.y,sres.y-1.)),0).rgb;
+  col*=1.-.45*pow(length(frag/res-.5)*1.25,2.);                  // vignette
+  o=vec4(col,1);
+}`;
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
+function program(fs,names){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.linkProgram(p);const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
+}
+const SCN=program(FS_SCENE,['sres','view','D','time','shown','heat','rip','pond','cd','lights','lcol']);
+const CP=program(FS_COMP,['res','sres','px','D','scene']);
+const tex=gl.createTexture(),fbo=gl.createFramebuffer();
+for(const t of [tex]){gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);}
+const sharp=$('#sharp'),g2=sharp.getContext('2d');let dpr=1;
+let W,H,D,px,sw,sh;
+
+/* ---------- layout ---------- */
+let cx=0,cy=0,Rc=80,pr=40;const padPos={};
+const probe=$('#probe');
+function safe(){const s=getComputedStyle(probe);return{t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};}
+function layout(){
+  const s=safe(),top=s.t+62,bot=H-s.b-14,aw=W-s.l-s.r;
+  const wide=W>H*1.2;
+  let pcx,yTop,yBot,under=150;
+  if(wide){
+    pr=Math.min((aw*.5-24)/9.5,(bot-top)/4.6,58);
+    pcx=s.l+aw*.73;const mid=(top+bot)/2+8;yTop=mid-1.04*pr;yBot=mid+1.04*pr;
+    cx=s.l+aw*.27;Rc=Math.max(58,Math.min(aw*.16,(bot-top-under)/2-6));cy=top+(bot-top-under)/2;
+  }else{
+    pr=Math.min((aw-24)/9.5,58,(bot-top)*.1);
+    pcx=s.l+aw/2;yBot=bot-pr-18;yTop=yBot-2.08*pr;
+    const areaB=yTop-pr-20-under;Rc=Math.max(58,Math.min(aw*.3,(areaB-top)/2-8));
+    cx=pcx;cy=top+Math.max(Rc+6,(areaB-top)/2);
+  }
+  const sp=2.66*pr;
+  const P=(id,x,y,r)=>padPos[id]={x,y,r};
+  P('L',pcx-sp,yTop,pr);P('S',pcx,yTop,pr);P('H',pcx+sp,yTop,pr);
+  P('B',pcx-sp/2,yBot,pr);P('T',pcx+sp/2,yBot,pr);
+  P('b1',pcx-1.5*sp,yBot,pr*.64);P('b2',pcx+1.5*sp,yBot,pr*.64);
+  /* every word lives inside the circle: what's next at the top, this bar in the middle, what to do under it, the lesson below */
+  nextEl.style.left=cx+'px';nextEl.style.top=(cy-Rc*.5)+'px';
+  wordEl.style.left=cx+'px';wordEl.style.top=(cy-Rc*.1)+'px';
+  hintEl.style.left=cx+'px';hintEl.style.top=(cy+Rc*.04)+'px';hintEl.style.width=(Rc*1.55)+'px';
+  lineEl.style.left=cx+'px';lineEl.style.right='auto';lineEl.style.top=(cy+Rc*.28)+'px';lineEl.style.width=(Rc*1.45)+'px';
+  underEl.style.left=cx+'px';underEl.style.top=(cy+Rc+16)+'px';
+  for(const id of PAD_IDS){const l=labEls[id],p=padPos[id],up=p.y<yBot-1;l.style.left=p.x+'px';l.style.top=(up?p.y-p.r-17:p.y+p.r+4)+'px';}
+}
+const labEls={};
+for(const id of PAD_IDS){const l=document.createElement('span');l.className='lab';l.dataset.t=PADS[id].lab;$('#labs').append(l);labEls[id]=l;}
+tr.apply($('#labs'));
+function resize(){                       // re-lay out only; never lose the player's state here
+  W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
+  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
+  sw=Math.ceil(W/D);sh=Math.ceil(H/D);dpr=d;sharp.width=cv.width;sharp.height=cv.height;
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  layout();
+}
+
+/* ---------- sound: the suite's reverb and bed; a hand drum for you, the Ripples kit for your partner ---------- */
+const Snd={ac:null,
+  init(){
+    if(this.ac)return;
+    const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
+    const master=Calmwell.audio.master(ac,{gain:.9,fade:1.5});
+    const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
+    wet.gain.value=.5;verb.connect(wet).connect(master.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.8;this.dry.connect(master.effects);
+    this.send=verb;
+    const nb=this.nb=ac.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+    Calmwell.audio.ambience(ac,master.ambient,{humLevel:.6});
+  },
+  out(pan,send=1,lp=0){const ac=this.ac,g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);
+    let o=g;if(lp){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;g.connect(f);o=f;}
+    o.connect(p);p.connect(this.dry);if(send){const s=ac.createGain();s.gain.value=send;p.connect(s).connect(this.send);}return g;},
+  noise(when,lvl,freq,Q,dur,dest,type='bandpass',att=.002){const ac=this.ac,src=ac.createBufferSource();src.buffer=this.nb;
+    const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=Q;const g=ac.createGain();
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+att);g.gain.exponentialRampToValueAtTime(.0001,when+att+dur);
+    src.connect(f).connect(g).connect(dest);src.start(when,Math.random()*1.5,att+dur+.05);},
+  osc(dest,when,f0,f1,glide,lvl,att,dec,type='sine'){const ac=this.ac,o=ac.createOscillator(),g=ac.createGain();o.type=type;
+    o.frequency.setValueAtTime(f0,when);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,when+glide);
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+att);g.gain.exponentialRampToValueAtTime(.0001,when+att+dec);
+    o.connect(g).connect(dest);o.start(when);o.stop(when+att+dec+.05);},
+  /* your kit: one tuned hand drum family. Every pad is the same voice (a pitched body that bends down a little, two
+     membrane modes, a short skin noise), tuned to the chord and given more or less ring and crack, so they blend. */
+  drum(f,when,lvl,pan,lp,o){const g=this.out(pan,o.send??.5,lp);g.gain.value=lvl;
+    this.osc(g,when,f*o.bend,f,.045,1,.002,o.dec);
+    this.osc(g,when,f*1.59*o.bend,f*1.59,.03,o.m2??.28,.002,o.dec*.45);
+    this.osc(g,when,f*2.14,f*2.14,0,o.m3??.12,.002,o.dec*.28);
+    if(o.ring)this.osc(g,when,f*2.76,f*2.76,0,o.ring,.002,o.dec*.7);
+    this.noise(when,o.nz,o.nf,o.nq??1.1,o.nd??.02,g,o.nt||'bandpass');
+    if(o.crack)this.noise(when,o.crack,5200,.8,.03,g,'highpass');},
+  /* steel tongue drum, from Ripples */
+  tongue(f,when,lvl,pan,lp){const ac=this.ac,g=this.out(pan,1,lp);g.gain.value=lvl;
+    for(const [h,a,dec] of [[1,1,1.7],[2,.13,.5],[3,.045,.26]]){const o=ac.createOscillator(),og=ac.createGain();
+      o.frequency.setValueAtTime(f*h*1.012,when);o.frequency.exponentialRampToValueAtTime(f*h,when+.035);o.detune.value=(Math.random()-.5)*5;
+      og.gain.setValueAtTime(0,when);og.gain.linearRampToValueAtTime(a,when+.006);og.gain.exponentialRampToValueAtTime(.0001,when+dec);
+      o.connect(og).connect(g);o.start(when);o.stop(when+dec+.05);}
+    this.noise(when,.25,2600,1.1,.014,g);},
+  /* chime, from Ripples: the suite's bell family */
+  chime(f,when,lvl,pan,lp){const ac=this.ac,g=this.out(pan,1.2,lp);g.gain.value=lvl;
+    for(const [h,a,dec] of [[1,1,2],[2.76,.28,.8],[5.4,.09,.4]]){const o=ac.createOscillator(),og=ac.createGain();
+      o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*4;
+      og.gain.setValueAtTime(0,when);og.gain.linearRampToValueAtTime(a,when+.003);og.gain.exponentialRampToValueAtTime(.0001,when+dec);
+      o.connect(og).connect(g);o.start(when);o.stop(when+dec+.05);}},
+  /* your partner's ground: doum (the low drum), a small bell, seeds */
+  doum(when,lvl,f=98){const g=this.out(0,.35);g.gain.value=lvl;
+    this.osc(g,when,f*1.55,f,.06,1,.004,.5);this.osc(g,when,f*3.1,f*2,.06,.18,.004,.3);this.noise(when,.35,300,.8,.03,g,'lowpass');},
+  bell(when,lvl){const g=this.out(.3,.5);g.gain.value=lvl;
+    this.osc(g,when,1174.66,1174.66,0,1,.002,.11);this.osc(g,when,1761,1761,0,.35,.002,.06);this.noise(when,.3,5000,1.5,.008,g);},
+  tek(when,lvl){const g=this.out(.2,.4);g.gain.value=1;this.noise(when,lvl,3200,1.8,.035,g);},
+  shaker(when,lvl,pan){this.noise(when,lvl,6200,.7,.055,this.out(pan,.5),'bandpass',.012);}
+};
+/* the kit, low to high: bass G2, tone G3, low B3, slap on D4 with a crack, high F#4, bells F#5 and C#6 */
+const KIT={
+  B:{f:98,bend:1.45,dec:.55,m2:.22,m3:.06,nz:.35,nf:420,nt:'lowpass',nd:.03,send:.3},
+  T:{f:196,bend:1.06,dec:.42,nz:.3,nf:1600,send:.45},
+  L:{f:246.94,bend:1.03,dec:.75,m2:.18,nz:.18,nf:2200,send:.6},
+  S:{f:293.66,bend:1.12,dec:.11,m2:.4,m3:.3,nz:1,nf:2400,nq:.9,nd:.07,crack:.5,send:.6},
+  H:{f:369.99,bend:1.03,dec:.65,m2:.18,nz:.15,nf:2800,send:.65},
+  b1:{f:739.99,bend:1,dec:1.1,m2:.05,m3:.03,ring:.14,nz:.06,nf:6000,send:1},
+  b2:{f:1108.73,bend:1,dec:1,m2:.05,m3:.03,ring:.12,nz:.05,nf:7000,send:1}
+};
+/* who: 'me' is the player, 'p' is the partner (left, a little darker) */
+function voice(id,when,who,lvl=1){
+  if(!Snd.ac)return;const P=PADS[id],me=who==='me',l=P.lvl*lvl*(me?1:.72),pan=me?.15:-.35,lp=me?0:2600;
+  Snd.drum(KIT[id].f,when,l,pan,lp,KIT[id]);
+}
+
+/* ---------- clocks: everything is judged on the time you hear ---------- */
+function heard(perfMs){
+  const ac=Snd.ac;if(!ac)return perfMs/1000;
+  if(ac.getOutputTimestamp){const ts=ac.getOutputTimestamp();if(ts.contextTime>0&&ts.performanceTime>0)return ts.contextTime+(perfMs-ts.performanceTime)/1000;}
+  return ac.currentTime-(ac.outputLatency||ac.baseLatency||0)+(perfMs-performance.now())/1000;
+}
+const hNow=()=>heard(performance.now());
+const pnow=()=>performance.now()/1000;
+
+/* ---------- haptics ---------- */
+const Hap={on:true,lab:null,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p){if(!this.on)return;try{
+    if('vibrate' in navigator){navigator.vibrate(p);return;}
+    if(this.ios)this.tap();
+  }catch(e){}}
+};
+
+const audioDelayMs=t=>Snd.ac?Math.max(0,(t-Snd.ac.currentTime)*1000):0;
+
+/* ---------- the director ----------
+   A trance, not a lesson. You and your partner play a groove together for as long as you like. It plays the part with you,
+   quieter as you take it over, and plays back any extra notes you add, one bar later. A call is the only change, and it is
+   announced. The change call moves to the other groove; the solo call starts solos over this one, taking turns bar by bar.
+   G holds where the music is going; step(G) says what the next bar is. */
+let G={mode:'warm',sec:'A',n:0,change:null,land:false,count:false,secIdx:0,solo:0,autoAt:16,autoKind:'next',lastSolo:false};
+const SOLO_TURNS=4;
+function sectionStart(S){
+  S.autoAt=S.secIdx===0&&store.bars<32?16:24;
+  /* your partner offers solos once you have called a change yourself, never twice running */
+  S.autoKind=store.led>=1&&!S.lastSolo&&!S.solo&&Math.random()<.4?'solo':'next';
+}
+function step(S){
+  if(S.count){S.count=false;return{role:'count',sec:S.sec};}
+  if(S.mode==='practice')return{role:'practice',sec:SECS.includes(S.item)?S.item:S.sec,item:S.item};
+  if(S.mode==='warm')return{role:'warm',sec:'W'};
+  if(S.change){const k=S.change;S.change=null;
+    if(k==='next'||k==='prev'){S.sec=targetSec(k,S.sec);S.lastSolo=!!S.solo;S.solo=0;S.rec=0;S.custom=false;}
+    else if(k==='rec'){S.rec=1;S.custom=false;S.solo=0;}
+    else if(k==='solo'){S.solo=1;S.rec=0;S.custom=false;}
+    else{S.solo=0;S.lastSolo=true;}
+    S.n=0;S.land=true;S.secIdx++;sectionStart(S);}
+  const n=S.n++;let role='groove',kind=null;
+  if(S.solo){if(S.solo>SOLO_TURNS*2){role='call';kind='end';}else{role=S.solo%2?'soloYou':'soloMe';S.solo++;}}
+  else if(S.rec)role='rec';
+  else if(S.custom){role='custom';if(n>=32){role='call';kind='next';}}
+  else if(n>=S.autoAt){role='call';kind=S.autoKind;}
+  if(role==='call')S.change=kind;
+  const spec={role,kind,sec:S.sec,land:S.land,n};S.land=false;return spec;
+}
+const GEN_KEYS=['sec','n','change','land','count','secIdx','solo','autoAt','autoKind','lastSolo','rec','custom'];
+const snap=S=>{const o={};for(const k of GEN_KEYS)o[k]=S[k];return o;};
+
+/* ---------- planning bars on the audio clock ---------- */
+let began=false,bars=[],evQ=[],expQ=[],nextBarT=0,bpm=BASE_BPM,warmth=0,conf=0,partnerCalls=0;
+const pulses=[];let rip=[0,0,-99];
+const skill={part:{ok:0,bad:0}};
+function ev(t,fn,b){evQ.push({t,fn,b});evQ.sort((a,b)=>a.t-b.t);}
+function pulse(t,a){pulses.push({t,a});if(pulses.length>48)pulses.shift();}
+const targetSec=(k,s)=>{const i=SECS.indexOf(s);return k==='next'?SECS[(i+1)%3]:k==='prev'?SECS[(i+2)%3]:s;};
+let myGroove=null;   // the taps of the bar you recorded
+let silent=2;   // bars since you last played; after two, your partner carries your part too
+function planBar(){
+  const before=snap(G),s=step(G);
+  /* échauffement: a long groove slowly warms up; a change settles it */
+  bpm=s.role==='groove'||s.role==='call'?BASE_BPM+Math.min(6,Math.floor(s.n/8)):s.role.startsWith('solo')?bpm:BASE_BPM;
+  if(s.land&&!G.solo)bpm=BASE_BPM;
+  const dur=240/bpm,sd=dur/16,t0=nextBarT;nextBarT+=dur;
+  const b=Object.assign({},s,{t0,dur,sd,end:t0+dur,notes:[],taps:[],evald:false,before,led:null});
+  const T=k=>t0+k*sd;
+  /* the ground: your partner's low drum, bell and seeds. It never stops. */
+  const gr=GROUND[s.sec]||GROUND.W,quiet=s.role==='count';
+  for(const [k,l] of gr.doum)if(!quiet||k===0)ev(T(k),w=>{Snd.doum(w,l);pulse(T(k),l*9);},b);
+  if(!quiet)for(const [k,l] of gr.bell)ev(T(k),w=>{Snd.bell(w,l);pulse(T(k),l*5);},b);
+  const shk=s.role==='warm'?.5:1;
+  for(let i=0;i<8;i++)ev(T(i*2),w=>Snd.shaker(w,(i%2?.012:.007)*shk,i%2?.35:-.35),b);
+  if(s.role==='count')for(let k=0;k<4;k++)ev(T(k*4),w=>Snd.tek(w,k?.022:.03),b);
+  /* landing on the one: the low drum and a chord on the tongue drum, never your own sound, so it can't double you */
+  if(s.land)ev(t0,w=>{Snd.doum(w,.09,73.4);for(const f of [NOTE.G3,NOTE.D4,NOTE.A4])Snd.tongue(f,w,.035,0,0);pulse(t0,1.4);rip=[cx,cy,t0];},b);
+  const prev=bars[bars.length-1],P=PARTS[s.sec],Q=TONGUE[s.sec];
+  const add=(id,k,o)=>{const n=Object.assign({pad:id,step:k,t:T(k),q:-1,hitT:-1,b},o);b.notes.push(n);return n;};
+  /* a note your partner plays on a pad you are cued for already has its cue: no ripple, or it would read as a second hit */
+  const partner=(id,k,lvl)=>{const n=add(id,k,{cpu:1});ev(n.t,w=>{voice(id,w,'p',lvl);pulse(n.t,.45*lvl);},b);};
+  const tongue=(f,k,lvl=1)=>ev(T(k),w=>{Snd.tongue(f,w,.05*lvl,-.3,0);pulse(T(k),.4*lvl);},b);
+  const cues=C=>{const L=store.part;(C||P).forEach(([id,k],i)=>{expQ.push(add(id,k,{exp:1,cue:C?1:L>=2||i===0||(L>=1&&k%4===0)}));});};
+  /* your partner's own line, in your gaps */
+  const line=lvl=>{for(const [f,k] of Q||[])tongue(f,k,lvl);};
+  /* only when you have gone quiet does your partner play your part as well: playing over you would sound like a flam */
+  const carry=C=>{if(silent>=2)for(const [id,k] of C||P)partner(id,k,.7);};
+  if(s.role==='groove'){
+    line(1);cues();carry();
+    if(s.n%8===7){const [f,k]=pick(FLOURISH);tongue(f,k,.8);}             // now and then a small turn of its own
+    if(prev&&prev.role==='groove'){b.echoOf=prev;mirror(prev,b,.2);}
+  }
+  if(s.role==='call'){
+    /* your partner calls on the tongue drum, the calls' rhythm on two notes, while the pads show the call so you can play along */
+    const C=CALLS[s.kind];
+    for(const [id,k] of C)tongue(id==='S'?NOTE.D5:NOTE.D4,k,1.2);
+    cues(C);for(const n of b.notes)n.call=1;
+    partnerCalls++;
+  }
+  if(s.role==='soloYou')line(1.1);                                        // your partner keeps the groove under your solo
+  if(s.role==='soloMe'&&prev){
+    cues();                                                               // you keep the groove under its solo
+    b.echoOf=prev;mirror(prev,b,.35);
+    ev(t0,()=>{if(!prev.taps.some(x=>x.step<16))for(const [f,k] of Q)Snd.tongue(f,T(k),.06,-.3,0);},b);
+  }
+  const src=s.role==='rec'&&bars.find(x=>x.role==='rec'&&x.taps.some(y=>y.step<16));
+  if(src){
+    /* the first bar you played in since the record call is your groove now; notes still landing in it follow it in */
+    b.role='custom';G.rec=0;G.custom=true;G.n=1;myGroove=src.taps;b.custom=1;
+    if(src===prev){b.echoOf=prev;mirror(prev,b,0);}
+    else for(const x of myGroove)if(x.step<16){const t=T(x.step),id=x.pad;ev(t,w=>{voice(id,w,'p',.85);pulse(t,.45);seen(id,t);},b);}
+  }else if(s.role==='custom'&&myGroove){
+    for(const x of myGroove)if(x.step<16){const t=T(x.step),id=x.pad;ev(t,w=>{voice(id,w,'p',.85);pulse(t,.45);seen(id,t);},b);}
+  }
+  if(s.role==='rec'||s.role==='custom')line(.8);
+  if(s.role==='practice'){
+    /* the library: one groove or call on repeat, every note cued; your partner keeps the ground and its line,
+       and shows you the part only when you stop playing */
+    const C=SECS.includes(s.item)?PARTS[s.item]:CALLS[s.item];
+    if(SECS.includes(s.item))line(.9);
+    cues(C);for(const [id,k] of C)partner(id,k,.6);          // in practice your partner always plays it with you
+  }
+  if(s.role==='warm'&&prev&&prev.role==='warm'){b.echoOf=prev;mirror(prev,b,0);}
+  bars.push(b);if(bars.length>10)bars.shift();
+  return b;
+}
+const FLOURISH=[[NOTE.Cs5,15],[NOTE.B3,7],[NOTE.D5,13],[NOTE.A4,11]];
+function partnerAt(b,id,k,lvl=1,dot=true){const t=b.t0+k*b.sd;if(t<Snd.ac.currentTime)return;voice(id,t,'p',lvl);pulse(t,.45);seen(id,t);if(dot)(b.replays||(b.replays=[])).push({t});}
+/* your partner plays back what you added, one bar later; sometimes with a small change of its own */
+const SWAP={B:'T',T:'L',L:'H',H:'T',S:'T',b1:'b2',b2:'b1'};
+function mirror(from,to,alter){
+  for(const x of from.taps){if((x.echoed&&!to.custom)||x.step>=16)continue;if(to.role==='groove'&&!x.extra)continue;x.echoed=true;
+    let k=x.step,id=x.pad;
+    if(alter&&Math.random()<alter){if(Math.random()<.5)k=clamp(k+pick([-2,2]),0,14);else id=SWAP[id]||id;}
+    const t=to.t0+k*to.sd;if(!to.custom)(to.replays||(to.replays=[])).push({t});ev(t,w=>{voice(id,w,'p');pulse(t,.45);seen(id,t);},to);}
+}
+/* a call from you: the bar after this one already went out? take it back and change instead */
+function changeNow(b,kind){
+  if(G.change)return false;
+  const nb=bars.find(x=>x.t0>=b.end-.01);
+  if(nb){if(nb.land||nb.role==='call'||nb.t0<Snd.ac.currentTime+LA+.01)return false;
+    evQ=evQ.filter(e=>e.b!==nb);expQ=expQ.filter(n=>n.b!==nb);bars=bars.filter(x=>x!==nb);
+    Object.assign(G,nb.before);nextBarT=nb.t0;}
+  G.change=kind;return true;
+}
+function score(b){
+  const ex=b.notes.filter(n=>n.exp&&!n.call);if(!ex.length)return null;
+  let s=0;for(const n of ex)s+=n.q>=2?1:n.q===1?.5:0;
+  return{s:s/ex.length,clean:s/ex.length>=.75};
+}
+function level(clean){const sk=skill.part;
+  if(clean){sk.ok++;sk.bad=0;if(sk.ok>=4&&store.part>0){store.part--;sk.ok=0;save();}}
+  else{sk.bad++;sk.ok=0;if(sk.bad>=3&&store.part<2){store.part++;sk.bad=0;save();}}}
+function evalBar(b){
+  b.evald=true;
+  if(b.role==='groove'||b.role==='soloMe'||b.role==='practice')silent=b.taps.length?0:silent+1;
+  if(G.mode!=='groove')return;
+  if(b.role==='groove'||b.role==='soloMe'){const r=score(b);if(!r)return;store.bars++;save();level(r.clean);
+    warmth=clamp(warmth+(r.clean?.05:-.02),0,1);conf=clamp(conf+(r.clean?.12:-.06),0,1);}
+  if(b.role==='call'){const hits=b.notes.filter(n=>n.call&&n.q>=2).length;if(hits>=4){store.callsHeard++;save();}}
+}
+function settle(){
+  const h=hNow();
+  for(const n of expQ)if(n.q<0&&h>n.t+WN+.02)n.q=0;
+  expQ=expQ.filter(n=>n.q<0||h-n.t<3);
+  for(const b of bars)if(!b.evald&&h>b.end+WN+.05)evalBar(b);
+}
+function tick(){
+  if(!Snd.ac||!began)return;
+  const ac=Snd.ac;
+  /* bars are planned two beats ahead, so cues can start glowing before the bar begins */
+  while(nextBarT<ac.currentTime+120/bpm+.2)planBar();
+  const hz=ac.currentTime+LA;
+  while(evQ.length&&evQ[0].t<hz){const e=evQ.shift();try{e.fn(Math.max(e.t,ac.currentTime));}catch(err){console.warn(err);}}
+  settle();
+}
+setInterval(tick,25);
+
+/* ---------- your taps ---------- */
+function hit(id,perfMs){
+  if(!began||!Snd.ac||!padOn(id))return;
+  if(Snd.ac.state==='suspended')Snd.ac.resume();
+  const h=heard(perfMs),ac=Snd.ac;
+  voice(id,ac.currentTime+.002,'me');Hap.go(6);
+  const f=fx[id];f.hit=pnow();f.q=1;
+  /* a note of the groove? the right pad first. Anything else is yours to add, never a mistake. */
+  let best=null,be=1;
+  for(const n of expQ){if(n.q>=0||n.pad!==id)continue;const e=h-n.t;if(Math.abs(e)<WN&&Math.abs(e)<Math.abs(be)){best=n;be=e;}}
+  if(best){const a=Math.abs(be);best.q=a<WP?3:a<WG?2:1;best.hitT=h;best.err=be;f.q=best.q;}
+  let b=bars.find(x=>h>=x.t0-x.sd/2&&h<x.end-x.sd/2);if(!b)return;
+  const sf=(h-b.t0)/b.sd,q16=Math.round(sf);
+  const tap={pad:id,step:q16>15?16:Math.max(0,q16),sf,echoed:false,extra:!best};b.taps.push(tap);
+  const nb=bars.find(x=>x.echoOf===b);
+  if(nb)mirror(b,nb,nb.custom?0:nb.role==='soloMe'?.35:nb.role==='groove'?.2:0);
+  if(id==='S'||id==='B')checkCall(b);
+}
+function matches(b,C){let m=0;for(const [id,k] of C)if(b.taps.some(x=>x.pad===id&&Math.abs(x.sf-k)<=1.4))m++;return m;}
+function checkCall(b){
+  if(G.mode!=='groove'||b.led||b.role==='count'||b.role==='call'||b.land)return;
+  const last=b.taps[b.taps.length-1];if(last.sf<9)return;
+  let kind=null;
+  if(matches(b,CALL)>=5)kind='next';
+  else if(matches(b,PREV_CALL)>=5)kind='prev';
+  else if(matches(b,SOLO_CALL)>=5)kind=b.role.startsWith('solo')?'end':'solo';
+  else if(matches(b,REC_CALL)>=5)kind='rec';
+  if(!kind)return;
+  if(!changeNow(b,kind))return;
+  b.led=kind;if(kind==='next'||kind==='prev'){store.led++;save();}
+}
+/* pointer: the nearest pad, generously */
+cv.addEventListener('pointerdown',e=>{
+  if(!began)return;e.preventDefault();
+  let best=null,bd=1e9;
+  for(const id of PAD_IDS){if(!padOn(id))continue;const p=padPos[id],d=Math.hypot(e.clientX-p.x,e.clientY-p.y)/p.r;if(d<1.3&&d<bd){bd=d;best=id;}}
+  if(best)hit(best,e.timeStamp||performance.now());
+});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+const KEYS={w:'L',e:'S',r:'H',a:'b1',s:'B',d:'T',f:'b2'};
+addEventListener('keydown',e=>{
+  if(e.repeat||!began||!$('#how').hidden)return;
+  const id=KEYS[e.key.toLowerCase()];if(id){e.preventDefault();hit(id,e.timeStamp||performance.now());}
+});
+
+/* ---------- warm-up and the groove ---------- */
+function takeBackNext(){const nb=bars.find(x=>x.t0>Snd.ac.currentTime+LA);if(nb){evQ=evQ.filter(e=>e.b!==nb);expQ=expQ.filter(n=>n.b!==nb);bars=bars.filter(x=>x!==nb);nextBarT=nb.t0;}}
+let before='warm';
+function ui(){const m=G.mode;
+  $('#startB').hidden=m!=='warm';$('#practiceB').hidden=m==='practice';$('#warmB').hidden=m!=='groove';
+  $('#lib').hidden=$('#backB').hidden=m!=='practice';
+  for(const b of document.querySelectorAll('#lib button'))b.setAttribute('aria-pressed',String(b.dataset.it===G.item));
+  $('#backB').textContent=tr(before==='warm'?'btn.warm':'btn.back');}
+function toWarm(){G.mode='warm';G.count=false;ui();}
+$('#practiceB').onclick=()=>{if(!began)return;before=G.mode;takeBackNext();silent=2;G.mode='practice';G.count=false;G.item=G.item||G.sec||'A';ui();};
+for(const b of document.querySelectorAll('#lib button'))b.onclick=()=>{if(G.mode!=='practice')return;G.item=b.dataset.it;silent=2;takeBackNext();ui();};
+$('#backB').onclick=()=>{if(G.mode!=='practice')return;takeBackNext();
+  if(before==='warm')toWarm();else{Object.assign(G,{mode:'groove',count:true,n:0,change:null,land:false,solo:0});sectionStart(G);ui();}};
+function toGroove(){
+  Object.assign(G,{mode:'groove',count:true,sec:'A',n:0,change:null,land:false,secIdx:0,solo:0,lastSolo:false});sectionStart(G);
+  conf=Math.min(conf,.3);silent=2;bpm=BASE_BPM;takeBackNext();
+  ui();
+}
+$('#startB').onclick=()=>{if(began)toGroove();};
+$('#warmB').onclick=()=>{if(began&&G.mode==='groove'){takeBackNext();toWarm();}};
+let lastWord='',lastNext='',lastHint='';
+
+/* ---------- start ---------- */
+const showStats=()=>{$('#stats').textContent=store.bars?tr('stats',{n:store.bars,m:store.led}):'';};
+Calmwell.menu($('#cog'),{app:'duets',hap:Hap});
+const openHow=Calmwell.panel($('#howB'),$('#how'));$('#howP').onclick=()=>openHow(true);
+Calmwell.homeTitle($('#brand'));
+showStats();
+tr.on(()=>{showStats();lastWord=lastNext=lastHint='';tr.apply($('#labs'));if(began)ui();});
+let startT=0;
+$('#go').onclick=()=>{
+  try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
+  began=true;startT=pnow();intro.classList.add('gone');hud.classList.add('on');underEl.classList.add('on');
+  $('#howP').hidden=false;
+  nextBarT=Snd.ac.currentTime+.4;toWarm();
+};
+
+/* ---------- drawing: soft light goes through the dither (pond, pad glow, the closing arc);
+   the marks you read are drawn sharp on a 2D canvas over it, as in Mandala ---------- */
+const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${clamp(a,0,1).toFixed(3)})`;};
+const CREAM='#ffedc7',INK='#d9ccb0';
+function pulseAt(t){let p=0;for(const q of pulses){const a=t-q.t;if(a>=0&&a<1.5)p+=q.a*Math.exp(-a*7);}return Math.min(1.6,p);}
+function arc(x,y,r,a0,a1,w,col){g2.beginPath();g2.arc(x,y,Math.max(.5,r),a0,a1);g2.lineWidth=w;g2.strokeStyle=col;g2.stroke();}
+function spoke(x,y,a,r0,r1,w,col){const c=Math.cos(a),s=Math.sin(a);g2.beginPath();g2.moveTo(x+c*r0,y+s*r0);g2.lineTo(x+c*r1,y+s*r1);g2.lineWidth=w;g2.strokeStyle=col;g2.stroke();}
+function dot(x,y,r,col){g2.beginPath();g2.arc(x,y,r,0,TAU);g2.fillStyle=col;g2.fill();}
+/* the circle: counts and the hand, sharp; the closing arc before a change */
+function drawCircle(t,cur,cd){
+  const x=cx,y=cy,R=Rc*(1+.045*lean);g2.lineCap='round';
+  const ga=g2.globalAlpha;g2.globalAlpha=ga*(1+.35*Math.min(lean,0));
+  const sec=cur?cur.sec:'W',sp=cur?(t-cur.t0)/cur.dur*16:-1;
+  arc(x,y,R,0,TAU,1,rgba(INK,.28));
+  /* sixteen steps: beats as ticks, the one longest; each flashes as the hand passes */
+  for(let k=0;k<16;k++){const a=k/16*TAU-PI/2,f=sp<0?0:Math.exp(-((sp-k+16)%16)*.9);
+    if(k%4===0){const one=k===0,len=(one?9:5)+3*f;spoke(x,y,a,R-len,R+len*.6,one?3:2,one?rgba(CREAM,.85+.15*f):rgba(INK,.6+.3*f));}
+    else dot(x+Math.cos(a)*R,y+Math.sin(a)*R,1.4,rgba(INK,.4+.5*f));}
+  /* where your notes come back: a dot for each, inside the rim; brighter in this bar, dimmer for the next */
+  for(const b of bars){if(!b.replays||!cur||b.end<=cur.t0||b.t0>cur.end+.01)continue;
+    const now=b===cur;
+    for(const m of b.replays){const k=(m.t-b.t0)/b.sd,a=k/16*TAU-PI/2,mx=x+Math.cos(a)*(R-13),my=y+Math.sin(a)*(R-13),age=t-m.t;
+      if(age>=0){if(age<.5){dot(mx,my,3.5+4*age,rgba(CREAM,.9*(1-age/.5)));}continue;}
+      if(m.hollow)arc(mx,my,3.2,0,TAU,1.4,rgba(CREAM,now?.75:.4));else dot(mx,my,3.2,rgba(CREAM,now?.85:.45));}}
+  /* the closing arc: from the hand to the top, shrinking as the change comes */
+  if(cd&&cur){const a=sp/16*TAU-PI/2;g2.lineCap='butt';arc(x,y,R+7,a,PI*1.5,3,rgba(CREAM,.85));g2.lineCap='round';
+    spoke(x,y,-PI/2,R+2,R+13,3,CREAM);}
+  /* the hand */
+  if(cur){const a=sp/16*TAU-PI/2;g2.lineCap='butt';
+    for(let i=0;i<3;i++)arc(x,y,R,a-(i+1)/16*TAU,a-i/16*TAU,3,rgba(CREAM,.5-.16*i));
+    g2.lineCap='round';spoke(x,y,a,R-10,R+10,2.5,CREAM);}
+  g2.globalAlpha=ga;
+}
+/* per-pad state, shared by the light (dither) and the marks (sharp).
+   A cue glows faintly two beats ahead; in the last beat a disc grows from the pad's centre at an even speed and fills
+   the pad exactly on the beat. Even speed, no easing: the moment it will fill is easy to see coming. */
+function padState(id,t,pt){
+  const f=fx[id],beat=60/bpm,ha=pt-f.hit,ga=t-f.ghost;
+  const st={hit:ha>=0?Math.exp(-ha*7):0,ha,gh:ga>=0&&ga<1.2?Math.exp(-ga*3.5):0,warm:0,cues:[],pp:[]};
+  for(const n of expQ){if(n.pad!==id||!n.cue||n.q>=0)continue;const dt=n.t-t-CUE_EARLY;
+    if(dt<2*beat&&dt>-.08){st.warm=Math.max(st.warm,clamp(1-dt/(2*beat),0,1)*.6);st.cues.push(dt/beat);}}
+  st.cues.sort((a,b)=>a-b);
+  for(const q of f.pp){const a=t-q;if(a>=0&&a<.45)st.pp.push(a/.45);}
+  return st;
+}
+function drawPads(S){
+  g2.lineCap='round';
+  for(const id of PAD_IDS){
+    if(!padOn(id))continue;
+    const p=padPos[id],x=p.x,y=p.y,r=p.r,s=S[id],c=PADS[id].col;
+    /* a dark bed, so the pad reads over bright fog; it warms as a cue nears, flashes on a hit */
+    dot(x,y,r,'rgba(20,12,12,.62)');
+    dot(x,y,r,rgba(c,.06+.16*s.warm+.40*s.hit));
+    /* cues: the nearest grows as a disc from the centre; the one after it shows only as a thin ring, so close notes stay readable */
+    s.cues.forEach((d,i)=>{if(d>1)return;const u=clamp(1-d,0,1),rad=Math.max(1,r*u);
+      if(i===0){dot(x,y,rad,rgba(CREAM,.10+.22*u));arc(x,y,rad,0,TAU,d<.08?2.6:1.6,rgba(CREAM,.35+.6*u));}
+      else arc(x,y,rad,0,TAU,1.2,rgba(CREAM,.3));});
+    const onBeat=s.cues.length&&s.cues[0]<.1&&s.cues[0]>-.08;
+    arc(x,y,r,0,TAU,onBeat?2.6:1.5,rgba(onBeat?CREAM:c,onBeat?.95:.42+.5*Math.max(s.hit,s.warm)));
+    /* your partner's notes: a small ripple opening inside the pad */
+    for(const a of s.pp)arc(x,y,r*(.3+.62*a),0,TAU,1.5,rgba(HUE.glow,.75*(1-a)));
+    /* your hit: a short, tight ring outside */
+    if(s.ha>=0&&s.ha<.35)arc(x,y,r+2+s.ha*r*.35,0,TAU,fx[id].q>=3?2.2:1.5,rgba(c,(fx[id].q>=3?.85:.55)*(1-s.ha/.35)));
+  }
+}
+const LIGHTS=new Float32Array(28),LCOL=new Float32Array(21);
+const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)/255,(n>>8&255)/255,(n&255)/255];};
+PAD_IDS.forEach((id,i)=>LCOL.set(hexRGB(PADS[id].col),i*3));
+
+/* ---------- frame ---------- */
+let heatA=0,cdA=0,cdYou=0,lean=0;
+function frame(){
+  const pt=pnow(),t=began?hNow():pt;
+  const cur=bars.find(b=>t>=b.t0&&t<b.end);
+  /* three words at most: the groove, what to do, and (only before a change) what comes and when */
+  let w='',h='',nx='',cdOn=false;
+  if(began&&cur){
+    const r=cur.role,solo=r==='soloYou'||r==='soloMe';
+    w=r==='warm'?tr('w.warm'):solo?tr('w.solos'):tr('sec.'+cur.sec);
+    const bi=Math.floor((t-cur.t0)/cur.dur*4),left=4-bi;
+    if(r==='practice'){w=tr(SECS.includes(cur.item)?'sec.'+cur.item:'it.'+cur.item);h=tr('do.practice');}
+    else if(r==='warm')h=tr('do.warm');
+    else if(r==='count'){h=tr('do.count');nx=tr('inN',{w:tr('sec.'+cur.sec),n:left});cdOn=true;}
+    else if(r==='call'){h=tr(cur.kind==='solo'?'do.soloCall':'do.call');
+      const to=cur.kind==='solo'?tr('w.solos'):tr('sec.'+targetSec(cur.kind,cur.sec));nx=tr('inN',{w:to,n:left});cdOn=true;}
+    else if(cur.led){h=tr('do.led');
+      const to=cur.led==='solo'?tr('w.solos'):cur.led==='rec'?tr('w.custom'):tr('sec.'+targetSec(cur.led,cur.sec));nx=tr('onOne',{w:to});cdOn=true;}
+    else if(r==='rec'){w=tr('w.custom');h=tr('do.rec');}
+    else if(r==='custom'){w=tr('w.custom');h=tr('do.custom');}
+    else if(r==='soloYou')h=tr('do.soloYou');
+    else if(r==='soloMe')h=tr('do.soloMe');
+    else h=tr(conf<.35&&store.bars<40?'do.learn':store.led<1&&partnerCalls>=2?'do.tryCall':'do.groove');
+  }
+  if(w!==lastWord){lastWord=w;wordEl.textContent=w;wordEl.classList.toggle('on',!!w);}
+  if(h!==lastHint){lastHint=h;hintEl.textContent=h;hintEl.classList.toggle('on',!!h);}
+  if(nx!==lastNext){lastNext=nx;nextEl.textContent=nx;nextEl.classList.toggle('on',!!nx);nextEl.classList.toggle('you',cdOn);}
+  /* solos: the circle leans in for your partner's turn, and leans back to listen during yours */
+  const leanTo=cur&&cur.role==='soloMe'?1:cur&&cur.role==='soloYou'?-1:0;lean+=(leanTo-lean)*.06;
+  /* labels: while learning */
+  const labsOn=began&&store.bars<48&&store.led<1;
+  for(const id of PAD_IDS)labEls[id].classList.toggle('on',labsOn&&padOn(id));
+  heatA+=((bpm-BASE_BPM)/6-heatA)*.02;
+  cdA+=((cdOn?1:0)-cdA)*.2;cdYou=1;
+
+  /* sharp layer */
+  const S={};for(const id of PAD_IDS)S[id]=padState(id,t,pt);
+  g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,W,H);
+  const shown=!began?.55:still?1:.55+.45*Math.min((pt-startT)/2.4,1);
+  if(began){g2.globalAlpha=clamp((shown-.55)/.45,0,1)*.999+.001;drawCircle(t,cur,cdOn);drawPads(S);g2.globalAlpha=1;}
+
+  /* lights for the dither: each pad glows faintly, more as a cue closes, most on a hit */
+  PAD_IDS.forEach((id,i)=>{const p=padPos[id],s=S[id],on=began&&padOn(id);
+    LIGHTS.set([p.x,p.y,p.r,on?.08+.5*s.warm+.8*s.hit+.5*s.gh:0],i*4);});
+  const pu=began?pulseAt(t):0,ang=cur?(t-cur.t0)/cur.dur*TAU:0;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);gl.useProgram(SCN.p);
+  gl.uniform2f(SCN.u.sres,sw,sh);gl.uniform2f(SCN.u.view,W,H);gl.uniform1f(SCN.u.D,D);
+  gl.uniform1f(SCN.u.time,still?12:pt);gl.uniform1f(SCN.u.shown,shown);gl.uniform1f(SCN.u.heat,heatA+warmth*.5);
+  gl.uniform3f(SCN.u.rip,rip[0],rip[1],still?-99:pt-(t-rip[2]));
+  gl.uniform4f(SCN.u.pond,cx,cy,began?Rc*(1+.045*lean):0,pu+.15*warmth+.35*Math.max(lean,0)-.08*Math.max(-lean,0));gl.uniform4f(SCN.u.cd,cdA,ang,cdYou,0);
+  gl.uniform4fv(SCN.u.lights,LIGHTS);gl.uniform3fv(SCN.u.lcol,LCOL);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);gl.uniform1i(CP.u.scene,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  requestAnimationFrame(frame);
+}
+resize();addEventListener('resize',resize);requestAnimationFrame(frame);
+if(DEBUG)window.__du={get G(){return G;},get bars(){return bars;},get expQ(){return expQ;},store,hit,toGroove,hNow,CALL,PREV_CALL,SOLO_CALL,REC_CALL,get silent(){return silent;},Snd,voice,KIT,PADS,NOTE,get conf(){return conf;}};
+})();
+</script>
+</body>
+</html>

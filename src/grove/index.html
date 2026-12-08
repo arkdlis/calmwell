@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grove · Calmwell</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<style>
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a calm, endless Eufloria-like:
+   swarms of glowing seeds fly between drifting islands, settle them and grow plants, and the grove moves north row by row; each island you hold plays its part of a slow chord cycle.
+   PICTURE: one WebGL shader at the dither grid: warm fog, golden lit islands; trees of light, seeds and waves on a 2D canvas above. COLOUR: night, ember, glow, cream ink; rivals in rose.
+   TYPE: IBM Plex Sans light, spaced capitals. LAYOUT: thin HUD top (row, hint, gear), the field fills the screen, info and plant sheets beside their island, voice line bottom.
+   Add #debug to the URL for window.__gr (islands, motes, give/take/hit). */
+#hud.on{opacity:1;pointer-events:auto}
+#fx{pointer-events:none}
+#intro{background:radial-gradient(ellipse 46% 42% at 50% 50%,rgba(23,18,14,.9),rgba(23,18,14,.72) 55%,rgba(23,18,14,0) 100%)}
+#info{position:fixed;z-index:4;width:250px;display:flex;flex-direction:column;gap:6px;padding:14px;background:var(--panel);border:1px solid var(--edge)}
+#info[hidden]{display:none}
+#info h3{font-weight:300;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--ink)}
+#info p{font-size:12px;letter-spacing:.03em;line-height:1.6;color:var(--muted)}
+#info .who{color:var(--rule)}
+/* the plant choice, beside the island it belongs to */
+#pick{position:fixed;z-index:4;width:214px;display:flex;flex-direction:column;gap:6px;padding:12px;background:var(--panel);border:1px solid var(--edge)}
+#pick[hidden]{display:none}
+#pick h3{font-weight:300;font-size:11px;letter-spacing:.26em;padding-left:.26em;text-transform:uppercase;color:var(--rule);text-align:center;margin-bottom:2px}
+#pickB{display:flex;flex-direction:column;gap:6px}
+#pick button{width:100%;height:auto;min-height:44px;padding:6px 10px;flex-direction:column;align-items:flex-start;gap:1px;font-size:11px;letter-spacing:.2em;white-space:normal;text-align:left}
+#pick button small{font-size:11px;letter-spacing:.03em;text-transform:none;color:var(--rule)}
+#pick button[aria-pressed=true] small{color:var(--bg)}
+#pick .note{font-size:11px;letter-spacing:.03em;line-height:1.5;color:var(--muted);text-align:center}
+#pick .note:empty{display:none}
+</style>
+</head>
+<body data-game="grove">
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<div id="probe"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name"></b></a>
+  <span id="rowNo" class="count"></span>
+  <button id="hintB" type="button" data-t="hint" data-t-title="hintTitle" aria-pressed="false"></button>
+  <button id="cog" class="gear"></button>
+</header>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+  <p id="stats"></p>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<div id="info" hidden role="dialog"><h3 id="infoT"></h3><p id="infoB"></p><p class="who" id="infoW"></p></div>
+<div id="pick" hidden role="dialog"><h3 id="pickT"></h3><div id="pickB"></div><p class="note" id="pickN"></p></div>
+<p id="nogl" data-t="nogl"></p>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  'how.1':'<b>Drag</b> from one island to another to send seeds. Hold on the island first to send more: the longer you hold, the more seeds go, one at a time.',
+  'how.2':'Seeds clash one for one. Bring enough seeds to a free island, then <b>tap</b> it to plant. A rival island falls once its seeds are gone and some of yours dive in.',
+  'how.3':'Seeders grow seeds. Brambles store seeds and send a slow wave at rivals in sight. Blooms burst into short-lived spores. Suns speed up nearby Seeders, then go nova. Lures draw rival seeds away. Tap <b>Hint</b>, then any island, to learn more.',
+  'how.4':'Rivals grow each new plant first: take their island to learn it. Take <b>every island</b> in the next row and the Heart moves north with a modest swarm. You can\'t lose: a struggling grove recovers.',
+  hint:'Hint',hintTitle:'Explain an island',
+  row:'row {n}',stats:'Farthest row {n}',
+  'p.seed':'Seeder','p.bramble':'Brambles','p.bloom':'Bloom','p.sun':'Sun','p.lure':'Lure','p.heart':'Heart','p.sprout':'Heart','p.free':'Free island','p.empty':'Empty island',
+  'pd.seed':'Grows seeds','pd.sprout':'The Heart moves here, and the grove north','pd.wait':'Take the other islands in this row first','pd.bramble':'Stores seeds; its wave strikes rivals in sight','pd.bloom':'Bursts once into fighting spores','pd.sun':'Speeds nearby Seeders, then goes nova','pd.lure':'Draws enemy seeds from nearby islands',
+  pick:'Plant',regrow:'Regrow',now:'Growing here',cost:['{n} seed','{n} seeds'],locked:'From row {n}',learn:'Take a rival {p} to learn it',need:'Needs {n} of your seeds orbiting this island.',
+  'i.free':'Bring seeds here. When enough of them orbit it, tap the island to plant. It holds up to {cap} seeds.',
+  'i.empty':'Its tree has ended. Tap it to plant again.',
+  'i.sprout':'The Heart moves here once every island in this row is yours. Until then it grows seeds like a Seeder.',
+  'i.site':' It is the last island of the row: plant the Heart here to move north.',
+  'i.heart':'Grows seeds, faster with more seeds orbiting it. It can\'t be taken and wears down rival seeds that circle it. It moves north each time you take a row.',
+  'i.seed':'Grows a seed every few pulses, faster with more seeds orbiting it, until the island holds {cap}.',
+  'i.bramble':'Stores up to {cap} seeds as berries (now {n}). About every {s} s it sends a wave that strikes up to {p} seeds of the other side. Planets block the wave. Stored seeds come out to defend. The arc around it fills before each wave.',
+  'i.bloom':'Ripens, then bursts into {n} spores a moment after enemy seeds enter the dotted ring. Each spore can take two enemy seeds; they fight for about {s} s and pass through Bramble waves. One burst, then the island is empty.',
+  'i.sun':'Seeders and the Heart inside the dotted ring grow 60% faster. In about {s} s it goes nova and takes every tenth seed its wave reaches in sight, on both sides.',
+  'i.lure':'Draws enemy seeds from islands inside the dotted ring. One enemy seed takes it, and then it is free land. It withers in about {s} s.',
+  'i.yours':'Yours. ','i.rival':'Rival. ','i.orbit':'Orbiting: {a} of yours, {b} rival.',
+  'say.start':'Drag from the Heart to a free island.',
+  'say.ready':'Enough seeds here. Tap the island to plant.',
+  'say.hint':'Tap any island to learn about it.',
+  'say.front':'Take every island in the next row. On the last one, you plant the Heart.',
+  'say.mass':'Rivals are gathering.',
+  'say.push':'The rival swarm is coming.',
+  'say.rally':'The Heart warms.',
+  'say.lost':'An island was lost.',
+  'say.row':'Row {n}. The Heart moves north.',
+  'say.crossing':'{n} seeds make the crossing.',
+  'say.unlock':'New plant: {p}.',
+  'say.intro':'New rival plant ahead: {p}. Take its island to learn it.'
+},pl:{
+  'how.1':'<b>Przeciągnij</b> z wyspy na wyspę, by wysłać nasiona. Przytrzymaj najpierw na wyspie, by wysłać więcej: im dłużej trzymasz, tym więcej nasion, po jednym.',
+  'how.2':'Nasiona zderzają się jeden na jeden. Sprowadź dość nasion na wolną wyspę i <b>stuknij</b> ją, by coś posadzić. Obca wyspa pada, gdy zabraknie jej nasion, a twoje w nią wnikną.',
+  'how.3':'Siewca rodzi nasiona. Jeżyny przechowują nasiona i wysyłają powolną falę w obcych w zasięgu wzroku. Pąk wybucha krótko żyjącymi zarodnikami. Słońce przyspiesza pobliskich Siewców, potem wybucha. Wabik odciąga obce nasiona. Stuknij <b>Podpowiedź</b>, a potem dowolną wyspę, by dowiedzieć się więcej.',
+  'how.4':'Obcy pierwsi hodują każdą nową roślinę: zdobądź ich wyspę, by ją poznać. Zajmij <b>każdą wyspę</b> w następnym rzędzie, a Serce ruszy na północ ze skromnym rojem. Nie da się przegrać: słabnący gaj odzyskuje siły.',
+  hint:'Podpowiedź',hintTitle:'Wyjaśnij wyspę',
+  row:'rząd {n}',stats:'Najdalszy rząd {n}',
+  'p.seed':'Siewca','p.bramble':'Jeżyny','p.bloom':'Pąk','p.sun':'Słońce','p.lure':'Wabik','p.heart':'Serce','p.sprout':'Serce','p.free':'Wolna wyspa','p.empty':'Pusta wyspa',
+  'pd.seed':'Rodzi nasiona','pd.sprout':'Serce przeniesie się tutaj, a gaj na północ','pd.wait':'Najpierw zajmij pozostałe wyspy w tym rzędzie','pd.bramble':'Przechowuje nasiona; jej fala razi obcych w zasięgu wzroku','pd.bloom':'Wybucha raz zarodnikami do walki','pd.sun':'Przyspiesza pobliskich Siewców, potem wybucha','pd.lure':'Odciąga wrogie nasiona z pobliskich wysp',
+  pick:'Posadź',regrow:'Zmień',now:'Rośnie tutaj',cost:['{n} nasiono','{n} nasiona','{n} nasion'],locked:'Od rzędu {n}',learn:'Zdobądź wyspę obcych z tą rośliną, by ją poznać',need:'Potrzeba {n} twoich nasion wokół tej wyspy.',
+  'i.free':'Sprowadź tu nasiona. Gdy dość ich krąży, stuknij wyspę, by coś posadzić. Mieści do {cap} nasion.',
+  'i.empty':'Jej roślina przeminęła. Stuknij, by posadzić znowu.',
+  'i.sprout':'Serce przeniesie się tu, gdy każda wyspa w tym rzędzie będzie twoja. Do tego czasu rodzi nasiona jak Siewca.',
+  'i.site':' To ostatnia wyspa w rzędzie: posadź tu Serce, by ruszyć na północ.',
+  'i.heart':'Rodzi nasiona, szybciej, gdy więcej ich wokół krąży. Nie da się go zdobyć, a obce nasiona wokół niego słabną. Przenosi się na północ z każdym zdobytym rzędem.',
+  'i.seed':'Rodzi nasiono co kilka pulsów, szybciej, gdy więcej ich wokół krąży, aż wyspa pomieści {cap}.',
+  'i.bramble':'Przechowuje do {cap} nasion jako owoce (teraz {n}). Mniej więcej co {s} s wysyła falę, która razi do {p} nasion drugiej strony. Planety zasłaniają falę. Przechowane nasiona wychodzą bronić wyspy. Łuk wokół wypełnia się przed każdą falą.',
+  'i.bloom':'Dojrzewa, a potem wybucha {n} zarodnikami chwilę po tym, jak wrogie nasiona wejdą w kropkowany krąg. Każdy zarodnik może zabrać dwa wrogie nasiona; walczą przez około {s} s i przechodzą przez fale Jeżyn. Jeden wybuch, potem wyspa jest pusta.',
+  'i.sun':'Siewcy i Serce w kropkowanym kręgu rosną o 60% szybciej. Za około {s} s wybucha i zabiera co dziesiąte nasiono, do którego dotrze jego fala, po obu stronach.',
+  'i.lure':'Przyciąga wrogie nasiona z wysp w kropkowanym kręgu. Jedno wrogie nasiono ją zdobywa i staje się wolną ziemią. Więdnie za około {s} s.',
+  'i.yours':'Twoja. ','i.rival':'Obca. ','i.orbit':'Krąży: twoich {a}, obcych {b}.',
+  'say.start':'Przeciągnij z Serca na wolną wyspę.',
+  'say.ready':'Dość nasion. Stuknij wyspę, by coś posadzić.',
+  'say.hint':'Stuknij dowolną wyspę, by się o niej dowiedzieć.',
+  'say.front':'Zajmij każdą wyspę w następnym rzędzie. Na ostatniej posadzisz Serce.',
+  'say.mass':'Obcy się zbierają.',
+  'say.push':'Nadciąga obcy rój.',
+  'say.rally':'Serce się rozgrzewa.',
+  'say.lost':'Utracono wyspę.',
+  'say.row':'Rząd {n}. Serce przenosi się na północ.',
+  'say.crossing':'Dalej rusza {n} nasion.',
+  'say.unlock':'Nowa roślina: {p}.',
+  'say.intro':'Obcy hodują przed tobą nową roślinę: {p}. Zdobądź jej wyspę, by ją poznać.'
+}});
+const store=Calmwell.load('grove',{best:0,games:0,unl:{}});
+if(!store.unl||typeof store.unl!=='object')store.unl={};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ctx=null;
+const cv=$('#gl'),fx=$('#fx'),fctx=fx.getContext('2d'),pcv=document.createElement('canvas'),pctx=pcv.getContext('2d',{willReadFrequently:true}),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line'),probe=$('#probe');
+
+/* ---------- tuning: every number here is a first guess ---------- */
+const T={
+  step:60/72/4,            // one 16th at 72 BPM
+  period:[10,12,16],       // island pulse in steps, by size: small, medium, large
+  cap:[14,22,32],          // motes one island can hold, by size; production stops when full
+  hold:[3,4,5],            // dives it takes to take an island, by size (a Lure: 1)
+  settle:6,fallow:18,fly:.7,
+  heartRate:.5,seedRate:.4,rivalRate:.3,
+  tend:.04,tendMax:15,      // +4% growth per seed orbiting a grower, up to 15 seeds
+  crowd:.12,               // each island a side holds beyond 3 slows all its growth (self-balancing)
+  entry:24,                // seeds that make the crossing when the Heart moves north
+  rally:30,rallyGap:80,trim:2,advance:5,
+  cost:{seed:6,sprout:6,lure:4,bloom:8,sun:12,bramble:8},    // paid with the seeds orbiting the island
+  holdPer:.1,              // seconds of holding per seed sent
+  bramble:{reach:.9,every:3,store:[10,14,18],base:2,per:.25}, // wave every other pulse; strikes base + per x stored
+  bloom:{ripen:8,wait:60,spores:16,life:5.3,reach:1.1,fuse:1.6,hp:2},   // each spore takes two rival seeds   // a ripe Bloom swells for fuse seconds before it bursts         // ripe Blooms burst when rivals come near
+  sun:{life:75,reach:1.3,boost:.6,nova:3.6,every:10},         // the nova takes every tenth mote it reaches in sight
+  lure:{life:70,reach:1.5,pull:.7},
+  firstTide:75,tide:[55,80],gather:9,raid:[16,28]
+};
+const INTRO={lure:2,bloom:3,sun:4,bramble:5};   // the row where rivals first grow each tree, on one island; taking it teaches it to you
+const PLANTS=['seed','lure','bloom','sun','bramble'];
+
+/* ---------- palette: Calmwell tokens and game kinds only ---------- */
+const RGB={glow:'237,168,92',ember:'204,79,33',cream:'232,220,192',ink:'217,204,176',rose:'201,123,107',plum:'138,79,110',muted:'184,168,136',rule:'138,121,92'};
+const C3={glow:[237,168,92],ember:[204,79,33],cream:[232,220,192],rose:[201,123,107],plum:[138,79,110],rule:[138,121,92],night:[27,15,24]};
+
+/* ---------- picture: fog and planets, drawn once per dither cell ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const HEAD=`#version 300 es
+precision highp float;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+`;
+const NI=20,NW=8;
+const FS_SCENE=HEAD+`
+uniform vec2 sres,view;
+uniform float D,time,shown;
+uniform int n,nw;
+uniform vec4 isl[${NI}];   // x, y in CSS px, radius, light 0..1
+uniform vec4 inf[${NI}];   // side (0 free, 1 you, 2 rival), seconds since pulse, alpha, warmth (Heart, rally)
+uniform vec4 ifx[${NI}];   // seconds since capture (-1 none), seconds since loss (-1 none), Heart 0/1, seed
+uniform vec4 wav[${NW}];   // waves: x, y, radius, alpha
+uniform vec4 wk[${NW}];    // kind (1 Bramble, 2 nova), side, 0, 0
+uniform float flash;
+out vec4 o;
+const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058);
+const vec3 PLUM=vec3(.54,.31,.43),ROSE=vec3(.79,.48,.42),RULE=vec3(.54,.47,.36);
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+vec3 fog(vec2 p){
+  float R=min(view.x,view.y)*.62,t=time*.22;
+  vec2 q=(p-view*.5)/R;
+  vec2 nn=vec2(noise(q*1.3+vec2(t,0)),noise(q*1.3+vec2(7.3,-t)))-.5;
+  vec2 w=q+nn*.28;
+  w*=vec2(1.+.07*sin(t*1.7),1.-.07*sin(t*1.7));
+  float r=length(w),drift=length(w-.16*vec2(cos(t*1.3),sin(t*.9)));
+  float a=.5+.5*sin(r*9.-t*3.1),b=.5+.5*sin(drift*6.2+t*1.9+1.6);
+  float v=smoothstep(0.,1.,a*.55+b*.45);
+  vec3 F=mix(NIGHT,EMBER,smoothstep(.12,.78,v));
+  F=mix(F,GLOW,smoothstep(.62,1.,v)*.85);
+  return mix(F,NIGHT*.55,exp(-pow(drift*3.6,2.)));
+}
+void main(){
+  vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y)),p=(dc+.5)*D;
+  float bay=bayer4(dc);
+  vec2 q=(p-view*.5)/(min(view.x,view.y)*.62);
+  float body=1.-smoothstep(.5,1.9,length(q));
+  vec3 col=mix(BG,fog(p)*.17+BG*.6,body);
+  vec3 Lv=normalize(vec3(-.45,-.62,.64));
+  for(int i=0;i<${NI};i++){
+    if(i>=n)break;
+    vec4 A=isl[i],B=inf[i],X=ifx[i];
+    float al=B.z;if(al<=0.)continue;
+    vec2 dv=(p-A.xy)/A.z;float d=length(dv);
+    if(d>2.8)continue;
+    float side=B.x,light=A.w,warm=B.w,capA=X.x,lossA=X.y,hrt=X.z,seed=X.w;
+    if(d>=1.){
+      /* atmosphere, the capture ring and the pulse ring */
+      float h=exp(-pow((d-1.)/.42,2.));
+      vec3 hc=side<.5?RULE*.10:side<1.5?mix(EMBER,GLOW,warm)*(.10+.16*light+.22*warm):PLUM*(.12+.16*light);
+      col+=hc*h*al;
+      if(capA>=0.&&capA<2.4){float rr=1.+capA*1.5;col+=(side<1.5?GLOW:ROSE)*.45*step(bay+.001,exp(-pow((d-rr)/.07,2.))*exp(-capA*1.3)*1.6)*al;}
+      float pa=B.y;
+      if(pa>=0.&&pa<1.1&&side>.5){float rr=1.06+pa*.55;col+=(side<1.5?GLOW*.2:ROSE*.13)*step(bay+.001,exp(-pow((d-rr)/.05,2.))*exp(-pa*3.2)*1.3)*al;}
+      continue;
+    }
+    /* the planet: a lit sphere whose surface mirrors the warm fog */
+    float z=sqrt(1.-d*d);vec3 N=vec3(dv,z);
+    vec2 sc=dv/(z+.55)*1.3+vec2(seed*13.1,seed*7.7)+vec2(time*.012*(side>1.5?-1.:1.),0.);
+    float h=fbm(sc*1.7);
+    float diff=max(dot(N,Lv),0.);
+    float fres=pow(1.-z,2.2);
+    vec3 env=fog(A.xy+N.xy*A.z*3.2+vec2(0.,-A.z*.4));
+    float spec=pow(max(dot(reflect(-Lv,N),vec3(0,0,1)),0.),16.);
+    float vr=abs(fbm(sc*2.6+vec2(4.1,1.3))-.5),vein=1.-smoothstep(.012,.055,vr);
+    float flood=capA<0.?1.:1.-smoothstep(capA*1.4-.25,capA*1.4+.05,d);
+    float drain=lossA<0.?1.:clamp(1.-lossA/1.8,0.,1.);
+    vec3 S;
+    if(side<.5){
+      vec3 rock=mix(BG*1.5,RULE*.40,h);
+      S=rock*(.26+.74*diff)+env*(.08+.34*fres)+RULE*spec*.12;
+    }else if(side<1.5){
+      vec3 rock=mix(NIGHT*1.3,EMBER*(.28+.30*hrt),h);
+      S=rock*(.24+.76*diff);
+      S+=env*vec3(1.,.82,.58)*(.16+.5*fres)*(1.+.8*hrt);            // golden reflection of the fog
+      S+=GLOW*spec*(.22+.35*hrt);
+      float vl=(.3+.6*light+.5*warm)*flood*drain;
+      S+=mix(EMBER,GLOW,clamp(light*.6+warm,0.,1.))*vein*vl*(.6+.35*hrt);
+      if(capA>=0.)S+=GLOW*.18*exp(-capA*1.8)*(1.-d*.6);
+      if(hrt>.5)S+=GLOW*.2*exp(-d*d*2.6)*(.6+.4*warm);
+      float pa=B.y;if(pa>=0.&&pa<.8)S+=GLOW*.14*vein*exp(-pa*5.);
+    }else{
+      float chk=mod(floor(dc.x/2.)+floor(dc.y/2.),2.);
+      vec3 rock=mix(NIGHT*1.2,PLUM*.52,h)*(.93+.07*chk);
+      S=rock*(.24+.76*diff)+env*vec3(.62,.45,.62)*(.10+.34*fres)+ROSE*spec*.16;
+      S+=ROSE*vein*(.22+.5*light)*flood*drain*.8;
+      if(capA>=0.)S+=ROSE*.22*exp(-capA*1.6)*(1.-d*.6);
+    }
+    if(lossA>=0.)S=mix(S,BG*1.4+RULE*.12*h,clamp(lossA/2.4,0.,1.)*.7);
+    col=mix(col,S,al);
+  }
+  for(int j=0;j<${NW};j++){
+    if(j>=nw)break;
+    vec4 w=wav[j],K=wk[j];
+    vec2 dir=p-w.xy;float dd=length(dir),e=dd-w.z;
+    bool nova=K.x>1.5;
+    float band=nova?D*26.:D*12.;
+    if(e>D*4.||e<-band*1.6)continue;
+    /* planets cast shadows in the wave */
+    bool hid=false;float L2=max(dot(dir,dir),1.);
+    for(int i=0;i<${NI};i++){
+      if(i>=n)break;
+      vec4 A=isl[i];if(inf[i].z<=0.)continue;
+      vec2 c=A.xy-w.xy;if(dot(c,c)<4.)continue;
+      float kk=dot(c,dir)/L2;if(kk<=0.||kk>=1.)continue;
+      vec2 qq=w.xy+dir*kk-A.xy;if(dot(qq,qq)<A.z*A.z){hid=true;break;}
+    }
+    if(hid)continue;
+    float a=w.w,ang=atan(dir.y,dir.x);
+    if(!nova){
+      /* a Bramble: a dark thorned band with a burning edge */
+      float jag=noise(vec2(ang*14.,dd*.04+time*.6))*D*5.,ed=e+jag;
+      float rim=exp(-pow(ed/(D*1.3),2.));
+      float body=smoothstep(-band*1.5,-band*.15,ed)*(1.-smoothstep(-D*.5,D*.5,ed));
+      vec3 rc=K.y<1.5?EMBER:ROSE;
+      col=mix(col,col*.25+NIGHT*.1,body*a*.85);
+      col+=rc*.7*step(bay+.001,rim*a*1.4);
+      col+=(K.y<1.5?GLOW:ROSE)*.35*step(bay+.001,body*a*noise(p*.3+vec2(time*4.,0.))*.9);
+    }else{
+      /* a nova: a blinding front and a burning wake */
+      float rim=exp(-pow(e/(D*3.),2.));
+      float wake=smoothstep(-band*1.6,-D,e)*(1.-step(0.,e));
+      col+=GLOW*1.1*step(bay+.001,rim*a*1.5)+vec3(1.,.95,.85)*.35*step(bay+.001,rim*a*.9);
+      col+=mix(EMBER,GLOW,wake)*.5*step(bay+.001,wake*a*(.35+.65*noise(p*.09+vec2(0.,time*2.))));
+    }
+  }
+  col+=GLOW*.12*flash;
+  col=mix(BG,col,step(bay+.001,clamp(shown*2.4-length(q)*.9,0.,1.)));   // dithered dissolve from the centre
+  col=floor(col*28.+bay)/28.;                                         // ordered dither, 28 levels
+  col+=(hash(dc+fract(time))-.5)*.025;                                // faint grain
+  o=vec4(col,1);
+}`;
+const FS_COMP=HEAD+`
+uniform vec2 res,sres;
+uniform float px,D;
+uniform sampler2D scene;
+out vec4 o;
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
+  vec3 col=texelFetch(scene,ivec2(min(dc.x,sres.x-1.),sres.y-1.-min(dc.y,sres.y-1.)),0).rgb;
+  col*=1.-.45*pow(length(frag/res-.5)*1.25,2.);                  // vignette
+  o=vec4(col,1);
+}`;
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();fx.remove();return;}
+function program(fs,names){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.linkProgram(p);const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
+}
+const SC=program(FS_SCENE,['sres','view','D','time','shown','n','nw','isl','inf','ifx','wav','wk','flash']);
+const CP=program(FS_COMP,['res','sres','px','D','scene']);
+const tex=gl.createTexture(),fbo=gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D,tex);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+const ISL=new Float32Array(NI*4),INF=new Float32Array(NI*4),IFX=new Float32Array(NI*4),WAV=new Float32Array(NW*4),WK=new Float32Array(NW*4);
+
+/* ---------- layout ---------- */
+let W=1,H=1,D=3,px=1,sw=1,sh=1,L0=0,R0=0,yBot=0,yTop=0,rowH=100,unit=60,span=1;
+function resize(){                       // re-lay out only; never lose the player's state here
+  W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  cv.width=fx.width=Math.round(W*d);cv.height=fx.height=Math.round(H*d);px=cv.width/W;
+  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
+  sw=Math.ceil(W/D);sh=Math.ceil(H/D);pcv.width=sw;pcv.height=sh;
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  const s=getComputedStyle(probe),st=parseFloat(s.paddingTop)||0,sb=parseFloat(s.paddingBottom)||0;
+  L0=(parseFloat(s.paddingLeft)||0)+14;R0=(parseFloat(s.paddingRight)||0)+14;
+  const top=st+84,bot=sb+70;
+  rowH=(H-top-bot)/3;yBot=H-bot;yTop=st+62;span=W-L0-R0;
+  unit=Math.min(span/4.1,rowH*.95);
+}
+const irad=I=>unit*(.21+.068*I.rs);
+
+/* ---------- music: a slow chord cycle; every island plays its part on its own loop ---------- */
+const CHORDS=[
+  {b:98,  t:[196,246.94,293.66,369.99,440,587.33]},        // Gmaj9
+  {b:82.41,t:[164.81,196,246.94,293.66,369.99,493.88]},    // Em9
+  {b:65.41,t:[130.81,164.81,196,246.94,293.66,369.99]},    // Cmaj9#11
+  {b:73.42,t:[146.83,185,220,246.94,329.63,440]}           // D6/9
+];
+const CHORD_STEPS=64;
+let chord=CHORDS[0];
+const BASE={tine:440,marimba:110,bell:880,glass:1760,pad:220};
+const Snd={ac:null,buf:{},ready:false,ends:[],per:new Map(),wind:null,rumble:null,
+  init(){
+    if(this.ac)return;
+    const ac=this.ac=Calmwell.audio.context();
+    const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
+    const verb=Calmwell.audio.reverb(ac,3.6,2.4),wet=ac.createGain();
+    wet.gain.value=.6;verb.connect(wet).connect(master.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.7;this.dry.connect(master.effects);
+    this.send=verb;
+    Calmwell.audio.ambience(ac,master.ambient,{humLevel:.6});
+    /* the swarm's breath: filtered noise that follows how many motes are flying */
+    const sr=ac.sampleRate,nb=ac.createBuffer(1,sr*4,sr),nd=nb.getChannelData(0);
+    let l=0;for(let i=0;i<nd.length;i++){l+=.3*((Math.random()*2-1)-l);nd[i]=l*2;}
+    const mk=(f,type,Q)=>{const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=Q;
+      const g=ac.createGain();g.gain.value=0;Calmwell.audio.krate(g.gain);s.connect(fl).connect(g);g.connect(this.dry);g.connect(verb);s.start();return g;};
+    this.wind=mk(1300,'bandpass',.9);this.rumble=mk(150,'lowpass',.7);
+    this.render().catch(e=>console.warn(e));
+  },
+  async render(){
+    const sr=this.ac.sampleRate;
+    const mk=async(name,dur,build)=>{const o=new OfflineAudioContext(1,Math.ceil(sr*dur),sr);build(o,BASE[name]);this.buf[name]=await o.startRendering();};
+    const partials=(o,f,parts,att)=>{for(const [h,a,dec] of parts){const os=o.createOscillator(),g=o.createGain();os.frequency.value=f*h;
+      g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(a,att);g.gain.exponentialRampToValueAtTime(.0001,att+dec);os.connect(g).connect(o.destination);os.start(0);os.stop(att+dec+.05);}};
+    await mk('tine',2,(o,f)=>partials(o,f,[[1,1,1.4],[2.01,.12,.4],[5.43,.09,.14],[7.3,.03,.07]],.003));
+    await mk('marimba',2,(o,f)=>partials(o,f,[[1,1,1.2],[3.93,.24,.28],[9.8,.05,.08]],.004));
+    await mk('bell',3.6,(o,f)=>partials(o,f,[[1,1,3.2],[2.76,.34,1.3],[5.4,.16,.6],[8.93,.06,.3]],.002));
+    await mk('glass',.9,(o,f)=>partials(o,f,[[1,1,.5],[2.32,.3,.22]],.002));
+    await mk('pad',7,(o,f)=>{
+      const lp=o.createBiquadFilter(),g=o.createGain();lp.type='lowpass';lp.frequency.value=760;lp.Q.value=.5;
+      g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(.5,1.8);g.gain.setValueAtTime(.5,3.6);g.gain.linearRampToValueAtTime(0,6.8);
+      lp.connect(g).connect(o.destination);
+      for(const dt of[-7,6]){const s=o.createOscillator();s.type='sawtooth';s.frequency.value=f;s.detune.value=dt;s.connect(lp);s.start(0);s.stop(7);}
+      const sub=o.createOscillator(),sg=o.createGain();sub.frequency.value=f/2;sg.gain.value=.6;sub.connect(sg).connect(g);sub.start(0);sub.stop(7);
+    });
+    this.ready=true;
+  },
+  play(name,f,t,lvl,pan=0,force=false){
+    if(!this.ready)return;
+    const ac=this.ac,b=this.buf[name];if(!b)return;
+    t=Math.max(t,ac.currentTime+.005);
+    this.ends=this.ends.filter(e=>e>ac.currentTime);
+    if(this.ends.length>=20&&!force)return;                          // voice cap
+    const k=Math.round(t/T.step),c=this.per.get(k)||0;
+    if(c>=3&&!force)return;                                           // at most 3 new notes a step
+    this.per.set(k,c+1);if(this.per.size>64)this.per.delete(this.per.keys().next().value);
+    const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();
+    s.buffer=b;s.playbackRate.value=f/BASE[name];g.gain.value=lvl;p.pan.value=Math.max(-1,Math.min(1,pan));
+    s.connect(g).connect(p);p.connect(this.dry);p.connect(this.send);
+    s.start(t);this.ends.push(t+b.duration/s.playbackRate.value);
+  },
+  level(g,v){if(g)g.gain.setTargetAtTime(v,this.ac.currentTime,.6);}
+};
+const panOf=I=>((I.cx-L0)/span*2-1)*.65;
+const oct=I=>[4,2,1][I.size];
+
+/* ---------- haptics: Vibration API; iOS Safari taps through a hidden switch ---------- */
+const Hap={on:true,lab:null,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p){if(!this.on)return;try{
+    if('vibrate' in navigator){navigator.vibrate(p);return;}
+    if(this.ios)this.tap();
+  }catch(e){}}
+};
+
+/* ---------- message line ---------- */
+let sayT;
+function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
+  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+
+/* ---------- the world ---------- */
+let islands=[],motes=[],parts=[],waves=[],zaps=[],hops=[];
+let base=0,baseF=0,adv=null,nextId=1,began=false;
+let stepN=0,stepT=0,lastT=0,tIsl=0,tTrim=0,tSec=0;
+let rallyUntil=-99,rallyNext=0,lostAt=-99,clashStep=-9;
+let RV={raidAt:0,tideAt:0,stage:null,gathering:false};
+const seen={};
+const clock=()=>Snd.ac?Snd.ac.currentTime:performance.now()/1000;
+const unlocked=p=>p==='seed'||p==='sprout'||!!store.unl[p];
+const capOf=I=>T.cap[I.heart?2:I.size];
+const holdOf=I=>I.plant==='lure'?1:T.hold[I.size];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
+
+function addIsland(row,x,jy,size,t){
+  const I={id:nextId++,row,x,jy,size,rs:size,owner:0,plant:null,heart:false,alive:true,born:t,gone:0,
+    plantedAt:-99,fallow:-99,pulseT:-99,swing:-99,prod:0,hp:0,seed:Math.random(),walk:Math.floor(Math.random()*6),
+    amp:rnd(.05,.11),ampy:rnd(.1,.22),w1:6.2832/rnd(70,140),w2:6.2832/rnd(60,130),p1:rnd(0,6.28),p2:rnd(0,6.28),anc:0,sx:0,sy:0,
+    cx:0,cy:0,np:0,nr:0,lp:[],lr:[],capT:-99,lossT:-99,lossSide:0,geom:null,geomKind:null,tips:[],life:0,store:0,intro:null,wasIntro:null,ripe:false,rings:0};
+  I.hp=holdOf(I);islands.push(I);return I;
+}
+function makeRow(r,t,pr){
+  const k=W<H*.9?3:(Math.random()<.5?3:4),row=[];
+  for(let i=0;i<k;i++){
+    const x=(i+.5)/k+(Math.random()-.5)*.36/k,s=Math.random(),size=s<.3?0:s<.72?1:2;
+    row.push(addIsland(r,x,(Math.random()-.5)*.26,size,t));
+  }
+  let claimed=0;
+  pr=Math.min(.9,pr+Math.max(0,r-5)*.08);          // once every tree is known, the north fills with rivals
+  const most=r>=7?row.length:row.length-1;
+  for(const I of row)if(claimed<most&&Math.random()<pr){claimRival(I,r,t);claimed++;}   // early rows keep one island free
+  if(!claimed)claimRival(row[Math.floor(Math.random()*row.length)],r,t);
+  for(const p in INTRO){                         // a new tree arrives on exactly one rival island
+    if(r!==INTRO[p]||store.unl[p]||islands.some(I=>I.alive&&I.intro===p))continue;
+    const I=row.find(J=>J.owner===2&&!J.intro);
+    if(I){I.intro=p;plantTree(I,p,t,true);I.hp=holdOf(I);}
+  }
+  return row;
+}
+/* rivals grow only what they know; a tree you haven't learned grows on its one intro island */
+function rivalPlant(r){
+  const pool=['seed','seed','seed'];
+  for(const p in INTRO)if(r>=INTRO[p]&&store.unl[p])pool.push(p);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function plantTree(I,p,t,grown){
+  I.plant=p;I.plantedAt=grown?t-30:t;I.geom=null;I.prod=0;I.rings=0;I.ripe=false;I.store=0;I.fuse=0;
+  I.life=p==='sun'?t+T.sun.life:p==='lure'?t+T.lure.life:p==='bloom'?t+T.bloom.ripen+T.bloom.wait:0;
+  if(grown&&p==='bloom')I.ripe=true;
+}
+function claimRival(I,r,t){
+  I.owner=2;plantTree(I,rivalPlant(r),t,true);I.hp=holdOf(I);
+  const n=5+Math.floor(Math.min(r,30)/2);for(let i=0;i<n;i++)spawn(2,I,t);
+}
+function markSite(row,near){
+  const c=islands.filter(I=>I.alive&&I.row===row);if(!c.length)return;
+  for(const I of islands)I.site=false;
+  c.reduce((a,b)=>Math.abs(b.x-near.x)<Math.abs(a.x-near.x)?b:a).site=true;
+}
+function setup(t){
+  islands=[];motes=[];parts=[];waves=[];zaps=[];hops=[];base=0;baseF=0;adv=null;
+  layoutReady=false;
+  const h=addIsland(0,.5,.05,2,t);h.owner=1;h.heart=true;h.plant='heart';h.plantedAt=t-30;h.rs=2.6;h.anc=.75;
+  addIsland(0,.14,.14,0,t);addIsland(0,.86,-.08,1,t);
+  for(const [x,s] of [[.18,1],[.5,0],[.82,1]])addIsland(1,x,(Math.random()-.5)*.24,s,t);
+  makeRow(2,t,.5);
+  layout(t,0);
+  for(let i=0;i<15;i++)spawn(1,h,t);
+  rallyUntil=-99;rallyNext=t+40;lostAt=-99;
+  RV={raidAt:t+T.firstTide*.6,tideAt:t+T.firstTide,stage:null,gathering:false};
+  chord=CHORDS[0];
+  for(const k in seen)delete seen[k];
+}
+
+/* islands drift on slow loops; Roots anchor them; neighbours keep their distance */
+let layoutReady=false;
+function layout(t,dt){
+  for(const I of islands){
+    const want=I.heart?.75:0;
+    I.anc+=(want-I.anc)*Math.min(1,dt*.4);
+    I.rs+=((I.heart?2.6:I.size)-I.rs)*Math.min(1,dt*1.5);
+    const k=1-I.anc;
+    I.cx=L0+I.x*span+k*I.amp*span*Math.sin(t*I.w1+I.p1)+I.sx;
+    I.cy=yBot-rowH*(I.row-baseF+.5)+I.jy*rowH+k*I.ampy*rowH*Math.sin(t*I.w2+I.p2)+I.sy;
+  }
+  const live=islands.filter(I=>I.alive);
+  const f=layoutReady?Math.min(1,dt*3):1;
+  for(let pass=0;pass<(layoutReady?1:6);pass++)
+  for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
+    const a=live[i],b=live[j],dx=b.cx-a.cx,dy=b.cy-a.cy,d=Math.hypot(dx,dy)||1,lowr=dy>0?b:a;
+    const min=(irad(a)+irad(b))*1.7+10+(Math.abs(dx)<(irad(a)+irad(b))*1.3?irad(lowr)*(lowr.heart?1.3:.8):0);
+    if(d>=min)continue;
+    const push=(min-d)*.5*f,nx=dx/d,ny=dy/d,wa=a.heart?.2:1,wb=b.heart?.2:1;
+    a.sx-=nx*push*wa;a.sy-=ny*push*wa;b.sx+=nx*push*wb;b.sy+=ny*push*wb;
+    a.cx-=nx*push*wa;a.cy-=ny*push*wa;b.cx+=nx*push*wb;b.cy+=ny*push*wb;
+  }
+  for(const I of live){
+    const r=irad(I)*1.5,lo=L0+r,hi=W-R0-r;
+    if(I.cx<lo){I.sx+=(lo-I.cx)*f;I.cx=lo;}else if(I.cx>hi){I.sx-=(I.cx-hi)*f;I.cx=hi;}
+    const ty=yTop+irad(I)*(I.owner&&I.plant?2.3:1.3);
+    if(I.alive&&I.row>=base+2&&I.cy<ty){I.sy+=(ty-I.cy)*f;I.cy=ty;}
+    I.sx*=1-Math.min(1,dt*.05);I.sy*=1-Math.min(1,dt*.05);
+  }
+  layoutReady=true;
+}
+
+/* ---------- motes: a small flock on each island ---------- */
+function nearestBeacon(I){
+  let best=null,bd=1e9;
+  for(const B of islands)if(B.alive&&B.owner===1&&B.plant==='beacon'&&B!==I&&t0ok(B)){const d=Math.hypot(B.cx-I.cx,B.cy-I.cy);if(d<bd){bd=d;best=B;}}
+  return best;
+}
+const t0ok=B=>clock()>=B.fallow;
+function spawn(side,I,t,x,y,fresh){
+  const a=Math.random()*6.2832,R=irad(I)*1.35;
+  const m={side,x:x??I.cx+Math.cos(a)*R,y:y??I.cy+Math.sin(a)*R*.9,vx:(Math.random()-.5)*30,vy:-15-Math.random()*25,
+    home:I,to:null,mode:'o',dir:Math.random()<.5?-1:1,rf:Math.random(),sk:.75+Math.random()*.5,born:t,dead:0,dive:null};
+  motes.push(m);return m;
+}
+function kill(m,t){if(!m.dead)m.dead=t;}
+function send(from,to,n,side){
+  const ms=(side===1?from.lp:from.lr).filter(m=>!m.dead&&m.mode==='o'&&!m.spore).slice(0,n);
+  for(const m of ms){m.mode='f';m.to=to;}
+  let k=ms.length;
+  if(from.plant==='bramble'&&from.owner===side)          // a Bramble lets its stored motes go too
+    while(k<n&&from.store>0){from.store--;const m=spawn(side,from,clock());m.mode='f';m.to=to;k++;}
+  return k;
+}
+function dive(m,I,t,kind){m.mode='d';m.dive={I,t0:t,sx:m.x,sy:m.y,kind};}
+function burst(x,y,rgb,n,sp,life,t,up=0){
+  for(let i=0;i<n;i++){const a=Math.random()*6.2832,v=sp*(.4+Math.random()*.6);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-up,t0:t,life:life*(.6+Math.random()*.6),rgb,s:1.5+Math.random()*1.5});}
+}
+const grid=new Map();
+function moteStep(dt,t){
+  const G=28;grid.clear();
+  for(const m of motes){if(m.dead||m.mode==='d')continue;const k=(Math.floor(m.x/G)+512)*4096+Math.floor(m.y/G)+512;let c=grid.get(k);if(!c)grid.set(k,c=[]);c.push(m);}
+  const sense=Math.min(unit*.55,70),vo=unit*.5,vf=rowH*T.fly;
+  let flying=0;
+  for(const m of motes){
+    if(m.dead)continue;
+    if(m.mode==='d'){
+      const I=m.dive.I,k=Math.min(1,(t-m.dive.t0)/.55),e=k*k;
+      m.x=m.dive.sx+(I.cx-m.dive.sx)*e;m.y=m.dive.sy+(I.cy-m.dive.sy)*e;
+      if(k>=1){
+        m.dead=t;
+        burst(m.x,m.y,m.side===1?RGB.glow:RGB.rose,3,30,.4,t);
+        if(m.dive.kind==='burrow'&&I.alive&&I.owner&&I.owner!==m.side){I.hp--;if(I.hp<=0)lose(I,t);}
+        else if(m.dive.kind==='store'&&I.alive&&I.owner===m.side&&I.plant==='bramble')I.store=Math.min(I.store+1,T.bramble.store[I.size]);
+      }
+      continue;
+    }
+    let tx,ty,vmax,I;
+    if(m.mode==='o'){
+      I=m.home;
+      if(m.spore&&(!I.alive||t>m.die)){kill(m,t);burst(m.x,m.y,m.side===1?RGB.cream:RGB.rose,2,20,.4,t);continue;}
+      if(!I.alive){const h=islands.find(J=>J.heart);if(m.side===1&&h){m.mode='f';m.to=h;}else{kill(m,t);continue;}}
+      const dx=m.x-I.cx,dy=m.y-I.cy,a=Math.atan2(dy/.9,dx)+m.dir*.5,R=irad(I)*(1.32+m.rf*.6);
+      tx=I.cx+Math.cos(a)*R;ty=I.cy+Math.sin(a)*R*.9;vmax=vo*m.sk;
+      if(m.spore){                               // spores hunt rivals near their Bloom, never farther
+        let best=null,bd=rowH*T.bloom.reach;
+        for(const o of motes){if(o.dead||o.side===m.side||o.mode==='d')continue;const d=Math.hypot(o.x-I.cx,o.y-I.cy);if(d<bd){bd=d;best=o;}}
+        if(best){tx=best.x;ty=best.y;vmax=vf*1.25;}
+      }
+    }else{
+      I=m.to;flying++;
+      if(!I.alive){if(m.side===1){const h=islands.find(J=>J.heart);if(h)m.to=I=h;}else{kill(m,t);continue;}}
+      tx=I.cx;ty=I.cy;vmax=vf*m.sk;
+      if(Math.hypot(tx-m.x,ty-m.y)<irad(I)*1.7){m.mode='o';m.home=I;m.to=null;}
+    }
+    let dx=tx-m.x,dy=ty-m.y,dl=Math.hypot(dx,dy)||1;
+    let wx=dx/dl*vmax,wy=dy/dl*vmax;
+    /* look for a rival mote to clash with, and keep a little room from friends */
+    const gx=Math.floor(m.x/G)+512,gy=Math.floor(m.y/G)+512;
+    let foe=null,fd=sense,sx=0,sy=0;
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+      const c=grid.get((gx+i)*4096+gy+j);if(!c)continue;
+      for(const o of c){
+        if(o===m||o.dead)continue;
+        const ox=o.x-m.x,oy=o.y-m.y,d=Math.hypot(ox,oy);
+        if(o.side!==m.side){if(d<fd){fd=d;foe=o;}}
+        else if(d<7&&d>0){sx-=ox/d*(7-d);sy-=oy/d*(7-d);}
+      }
+    }
+    if(foe){
+      if(fd<6){clash(m,foe,t);if(m.dead)continue;}
+      const s=vf*1.15;wx=(foe.x-m.x)/fd*s;wy=(foe.y-m.y)/fd*s;
+    }
+    const n=still?0:.6;
+    m.vx+=((wx-m.vx)*2.4+sx*30+(Math.random()-.5)*60*n)*dt;
+    m.vy+=((wy-m.vy)*2.4+sy*30+(Math.random()-.5)*60*n)*dt;
+    const sp=Math.hypot(m.vx,m.vy),cap=(foe?vf*1.2:vmax*1.3);
+    if(sp>cap){m.vx*=cap/sp;m.vy*=cap/sp;}
+    m.x+=m.vx*dt;m.y+=m.vy*dt;
+  }
+  motes=motes.filter(m=>!m.dead||t-m.dead<.05);
+  return flying;
+}
+function clash(a,b,t){
+  if((a.spore&&t-(a.hitT||-9)<.25)||(b.spore&&t-(b.hitT||-9)<.25))return;
+  const hurt=m=>{if(m.spore&&m.hp>1){m.hp--;m.hitT=t;m.vx=-m.vx*.6;m.vy=-m.vy*.6;}else kill(m,t);};
+  hurt(a);hurt(b);
+  const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+  burst(x,y,RGB.glow,5,70,.55,t);burst(x,y,RGB.rose,4,60,.5,t);burst(x,y,RGB.cream,2,25,.35,t);
+  const s=Math.round(t/T.step);
+  if(s-clashStep>=2){clashStep=s;Snd.play('glass',chord.t[Math.floor(Math.random()*chord.t.length)]*4,t,.016,((x-L0)/span*2-1)*.6);}
+}
+
+/* ---------- pulses: each island acts and sounds on its own loop ---------- */
+function schedule(now){
+  while(stepT<now+.12){doStep(stepN,stepT);stepN++;stepT+=T.step;}
+}
+function doStep(s,t){
+  if(s%CHORD_STEPS===0){
+    chord=CHORDS[Math.floor(s/CHORD_STEPS)%CHORDS.length];
+    Snd.play('pad',chord.b*2,t,.022,-.3,true);Snd.play('pad',chord.t[1],t+.05,.016,.3,true);Snd.play('pad',chord.t[3],t+.1,.012,0,true);
+  }
+  for(const I of islands){
+    if(!I.alive||!I.owner)continue;
+    if(s%T.period[I.heart?2:I.size]===0)pulse(I,t);
+  }
+}
+function crowd(side){let n=0;for(const I of islands)if(I.alive&&I.owner===side)n++;return 1/(1+T.crowd*Math.max(0,n-3));}
+function sunBoost(I){
+  for(const S of islands)if(S.alive&&S!==I&&S.owner===I.owner&&S.plant==='sun'&&Math.hypot(S.cx-I.cx,S.cy-I.cy)<rowH*T.sun.reach)return 1+T.sun.boost;
+  return 1;
+}
+/* true when no other planet stands between src's centre and the point */
+function sight(src,x,y){
+  const dx=x-src.cx,dy=y-src.cy,L2=dx*dx+dy*dy||1;
+  for(const P of islands){
+    if(P===src||!P.alive)continue;
+    const k=((P.cx-src.cx)*dx+(P.cy-src.cy)*dy)/L2;if(k<=0||k>=1)continue;
+    const qx=src.cx+dx*k-P.cx,qy=src.cy+dy*k-P.cy,r=irad(P);
+    if(qx*qx+qy*qy<r*r)return false;
+  }
+  return true;
+}
+function grow(I,t,rate){
+  I.prod+=rate*sunBoost(I)*crowd(I.owner)*(1+T.tend*Math.min(I.owner===1?I.np:I.nr,T.tendMax));
+  let n=0;
+  while(I.prod>=1){
+    I.prod--;
+    if((I.owner===1?I.np:I.nr)+n>=capOf(I)*(I.heart?1.5:1))continue;      // full: the growth is lost
+    n++;const tp=I.tips.length?I.tips[Math.floor(Math.random()*I.tips.length)]:[I.cx,I.cy-irad(I)];
+    spawn(I.owner,I,t,tp[0],tp[1]);
+  }
+  return n;
+}
+function pulse(I,t){
+  I.pulseT=t;const mine=I.owner===1,pan=panOf(I);
+  if(I.heart){
+    const rally=t<rallyUntil;
+    grow(I,t,T.heartRate*(rally?3:1));
+    const foes=I.lr.filter(m=>!m.dead&&m.mode==='o');                 // the Heart's warmth wears rivals down
+    for(let i=0;i<(rally?2:1)&&i<foes.length;i++){zaps.push({I,x:foes[i].x,y:foes[i].y,t});kill(foes[i],t);burst(foes[i].x,foes[i].y,RGB.rose,4,40,.4,t);}
+    Snd.play('marimba',chord.b*2,t,.05,0);
+    if(rally)Snd.play('tine',chord.t[2]*2,t+T.step*2,.03,.1);
+    return;
+  }
+  if(t<I.fallow||!I.plant)return;
+  const f=chord.t[I.walk%chord.t.length];
+  if(I.plant==='seed'||I.plant==='sprout'){
+    grow(I,t,mine?T.seedRate:T.rivalRate*(1+Math.min(base,30)/30*.7));
+    if(mine){Snd.play('tine',f*oct(I),t,.04,pan);I.walk+=I.size===0?2:1;}
+    else if(I.walk++%2===0)Snd.play('marimba',chord.b*(I.size===2?1:2),t,.018,pan);
+  }else if(I.plant==='bramble'){
+    const own=(mine?I.lp:I.lr).filter(m=>!m.dead&&m.mode==='o'),room=T.bramble.store[I.size]-I.store;
+    for(let i=0;i<Math.min(2,room,own.length);i++)dive(own[i],I,t,'store');   // friends settle into the thorns
+    if((++I.rings)%T.bramble.every){
+      if(I.rings%T.bramble.every===T.bramble.every-1)Snd.play('glass',chord.t[5]*2,t+T.period[I.size]*T.step*.5,mine?.014:.01,pan);   // a soft warning before the wave
+      return;
+    }
+    const power=Math.floor(T.bramble.base+T.bramble.per*I.store);
+    I.swing=t;waves.push({I,t0:t,side:I.owner,hits:0,max:power,kind:'bramble',reach:rowH*T.bramble.reach,dur:1.7,seen:new Set(),count:0});
+    Snd.play('bell',mine?chord.t[0]*2:chord.t[0],t,mine?.032:.016,pan);
+    if(mine)Snd.play('marimba',chord.b*2,t+T.step,.028,pan);
+  }else if(I.plant==='bloom'){
+    if(I.ripe&&mine&&I.walk++%2===0)Snd.play('glass',chord.t[4]*2,t,.012,pan);
+  }else if(I.plant==='sun'){
+    const late=t>I.life-12;
+    if(mine||I.walk%2===0)Snd.play('glass',chord.t[(I.walk++)%chord.t.length]*(late?4:2),t,mine?.018:.01,pan);
+    if(t>=I.life)nova(I,t);
+  }else if(I.plant==='lure'){
+    if((I.rings++)%2===0)pullTo(I);
+    if(mine)Snd.play('tine',chord.t[5]*2,t,.022,pan);
+    if(t>=I.life)wither(I,t);
+  }
+}
+function burstBloom(I,t){
+  const [x,y]=I.tips[0]||[I.cx,I.cy-irad(I)];
+  for(let i=0;i<T.bloom.spores;i++){
+    const m=spawn(I.owner,I,t,x,y);m.spore=true;m.hp=T.bloom.hp;m.die=t+T.bloom.life*(.8+Math.random()*.4);
+    const a=Math.random()*6.2832;m.vx=Math.cos(a)*130;m.vy=Math.sin(a)*130;
+  }
+  burst(x,y,I.owner===1?RGB.cream:RGB.rose,22,90,.9,t);burst(x,y,RGB.glow,10,50,1.2,t);
+  [0,1,2,3,4].forEach((k,i)=>Snd.play('tine',chord.t[k]*4,t+i*T.step,I.owner===1?.03:.015,panOf(I),true));
+  endTree(I,t);
+}
+function nova(I,t){
+  waves.push({I,t0:t,side:0,hits:0,max:1e9,kind:'nova',reach:rowH*T.sun.nova,dur:3,seen:new Set(),count:0});
+  burst(I.cx,I.cy-irad(I)*1.4,RGB.cream,30,150,1.4,t);burst(I.cx,I.cy-irad(I)*1.4,RGB.glow,24,90,1.8,t);
+  Snd.play('bell',chord.t[0]*4,t,.045,panOf(I),true);Snd.play('pad',chord.b*2,t,.03,0,true);
+  Hap.go([10,40,10]);
+  endTree(I,t);
+}
+function pullTo(L){                              // enemy islands near a Lure send most of their seeds at it
+  const foe=3-L.owner;
+  for(const J of islands){
+    if(!J.alive||J.owner!==foe||J.heart)continue;
+    if(Math.hypot(J.cx-L.cx,J.cy-L.cy)>rowH*T.lure.reach)continue;
+    send(J,L,Math.floor((foe===1?J.np:J.nr)*T.lure.pull*(foe===1?.7:1)),foe);
+  }
+}
+function wither(I,t){burst(I.cx,I.cy-irad(I),RGB.rose,8,30,1,t,-10);Snd.play('marimba',chord.t[1],t,.03,panOf(I));endTree(I,t);}
+/* a short-lived tree has ended: the island stays, empty; rivals plant again after a while */
+function endTree(I,t){
+  I.plant=null;I.geom=null;I.life=0;I.store=0;I.ripe=false;
+  if(I.owner===2){const p=I.intro||rivalPlant(I.row);setTimeout(()=>{if(I.alive&&I.owner===2&&!I.plant){plantTree(I,p,clock());I.hp=holdOf(I);}},5000);}
+  else if(pickI===I)renderPick();
+}
+
+/* ---------- islands: settling, burrowing, falling ---------- */
+function islandTick(t){
+  const minC=minCost();
+  for(const I of islands){
+    if(!I.alive)continue;
+    if(I.plant==='bloom'&&I.owner){             // a ripe Bloom swells for a moment, then bursts
+      if(!I.ripe&&t>=I.plantedAt+T.bloom.ripen){I.ripe=true;if(I.owner===1)Snd.play('glass',chord.t[4]*2,t,.02,panOf(I));}
+      if(I.ripe&&!I.fuse){
+        const near=motes.some(m=>!m.dead&&m.side!==I.owner&&m.mode!=='d'&&!m.spore&&Math.hypot(m.x-I.cx,m.y-I.cy)<rowH*T.bloom.reach);
+        if(near||t>=I.life){I.fuse=t+T.bloom.fuse;Snd.play('glass',chord.t[2]*4,t,.022,panOf(I),true);Snd.play('glass',chord.t[4]*4,t+.5,.022,panOf(I),true);}
+      }
+      if(I.fuse&&t>=I.fuse){burstBloom(I,t);continue;}
+    }
+    const P=I.lp.filter(m=>!m.dead&&m.mode==='o'),R=I.lr.filter(m=>!m.dead&&m.mode==='o');
+    if(!seen.ready&&!I.owner&&!R.length&&P.length>=minC){seen.ready=1;say(tr('say.ready'));}
+    if(P.length&&R.length)continue;                       // they are fighting it out
+    if(!I.heart)for(const side of[1,2]){
+      const mine=side===1?P:R;
+      if(!mine.length||I.owner===side)continue;
+      if(I.owner&&I.store>0){I.store--;spawn(I.owner,I,t);continue;}   // a Bramble's stored seeds come out to defend
+      if(I.owner)dive(mine[0],I,t,'burrow');
+      else if(side===2&&mine.length>=T.settle&&t>=I.fallow)settle(I,side,mine.slice(0,T.settle),t);   // you plant by tapping
+    }
+    if(I.owner&&I.hp<holdOf(I)&&!(I.owner===1?R:P).length&&Math.random()<.08)I.hp++;
+  }
+}
+const minCost=()=>Math.min(...PLANTS.filter(unlocked).map(p=>T.cost[p]));
+const rowReady=I=>islands.every(J=>!J.alive||J.row!==I.row||J===I||J.owner===1);   // every other island in the row is yours
+const heartSpot=I=>I.alive&&!I.heart&&!adv&&I.row===base+1&&rowReady(I);   // the last island of the row takes the Heart
+const plantable=I=>I.alive&&!I.heart&&(heartSpot(I)?!I.nr&&I.plant!=='sprout'&&I.np>=T.cost.sprout:((I.owner===1&&!I.plant)||(I.owner===0&&!I.nr&&I.np>=minCost())));
+/* your seeds have planted a tree on free land: the island is yours */
+function claim(I,t){
+  I.owner=1;I.hp=holdOf(I);I.prod=0;I.capT=t+.55;I.lossT=-99;
+  const pan=panOf(I);
+  if(I.wasIntro&&!store.unl[I.wasIntro]){const p=I.wasIntro;store.unl[p]=true;Calmwell.save('grove',store);setTimeout(()=>say(tr('say.unlock',{p:tr('p.'+p)})),2600);}
+  I.wasIntro=null;
+  chord.t.slice(0,4).forEach((f,i)=>Snd.play('tine',f*2,t+.55+i*T.step*2,.045,pan,true));
+  Snd.play('bell',chord.t[4]*2,t+.55+T.step*8,.03,pan,true);
+  setTimeout(()=>{if(I.alive&&I.owner===1){burst(I.cx,I.cy-irad(I)*.4,RGB.glow,16,50,1.3,clock(),30);Hap.go(12);}},550);
+}
+function settle(I,side,ms,t){
+  for(const m of ms)dive(m,I,t,'settle');
+  I.owner=side;I.hp=holdOf(I);I.prod=0;I.capT=t+.55;I.lossT=-99;
+  const pan=panOf(I);
+  if(side===2){if(I.wasIntro){I.intro=I.wasIntro;I.wasIntro=null;}plantTree(I,I.intro||rivalPlant(I.row),t+.5);I.hp=holdOf(I);Snd.play('marimba',chord.b,t+.5,.03,pan);return;}
+  I.plant=null;I.geom=null;
+  if(I.wasIntro&&!store.unl[I.wasIntro]){const p=I.wasIntro;store.unl[p]=true;Calmwell.save('grove',store);setTimeout(()=>say(tr('say.unlock',{p:tr('p.'+p)})),2600);}
+  I.wasIntro=null;
+  chord.t.slice(0,4).forEach((f,i)=>Snd.play('tine',f*2,t+.55+i*T.step*2,.045,pan,true));
+  Snd.play('bell',chord.t[4]*2,t+.55+T.step*8,.03,pan,true);
+  setTimeout(()=>{if(I.alive&&I.owner===1){burst(I.cx,I.cy-irad(I)*.4,RGB.glow,16,50,1.3,clock(),30);Hap.go(12);}},550);
+}
+function lose(I,t){
+  const was=I.owner;
+  I.wasIntro=was===2?I.intro:null;I.intro=null;I.store=0;I.life=0;I.ripe=false;
+  I.lossSide=was;I.lossT=t;I.owner=0;I.plant=null;I.geom=null;I.fallow=t+T.fallow;I.hp=holdOf(I);I.capT=-99;
+  if(pickI===I)closePick();
+  const pan=panOf(I);
+  burst(I.cx,I.cy,was===1?RGB.ember:RGB.rose,18,40,1.6,t,-10);
+  if(was===1){
+    lostAt=t;say(tr('say.lost'));Hap.go([20,60,20]);
+    [3,2,0].forEach((k,i)=>Snd.play('marimba',chord.t[k],t+i*T.step*3,.05,pan,true));
+  }else{
+    [0,2,4].forEach((k,i)=>Snd.play('glass',chord.t[k]*2,t+i*T.step,.025,pan,true));
+  }
+}
+function trimTick(t){                               // land feeds motes: the excess slowly fades
+  for(const side of[1,2]){
+    let cap=0;
+    for(const I of islands)if(I.alive&&I.owner===side&&t>=I.fallow)cap+=capOf(I);
+    if(side===1)cap=Math.max(cap,T.cap[2]);
+    const ms=motes.filter(m=>m.side===side&&!m.dead&&m.mode==='o'&&!m.spore);
+    const over=motes.filter(m=>m.side===side&&!m.dead&&!m.spore).length-cap;if(over<=0)continue;
+    for(let i=0;i<Math.ceil(over*.15)&&ms.length;i++){const k=Math.floor(Math.random()*ms.length),m=ms[k];kill(m,t);burst(m.x,m.y,side===1?RGB.ember:RGB.plum,2,15,.6,t);ms.splice(k,1);}
+  }
+}
+
+/* ---------- the rivals: raids, and a tide that gathers where you can see it ---------- */
+function rivalTick(t){
+  const own=islands.filter(I=>I.alive&&I.owner===2);
+  if(!own.length){Snd.level(Snd.rumble,0);return;}
+  const mine=islands.filter(I=>I.alive&&I.owner===1&&!I.heart);
+  const dist=(a,b)=>Math.hypot(a.cx-b.cx,a.cy-b.cy);
+  const ahead=own.length/(mine.length+1);           // rivals holding twice your land grow cautious
+  if(ahead>=2&&!RV.gathering)RV.tideAt=Math.max(RV.tideAt,t+T.gather+4);
+  /* settle free land nearby */
+  if(ahead<1.8&&Math.random()<.3){
+    const src=own.reduce((a,b)=>b.nr>a.nr?b:a);
+    const free=islands.filter(I=>I.alive&&!I.owner&&I.row>base&&t>=I.fallow);
+    if(src.nr>=T.settle+3&&free.length&&src!==RV.stage)send(src,free.reduce((a,b)=>dist(b,src)<dist(a,src)?b:a),T.settle+1,2);
+  }
+  /* raids: a small group tests your weakest island */
+  if(t>RV.raidAt&&!RV.gathering){
+    RV.raidAt=t+rnd(...T.raid)*(1-Math.min(base,20)/60)*(ahead>=2?1.8:1);
+    const src=own.reduce((a,b)=>b.nr>a.nr?b:a);
+    const tg=[...mine,...islands.filter(I=>I.alive&&!I.owner)].filter(I=>dist(I,src)<rowH*1.8);
+    if(src.nr>=8&&tg.length){
+      const target=tg.reduce((a,b)=>(b.np*3+dist(b,src)/rowH)<(a.np*3+dist(a,src)/rowH)?b:a);
+      send(src,target,Math.floor(src.nr*.5),2);
+    }
+  }
+  /* the tide: gather on one island, then go */
+  if(!RV.gathering&&t>RV.tideAt-T.gather){
+    if(!mine.length){RV.tideAt=t+20;return;}
+    RV.stage=own.reduce((a,b)=>{const s=I=>Math.min(...mine.map(J=>dist(I,J)));return s(b)<s(a)?b:a;});
+    RV.gathering=true;
+    for(const I of own)if(I!==RV.stage)send(I,RV.stage,Math.floor(I.nr*.7),2);
+    Snd.level(Snd.rumble,.07);say(tr('say.mass'));
+  }
+  if(RV.gathering&&t>RV.tideAt){
+    const S=RV.stage;RV.gathering=false;RV.stage=null;Snd.level(Snd.rumble,0);
+    RV.tideAt=t+rnd(...T.tide)*(1-Math.min(base,20)/60);
+    if(S&&S.alive&&S.owner===2&&mine.length){
+      const target=mine.reduce((a,b)=>(b.np*2+dist(b,S)/rowH*4)<(a.np*2+dist(a,S)/rowH*4)?b:a);
+      if(send(S,target,Math.floor(S.nr*.85),2)>=4)say(tr('say.push'));
+    }
+  }
+}
+
+/* ---------- recovery: the Heart rallies when the grove is struggling ---------- */
+function rallyTick(t){
+  if(t<rallyUntil||t<rallyNext)return;
+  let pm=0,rm=0;for(const m of motes){if(m.dead)continue;if(m.side===1)pm++;else rm++;}
+  const held=islands.filter(I=>I.alive&&I.owner===1).length;
+  if(rm>pm&&(pm<8||(t-lostAt<25&&held<=3))){rallyUntil=t+T.rally;rallyNext=t+T.rally+T.rallyGap;say(tr('say.rally'));}
+}
+
+/* ---------- moving north: the Heart hops forward ---------- */
+function advanceTick(t){
+  if(adv)return;
+  const front=islands.filter(I=>I.alive&&I.row===base+1);
+  if(front.length&&front.some(I=>I.owner===1)&&!seen.front){seen.front=1;say(tr('say.front'));}
+  if(!front.length||!front.every(I=>I.owner===1)||!front.some(I=>I.plant==='sprout'))return;
+  const heart=islands.find(I=>I.heart);
+  const nh=front.find(I=>I.plant==='sprout')||front.reduce((a,b)=>Math.hypot(b.cx-heart.cx,b.cy-heart.cy)<Math.hypot(a.cx-heart.cx,a.cy-heart.cy)?b:a);
+  base++;adv={t0:t,from:base-1};
+  makeRow(base+2,t,.5);
+  heart.heart=false;nh.heart=true;nh.plant='heart';nh.size=2;nh.hp=holdOf(nh);nh.geom=null;nh.plantedAt=t+2.6;nh.fallow=-99;nh.capT=t+2.6;
+  hops.push({a:heart,b:nh,ax:heart.cx,ay:heart.cy,t0:t+.3,dur:2.3});
+  const ps=motes.filter(m=>m.side===1&&!m.dead&&!m.spore).sort(()=>Math.random()-.5);   // only a modest swarm makes the crossing
+  let cut=0;
+  for(let i=T.entry;i<ps.length;i++){const m=ps[i];kill(m,t);burst(m.x,m.y,RGB.ember,2,18,1.4,t,-14);cut++;}
+  if(pickI===nh)closePick();
+  for(const I of islands){if(I.row>=base||!I.alive)continue;I.alive=false;I.gone=t;if(pickI===I)closePick();}
+  const ch=chord;
+  [0,1,2,3,4,5].forEach((k,i)=>Snd.play('tine',ch.t[k]*2,t+.3+i*T.step*2,.04,0,true));
+  Snd.play('bell',ch.t[0]*4,t+2.6,.04,0,true);Snd.play('pad',ch.b*2,t+2.4,.025,0,true);
+  RV.tideAt=Math.max(RV.tideAt,t+35);RV.raidAt=Math.max(RV.raidAt,t+15);RV.gathering=false;RV.stage=null;Snd.level(Snd.rumble,0);
+  if(base>store.best){store.best=base;Calmwell.save('grove',store);}
+  showRow();say(tr('say.row',{n:base})+(cut?' '+tr('say.crossing',{n:T.entry}):''));
+  const nx=islands.find(I=>I.alive&&I.row===base+1&&I.intro&&!store.unl[I.intro]);
+  if(nx)setTimeout(()=>say(tr('say.intro',{p:tr('p.'+nx.intro)})),6000);
+}
+
+/* ---------- the plant choice ---------- */
+const pickEl=$('#pick');let pickI=null;
+function openPick(I){pickI=I;renderPick();pickEl.hidden=false;placePick();}
+function closePick(){pickI=null;pickEl.hidden=true;}
+function renderPick(note=''){
+  const I=pickI;if(!I)return;
+  $('#pickT').textContent=tr(I.plant?'regrow':'pick');
+  const have=I.np;
+  const box=$('#pickB');box.innerHTML='';
+  for(const p of heartSpot(I)?['sprout']:PLANTS){
+    const b=document.createElement('button');b.type='button';
+    const cur=I.plant===p,lock=!unlocked(p);
+    b.innerHTML='<span></span><small></small>';
+    b.firstChild.textContent=tr('p.'+p);
+    b.lastChild.textContent=lock?tr('learn',{p:tr('p.'+p)}):cur?tr('now'):tr('pd.'+p)+' · '+tr.n('cost',T.cost[p]);
+    b.setAttribute('aria-pressed',String(cur));b.disabled=lock;if(!lock&&!cur&&have<T.cost[p])b.style.opacity=.55;
+    b.onclick=()=>choose(p);
+    box.append(b);
+  }
+  $('#pickN').textContent=note;
+}
+function placePick(){
+  if(!pickI)return;
+  return placeNear(pickEl,pickI);
+  const x=pickI.cx,y=pickI.cy,r=irad(pickI)*1.9,w=pickEl.offsetWidth||214,h=pickEl.offsetHeight||240;
+  let lx=x+r+8;if(lx+w>W-8)lx=x-r-8-w;if(lx<8)lx=Math.max(8,Math.min(W-w-8,x-w/2));
+  const ty=Math.max(64,Math.min(H-h-48,y-h/2));
+  pickEl.style.left=lx+'px';pickEl.style.top=ty+'px';
+}
+function choose(p){
+  const I=pickI,t=clock();
+  if(!I||!I.alive||I.heart||!(I.owner===1||(I.owner===0&&!I.nr)))return closePick();
+  if(I.plant===p)return closePick();
+  if((p==='sprout')!==heartSpot(I))return closePick();
+  const c=T.cost[p],mine=I.lp.filter(m=>!m.dead&&m.mode==='o'&&!m.spore);
+  if(mine.length<c)return renderPick(tr('need',{n:c}));
+  for(let i=0;i<c;i++)dive(mine[i],I,t,'settle');
+  if(I.owner===0)claim(I,t);
+  plantTree(I,p,t);I.hp=holdOf(I);
+  const pan=panOf(I);
+  if(p==='bramble')Snd.play('bell',chord.t[0]*2,t,.04,pan,true);
+  else if(p==='sun')Snd.play('glass',chord.t[4]*2,t,.03,pan,true);
+  else Snd.play('tine',chord.t[2]*2,t,.045,pan,true);
+  Hap.go(6);closePick();
+}
+/* the hint mode: tap an island to read what it is */
+const infoEl=$('#info');let hintOn=false,infoI=null;
+function placeNear(el,I){
+  const x=I.cx,y=I.cy,r=irad(I)*1.9,w=el.offsetWidth||240,h=el.offsetHeight||200;
+  let lx=x+r+8;if(lx+w>W-8)lx=x-r-8-w;if(lx<8)lx=Math.max(8,Math.min(W-w-8,x-w/2));
+  el.style.left=lx+'px';el.style.top=Math.max(64,Math.min(H-h-48,y-h/2))+'px';
+}
+function showInfo(I){
+  infoI=I;const t=clock(),k=I.heart?'heart':I.plant||(I.owner===1?'empty':'free');
+  const site=heartSpot(I)&&I.plant!=='sprout'?tr('i.site'):'';
+  $('#infoT').textContent=tr('p.'+k);
+  const v={cap:I.plant==='bramble'?T.bramble.store[I.size]:capOf(I),n:I.plant==='bloom'?T.bloom.spores:I.store,
+    s:I.plant==='bramble'?Math.round(T.bramble.every*T.period[I.size]*T.step):I.plant==='bloom'?Math.round(T.bloom.life):Math.max(0,Math.round(I.life-t)),
+    p:Math.floor(T.bramble.base+T.bramble.per*I.store)};
+  $('#infoB').textContent=(I.owner===1?tr('i.yours'):I.owner===2?tr('i.rival'):'')+tr('i.'+k,v)+site;
+  $('#infoW').textContent=tr('i.orbit',{a:I.np,b:I.nr});
+  infoEl.hidden=false;placeNear(infoEl,I);
+}
+function hideInfo(){infoI=null;infoEl.hidden=true;}
+function setHint(v){hintOn=v;$('#hintB').setAttribute('aria-pressed',String(v));if(v){closePick();say(tr('say.hint'));}else hideInfo();}
+$('#hintB').onclick=()=>setHint(!hintOn);
+
+/* ---------- input: drag to send, hold to send all, tap to choose ---------- */
+let drag=null;
+function hit(x,y){
+  let best=null,bd=1e9;
+  for(const I of islands){if(!I.alive)continue;const d=Math.hypot(x-I.cx,y-I.cy);if(d<irad(I)*1.9&&d<bd){bd=d;best=I;}}
+  return best;
+}
+cv.addEventListener('pointerdown',e=>{
+  if(!began)return;
+  const I=hit(e.clientX,e.clientY);
+  if(hintOn){if(I)showInfo(I);else hideInfo();return;}
+  if(pickI&&I!==pickI)closePick();
+  if(!I)return;
+  drag={I,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),n:1,frozen:false,full:false,moved:false,id:e.pointerId};
+  try{cv.setPointerCapture(e.pointerId);}catch(err){}
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  drag.x=e.clientX;drag.y=e.clientY;
+  if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)>12)drag.moved=true;
+  if(!drag.frozen&&Math.hypot(drag.x-drag.I.cx,drag.y-drag.I.cy)>irad(drag.I)*1.9)drag.frozen=true;   // leaving the island sets the amount
+});
+const canSend=I=>I.alive&&I.owner===1&&I.np>0;          // seeds leave only from your own islands
+const sendCount=d=>Math.max(1,Math.min(d.I.np,d.n));
+cv.addEventListener('pointerup',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;const t=clock();
+  const to=hit(d.x,d.y);
+  if(d.moved&&to&&to!==d.I&&canSend(d.I)){
+    const n=sendCount(d);
+    if(send(d.I,to,n,1)){
+      const k=Math.min(4,Math.ceil(n/4));
+      for(let i=0;i<k;i++)Snd.play('glass',chord.t[(i*2)%chord.t.length]*2,t+i*T.step,.02,panOf(d.I)+(panOf(to)-panOf(d.I))*i/4,true);
+      Hap.go(6);
+    }
+  }else if(!d.moved&&performance.now()-d.t0<400&&d.I.alive&&!d.I.heart&&(d.I.owner===1||(d.I.owner===0&&d.I.np>0&&!d.I.nr)))openPick(d.I);
+});
+cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)drag=null;});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(pickI)closePick();if(hintOn)setHint(false);}});
+
+/* ---------- drawing: plants grown from each island's seed ---------- */
+function rngOf(seed){let s=(seed*2654435761)>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+function genTree(kind,seed){
+  const r=rngOf(seed),B=[];
+  const rec=(p,a,l,w,d,max,spread,shr)=>{
+    const i=B.length;B.push({p,a,l,w,d,tip:true,lv:r()});if(p>=0)B[p].tip=false;
+    if(d>=max)return;
+    const n=d===0?2+(r()<.6?1:0):(r()<.3?3:2);
+    for(let k=0;k<n;k++){const off=(k-(n-1)/2)*spread*(.7+r()*.6)+(r()-.5)*.35;rec(i,off,l*(shr+r()*.12),w*.66,d+1,max,spread,shr);}
+  };
+  if(kind==='seed')rec(-1,(r()-.5)*.15,.3,.075,0,4,.62,.7);
+  else if(kind==='heart')rec(-1,(r()-.5)*.08,.32,.12,0,5,.5,.72);
+  else if(kind==='bramble')for(let k=0;k<5;k++)rec(-1,(k-2)*.4+(r()-.5)*.2,.2+r()*.06,.055,0,3,1.0,.78);
+  const roots=[];for(let k=0;k<6;k++)roots.push({a:-Math.PI/2+(k-2.5)*.32+(r()-.5)*.2,dir:k<3?-1:1,len:.7+r()*.9,wob:r()*6});
+  return{B,roots,max:B.reduce((m,b)=>Math.max(m,b.d),0)};
+}
+const mix3=(a,b,k)=>`${Math.round(a[0]+(b[0]-a[0])*k)},${Math.round(a[1]+(b[1]-a[1])*k)},${Math.round(a[2]+(b[2]-a[2])*k)}`;
+function sprite(rgb){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+  const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,`rgba(${rgb},.9)`);gr.addColorStop(.2,`rgba(${rgb},.35)`);gr.addColorStop(1,`rgba(${rgb},0)`);
+  g.fillStyle=gr;g.fillRect(0,0,64,64);return c;}
+const SPR={glow:sprite(RGB.glow),cream:sprite(RGB.cream),rose:sprite(RGB.rose),ember:sprite(RGB.ember),plum:sprite(RGB.plum)};
+function glowAt(spr,x,y,s,a){if(a<=0)return;
+  if(ctx===pctx){fctx.globalCompositeOperation='lighter';fctx.globalAlpha=Math.min(1,a)*(began?1:.35);fctx.drawImage(spr,x-s/2,y-s/2,s,s);fctx.globalAlpha=1;fctx.globalCompositeOperation='source-over';return;}   // soft light stays smooth
+  ctx.globalAlpha=Math.min(1,a);ctx.drawImage(spr,x-s/2,y-s/2,s,s);ctx.globalAlpha=1;}
+const sn=v=>Math.round(v*px)/px;
+function alphaOf(I,t){return I.alive?Math.min(1,Math.max(0,(t-I.born)/2.5)):Math.max(0,1-(t-I.gone)/3);}
+
+function drawPlant(I,t,a){
+  const r=irad(I),rival=I.owner===2,heart=I.plant==='heart';
+  const g=heart&&t<I.plantedAt?0:ease((t-I.plantedAt)/(heart?3:7));
+  if(g<=0)return;
+  if(!I.geom||I.geomKind!==I.plant){I.geom=genTree(I.plant==='sprout'?'heart':I.plant,I.id*7+(heart?3:0));I.geomKind=I.plant;}
+  const fal=t<I.fallow?.45:1,pa=t-I.pulseT,flash=pa>=0&&pa<1.2?Math.exp(-pa*3.5):0;
+  const rally=I.heart&&t<rallyUntil?.5+.5*Math.sin(t*2.4):0;
+  const lo=rival?C3.plum:C3.rule,hi=rival?C3.rose:C3.ember,leafA=rival?RGB.rose:RGB.glow,leafB=rival?RGB.plum:RGB.cream;
+  const S=r*(heart?1.5:I.plant==='sun'||I.plant==='bloom'?1.45:I.plant==='lure'?1.3:1.35),bx=I.cx,by=I.cy-r*.86;
+  /* a faint glow around the plant */
+  ctx.globalCompositeOperation='lighter';
+  glowAt(rival?SPR.plum:SPR.glow,bx,by-S*.42,S*2.1,(.12+.18*flash+.15*rally+(heart?.12:0))*a*fal*g);
+  ctx.globalCompositeOperation='source-over';
+  const sway=still?0:1;
+  const lifeK=I.life&&(I.plant==='sun'||I.plant==='lure')?Math.max(0,Math.min(1,(I.life-t)/(I.plant==='sun'?T.sun.life:T.lure.life))):1;
+  if(I.plant==='bloom'){                          // a bud on a stem that swells until it bursts
+    const h=S*.6*g,tx=bx+Math.sin(t*.6+I.seed*9)*S*.04*sway+(I.fuse?Math.sin(t*38)*S*.02:0),ty=by-h;
+    const ripe=I.ripe?1:Math.min(1,(t-I.plantedAt)/T.bloom.ripen),br=.5+.5*Math.sin(t*(I.ripe?4.2:1.6));
+    ctx.strokeStyle=`rgba(${mix3(lo,hi,.35)},${a*fal})`;ctx.lineCap='round';
+    for(let i=0;i<5;i++){const k0=i/5,k1=(i+1)/5;ctx.lineWidth=2.4-1.6*k0;ctx.beginPath();
+      ctx.moveTo(bx+(tx-bx)*k0*k0,by-h*k0);ctx.lineTo(bx+(tx-bx)*k1*k1,by-h*k1);ctx.stroke();}
+    if(g>.4){
+      const rx=S*(.06+.07*ripe)*(1+.05*br*ripe),ry=S*(.09+.1*ripe)*(1+.05*br*ripe),cy=ty-ry*.8;
+      ctx.globalCompositeOperation='lighter';glowAt(rival?SPR.rose:SPR.cream,tx,cy,S*(.5+.7*ripe),(.12+.4*ripe*br)*a*fal);ctx.globalCompositeOperation='source-over';
+      const gr=ctx.createLinearGradient(tx,cy+ry,tx,cy-ry);gr.addColorStop(0,`rgba(${mix3(lo,hi,.6)},${a*fal})`);gr.addColorStop(1,`rgba(${rival?RGB.rose:RGB.cream},${a*fal})`);
+      ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(tx,cy+ry);ctx.bezierCurveTo(tx-rx*1.4,cy+ry*.4,tx-rx*.9,cy-ry*.8,tx,cy-ry);ctx.bezierCurveTo(tx+rx*.9,cy-ry*.8,tx+rx*1.4,cy+ry*.4,tx,cy+ry);ctx.fill();
+      ctx.strokeStyle=`rgba(${mix3(lo,hi,.2)},${.7*a*fal})`;ctx.lineWidth=.8;
+      for(const s of[-1,0,1]){ctx.beginPath();ctx.moveTo(tx,cy+ry);ctx.quadraticCurveTo(tx+s*rx*.9,cy,tx+s*rx*.15,cy-ry*.9);ctx.stroke();}
+      I.tips=[[tx,cy]];
+    }
+    return;
+  }
+  if(I.plant==='sun'){                            // a stalk holding a small sun that dims, then goes nova
+    const h=S*.9*g,sx=bx,sy=by-h,fl=lifeK<.16?.55+.45*Math.sin(t*(14+30*(.16-lifeK))):1;
+    ctx.strokeStyle=`rgba(${mix3(lo,hi,.35)},${a*fal})`;ctx.lineCap='round';
+    for(let i=0;i<5;i++){const k0=i/5,k1=(i+1)/5;ctx.lineWidth=2.6-1.8*k0;ctx.beginPath();
+      ctx.moveTo(sx+Math.sin(k0*2.2)*S*.05,by-h*k0);ctx.lineTo(sx+Math.sin(k1*2.2)*S*.05,by-h*k1);ctx.stroke();}
+    if(g>.5){
+      const R=S*.11*(.55+.45*lifeK),warm=rival?SPR.rose:SPR.glow;
+      ctx.globalCompositeOperation='lighter';
+      glowAt(warm,sx,sy,S*(2.2+.6*flash)*(.5+.5*lifeK),(.18+.25*lifeK+.2*flash)*a*fl);
+      glowAt(SPR.cream,sx,sy,R*5,.7*a*fl);
+      ctx.globalCompositeOperation='source-over';
+      ctx.strokeStyle=`rgba(${rival?RGB.rose:RGB.glow},${.7*a*fl})`;ctx.lineWidth=1;
+      for(let i=0;i<12;i++){const an=i/12*6.2832+t*.15*sway,r1=R*1.5,r2=R*(2.3+.5*(i%2))*(1+.15*flash);
+        ctx.beginPath();ctx.moveTo(sx+Math.cos(an)*r1,sy+Math.sin(an)*r1);ctx.lineTo(sx+Math.cos(an)*r2,sy+Math.sin(an)*r2);ctx.stroke();}
+      ctx.fillStyle=`rgba(${RGB.cream},${a*fl})`;ctx.beginPath();ctx.arc(sx,sy,R,0,6.2832);ctx.fill();
+      ctx.setLineDash([2,6]);ctx.strokeStyle=`rgba(${rival?RGB.rose:RGB.glow},${.16*lifeK*a})`;     // the Seeders it warms
+      ctx.beginPath();ctx.arc(I.cx,I.cy,rowH*T.sun.reach,0,6.2832);ctx.stroke();ctx.setLineDash([]);
+      I.tips=[[sx,sy]];
+    }
+    return;
+  }
+  if(I.plant==='lure'){                           // a low, open flower breathing out a scent
+    const fx0=bx,fy=by-S*.14*g,pr=S*.2*g*(.6+.4*lifeK);
+    ctx.strokeStyle=`rgba(${mix3(lo,hi,.35)},${a*fal})`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(fx0,fy);ctx.stroke();
+    for(let i=0;i<7;i++){
+      const an=-Math.PI/2+(i-3)*.42+Math.sin(t*1.3+i)*.05*sway,ex=fx0+Math.cos(an)*pr,ey=fy+Math.sin(an)*pr*.7+pr*.25;
+      ctx.fillStyle=`rgba(${i%2?RGB.rose:RGB.cream},${.85*a*fal*(.5+.5*lifeK)})`;
+      ctx.beginPath();ctx.moveTo(fx0,fy);ctx.quadraticCurveTo(fx0+Math.cos(an-.3)*pr*.8,fy+Math.sin(an-.3)*pr*.6,ex,ey);ctx.quadraticCurveTo(fx0+Math.cos(an+.3)*pr*.8,fy+Math.sin(an+.3)*pr*.6,fx0,fy);ctx.fill();
+    }
+    ctx.globalCompositeOperation='lighter';
+    glowAt(SPR.rose,fx0,fy,S*(1.3+.4*flash),(.2+.2*flash)*a*lifeK);
+    for(let i=0;i<6;i++){const k=((t*.25+i/6)%1),px0=fx0+Math.sin(k*9+i*2)*S*.15,py0=fy-k*S*.9;glowAt(SPR.rose,px0,py0,S*.12,(1-k)*.8*a*lifeK);}
+    ctx.globalCompositeOperation='source-over';
+    const k=((t-I.plantedAt)/2.5)%1;               // the scent reaching out
+    ctx.strokeStyle=`rgba(${RGB.rose},${(1-k)*.18*lifeK*a})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(I.cx,I.cy,irad(I)+(rowH*T.lure.reach-irad(I))*k,0,6.2832);ctx.stroke();
+    I.tips=[[fx0,fy]];
+    return;
+  }
+  /* trees: tapered branches, swaying, with leaves of light at the tips */
+  const {B,roots,max}=I.geom;
+  if(heart){                                     // roots that hug the planet
+    const rr=r*1.005;
+    for(const R of roots){
+      const L=R.len*g*(heart?.75:1),n=8;
+      for(let i=0;i<n;i++){
+        const k0=i/n*L,k1=(i+1)/n*L,a0=R.a+R.dir*k0,a1=R.a+R.dir*k1,w0=1+Math.sin(k0*4+R.wob)*.6;
+        const rad0=rr+Math.sin(k0*5+R.wob)*r*.025,rad1=rr+Math.sin(k1*5+R.wob)*r*.025;
+        ctx.strokeStyle=`rgba(${mix3(lo,hi,i/n*.7)},${a*fal*(1-i/n*.5)*(heart?.55:1)})`;ctx.lineWidth=(heart?2:3.2)*(1-i/n)*w0+.5;
+        ctx.beginPath();ctx.moveTo(I.cx+Math.cos(a0)*rad0,I.cy+Math.sin(a0)*rad0);ctx.lineTo(I.cx+Math.cos(a1)*rad1,I.cy+Math.sin(a1)*rad1);ctx.stroke();
+      }
+      if(!heart&&g>.8){const ae=R.a+R.dir*L;ctx.globalCompositeOperation='lighter';glowAt(rival?SPR.rose:SPR.ember,I.cx+Math.cos(ae)*rr,I.cy+Math.sin(ae)*rr,r*.35,(.4+.5*flash)*a*fal);ctx.globalCompositeOperation='source-over';}
+    }
+  }
+  const n=B.length,X=new Float32Array(n),Y=new Float32Array(n),A=new Float32Array(n),front=g*(max+1.2);
+  const tips=[];
+  for(let i=0;i<n;i++){
+    const b=B[i],x0=b.p<0?bx:X[b.p],y0=b.p<0?by:Y[b.p];
+    A[i]=(b.p<0?-Math.PI/2:A[b.p])+b.a+Math.sin(t*.8+b.d*.9+I.seed*6.28)*.045*b.d*sway;
+    const k=Math.max(0,Math.min(1,front-b.d));
+    if(k<=0){X[i]=x0;Y[i]=y0;continue;}
+    const L=b.l*S*k;X[i]=x0+Math.cos(A[i])*L;Y[i]=y0+Math.sin(A[i])*L;
+    const w0=Math.max(.7,b.w*S),w1=Math.max(.5,b.w*S*(b.tip?.35:.66)),nx=-Math.sin(A[i]),ny=Math.cos(A[i]);
+    ctx.fillStyle=`rgba(${mix3(lo,hi,b.d/(max+1))},${a*fal})`;
+    ctx.beginPath();ctx.moveTo(x0+nx*w0/2,y0+ny*w0/2);ctx.lineTo(X[i]+nx*w1/2,Y[i]+ny*w1/2);ctx.lineTo(X[i]-nx*w1/2,Y[i]-ny*w1/2);ctx.lineTo(x0-nx*w0/2,y0-ny*w0/2);ctx.closePath();ctx.fill();
+    if(b.d<3){ctx.strokeStyle=`rgba(${RGB.glow},${.28*a*fal})`;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x0-nx*w0*.4,y0-ny*w0*.4);ctx.lineTo(X[i]-nx*w1*.4,Y[i]-ny*w1*.4);ctx.stroke();}
+    if(I.plant==='bramble'&&k>=1){               // thorns
+      const mx=(x0+X[i])/2,my=(y0+Y[i])/2,ts=S*.035;
+      ctx.strokeStyle=`rgba(${mix3(lo,hi,.7)},${.9*a*fal})`;ctx.lineWidth=.9;
+      ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(mx+nx*ts+Math.cos(A[i])*ts*.6,my+ny*ts+Math.sin(A[i])*ts*.6);ctx.moveTo(mx,my);ctx.lineTo(mx-nx*ts+Math.cos(A[i])*ts*.6,my-ny*ts+Math.sin(A[i])*ts*.6);ctx.stroke();
+    }
+    if(b.tip&&k>=1)tips.push([X[i],Y[i],b.lv]);
+  }
+  I.tips=tips.map(p=>[p[0],p[1]]);
+  if(I.plant==='bramble'){                       // stored motes ripen as berries in the thorns
+    ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<I.store;i++){const j=(i*5+2)%n;glowAt(rival?SPR.rose:SPR.glow,X[j],Y[j],S*.18,(.3+.4*flash)*a*fal);}
+    ctx.globalCompositeOperation='source-over';
+    for(let i=0;i<I.store;i++){const j=(i*5+2)%n;ctx.fillStyle=`rgba(${rival?RGB.rose:RGB.glow},${a*fal})`;ctx.beginPath();ctx.arc(X[j],Y[j],S*.025,0,6.2832);ctx.fill();}
+    return;
+  }
+  if(g<.85)return;
+  ctx.globalCompositeOperation='lighter';
+  const ls=S*.026;
+  for(let i=0;i<tips.length;i++){
+    const [x,y,lv]=tips[i];
+    glowAt(i%2?(rival?SPR.plum:SPR.cream):(rival?SPR.rose:SPR.glow),x,y,S*(heart?.13:.2)+S*.12*flash,((heart?.14:.22)+.35*flash+.2*rally)*a*fal);
+  }
+  ctx.globalCompositeOperation='source-over';
+  for(let i=0;i<tips.length;i++){
+    const [x,y,lv]=tips[i];
+    for(let k=0;k<(heart?2:4);k++){
+      const an=lv*6.28+k*1.7+Math.sin(t*1.1+lv*9)*.2*sway,d=ls*(.6+k*.35);
+      ctx.fillStyle=`rgba(${k%2?leafB:leafA},${(.75+.25*flash)*a*fal})`;
+      ctx.beginPath();ctx.arc(x+Math.cos(an)*d,y+Math.sin(an)*d,ls*(.55+.25*((k+i)%3)),0,6.2832);ctx.fill();
+    }
+  }
+  if(I.plant==='seed'||I.plant==='sprout'){       // seed pods swell until a seed is born
+    const pf=Math.min(1,I.prod/Math.max(.01,1-(I.owner===1?T.seedRate:T.rivalRate))),q=S*(.016+.03*pf);
+    ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<tips.length;i+=2){const [x,y]=tips[i];glowAt(rival?SPR.rose:SPR.cream,x,y-q,q*8,(.15+.5*pf)*a*fal);}
+    ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle=`rgba(${rival?RGB.rose:RGB.cream},${a*fal})`;
+    for(let i=0;i<tips.length;i+=2){const [x,y]=tips[i];ctx.beginPath();ctx.arc(x,y-q,q,0,6.2832);ctx.fill();}
+  }
+  if(heart){                                      // the Heart's light in the crown
+    let cx=0,cy=0;for(const p of tips){cx+=p[0];cy+=p[1];}cx/=tips.length||1;cy/=tips.length||1;cy+=S*.08;
+    ctx.globalCompositeOperation='lighter';
+    glowAt(SPR.glow,cx,cy,S*(1.5+.4*flash+.5*rally),(.35+.2*flash+.25*rally)*a);
+    glowAt(SPR.cream,cx,cy,S*.3,(.9)*a);
+    ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle=`rgba(${RGB.cream},${a})`;ctx.beginPath();ctx.arc(cx,cy,S*.035+flash*S*.01,0,6.2832);ctx.fill();
+  }
+}
+
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+function ditherPlants(){                         // hard edges and 28 levels, like the planets beneath
+  const img=pctx.getImageData(0,0,sw,sh),d=img.data;
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+    const i=(y*sw+x)*4,a=d[i+3];if(!a)continue;
+    const b=BAY[(y&3)*4+(x&3)];
+    if(a/255<b*.85){d[i+3]=0;continue;}
+    d[i+3]=255;
+    for(let c=0;c<3;c++)d[i+c]=Math.min(255,Math.floor(d[i+c]/255*28+b)/28*255);
+  }
+  pctx.putImageData(img,0,0);
+}
+function draw(t){
+  /* plants: their glow stays soft; their shapes are drawn small, dithered, then scaled up without smoothing */
+  fctx.setTransform(px,0,0,px,0,0);fctx.clearRect(0,0,W,H);
+  ctx=pctx;ctx.setTransform(1/D,0,0,1/D,0,0);ctx.clearRect(0,0,W,H);
+  for(const I of islands){
+    const a=alphaOf(I,t);if(a<=0)continue;
+    if(I.plant&&I.owner)drawPlant(I,t,a);
+  }
+  ctx.setTransform(1,0,0,1,0,0);ditherPlants();
+  ctx=fctx;
+  ctx.imageSmoothingEnabled=false;ctx.globalAlpha=began?1:.35;ctx.drawImage(pcv,0,0,sw*D,sh*D);ctx.globalAlpha=1;
+  ctx.font='300 11px "IBM Plex Sans","Helvetica Neue",Arial,sans-serif';ctx.textAlign='center';
+  for(const I of islands){
+    const a=alphaOf(I,t);if(a<=0)continue;
+    if(I.plant&&I.owner)continue;
+    else if(I.owner===1&&!I.plant){                // waiting for a choice: a quiet bud
+      const s=irad(I)*.22,k=.5+.3*Math.sin(t*2.4),x=I.cx,y=I.cy-irad(I)*.86;
+      ctx.strokeStyle=`rgba(${RGB.cream},${k*a})`;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-s*1.4);ctx.stroke();
+      ctx.globalCompositeOperation='lighter';glowAt(SPR.glow,x,y-s*1.5,s*3,k*.6*a);ctx.globalCompositeOperation='source-over';
+    }
+  }
+  /* seed counts, small and quiet; free islands show progress toward planting */
+  const minC=minCost();
+  for(const I of islands){
+    if(!I.alive||(!I.np&&!I.nr))continue;
+    const y=I.cy+irad(I)*1.62+12,a=alphaOf(I,t);
+    const txt=[];if(I.np)txt.push([I.owner===0&&!I.plant?`${I.np}/${minC}`:String(I.np),I.owner===1&&I.np>=capOf(I)?RGB.glow:I.owner===0&&I.np>=minC?RGB.cream:RGB.muted]);if(I.nr)txt.push([String(I.nr),RGB.rose]);
+    const w=txt.length>1?14:0;
+    txt.forEach(([s,c],i)=>{ctx.fillStyle=`rgba(${c},${.8*a})`;ctx.fillText(s,I.cx+(i?w:-w),y+4);});
+  }
+  /* waves: Brambles and novas; planets cast gaps in them */
+  for(const w of waves){
+    const k=(t-w.t0)/w.dur;if(k<0||k>1)continue;
+    const I=w.I,R=irad(I)+(w.reach-irad(I))*ease(k),cut=[];
+    for(const P of islands){
+      if(P===I||!P.alive)continue;
+      const dd=Math.hypot(P.cx-I.cx,P.cy-I.cy),pr=irad(P);
+      if(dd<=pr||dd-pr>R)continue;
+      cut.push([Math.atan2(P.cy-I.cy,P.cx-I.cx),Math.asin(Math.min(1,pr/dd))]);
+    }
+    const col=w.kind==='nova'?RGB.cream:w.side===1?RGB.glow:RGB.rose,al=(1-k)*(w.kind==='nova'?.35:.45);
+    const N=120,vis=i=>{const an=i/N*6.2832;return !cut.some(([c,h])=>Math.abs(((an-c+9.4248)%6.2832)-3.1416)<h);};
+    for(const [lw,aa] of[[1.2,1]]){
+      ctx.strokeStyle=`rgba(${col},${al*aa})`;ctx.lineWidth=lw;ctx.beginPath();let on=false;
+      for(let i=0;i<=N;i++){const an=i/N*6.2832,x=I.cx+Math.cos(an)*R,y=I.cy+Math.sin(an)*R;
+        if(vis(i)){if(on)ctx.lineTo(x,y);else{ctx.moveTo(x,y);on=true;}}else on=false;}
+      ctx.stroke();
+    }
+  }
+  /* seeds: yours are filled embers, the rivals' hollow; Bloom spores are larger stars */
+  ctx.globalCompositeOperation='lighter';
+  const gs=Math.max(10,D*5);
+  for(const m of motes){
+    if(m.dead)continue;
+    const va=Math.min(1,(t-m.born)/.4),sp=m.spore?Math.min(1,(m.die-t)/1.5):1;
+    if(m.spore){glowAt(m.side===1?SPR.cream:SPR.rose,m.x,m.y,gs*2.4*(.85+.15*Math.sin(t*9+m.rf*6)),.45*va*sp);}
+    else glowAt(m.side===1?SPR.glow:SPR.rose,m.x,m.y,gs,va*(m.side===1?.3:.2));
+    const tl=m.mode==='f'||m.spore?.09:.06;
+    ctx.globalAlpha=1;ctx.strokeStyle=`rgba(${m.spore?(m.side===1?RGB.glow:RGB.rose):m.side===1?RGB.ember:RGB.plum},${.8*va*sp})`;ctx.lineWidth=m.spore?2.2:1.2;
+    ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(m.x-m.vx*tl,m.y-m.vy*tl);ctx.stroke();
+  }
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+  const q=Math.max(2,Math.round(D*.9*px)/px);
+  for(const m of motes){
+    if(m.dead)continue;
+    const va=Math.min(1,(t-m.born)/.4),X=sn(m.x-q/2),Y=sn(m.y-q/2);
+    if(m.spore){                                  // a four-point star, dimming as it ends; one hit left shows smaller
+      const fa=va*Math.min(1,(m.die-t)/1.5),r1=q*(m.hp>1?2.4:1.7),r2=r1*.35;
+      ctx.fillStyle=`rgba(${m.side===1?RGB.cream:RGB.rose},${fa})`;ctx.beginPath();
+      for(let i=0;i<8;i++){const an=i*Math.PI/4+t*1.5,rr=i%2?r2:r1;ctx[i?'lineTo':'moveTo'](m.x+Math.cos(an)*rr,m.y+Math.sin(an)*rr);}
+      ctx.closePath();ctx.fill();continue;
+    }
+    if(m.side===1){ctx.fillStyle=`rgba(${RGB.cream},${va})`;ctx.fillRect(X,Y,q,q);}
+    else{ctx.strokeStyle=`rgba(${RGB.rose},${va})`;ctx.lineWidth=1.2;ctx.strokeRect(X-.5,Y-.5,q+1,q+1);}
+  }
+  /* sparks */
+  ctx.globalCompositeOperation='lighter';
+  for(const p of parts){const k=(t-p.t0)/p.life;if(k<0||k>1)continue;
+    glowAt(SPR[p.rgb===RGB.rose?'rose':p.rgb===RGB.cream?'cream':p.rgb===RGB.plum?'plum':p.rgb===RGB.ember?'ember':'glow'],p.x,p.y,p.s*5,(1-k)*.5);}
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+  for(const p of parts){const k=(t-p.t0)/p.life;if(k<0||k>1)continue;
+    ctx.fillStyle=`rgba(${p.rgb},${1-k})`;ctx.fillRect(sn(p.x-p.s/2),sn(p.y-p.s/2),p.s,p.s);}
+  /* the Heart's warmth reaching a rival */
+  for(const z of zaps){const k=(t-z.t)/.4;if(k<0||k>1)continue;
+    ctx.strokeStyle=`rgba(${RGB.glow},${(1-k)*.6})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(z.I.cx,z.I.cy-irad(z.I)*.5);ctx.lineTo(z.x,z.y);ctx.stroke();}
+  /* the Heart's hop north */
+  for(const h of hops){const k=(t-h.t0)/h.dur;if(k<0||k>1)continue;
+    const e=ease(k),x=h.ax+(h.b.cx-h.ax)*e,y=h.ay+(h.b.cy-h.ay)*e-Math.sin(e*Math.PI)*rowH*.4;
+    ctx.globalCompositeOperation='lighter';glowAt(SPR.glow,x,y,unit*1.4,.7);glowAt(SPR.cream,x,y,unit*.3,1);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle=`rgba(${RGB.cream},1)`;ctx.beginPath();ctx.arc(x,y,4,0,6.2832);ctx.fill();}
+  /* the island the Heart will move to */
+  for(const I of islands){
+    if(!heartSpot(I))continue;
+    ctx.setLineDash([2,4]);ctx.strokeStyle=`rgba(${RGB.glow},${.35+.15*Math.sin(t*1.6)})`;ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.arc(I.cx,I.cy,irad(I)*1.35,0,6.2832);ctx.stroke();ctx.setLineDash([]);
+    if(!I.plant){ctx.globalCompositeOperation='lighter';glowAt(SPR.glow,I.cx,I.cy-irad(I)*.95,irad(I)*.9,.35+.15*Math.sin(t*1.6));ctx.globalCompositeOperation='source-over';}
+  }
+  /* plantable islands ripple, asking to be tapped */
+  for(const I of islands){
+    if(!plantable(I))continue;
+    const k=((t+I.seed*3)%2.2)/2.2;
+    ctx.strokeStyle=`rgba(${RGB.cream},${(1-k)*.45})`;ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(I.cx,I.cy,irad(I)*(1.1+k*.9),0,6.2832);ctx.stroke();
+  }
+  /* warnings: a Bramble's arc fills before each wave; a ripe Bloom shows its trigger ring and swells */
+  for(const I of islands){
+    if(!I.alive||!I.owner)continue;
+    const col=I.owner===1?RGB.glow:RGB.rose;
+    if(I.plant==='bramble'&&t>=I.fallow){
+      const per=T.period[I.size]*T.step,k=Math.min(.999,((I.rings%T.bramble.every)+Math.min(1,Math.max(0,t-I.pulseT)/per))/T.bramble.every);
+      ctx.strokeStyle=`rgba(${col},${.25+.6*k*k*k})`;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(I.cx,I.cy,irad(I)*1.22,-Math.PI/2,-Math.PI/2+k*6.2832);ctx.stroke();
+      const near=Math.max(0,(k-.7)/.3);
+      ctx.setLineDash([2,5]);ctx.lineWidth=1;ctx.strokeStyle=`rgba(${col},${.06+.4*near})`;
+      ctx.beginPath();ctx.arc(I.cx,I.cy,rowH*T.bramble.reach,0,6.2832);ctx.stroke();ctx.setLineDash([]);
+    }
+    if(I.plant==='bloom'&&I.ripe){
+      const f=I.fuse?Math.min(1,(t-(I.fuse-T.bloom.fuse))/T.bloom.fuse):0;
+      ctx.setLineDash([2,5]);ctx.lineWidth=1;ctx.strokeStyle=`rgba(${col},${I.fuse?.35+.4*Math.abs(Math.sin(t*12)):.1})`;
+      ctx.beginPath();ctx.arc(I.cx,I.cy,rowH*T.bloom.reach,0,6.2832);ctx.stroke();ctx.setLineDash([]);
+      if(I.fuse){ctx.globalCompositeOperation='lighter';glowAt(I.owner===1?SPR.cream:SPR.rose,I.cx,I.cy-irad(I)*1.4,unit*(.4+1.2*f),.5*f);ctx.globalCompositeOperation='source-over';}
+    }
+  }
+  /* the island being explained */
+  if(infoI&&infoI.alive){
+    const I=infoI,R={bramble:T.bramble.reach,bloom:T.bloom.reach,sun:T.sun.reach,lure:T.lure.reach}[I.plant];
+    ctx.strokeStyle=`rgba(${RGB.ink},.8)`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(I.cx,I.cy,irad(I)*1.9,0,6.2832);ctx.stroke();
+    if(R){ctx.setLineDash([3,5]);ctx.strokeStyle=`rgba(${RGB.ink},.45)`;ctx.beginPath();ctx.arc(I.cx,I.cy,rowH*R,0,6.2832);ctx.stroke();ctx.setLineDash([]);}
+  }
+  /* sending: the ring fills while you hold; the number is what will fly */
+  if(drag&&canSend(drag.I)){
+    const I=drag.I,n=sendCount(drag),R=irad(I)*1.8;
+    ctx.strokeStyle=`rgba(${RGB.ink},.25)`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(I.cx,I.cy,R,0,6.2832);ctx.stroke();
+    ctx.strokeStyle=`rgba(${RGB.glow},.95)`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(I.cx,I.cy,R,-Math.PI/2,-Math.PI/2+n/I.np*6.2832);ctx.stroke();
+    ctx.fillStyle=`rgba(${RGB.ink},.9)`;
+    if(!drag.moved){ctx.font='400 13px "IBM Plex Sans","Helvetica Neue",Arial,sans-serif';{const tx=`${n} / ${I.np}`,tw=ctx.measureText(tx).width+14,ty=I.cy-R-12;ctx.fillStyle='rgba(23,18,14,.82)';ctx.fillRect(I.cx-tw/2,ty-14,tw,20);ctx.fillStyle=`rgba(${RGB.ink},.95)`;ctx.fillText(tx,I.cx,ty);}ctx.font='300 11px "IBM Plex Sans","Helvetica Neue",Arial,sans-serif';}
+    else{
+      const to=hit(drag.x,drag.y);
+      for(const J of islands){                    // while aiming, the rivals' danger zones show
+        if(!J.alive||J.owner!==2)continue;
+        const rr=J.plant==='bramble'?T.bramble.reach:J.plant==='bloom'&&J.ripe?T.bloom.reach:J.plant==='sun'&&J.life-t<15?T.sun.nova:0;
+        if(!rr)continue;
+        ctx.setLineDash([2,6]);ctx.strokeStyle=`rgba(${RGB.rose},.3)`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(J.cx,J.cy,rowH*rr,0,6.2832);ctx.stroke();ctx.setLineDash([]);
+      }
+      ctx.strokeStyle=`rgba(${RGB.ink},.6)`;ctx.lineWidth=1;ctx.setLineDash([4,5]);
+      ctx.beginPath();ctx.moveTo(I.cx,I.cy);ctx.lineTo(drag.x,drag.y);ctx.stroke();ctx.setLineDash([]);
+      if(to&&to!==I){ctx.strokeStyle=`rgba(${RGB.ink},.75)`;ctx.beginPath();ctx.arc(to.cx,to.cy,irad(to)*1.8,0,6.2832);ctx.stroke();}
+      ctx.fillStyle=`rgba(${RGB.ink},.9)`;ctx.fillText(String(n),drag.x,drag.y-22);
+    }
+  }
+}
+
+/* ---------- update ---------- */
+function tally(){
+  for(const I of islands){I.np=0;I.nr=0;I.lp.length=0;I.lr.length=0;}
+  for(const m of motes){if(m.dead||m.mode!=='o'||m.spore)continue;const I=m.home;if(m.side===1){I.np++;I.lp.push(m);}else{I.nr++;I.lr.push(m);}}
+}
+function update(dt,t){
+  schedule(t);
+  if(adv){const k=(t-adv.t0)/T.advance;baseF=adv.from+ease(k);if(k>=1){adv=null;baseF=base;}}
+  layout(t,dt);
+  islands=islands.filter(I=>I.alive||t-I.gone<3.2);
+  const flying=moteStep(dt,t);
+  tally();
+  /* waves strike what they reach in sight: a Bramble's rivals (never spores), a nova every tenth mote */
+  for(const w of waves){
+    const k=(t-w.t0)/w.dur;if(k<0||k>1||(w.kind==='bramble'&&!w.I.alive))continue;
+    const R=irad(w.I)+(w.reach-irad(w.I))*ease(k);
+    for(const m of motes){
+      if(w.hits>=w.max)break;
+      if(m.dead||m.mode==='d'||w.seen.has(m))continue;
+      if(w.kind==='bramble'&&(m.side===w.side||m.spore))continue;
+      const d=Math.hypot(m.x-w.I.cx,m.y-w.I.cy);
+      if(Math.abs(d-R)>=10)continue;
+      w.seen.add(m);
+      if(!sight(w.I,m.x,m.y))continue;
+      if(w.kind==='nova'&&(++w.count)%T.sun.every)continue;
+      kill(m,t);w.hits++;burst(m.x,m.y,w.kind==='nova'?RGB.cream:w.side===1?RGB.glow:RGB.rose,5,45,.5,t);
+    }
+  }
+  waves=waves.filter(w=>t-w.t0<w.dur+.1);
+  parts=parts.filter(p=>t-p.t0<p.life);
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*2.2;p.vy*=1-dt*2.2;}
+  zaps=zaps.filter(z=>t-z.t<.5);hops=hops.filter(h=>t-h.t0<h.dur+.2);
+  if(drag&&!drag.frozen&&canSend(drag.I)){const n=Math.min(drag.I.np,1+Math.floor((performance.now()-drag.t0)/1000/T.holdPer));if(n>drag.n&&n%5===0)Hap.go(4);drag.n=n;if(n>=drag.I.np&&!drag.full){drag.full=true;Hap.go(10);}}
+  if(t>=tIsl){islandTick(t);tIsl=t+.4;}
+  if(t>=tTrim){trimTick(t);tTrim=t+T.trim;}
+  if(t>=tSec){rivalTick(t);rallyTick(t);advanceTick(t);tSec=t+1;}
+  Snd.level(Snd.wind,Math.min(.06,flying*.0016));
+}
+
+/* ---------- shared UI ---------- */
+const showStats=()=>{$('#stats').textContent=store.best?tr('stats',{n:store.best}):'';};
+const showRow=()=>{$('#rowNo').textContent=tr('row',{n:base});};
+Calmwell.menu($('#cog'),{app:'grove',hap:Hap});
+Calmwell.panel($('#howB'),$('#how'));
+Calmwell.homeTitle($('#brand'));
+showStats();showRow();
+tr.on(()=>{showStats();showRow();if(pickI)renderPick();if(infoI)showInfo(infoI);});
+let startT=0;
+$('#go').onclick=()=>{
+  try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
+  const t=clock();setup(t);
+  stepN=0;stepT=t+.25;lastT=t;tIsl=t+1;tTrim=t+2;tSec=t+1;startT=performance.now()/1000;
+  began=true;intro.classList.add('gone');hud.classList.add('on');
+  store.games++;store.unl={};Calmwell.save('grove',store);showRow();   // every journey learns its trees again
+  say(tr('say.start'));
+};
+
+/* the grove drifts behind the intro */
+resize();setup(performance.now()/1000);
+addEventListener('resize',()=>{resize();layoutReady=false;placePick();});
+
+function frame(){
+  const t=clock(),dt=Math.max(0,Math.min(.05,t-lastT));lastT=t;
+  if(began)update(dt,t);
+  else{layout(t,dt);moteStep(dt,t);tally();}
+  const pt=performance.now()/1000,shown=!began?.55:still?1:.55+.45*Math.min((pt-startT)/2.4,1);
+  let n=0;
+  for(const I of islands){
+    if(n>=NI)break;
+    const a=alphaOf(I,t);if(a<=0)continue;
+    const loss=I.owner===0&&t-I.lossT<2.6?t-I.lossT:-1;
+    const side=loss>=0?I.lossSide:I.owner;
+    const light=side===1?Math.min(1,I.np/capOf(I)*1.6)*(t<I.fallow?.35:1):side===2?Math.min(1,I.nr/capOf(I)*1.6):0;
+    const cap=t<I.capT?0:t-I.capT<3?t-I.capT:-1;
+    ISL.set([I.cx,I.cy,irad(I),light],n*4);
+    INF.set([side,t-I.pulseT>=0?t-I.pulseT:-1,a*(began?1:.85),I.heart?(t<rallyUntil?1:.45):0],n*4);
+    IFX.set([cap,loss,I.heart?1:0,I.seed],n*4);
+    n++;
+  }
+  let nw=0,fl=0;
+  for(const w of waves){
+    if(nw>=NW)break;const k=(t-w.t0)/w.dur;if(k<0||k>1)continue;
+    WAV.set([w.I.cx,w.I.cy,irad(w.I)+(w.reach-irad(w.I))*ease(k),w.kind==='nova'?1-k*k:(1-k)*.95],nw*4);
+    WK.set([w.kind==='nova'?2:1,w.side,0,0],nw*4);nw++;
+    if(w.kind==='nova')fl=Math.max(fl,Math.exp(-k*6));
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);gl.useProgram(SC.p);
+  gl.uniform2f(SC.u.sres,sw,sh);gl.uniform2f(SC.u.view,W,H);gl.uniform1f(SC.u.D,D);
+  gl.uniform1f(SC.u.time,still?12:pt);gl.uniform1f(SC.u.shown,shown);
+  gl.uniform1i(SC.u.n,n);gl.uniform1i(SC.u.nw,nw);
+  gl.uniform4fv(SC.u.isl,ISL);gl.uniform4fv(SC.u.inf,INF);gl.uniform4fv(SC.u.ifx,IFX);gl.uniform4fv(SC.u.wav,WAV);gl.uniform4fv(SC.u.wk,WK);gl.uniform1f(SC.u.flash,still?0:fl);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  draw(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+if(location.hash.includes('debug'))window.__gr={get islands(){return islands;},get motes(){return motes;},get base(){return base;},RV:()=>RV,T,
+  give(n=20){const h=islands.find(I=>I.heart);for(let i=0;i<n;i++)spawn(1,h,clock());},
+  take(){for(const I of islands)if(I.alive&&I.row===base+1){I.owner=1;I.plant=I.plant&&I.plant!=='heart'?I.plant:'seed';I.plantedAt=clock();I.geom=null;}},
+  hit(){const I=islands.find(J=>J.alive&&J.owner===1&&!J.heart);if(I)lose(I,clock());}};
+})();
+</script>
+</body>
+</html>
