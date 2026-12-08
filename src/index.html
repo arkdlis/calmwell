@@ -117,7 +117,7 @@ const T0=performance.now(),now=()=>(performance.now()-T0)/1000;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const DUR=3.8;
 
-/* m = preview drawn by the shader; f = the room's note, climbing the Gmaj9#11 family (G B D F# A, B C# D, F# A B);
+/* m = preview drawn by the shader; f = the room's note, climbing the Gmaj9#11 family (G B D F# A, B C# D, F# A B D);
    zoom = the preview opens into the room on Enter (room-like scenes); boards and plates only dither out */
 const GAMES=[
  {id:'breath',m:7,f:196,zoom:1,path:'breath/'},
@@ -125,12 +125,13 @@ const GAMES=[
  {id:'ripples',m:6,f:293.66,zoom:1,path:'ripples/'},
  {id:'duets',m:9,f:369.99,zoom:1,path:'duets/'},
  {id:'resonance',m:5,f:440,path:'resonance/'},
- {id:'grove',m:10,f:493.88,zoom:1,path:'grove/'},
- {id:'nonogram',m:3,f:554.37,path:'nonogram/'},
- {id:'sweeper',m:0,f:587.33,path:'sweeper/'},
- {id:'chain',m:4,f:739.99,path:'chain/'},
- {id:'threads',m:2,f:880,path:'threads/'},
- {id:'breakout',m:1,f:987.77,path:'breakout/'}
+ {id:'loom',m:11,f:493.88,zoom:1,path:'loom/'},
+ {id:'grove',m:10,f:554.37,zoom:1,path:'grove/'},
+ {id:'nonogram',m:3,f:587.33,path:'nonogram/'},
+ {id:'sweeper',m:0,f:739.99,path:'sweeper/'},
+ {id:'chain',m:4,f:880,path:'chain/'},
+ {id:'threads',m:2,f:987.77,path:'threads/'},
+ {id:'breakout',m:1,f:1174.66,path:'breakout/'}
 ];
 const gname=g=>tr('game.'+g.id+'.name');
 const N=GAMES.length;
@@ -149,7 +150,8 @@ const GLYPH={
  8:[0,60,120,180,240,300].map(a=>`<ellipse cx="12" cy="7" rx="2.1" ry="4.1" transform="rotate(${a} 12 12)"/>`).join('')+dot(12,12,1.3),
  7:`<circle cx="12" cy="12" r="8.5" stroke-dasharray="1.5 2.6"/><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".35"/>`,
  9:[[6,9.4,2.4],[12,9.4,2.4],[18,9.4,2.4],[9,14.6,2.4],[15,14.6,2.4],[3,14.6,1.5],[21,14.6,1.5]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join(''),
- 10:`<circle cx="9" cy="15" r="5.6"/><circle cx="18.6" cy="6.8" r="2.6"/><path d="M9 9.4V3.2M9 6.6 6.4 4M9 5.4l2.4-2.4"/>${dot(15.6,12.4,.9)}${dot(17.6,11.2,.9)}${dot(19.6,10.4,.9)}`
+ 10:`<circle cx="9" cy="15" r="5.6"/><circle cx="18.6" cy="6.8" r="2.6"/><path d="M9 9.4V3.2M9 6.6 6.4 4M9 5.4l2.4-2.4"/>${dot(15.6,12.4,.9)}${dot(17.6,11.2,.9)}${dot(19.6,10.4,.9)}`,
+ 11:`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" opacity=".45"/><path d="M12 3v1.8M21 12h-1.8M12 21v-1.8M3 12h1.8M14.2 9.8l3.4-3.4M12 14.6c-1.3 0-1.9-.9-1.9-1.8 0-1.3 1.2-1.9 1.9-3.4.7 1.5 1.9 2.1 1.9 3.4 0 .9-.6 1.8-1.9 1.8z"/>`
 };
 row.innerHTML=GAMES.map((g,i)=>`<button class="tile" style="--d:${(i*70)}ms" data-i="${i}" aria-label="${gname(g)}" aria-current="false"><svg viewBox="0 0 24 24">${GLYPH[g.m]}</svg></button>`).join('');
 const tiles=[...row.children];
@@ -591,11 +593,48 @@ vec3 m10(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
      o=mix(o,CREAM,step(dd,e*.9)*al);o+=GLOW*.16*exp(-pow(dd/(e*3.),2.))*al;}}
   return o;
 }
+/* 11 Loom: the wheel. A dithered disc lit from the hub, a clean rim with sixteen face marks, five faint threads
+   (one per instrument, in the Threads kinds) holding a few notes; a slow hand sweeps round and lights each note it passes */
+const float LR[5]=float[5](.3,.41,.52,.63,.74);
+vec3 m11(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  const float R=.9,S=16.,REV=9.6;
+  float d=length(u),a=atan(u.x,-u.y);if(a<0.)a+=TAU;
+  float ha=fract(t/REV)*TAU,lag=mod(ha-a,TAU);   // the hand, and how far behind it this angle is
+  vec3 o=col+GLOW*.07*exp(-pow((d-R)/.1,2.))*step(R,d);
+  if(d>R+e*2.)return o;
+  /* the disc: dark ground, warmed by the flame in dithered steps toward the hub, and a faint wake behind the hand */
+  float lit=.12+.55*exp(-d*d/.09)+.22*exp(-lag*2.2)*smoothstep(.14,.3,d);
+  vec3 disc=mix(vec3(.098,.07,.062)+F*.05,win(F)*.42,step(bay+.001,lit));
+  o=mix(o,disc,step(d,R));
+  o=mix(o,CREAM*.78,clamp(1.-abs(d-R)/(e*.75),0.,1.));   // the rim
+  /* face marks: sixteen steps; every fourth a line, the rest dots; each brightens as the hand passes */
+  float km=floor(a/TAU*S+.5),ak=km/S*TAU,bt=step(mod(km,4.),.5),pp=abs(u.x*cos(ak)+u.y*sin(ak));
+  float hit=exp(-mod(ha-ak,TAU)*1.6),mk=bt>.5?step(pp,e*.6)*step(R-.1,d)*step(d,R-.02):step(length(u-(R-.05)*ang(ak)),e*1.1);
+  o=mix(o,mix(RULEC,GLOW*1.1,hit),mk*(.6+.4*max(bt,hit)));
+  /* the threads, and their notes lighting as the hand passes */
+  for(int i=0;i<5;i++){float r=LR[i];vec3 pc=TP[i];
+    o+=pc*.09*exp(-pow((d-r)/(e*.9),2.));
+    float sk=floor(a/TAU*S+.5);if(hash(vec2(float(i)*3.1,sk))>.3)continue;
+    float an=sk/S*TAU,dd=length(u-r*ang(an)),age=mod(ha-an,TAU)/TAU*REV,fl=exp(-age*1.4);
+    o+=pc*(.5+.9*fl)*step(dd,e*(1.4+.8*fl))+pc*.35*fl*exp(-pow(dd/.05,2.))*step(bay+.001,.9);}
+  /* the hand */
+  {vec2 hv=ang(ha);float al=dot(u,hv),pd=abs(u.x*hv.y-u.y*hv.x);
+   o+=GLOW*.85*step(pd,e*.55)*step(.13,al)*step(al,R-.04)+GLOW*.1*exp(-pow(pd/(e*2.5),2.))*step(.13,al)*step(al,R);}
+  /* the flame at the hub: a teardrop, round at the base, swaying at the tip; gold core, ember edge */
+  {float fk=noise(vec2(t*2.3,0.))-.5;vec2 q=u-vec2(0.,.03);
+   float s=clamp((q.y+.17)/.22,0.,1.);q.x-=fk*.05*(1.-s)*(1.-s);
+   float w=.058*pow(s,.75)*sqrt(max(1.-pow(max(s-.62,0.)/.38,2.),0.))*(1.+.1*fk);
+   float fd=abs(q.x)/max(w,1e-4),inF=step(fd,1.)*step(-.17,q.y)*step(q.y,.05);
+   o+=GLOW*.22*exp(-dot(u,u)/.025)*(1.+.3*fk);
+   float core=step(bay+.001,(1.-fd)*1.6*smoothstep(.2,.6,s));
+   o=mix(o,mix(EMBER*1.1,mix(GLOW*1.1,WGOLD,step(.55,s)),core),inF);}
+  return o;
+}
 vec3 motif(float id,vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   if(id<.5)return m0(u,e,t,F,col,bay,dc);if(id<1.5)return m1(u,e,t,F,col,bay,dc);if(id<2.5)return m2(u,e,t,F,col,bay,dc);
   if(id<3.5)return m3(u,e,t,F,col,bay,dc);if(id<4.5)return m4(u,e,t,F,col,bay,dc);if(id<5.5)return m5(u,e,t,F,col,bay,dc);
   if(id<6.5)return m6(u,e,t,F,col,bay,dc);if(id<7.5)return m7(u,e,t,F,col,bay,dc);if(id<8.5)return m8(u,e,t,F,col,bay,dc);
-  if(id<9.5)return m9(u,e,t,F,col,bay,dc);return m10(u,e,t,F,col,bay,dc);
+  if(id<9.5)return m9(u,e,t,F,col,bay,dc);if(id<10.5)return m10(u,e,t,F,col,bay,dc);return m11(u,e,t,F,col,bay,dc);
 }
 
 void main(){
