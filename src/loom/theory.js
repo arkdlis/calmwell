@@ -170,7 +170,7 @@ function grow(track,seed,ctx={}){
 }
 /* ---- songs */
 const KNOB=[.5,.5,.5,.5,.5],LEVEL=[.8,.75,.8,.8,.8];   // .8 = unity: sound.js pre-mixes each track to sit right there
-const track=(id,i)=>({id,sound:0,knob:KNOB[i],level:LEVEL[i],wander:0,density:.5,sel:0,on:-1,slots:[null,null,null,null],seeds:[null,null,null,null]});
+const track=(id,i)=>({id,sound:0,knob:KNOB[i],level:LEVEL[i],wander:0,density:.5,sel:0,on:-1,slots:[null,null,null,null],seeds:[null,null,null,null],len:[0,0,0,0]});
 const newSong=()=>({v:1,mood:'ember',metre:4,bpm:84,room:.35,tracks:TRACKS.map(track)});
 const PACE={slow:[60,76],walking:[80,96],flowing:[100,120]};
 function kindle(prefs={},seed=1){
@@ -187,26 +187,28 @@ function kindle(prefs={},seed=1){
 const up=n=>n<=1?1:n<=2?2:4;
 function remetre(song,metre){
   const s=JSON.parse(JSON.stringify(song)),S0=spb(s.metre),S=spb(metre);s.metre=metre;
+  s.tracks.forEach(t=>t.len=[0,0,0,0]);
   s.tracks.forEach(t=>t.slots=t.slots.map(p=>{if(!p)return p;const bars=up(Math.ceil(p.bars*S0/S));
     return{bars,notes:p.notes.filter(x=>x[0]<bars*S)};}));
   return s;
 }
-/* Keep: the last phrase of what was played, snapped to 16ths, into a new pattern (length guessed) or folded into the current one. */
+/* Keep: what was played (the engine already trimmed it to one take), snapped to 16ths, into a new pattern (length snapped to 1, 2
+   or 4 bars) or folded into the given one from origin. keepStart: the bar line a new pattern starts at. */
+function keepStart(ev,S){const s=ev.map(e=>Math.round(e.s)).sort((a,b)=>a-b),f=s[0],l=s[s.length-1];let o=Math.floor(f/S)*S;
+  if(f-o>=S*3/4&&l>=o+S)o+=S;                                              // a pickup: start at the bar line, the pickup closes the loop
+  if(l-o>=4*S)o=Math.floor(l/S)*S-3*S;                                     // longer than 4 bars: keep the last 4
+  return o;}
 function keep(pat,ev,S,origin=0){
   if(!ev||!ev.length)return pat||null;
-  ev=ev.slice().sort((a,b)=>a.s-b.s);let i=ev.length-1;while(i>0&&ev[i].s-ev[i-1].s<S)i--;
-  const ph=ev.slice(i).map(e=>({s:Math.round(e.s),n:e.n,a:e.a?1:0}));
+  const ph=ev.slice().sort((a,b)=>a.s-b.s).map(e=>({s:Math.round(e.s),n:e.n,a:e.a?1:0}));
   let L,o,N=pat?pat.notes.map(x=>x.slice()):[];
   if(pat){L=pat.bars*S;o=origin;}
-  else{const f=ph[0].s,l=ph[ph.length-1].s;o=Math.floor(f/S)*S;
-    if(f-o>=S*3/4&&l>=o+S)o+=S;                                            // a pickup: start at the bar line, the pickup closes the loop
-    if(l-o>=4*S)o=Math.floor(l/S)*S-3*S;                                   // longer than 4 bars: keep the last 4
-    L=up(Math.floor((l-o)/S)+1)*S;}
+  else{o=keepStart(ph,S);L=up(Math.floor((ph[ph.length-1].s-o)/S)+1)*S;}
   ph.forEach(e=>{if(!pat&&e.s<o-S/4)return;put(N,(((e.s-o)%L)+L)%L,e.n,e.a);});
   return fin(L/S,N,S);
 }
 class History{constructor(limit=100){this.limit=limit;this.a=[];}
   push(snapshot,label,track){this.a.push({snapshot,label,track});if(this.a.length>this.limit)this.a.shift();}
   undo(){return this.a.pop()||null;} clear(){this.a=[];} get size(){return this.a.length;}}
-return{MOODS,TRACKS,spb,rng,scale,chord,voice,bassNote,arpNote,leadNote,padLabels,grow,kindle,newSong,remetre,keep,History,chordAt};
+return{MOODS,TRACKS,spb,rng,scale,chord,voice,bassNote,arpNote,leadNote,padLabels,grow,kindle,newSong,remetre,keep,keepStart,History,chordAt};
 })();
