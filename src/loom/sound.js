@@ -346,8 +346,8 @@ function make() {
     d.play(v, Math.max(when ?? 0, ac.currentTime + .002), o, knob[i]);
   };
   S.setKnob = (t, v) => { const i = tix(t); knob[i] = clamp(+v || 0, 0, 1); if (ac) knobs(i); };
-  // level 0..1 on a square curve; .8 is the pre-mixed default (unity)
-  S.setLevel = (t, v) => { const i = tix(t); lev[i] = v; if (T[i]) T[i].l.gain.setTargetAtTime(Math.pow(clamp(v, 0, 1) / .8, 2), ac.currentTime, .05); };
+  // level 0..1, linear gain (a square curve buried everything under .3); .8 is the pre-mixed default (unity)
+  S.setLevel = (t, v) => { const i = tix(t); lev[i] = v; if (T[i]) T[i].l.gain.setTargetAtTime(clamp(v, 0, 1) / .8, ac.currentTime, .05); };
   S.setRoom = v => { room = v; if (!ac) return; const r = .3 + 1.4 * clamp(v, 0, 1), n = ac.currentTime;
     S._room.vr.gain.setTargetAtTime(.55 * r, n, .1); S._room.er.gain.setTargetAtTime(.5 * r, n, .1); };
   // echo: a dotted eighth in 4/4, a quarter in 6/4 (the beat is a quarter in both)

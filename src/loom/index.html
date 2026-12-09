@@ -32,7 +32,7 @@
 .st.focus{border-color:var(--edge)}
 .st .body{display:flex;gap:6px}
 .st .fad{width:20px;flex:none;cursor:ns-resize}
-.st .nm{font-size:11px;letter-spacing:.24em;padding-left:.24em;text-transform:uppercase;text-align:center;color:var(--rule);cursor:pointer;white-space:nowrap;overflow:hidden}
+.st .nm{margin:-7px -7px 0;padding:12px 0 9px .1em;font-size:14px;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:var(--rule);cursor:pointer;white-space:nowrap;overflow:hidden}
 .st.focus .nm{color:var(--ink)}
 .slots{flex:1;min-width:0;display:grid;grid-template-columns:1fr;gap:3px}
 .slot{height:26px;padding:0;font-size:11px;letter-spacing:.1em;position:relative;overflow:hidden;color:var(--rule);border-color:#8a795c33}
@@ -119,10 +119,11 @@
 .slist .x{height:40px;padding:0 9px 0 calc(9px + .12em);font-size:10px;letter-spacing:.12em;color:var(--muted)}
 .slist .x.sure{border-color:var(--ember);color:#ffedc7}
 #intro .acts .lnk{border-color:transparent;color:var(--rule)}
+@media (min-aspect-ratio:23/20) and (max-width:1000px){.st .nm{font-size:11px;letter-spacing:0;padding-left:0}}
 /* phone: smaller type and controls; the stations as a tab row */
 @media (max-width:600px) and (max-aspect-ratio:23/20){
   #room{gap:10px;padding-bottom:calc(52px + env(safe-area-inset-bottom));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
-  #stations{gap:4px}.st{padding:4px 2px;gap:4px}.st .body{gap:3px}.st .fad{width:14px}.st .nm{font-size:10px;letter-spacing:.12em;padding-left:.12em}
+  #stations{gap:4px}.st{padding:4px 2px;gap:4px}.st .body{gap:3px}.st .fad{width:14px}.st .nm{margin:-4px -2px 0;padding:11px 0 8px;font-size:12px;letter-spacing:0}
   .slots{gap:2px}.slot{height:20px;font-size:10px}
   #bench{--d:70px;gap:8px}.bctl{gap:12px}
   .bopts .barsS .lab{display:none}
@@ -991,7 +992,7 @@ function pollDom(){
   const grown=E.seed(f)!=null;
   setIf($('#growS'),'side',view+'|'+grown,()=>{$('#keepS').hidden=view!=='pads';$('#growS').hidden=view!=='steps';
     $('#growB').hidden=grown;$('#growC').hidden=$('#densC').hidden=!grown;growShown=view==='steps'&&grown;measure();});
-  const nb=E.bars(f);for(const b of $('#barsG').children){const v=String(+b.dataset.v===nb);if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v);}
+  const nb=E.bars(f)||E.pattern(f,E.state(f).sel)?.bars||0;for(const b of $('#barsG').children){const v=String(+b.dataset.v===nb);if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v);}
   setIf($('#sndB'),'t',soundName(f),v=>$('#sndB').textContent=v);
   const oc=f===4&&padCount(4)===8;setIf($('#octG'),'o',oc+'|'+oct,()=>{$('#octG').hidden=!oc;for(const b of $$('#octG button'))b.setAttribute('aria-pressed',String(+b.dataset.o===oct));});
   /* something played while the song runs: Keep glows to say it can be pressed */
