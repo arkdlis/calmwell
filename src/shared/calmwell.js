@@ -14,7 +14,8 @@
               and the page title (`Name · Calmwell`), and runs again whenever the language changes.
               t.on(fn) runs fn on a language change, for text a page builds in JS (stats, lines).
               To translate: add a `pl` object to COMMON and to each page's dictionary; nothing else changes.
-   Audio      Calmwell.audio.context() -> a new AudioContext (a roomier buffer on touch devices; closed when the page is left).
+   Audio      Calmwell.audio.context() -> a new AudioContext (a roomier buffer on touch devices; closed when the page is left;
+              resumed after a screen lock or on the next tap, unless the page paused it with ac.suspend()).
               Calmwell.audio.master(ac, {gain, fade, compressor, suspendHidden}) -> GainNode that follows mute, with two buses
               feeding it: .ambient (wind, hum, drones) and .effects (everything you trigger, reverb returns included),
               which follow the ambient and effects volumes.
@@ -195,17 +196,38 @@ const sharedT = () => (sharedT.t ||= i18n({}, false));
      or a detune recomputes coefficients or pitch for every sample.
    - harmonic stacks under one envelope are one PeriodicWave oscillator (partials()), not one sine per partial. */
 const contexts = [];
+/* Waking up: after a screen lock (iOS/iPadOS above all, where every browser is WebKit) a context comes back
+   'suspended' or 'interrupted', and a resume() outside a user gesture may be ignored. So every context from
+   context() that the page didn't pause itself is resumed on return (visible, pageshow, focus), when the system
+   interrupts it while visible, and on every tap or key until it runs. A page's own ac.suspend() marks it held
+   (Breath's pause) and its own ac.resume() clears that; master()'s hide-and-return goes around the mark. */
+const held = new WeakSet(), raw = new WeakMap(), hiders = new Set();
+function wakeAll() {
+  if (document.hidden) return;
+  for (const ac of contexts) if (ac.state !== 'running' && ac.state !== 'closed' && !held.has(ac)) raw.get(ac).resume().catch(() => {});
+}
 function context() {
   const C = window.AudioContext || window.webkitAudioContext;
   let ac;
   try { ac = new C({ latencyHint: matchMedia('(pointer:coarse)').matches ? 'balanced' : 'interactive' }); } catch (e) { ac = new C(); }
+  const suspend = ac.suspend.bind(ac), resume = ac.resume.bind(ac);
+  raw.set(ac, { suspend, resume });
+  ac.suspend = () => { held.add(ac); return suspend(); };
+  ac.resume = () => { held.delete(ac); return resume(); };
+  ac.addEventListener?.('statechange', () => { if (ac.state === 'interrupted') wakeAll(); });
   contexts.push(ac);
   return ac;
 }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return wakeAll();
+  for (const ac of hiders) if (ac.state === 'running') raw.get(ac).suspend().catch(() => {});   // master(ac, {suspendHidden})
+});
+addEventListener('focus', wakeAll);
+for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, wakeAll, { capture: true, passive: true });
 /* leaving the page closes its audio, so no reverb tail or suspended voice survives into the next page;
    a page restored from the back/forward cache reloads, since its audio is gone */
-addEventListener('pagehide', () => { for (const ac of contexts) try { ac.close(); } catch (e) {} contexts.length = 0; });
-addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+addEventListener('pagehide', () => { for (const ac of contexts) try { ac.close(); } catch (e) {} contexts.length = 0; hiders.clear(); });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); else wakeAll(); });
 const krate = (...params) => { for (const p of params) try { p.automationRate = 'k-rate'; } catch (e) {} };
 /* g's gain follows value(); at 0 it disconnects after the fade, and reconnects before fading back in.
    Returns update(), to run on every change. */
@@ -247,7 +269,7 @@ function master(ac, { gain = 1, fade = 0, compressor = true, suspendHidden = tru
   else g.gain.value = lvl();
   update(false);
   on(() => update());
-  if (suspendHidden) document.addEventListener('visibilitychange', () => { if (ac.state === 'closed') return; document.hidden ? ac.suspend() : ac.resume(); });
+  if (suspendHidden && raw.has(ac)) hiders.add(ac);   // paused while hidden; it comes back with the others (see context())
   g.ambient = level(ac, 'ambient'); g.ambient.connect(g);
   g.effects = level(ac, 'effects'); g.effects.connect(g);
   return g;
