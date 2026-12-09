@@ -10,7 +10,11 @@ globalThis.Loom=globalThis.Loom||{};
    - padLabels(track, mood, pad=0): the optional pad names the chord for bass/arp note labels.
    - grow/padLabels accept a track id or index. Patterns from grow always start with bar-1 material at step 0 (a chord pattern always has a
      chord on step 0, so a fresh start never begins on the wrong chord).
-   - kindle slot B keeps slot A's seed (same template/progression) at density +.25; seeds[1] = seeds[0].
+   - kindle slot B keeps slot A's seed (same template/progression) at a higher density; densities per track follow the mood (MD: Night
+     sparse, Day full) and the track's density field takes slot A's.
+   - Chords hold at most one chord per beat (4 steps, in 6/4 too): oneChord(notes, pref) keeps the preferred note of each beat, else the
+     last. The generator never writes two in a beat.
+   - Arp rungs above G6 fold down an octave.
    - remetre keeps the seeds (they mark where the Grow dial stands); a pattern longer than 4 bars in the new metre keeps its first 4 bars.
    - keep(): a phrase starting in the last beat of a bar and running past the bar line is a pickup: the pattern starts at the next bar and the
      pickup folds to the end of the loop. Duplicates keep the louder accent. */
@@ -32,7 +36,7 @@ const chord=(mood,pad)=>{const c=(CH[mood]||CH.ember)[clamp(pad|0,0,7)];return{n
 const lad=tones=>{const r=tones[0],iv=[...new Set(tones.map(p=>{const i=(p-r+12)%12;return i&&i<3?i+12:i;}))],o=[];
   for(let k=0;k<3;k++)iv.forEach(i=>o.push(i+12*k));return o.sort((a,b)=>a-b).slice(0,8);};
 const bassNote=(mood,pad,n)=>{const c=chord(mood,pad);return 36+(c.root+7)%12+lad(c.tones)[clamp(n|0,0,7)];};
-const arpNote=(mood,pad,n)=>{const c=chord(mood,pad),m=67+c.root+lad(c.tones)[clamp(n|0,0,7)];return m>96?m-12:m;}; // the top rungs of high sus chords fold down: past C7 is a whistle
+const arpNote=(mood,pad,n)=>{const c=chord(mood,pad),m=67+c.root+lad(c.tones)[clamp(n|0,0,7)];let x=m;while(x>91)x-=12;return x;}; // the top rungs fold down: past G6 the arp turns shrill
 const leadNote=(mood,n)=>{const d=clamp(n|0,0,15)+4;return 55+scale(mood)[d%7]+12*Math.floor(d/7);};
 /* close-position voicing nearest the previous chord, pulled gently to the middle of the range so a long chain doesn't drift to an edge */
 function voice(mood,pad,prev){
@@ -170,18 +174,23 @@ function grow(track,seed,ctx={}){
 }
 /* ---- songs */
 const KNOB=[.5,.5,.5,.5,.5],LEVEL=[.8,.75,.8,.8,.8];   // .8 = unity: sound.js pre-mixes each track to sit right there
-const track=(id,i)=>({id,sound:0,knob:KNOB[i],level:LEVEL[i],wander:0,density:.5,sel:0,on:-1,slots:[null,null,null,null],seeds:[null,null,null,null],len:[0,0,0,0]});
+const track=(id,i)=>({id,sound:0,knob:KNOB[i],level:LEVEL[i],density:.5,sel:0,on:-1,slots:[null,null,null,null],seeds:[null,null,null,null],len:[0,0,0,0]});
 const newSong=()=>({v:1,mood:'ember',metre:4,bpm:84,room:.35,tracks:TRACKS.map(track)});
 const PACE={slow:[60,76],walking:[80,96],flowing:[100,120]};
+/* kindle densities per mood, per track (drums, bass, chords, arp, lead): [slot A, slot B]. Night leaves room; Day fills it. */
+const MD={night:[[.3,.55],[.35,.55],[.35,.55],[.2,.4],[.2,.4]],
+  dusk:[[.4,.65],[.45,.65],[.45,.65],[.35,.6],[.3,.55]],
+  ember:[[.5,.75],[.5,.75],[.5,.75],[.45,.7],[.45,.7]],
+  day:[[.6,.85],[.55,.8],[.55,.8],[.6,.85],[.55,.8]]};
 function kindle(prefs={},seed=1){
   const r=rng(mix(seed|0,777)),any=v=>v==null||v=='any';
   const mood=any(prefs.mood)?pick(r,MOODS):prefs.mood,metre=any(prefs.metre)?pick(r,[4,6]):String(prefs.metre)[0]=='6'?6:4,
     pace=any(prefs.pace)?pick(r,Object.keys(PACE)):prefs.pace,[a,b]=PACE[pace]||PACE.walking,bpm=a+4*(r()*((b-a)/4+1)|0);
   const sd=TRACKS.map(()=>1+(r()*99999|0)),song=newSong();Object.assign(song,{mood,metre,bpm});
-  const make=dd=>{const c={mood,metre,density:dd},drums=grow('drums',sd[0],c),chords=grow('chords',sd[2],c);
-    return[drums,grow('bass',sd[1],{...c,drums,chords}),chords,grow('arp',sd[3],{...c,chords}),grow('lead',sd[4],{...c,chords})];};
-  const A=make(.5),B=make(.75);
-  song.tracks.forEach((t,i)=>{t.slots[0]=A[i];t.slots[1]=B[i];t.seeds[0]=t.seeds[1]=sd[i];t.on=0;t.sel=0;});
+  const md=MD[mood],make=k=>{const c=i=>({mood,metre,density:md[i][k]}),drums=grow('drums',sd[0],c(0)),chords=grow('chords',sd[2],c(2));
+    return[drums,grow('bass',sd[1],{...c(1),drums,chords}),chords,grow('arp',sd[3],{...c(3),chords}),grow('lead',sd[4],{...c(4),chords})];};
+  const A=make(0),B=make(1);
+  song.tracks.forEach((t,i)=>{t.slots[0]=A[i];t.slots[1]=B[i];t.seeds[0]=t.seeds[1]=sd[i];t.density=md[i][0];t.on=0;t.sel=0;});
   return song;
 }
 const up=n=>n<=1?1:n<=2?2:4;
@@ -207,8 +216,12 @@ function keep(pat,ev,S,origin=0){
   ph.forEach(e=>{if(!pat&&e.s<o-S/4)return;put(N,(((e.s-o)%L)+L)%L,e.n,e.a);});
   return fin(L/S,N,S);
 }
+/* chords: one per beat. pref(x) marks notes that win their beat (just played or placed); otherwise the later one wins. */
+function oneChord(notes,pref){const w=new Map();
+  for(const x of notes){const b=x[0]>>2,o=w.get(b),px=pref?!!pref(x):false,po=o&&pref?!!pref(o):false;if(!o||px||!po)w.set(b,x);}
+  return notes.filter(x=>w.get(x[0]>>2)===x);}
 class History{constructor(limit=100){this.limit=limit;this.a=[];}
   push(snapshot,label,track){this.a.push({snapshot,label,track});if(this.a.length>this.limit)this.a.shift();}
   undo(){return this.a.pop()||null;} clear(){this.a=[];} get size(){return this.a.length;}}
-return{MOODS,TRACKS,spb,rng,scale,chord,voice,bassNote,arpNote,leadNote,padLabels,grow,kindle,newSong,remetre,keep,keepStart,History,chordAt};
+return{MOODS,TRACKS,spb,rng,scale,chord,voice,bassNote,arpNote,leadNote,padLabels,grow,kindle,newSong,remetre,keep,keepStart,History,chordAt,oneChord,MD};
 })();

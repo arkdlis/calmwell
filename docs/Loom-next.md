@@ -1,85 +1,71 @@
-# Calmwell Loom: after prototype 1 (plan, 2026-12-08)
+# Calmwell Loom: prototype 2 (plan, decided 2026-12-09)
 
-What [Loom.md](Loom.md) describes and prototype 1 doesn't do yet, in suggested build order. Loom.md stays the spec; this adds order, where each piece plugs in, and what still needs a decision. Items marked **Proposal** are not decided.
+What we build after prototype 1, as decided after testing. [Loom.md](Loom.md) stays the spec for what isn't changed here.
 
 ## Where prototype 1 stands
-In `src/loom/`: `theory.js` (music logic), `sound.js` (audio), `engine.js` (transport, capture, undo, save), `index.html` (page). Built: the wheel, five default sounds and main knobs, pads, chord follow, Keep, Clear, Steps, 4 slots with queued launch, Grow and Density, Kindle, 4/4 and 6/4, Undo, autosave of one song, three layouts. Not yet judged by ear or on a device.
+In `src/loom/`: `theory.js` (music logic), `sound.js` (audio), `engine.js` (transport, capture, undo, save), `index.html` (page).
 
-Already half in place: songs store `sound` and `wander` per track, and the engine has `setSound` and `setWander`. Neither does anything audible, and neither has a control.
+## Dropped
+- **Wander:** not built. Something else comes here after the next round of testing.
+- **Arp and strum strips:** the pads already do this (a finger swept along a row plays each pad), and strips would need multi-touch.
+- **Song recording:** not built. Loom stays a toy: you set patterns, then playing the song is mixing it. Non-destructive remixing comes later.
+- **Polish** (fire-lit materials, Polish strings, audio export, timing calibration, phase mode, phone load): not now.
 
-## Step 0: fixes
-Anything from testing goes first. Known now:
-
+## Fixes
 | Item | Change |
 | --- | --- |
-| Phone Lead shows 8 rows in Steps, but patterns use 16, so higher notes can't be seen or removed | Steps shows all 16 (scroll or two pages); pads get a low/high toggle |
-| Stop leaves a chord ringing for up to 2 bars | `sound.stop()` that releases held chord and bass voices |
-| No way to start an empty song | Comes with the Songs sheet (step 1) |
-| Accents only from Steps | **Proposal:** leave as is until it is missed |
-| Room is a slider, the spec says knob | Reuse the bench knob in the song sheet |
-| Arp reaches about C7 on some chords | If shrill, lower the root window in `arpNote` |
-| Empty space above the pads on tablets | **Proposal:** the arp and strum strips (step 4) take it on their tracks; elsewhere let pads grow |
+| Phone Lead shows 8 of 16 rows | Pads and Steps get a Low/High toggle for Lead when only 8 rows fit |
+| Stop leaves a chord ringing | `sound.stop()` releases held chord and bass voices |
+| Room is a slider | A small dial in the song sheet |
+| Arp reaches about C7 | Fold the top rungs down sooner |
+| Two chords in one beat | The Chords track holds at most one chord per beat (Steps, Keep, loading) |
+| Phone: wheel, dial, pads and steps not drawn after the last update | Find and fix |
+| Haptics on pads | None on pads |
 
-## Prototype 2
+## 1. Songs sheet
+- The **Song** button in the top bar (and a **Songs** button on the intro) opens a popup with two tabs: **This song** (mood, metre, tempo, Room dial, Clear all, Rekindle) and **Songs** (the switcher).
+- **8 songs.** Each row: position number, mood, metre, tempo; empty positions say so. Tap to open; New on an empty position; Duplicate and Delete on a full one.
+- Storage: `calmwell:loom` holds what's common (`{current}`, the position open now); each song lives in `calmwell:loom:1` … `calmwell:loom:8`. No migration from the prototype 1 save.
+- Switching songs stops playback and clears Undo.
+- **Kindle** fills an empty position (the current one if it is empty). If all 8 are full, a dialog asks which one to overwrite. Kindle again replaces the song it just made.
 
-### 1. Songs sheet
-First, because it changes the save format that later steps add to.
-- Up to 12 songs: mood, metre, tempo, a few-word auto name, a tiny wheel preview; New, Duplicate, Delete. Full-screen on phones.
-- Save becomes `{v:2, current, songs:[…]}` under `calmwell:loom`; the existing single song becomes the first entry.
-- Switching songs stops playback and clears Undo history.
-- Names: from mood and pace words ("Slow ember"), in both languages.
+## 2. Sounds: three per track
+A small button next to the instrument's name opens a popup with its three sounds. Choosing one is an undo step. A sound is rendered when first chosen, not at start. Each is level-matched and has its own two ends for the main knob.
 
-### 2. Wander
-- A small knob per track on the bench. Kindle sets Arp and Lead low, Drums and Bass 0 (today all are 0).
-- Applied in the engine when a step is scheduled; the written pattern never changes. Seeded from song, track, slot and pass number, so a song replays identically.
-- Notes on beat 1 (and beat 4 in 6/4) never move.
-- The `note` event says when a note wandered, so the wheel can draw it off its mark.
-- **Proposal:** per track, Drums only rest or echo; Bass and Arp move along chord tones; Lead moves along the scale; Chords only re-voice, so harmony stays as written.
-
-### 3. Three sounds per track
-
-| Track | Added sounds |
+| Track | Sounds (first is the default) |
 | --- | --- |
-| Drums | Soft kit, Wood |
-| Bass | Pluck (pre-rendered string), Hum (live, filtered saw) |
-| Chords | Felt keys (soft FM), Choir (vowel hum) |
-| Arp | Kalimba, Glass pluck |
-| Lead | Breath flute, Soft lead (gentle saw with glide) |
+| Drums | Hand drum (now), Soft kit, Wood |
+| Bass | Round (now), Pluck, Hum |
+| Chords | Warm pad (now), Felt keys, Choir |
+| Arp | Tongue drum (now), Kalimba, Glass |
+| Lead | Reed (clarinet-like, square-based, new default), Soft lead (gentle saw with glide), Chime (now) |
 
-- Three small tiles on the bench; choosing one is an undo step.
-- Render a sound when it is first chosen, not all at start (today `init` renders everything).
-- Each sound gets its own two ends for the track's main knob, and is level-matched to the default.
-- Soft lead likely has to run live, for the glide.
+- Today arp and lead are both bell-like; the lead moves to synth and wind sounds, the chime stays as a choice.
+- The arp is quieter by default: a rhythmic, high, background part that shouldn't dominate.
 
-### 4. Arp and strum strips
-- **Arp:** four vertical strips, each the current chord's ladder over two octaves. Hold repeats, slide walks, two fingers alternate; eighths or sixteenths (4/4), quarters or eighths (6/4). The ladder re-forms on chord changes.
-- Repeats must be scheduled on the grid by the engine (a "held notes" list read on each step). Today `hit()` only plays at once. Repeated notes go into the capture buffer, so Keep works.
-- **Strum:** sliding plays the current chord's notes one by one.
-- Chord patterns store pad numbers only, so a strum can't be kept. See open questions.
+## 3. Kindle
+- Mood shapes more than the scale: densities per track fit the mood (Night: sparse arp and lead; Day: fuller).
+- After kindling, an animation fits the theme: the fire flares up and a sweep runs through the background glow. Keep and Grow get a smaller, quieter version.
+- On phones the Kindle panel takes the whole screen.
 
-### 5. Song recording
-- Record song: every bar stores which slot each track played (`song.take`, one row of five per bar). Play song replays it.
-- A song strip: tap a bar to **Record from here**; trim the end. Each take or trim is one undo step.
-- The take refers to slots, so editing a pattern afterwards changes the song too.
-- **Proposal:** cap a take at 256 bars.
+## 4. Keep
+- Nothing is remembered for Keep while the song is stopped.
+- Keep plays the pattern at once: the bar being played becomes its first bar, so pressing Keep mid-bar continues from mid-bar. A slot that was already playing keeps its phase and takes the new notes at once.
+- While playing, once you've played something, the Keep button glows to say it can be pressed.
+- The Keep button is smaller, aligned to the bottom like "Grow the pattern".
 
-### 6. Phone pass
-The layout exists but is tight (the wheel is about 75 px in radius). Do this last in prototype 2, once the new controls have claimed their space: Wander, sound tiles, strips and the song strip all need a place on the bench.
-
-## Polish
-- **Light:** fire-lit materials on every surface; stronger flame and station reactions; kept notes rising from the bench into their thread.
-- **Polish strings:** a `pl` object in the page dictionary (shared strings are done).
-- **Audio export:** `MediaRecorder` on a stream from the master bus, recording one playthrough of the song. Needs step 5.
-- **Timing calibration:** only if Keep places notes late on Android. Duets has none; Ripples has a Timing panel, so move that into `shared/` and use it in both.
-- **Phase mode** (hidden, Arp): a loop one step shorter than the bar, after Reich's *Piano Phase*. The engine takes loop length from the pattern's bars, so it needs a per-track override.
-- **Phone load:** the 24-voice cap covers drums, arp and lead only. If phones stutter, count bass and chords too and shorten releases.
+## 5. Layout
+- The phone layout of the bench everywhere: the instrument's name (with its sound button), then Bars, Clear and Pads/Steps, then the Tone dial with Keep or Grow, then the pads or steps.
+- Portrait: half the screen for the clock and instruments, half for the bench. Dials a little smaller on tablets, so pads and steps get the room.
+- Steps' bar switcher sits under the steps and always takes the same space, so the grid doesn't change height.
+- The chord progression and the current bar are drawn inside the clock.
 
 ## Building it
-- Steps 1, 2 and 5 are mostly `engine.js`; 3 is `sound.js`; all of them touch `index.html`. Engine and sound work can run in parallel, page work one step at a time.
-- Each step ends with a check on the tablet before the next starts.
+- `sound.js` (sounds), `engine.js` + `theory.js` (songs, Keep, Kindle, chords) and `index.html` (page) in parallel, against the contract below.
 - No test tooling in the repo; check logic with throwaway Node scripts and screens with headless Chrome.
 
-## Open questions
-1. **Strum and Keep:** is the strum for playing only, or should a kept chord remember that it was strummed? Suggestion: playing only.
-2. **Kindle with the Songs sheet:** replace the current song (as now, undoable) or start a new one? Suggestion: a new one unless the current song is empty.
-3. **Wander on Chords:** as proposed above, or no knob on that track?
+### Contract between the files
+- `Loom.sound.SOUNDS`: per track, ids of its three sounds: `[['hand','soft','wood'],['round','pluck','hum'],['pad','keys','choir'],['tongue','kalimba','glass'],['reed','softlead','chime']]`. The page names them (`snd.<id>`).
+- `Loom.sound.setSound(track, k)` switches at once and renders on first use (returns a promise; notes before it's ready may use the default). `Loom.sound.stop()` releases held voices.
+- Engine songs: `E.current` (0–7), `E.songs()` → 8 entries `{n, empty, mood, metre, bpm}` (`empty`: no patterns), `E.open(n)`, `E.newSong(n)`, `E.duplicate(from, to)`, `E.remove(n)`, `E.freeSlot()` → an empty position (the current one first) or -1, `E.kindle(prefs, again, n)` kindles into position n and opens it. Each emits `songs`; opening also emits `change` with label `open`.
+- `E.keep(i)` launches at once while playing; `E.hit` captures only while playing.

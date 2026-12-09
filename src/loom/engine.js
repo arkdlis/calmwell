@@ -1,18 +1,25 @@
-/* Loom engine: song state, transport, live capture, undo, autosave. No DOM besides page-lifecycle events.
+/* Loom engine: songs, transport, live capture, undo, autosave. No DOM besides page-lifecycle events.
    Transport: a look-ahead scheduler (25 ms timer, 120 ms ahead) on Loom.sound.ac. Steps are counted from play(); bars run from (bS, bN)
    so a metre change can start a fresh bar mid-way. Each track loops the pattern it took at the last bar line from its own origin step,
-   so a new pattern object (Grow, Keep, undo) is heard from the next bar, while a Steps edit (same object, mutated) is heard at once.
+   so a new pattern object (Grow, undo) is heard from the next bar, while a Steps edit (same object, mutated) or a Keep is heard at once.
+   Songs: 8 positions. calmwell:loom holds {current}; each song lives in calmwell:loom:1 … calmwell:loom:8. Opening a song stops
+   playback and clears Undo. A prototype 1 save (a song under calmwell:loom) is ignored.
    Readings of the contract:
-   - Clearing the playing slot keeps it `on` (silent, armed): Keep then refills it and it plays on in phase with what was played.
-   - Keep / Grow / a Steps edit on a silent track also launch the slot (next bar while playing, at once when stopped); Keep always does.
+   - Clearing the playing slot keeps it `on` (silent, armed): Keep then refills it.
+   - Grow / a Steps edit on a silent track also launch the slot (next bar while playing, at once when stopped).
+   - Keep works only while playing (nothing is captured while stopped) and is heard at once. A slot already playing keeps its phase and
+     takes the new notes now. Otherwise, if the hand is still inside the take, the loop starts in phase with it (seamless); if the take
+     is over, the bar being played becomes bar 1.
+   - Chords hold at most one chord per beat (Steps, Keep, loading).
    - Undo restores everything but `on`/`sel` (launching is performance), except undoing a Kindle, which restores the whole song.
-   - Hits while stopped are captured on a virtual clock; Keep then aligns the take to its first note at the current tempo.
    - A slot may have a bar count (len: 1, 2, 4; 0 = auto). Keep then writes exactly that many bars, Grow and Steps fit to it.
-   - Extras: setWander(t,v), setSound(t,i), heard(perfMs) (the audio time being heard at a performance.now() time),
+   - Kindle into the current position swaps the song in while playing (undoable, unless the old song was empty); into another position
+     it moves there (Undo cleared) and keeps playing too. Kindle again (again=true, same position) replaces the last kindle.
+   - Extras: setSound(t,i), heard(perfMs) (the audio time being heard at a performance.now() time),
      on('transport', {playing}) after play() and stop(). */
 window.Loom=window.Loom||{};
 (()=>{
-const TH=Loom.theory,TR=TH.TRACKS,MO=TH.MOODS,SN=()=>Loom.sound,ORD=[2,0,1,3,4],LA=.12;
+const TH=Loom.theory,TR=TH.TRACKS,MO=TH.MOODS,SN=()=>Loom.sound,ORD=[2,0,1,3,4],LA=.12,NSONG=8;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,up=n=>n<=1?1:n<=2?2:4,num=(v,d)=>v!=null&&Number.isFinite(+v)?clamp(+v,0,1):d;
 const snapBpm=b=>Number.isFinite(+b)&&b!=null?clamp(Math.round(b/4)*4,60,120):84;
 const subs={},emit=(t,d)=>{for(const f of subs[t]||[])try{f(d);}catch(e){console.warn(e);}};
@@ -22,27 +29,32 @@ const pnow=()=>performance.now();
 function fixPat(p,S,i){
   if(!p||typeof p!=='object'||!Array.isArray(p.notes))return null;
   const bars=[1,2,4].includes(p.bars)?p.bars:up(Math.ceil(+p.bars||1)),L=bars*S,top=i===4?16:8,seen=new Set();
-  const notes=p.notes.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&x[0]>=0&&x[0]<L&&Number.isInteger(x[1])&&x[1]>=0&&x[1]<top)
+  let notes=p.notes.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&x[0]>=0&&x[0]<L&&Number.isInteger(x[1])&&x[1]>=0&&x[1]<top)
     .map(x=>[x[0],x[1],x[2]?1:0]).filter(x=>{const k=x[0]*16+x[1];if(seen.has(k))return false;seen.add(k);return true;})
     .sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  if(i===2)notes=TH.oneChord(notes);
   return{bars,notes};
 }
 function fix(s){
   const d=TH.newSong();if(!s||typeof s!=='object')return d;
-  const o={v:1,mood:MO.includes(s.mood)?s.mood:d.mood,metre:s.metre==6?6:4,bpm:snapBpm(s.bpm??d.bpm),room:num(s.room,d.room)},S=o.metre*4;
+  const o={v:2,mood:MO.includes(s.mood)?s.mood:d.mood,metre:s.metre==6?6:4,bpm:snapBpm(s.bpm??d.bpm),room:num(s.room,d.room)},S=o.metre*4;
   const int=(v,a,b,df)=>Number.isInteger(v)&&v>=a&&v<=b?v:df;
   o.tracks=d.tracks.map((t,i)=>{const x=Array.isArray(s.tracks)&&s.tracks[i]&&typeof s.tracks[i]==='object'?s.tracks[i]:{};
     const sl=Array.isArray(x.slots)?x.slots:[],sd=Array.isArray(x.seeds)?x.seeds:[];
-    return{id:TR[i],sound:int(x.sound,0,2,0),knob:num(x.knob,t.knob),level:num(x.level,t.level),wander:num(x.wander,t.wander),
+    return{id:TR[i],sound:int(x.sound,0,2,0),knob:num(x.knob,t.knob),level:num(x.level,t.level),
       density:num(x.density,t.density),sel:int(x.sel,0,3,0),on:int(x.on,-1,3,-1),
       slots:[0,1,2,3].map(k=>fixPat(sl[k],S,i)),len:[0,1,2,3].map(k=>Array.isArray(x.len)&&[1,2,4].includes(x.len[k])?x.len[k]:0),seeds:[0,1,2,3].map(k=>Number.isFinite(sd[k])&&sd[k]!=null?sd[k]|0:null)};});
   return o;
 }
+const isEmpty=s=>s.tracks.every(t=>t.slots.every(p=>!p));
 
-/* ---------- state ---------- */
-let song=TH.newSong(),focus=0,hist=new TH.History(100),gest=null,kin=false,dirty=0;
+/* ---------- state and storage ---------- */
+let song=TH.newSong(),current=0,focus=0,hist=new TH.History(100),gest=null,kin=false,dirty=0;
 const T=i=>song.tracks[i],S_=()=>song.metre*4,stepDur=()=>60/song.bpm/4,snap=()=>JSON.stringify(song);
-const flush=()=>{if(!dirty)return;clearTimeout(dirty);dirty=0;try{Calmwell.save('loom',song);}catch(e){console.warn(e);}};
+const key=n=>'loom:'+(n+1),posOk=n=>Number.isInteger(n)&&n>=0&&n<NSONG;
+const readSong=n=>{const o=Calmwell.load(key(n),{});return o&&Array.isArray(o.tracks)?fix(o):null;};
+const savePtr=()=>{try{Calmwell.save('loom',{current});}catch(e){console.warn(e);}};
+const flush=()=>{if(!dirty)return;clearTimeout(dirty);dirty=0;try{Calmwell.save(key(current),song);}catch(e){console.warn(e);}};
 const save=()=>{if(!dirty)dirty=setTimeout(flush,300);};
 if(typeof addEventListener==='function'){addEventListener('pagehide',flush);
   addEventListener('visibilitychange',()=>{if(typeof document==='undefined'||document.visibilityState==='hidden')flush();});}
@@ -76,7 +88,7 @@ function step(k,t,mute){
     for(const x of p.notes){if(x[0]>pos)break;if(x[0]<pos)continue;
       const n=x[1],o={accent:!!x[2]};
       if(i===2){setChord(n,t);o.dur=Math.min(gap(p,pos,L),2*S)*sd;}
-      if(i===1)o.dur=gap(p,pos,L)*sd;
+      if(i===1)o.dur=gap(p,pos,L)*sd;if(i===4)o.dur=Math.min(gap(p,pos,L),8)*sd;
       const v=pitch(i,n);SN().play(i,v,t,o);emit('note',{track:i,n,when:t,live:false,midi:i?v:undefined});}}
 }
 function tick(){
@@ -92,19 +104,19 @@ function retime(){if(playing&&stepDur()!==sd){aT=stepT(next);aS=next;}sd=stepDur
 function rebar(S0){if(!playing)return;bN+=Math.ceil((next-bS)/S0);bS=next;R.forEach(r=>{r.o=next;r.no=null;});}
 
 /* ---------- live capture ----------
-   Keep's memory, per track: what was played since the focus last moved, at most the last four bars; a whole bar of silence
-   starts a fresh take. While stopped, hits run on a virtual clock that starts at the first one (c.v). */
-let ep=0,vBase=null;
-const cap=TR.map(()=>({ep:-1,v:false,ev:[]}));
-const drop=()=>{ep++;vBase=null;cap.forEach(c=>c.ev=[]);};
-/* how a track's take lies on bars: origin step O and N bars. fixed: Keep writes exactly N bars on that grid (the slot has a
-   bar count or a pattern); else Keep snaps the take to 1, 2 or 4 bars from its first bar. */
+   Keep's memory, per track, only while playing: what was played since the focus last moved, at most the last four bars; a whole bar
+   of silence starts a fresh take. Steps are absolute (the transport's), bars counted from bS. */
+const cap=TR.map(()=>({ev:[]}));
+const drop=()=>cap.forEach(c=>c.ev=[]);
+const barOf=x=>Math.floor((Math.round(x)-bS)/S_());
+/* how a track's take lies on bars, for drawing: origin step O and N bars. fixed: the slot plays a pattern or has a bar count */
 function grid(i){
-  const tr=T(i),k=tr.sel,p=tr.slots[k],c=cap[i],n=tr.len[k]||(p?p.bars:0);
-  if(c.v&&c.ev.length)return{O:Math.round(c.ev[0].s),N:n||4,fixed:!!n};
+  const tr=T(i),k=tr.sel,p=tr.slots[k],n=tr.len[k]||(p?p.bars:0);
   if(p&&tr.on===k)return{O:R[i].o,N:p.bars,fixed:true};
   return{O:bS,N:n||4,fixed:!!n};
 }
+// chords: the last chord played in each beat
+const lastPerBeat=ev=>{const bt=e=>Math.floor((Math.round(e.s)-bS)/4),w=new Map();for(const e of ev)w.set(bt(e),e);return ev.filter(e=>w.get(bt(e))===e);};
 
 /* ---------- undo ---------- */
 function change(label,track,fn){const b=gest?null:snap();fn();
@@ -116,6 +128,14 @@ function swapped(was,S0,fresh){applySound();retime();
   if(was.metre!==song.metre){drop();rebar(S0);}
   else if(fresh&&playing){const nb=nextBar();R.forEach(r=>{r.no=nb;r.q=null;});}
   R.forEach((r,i)=>{if(r.q>=0&&!T(i).slots[r.q])r.q=null;});}
+/* open position n with song s (or what is saved there, or an empty song): playback stops, Undo is cleared */
+function load(n,s){
+  flush();if(playing)E.stop();
+  current=n;song=s?fix(s):readSong(n)||TH.newSong();hist.clear();kin=false;gest=null;cur=0;prevV=null;sd=stepDur();
+  R.forEach(r=>{r.o=0;r.q=r.no=r.pat=null;});drop();frozen={t:0,bar:0,step:0,a:0};
+  savePtr();if(s)save();applySound();
+  emit('songs',{});emit('change',{label:'open',track:-1});emit('clock',{});
+}
 
 /* ---------- generators and edits ---------- */
 const pp=j=>{const t=T(j);return(t.on>=0&&t.slots[t.on])||t.slots[t.sel]||null;};
@@ -124,10 +144,10 @@ function fit(p,b){const S=S_(),L=p.bars*S,N=[];for(let r=0;r*L<b*S;r++)for(const
   return{bars:b,notes:N.sort((a,c)=>a[0]-c[0]||a[1]-c[1])};}
 const gen=(i,seed)=>{const p=TH.grow(i,seed,{mood:song.mood,metre:song.metre,density:T(i).density,drums:pp(0),chords:pp(2)}),b=T(i).len[T(i).sel];
   return b&&p.bars!==b?fit(p,b):p;};
-// a silent track (or always, for Keep) starts the sel slot: at the next bar while playing, at once when stopped
-function arm(i,always,origin){const tr=T(i),r=R[i];if(tr.on===tr.sel)return;
-  if(!always&&tr.on>=0&&tr.slots[tr.on])return;
-  if(playing){r.q=tr.sel;r.no=origin??nextBar();}else{tr.on=tr.sel;save();}}
+// a silent track starts the sel slot: at the next bar while playing, at once when stopped
+function arm(i){const tr=T(i),r=R[i];if(tr.on===tr.sel)return;
+  if(tr.on>=0&&tr.slots[tr.on])return;
+  if(playing){r.q=tr.sel;r.no=nextBar();}else{tr.on=tr.sel;save();}}
 function edit(i,s,n,acc){
   const tr=T(i),k=tr.sel,S=S_(),b=tr.len[k];s|=0;n|=0;if(s<0||s>=(b||4)*S||n<0||n>=(i===4?16:8))return;
   const was=!tr.slots[k];
@@ -136,27 +156,48 @@ function edit(i,s,n,acc){
     const j=p.notes.findIndex(x=>x[0]===s&&x[1]===n);
     if(acc){if(j>=0)p.notes[j][2]=p.notes[j][2]?0:1;else p.notes.push([s,n,1]);}
     else if(j>=0)p.notes.splice(j,1);else p.notes.push([s,n,0]);
+    if(i===2&&j<0){const keepN=p.notes.filter(x=>x[0]>>2!==s>>2||(x[0]===s&&x[1]===n));p.notes.length=0;p.notes.push(...keepN);}   // one chord a beat
     p.notes.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);tr.seeds[k]=null;});
-  if(was)arm(i,false);
+  if(was)arm(i);
 }
 function setT(label,i,key,v,fn){v=clamp(+v||0,0,1);const tr=T(i);if(tr[key]===v)return;change(label,i,()=>{tr[key]=v;fn&&fn(tr);});}
 
 /* ---------- the API ---------- */
 const E={
-  init(){song=fix(Calmwell.load('loom',TH.newSong()));hist.clear();kin=false;gest=null;sd=stepDur();cur=0;prevV=null;
+  init(){const c=Calmwell.load('loom',{});current=posOk(c.current)?c.current:0;savePtr();
+    song=readSong(current)||TH.newSong();hist.clear();kin=false;gest=null;sd=stepDur();cur=0;prevV=null;
     R.forEach(r=>{r.o=0;r.q=r.no=r.pat=null;});drop();},
   begin(){applySound();return Promise.resolve(SN().init()).then(applySound);},
   get song(){return song;},
+  get current(){return current;},
   get playing(){return playing;},
+  /* ---- songs: 8 positions ---- */
+  songs(){const a=[];for(let n=0;n<NSONG;n++){const s=n===current?song:readSong(n);
+      a.push(s?{n,empty:isEmpty(s),mood:s.mood,metre:s.metre,bpm:s.bpm}:{n,empty:true,mood:null,metre:null,bpm:null});}return a;},
+  open(n){n=n|0;if(!posOk(n))return;load(n);},
+  newSong(n){n=n|0;if(!posOk(n))return;load(n,TH.newSong());},
+  duplicate(from,to){from=from|0;to=to|0;if(!posOk(from)||!posOk(to)||from===to)return false;
+    const s=from===current?song:readSong(from);if(!s)return false;const c=JSON.parse(JSON.stringify(s));
+    if(to===current)load(to,c);else{try{Calmwell.save(key(to),fix(c));}catch(e){console.warn(e);}emit('songs',{});}
+    return true;},
+  remove(n){n=n|0;if(!posOk(n))return;
+    if(n===current){clearTimeout(dirty);dirty=0;}
+    try{localStorage.removeItem('calmwell:'+key(n));}catch(e){}
+    if(n===current)load(n);else emit('songs',{});},
+  freeSlot(){if(isEmpty(song))return current;
+    for(let n=0;n<NSONG;n++){if(n===current)continue;const s=readSong(n);if(!s||isEmpty(s))return n;}return -1;},
   play(){const ac=SN()&&SN().ac;if(playing||!ac)return;if(ac.state==='suspended')ac.resume();
     playing=true;sd=stepDur();aS=next=bS=bN=0;aT=ac.currentTime+.06;drop();R.forEach(r=>{r.o=0;r.q=r.no=r.pat=null;});tick();emit('transport',{playing});},
-  stop(){if(!playing)return;frozen=E.clock();playing=false;vBase=null;R.forEach(r=>{r.q=r.no=null;});emit('transport',{playing});},
+  stop(){if(!playing)return;frozen=E.clock();playing=false;drop();R.forEach(r=>{r.q=r.no=null;});
+    const s=SN();if(s&&s.stop)try{s.stop();}catch(e){console.warn(e);}
+    emit('transport',{playing});},
   clock(){const S=S_();if(!playing)return{t:frozen.t,bar:frozen.bar,step:frozen.step,spb:S,beat:Math.floor(frozen.step/4)};
     const t=heard(),a=Math.max(0,absAt(t)),rel=a-bS,b=Math.floor(rel/S),st=rel-b*S;
     frozen={t,bar:bN+b,step:st,a};return{t,bar:bN+b,step:st,spb:S,beat:Math.floor(st/4)};},
   heard,
   get focus(){return focus;},
   setFocus(i){i=clamp(i|0,0,4);if(i!==focus)drop();focus=i;},   // Keep remembers only what was played since the focus moved
+  /* a live note: sounds at once; captured for Keep only while playing */
   hit(i,n,ms=pnow(),accent=false){
     const s=SN(),ac=s.ac,when=ac?ac.currentTime+.002:heard(ms),o={accent:!!accent};
     if(i===2){setChord(n,when);
@@ -165,31 +206,35 @@ const E={
       o.dur=d*stepDur();}
     const v=pitch(i,n);
     if(ac){if(ac.state==='suspended')ac.resume();s.play(i,v,when,o);}
-    const h=heard(ms);let st;
-    if(playing)st=absAt(h);else{if(vBase==null){vBase=h;ep++;}st=(h-vBase)/stepDur();}
-    const c=cap[i];if(c.ep!==ep){c.ep=ep;c.v=!playing;c.ev=[];}
-    const S=S_(),O=c.v?0:bS,bar=x=>Math.floor((Math.round(x)-O)/S),b=bar(st);
-    if(c.ev.length&&b-bar(c.ev[c.ev.length-1].s)>=2)c.ev=[];   // a whole bar of silence: a fresh take
-    c.ev.push({s:st,n,a:accent?1:0});c.ev=c.ev.filter(e=>bar(e.s)>b-4);
+    if(playing){const st=absAt(heard(ms)),c=cap[i],b=barOf(st);
+      if(c.ev.length&&b-barOf(c.ev[c.ev.length-1].s)>=2)c.ev=[];   // a whole bar of silence: a fresh take
+      c.ev.push({s:st,n,a:accent?1:0});c.ev=c.ev.filter(e=>barOf(e.s)>b-4);}
     emit('note',{track:i,n,when,live:true,midi:i?v:undefined});
   },
+  /* Keep: the take into the sel slot, heard at once. Returns {bars, count} or null (stopped, nothing played) */
   keep(i){
-    const c=cap[i];if(!c.ev.length)return null;
-    const tr=T(i),k=tr.sel,old=tr.slots[k],S=S_(),g=grid(i);let pat,po;
-    if(g.fixed){   // the last N bars of the take, folded onto the slot's grid
-      const bar=x=>Math.floor((Math.round(x)-g.O)/S),lb=bar(c.ev[c.ev.length-1].s);
-      pat=TH.keep(old||{bars:g.N,notes:[]},c.ev.filter(e=>bar(e.s)>lb-g.N),S,g.O);po=g.O;}
-    else{const ev=c.ev.map(e=>({...e,s:e.s-g.O}));pat=TH.keep(null,ev,S);po=g.O+TH.keepStart(ev,S);}
-    if(c.v)po=playing?nextBar():0;     // played while stopped: the take starts on its first note
+    const c=cap[i];if(!playing||!c.ev.length)return null;
+    const tr=T(i),k=tr.sel,old=tr.slots[k],S=S_(),r=R[i],live=!!old&&tr.on===k,n=tr.len[k]||(old?old.bars:0);
+    const ev=i===2?lastPerBeat(c.ev):c.ev,lb=barOf(ev[ev.length-1].s);let pat,W;
+    if(live){   // the last bars of the take, folded onto the playing loop
+      const rb=x=>Math.floor((Math.round(x)-r.o)/S),l=rb(ev[ev.length-1].s);
+      pat=TH.keep(old,ev.filter(e=>rb(e.s)>l-old.bars),S,r.o);}
+    else if(n){W=Math.max(barOf(ev[0].s),lb-n+1);   // from the take's first bar, or its last n bars
+      pat=TH.keep(old||{bars:n,notes:[]},ev.filter(e=>barOf(e.s)>=W),S,bS+W*S);}
+    else{const rel=ev.map(e=>({...e,s:e.s-bS}));pat=TH.keep(null,rel,S);W=TH.keepStart(rel,S)/S;}
     if(!pat||!pat.notes.length)return null;
+    if(i===2){const had=new Set((old?old.notes:[]).map(x=>x[0]*16+x[1]));pat.notes=TH.oneChord(pat.notes,x=>!had.has(x[0]*16+x[1]));}
     change('keep',i,()=>{tr.slots[k]=pat;tr.seeds[k]=null;});c.ev=[];
-    if(tr.on===k){if(!old&&playing)R[i].no=po;}else arm(i,true,po);
-    const r={bars:pat.bars,count:pat.notes.length-(old?old.notes.length:0)};emit('kept',{track:i,...r});return r;
+    if(live)r.pat=pat;
+    else{   // still inside the take: in phase with it; the take is over: the bar being played is bar 1
+      const cb=Math.floor((next-bS)/S);r.o=bS+(cb<=lb?W:cb)*S;tr.on=k;r.pat=pat;r.q=r.no=null;
+      emit('launch',{track:i,slot:k,when:stepT(next)});save();}
+    const res={bars:pat.bars,count:pat.notes.length-(old?old.notes.length:0)};emit('kept',{track:i,...res});return res;
   },
   clear(i){const tr=T(i),k=tr.sel;if(!tr.slots[k]&&!tr.len[k])return;change('clear',i,()=>{tr.slots[k]=null;tr.seeds[k]=null;tr.len[k]=0;});},
   clearAll(){if(!song.tracks.some(t=>t.slots.some(p=>p)||t.len.some(n=>n)))return;
     change('clearAll',-1,()=>song.tracks.forEach(t=>{t.slots=[null,null,null,null];t.seeds=[null,null,null,null];t.len=[0,0,0,0];}));
-    R.forEach(r=>{r.q=r.no=null;});drop();},
+    R.forEach(r=>{r.q=r.no=null;});drop();emit('songs',{});},
   forget(i){cap[i].ev=[];},
   /* what Keep holds for track i, on the slot's bars: N bars, the bar the hand is in (-1 stopped), the notes by bar and step */
   take(i){const g=grid(i),S=S_(),L=g.N*S,m=x=>((Math.round(x)-g.O)%L+L)%L;let cur=-1;
@@ -212,29 +257,31 @@ const E={
   toggleStep(i,s,n){edit(i,s,n,false);},
   accentStep(i,s,n){edit(i,s,n,true);},
   grow(i,d=1){const tr=T(i),k=tr.sel,seed=(tr.seeds[k]??(1+Math.random()*99999|0))+(d|0);
-    change('grow',i,()=>{tr.slots[k]=gen(i,seed);tr.seeds[k]=seed;});arm(i,false);},
+    change('grow',i,()=>{tr.slots[k]=gen(i,seed);tr.seeds[k]=seed;});arm(i);},
   seed(i){const t=T(i);return t.seeds[t.sel];},
   setDensity(i,v){setT('density',i,'density',v,tr=>{if(tr.seeds[tr.sel]!=null)tr.slots[tr.sel]=gen(i,tr.seeds[tr.sel]);});},
   setKnob(i,v){setT('knob',i,'knob',v,tr=>SN().setKnob(i,tr.knob));},
   setLevel(i,v){setT('level',i,'level',v,tr=>SN().setLevel(i,tr.level));},
-  setWander(i,v){setT('wander',i,'wander',v);},
   setSound(i,s){s=clamp(s|0,0,2);const tr=T(i);if(tr.sound===s)return;change('sound',i,()=>{tr.sound=s;SN().setSound&&SN().setSound(i,s);});},
   setRoom(v){v=clamp(+v||0,0,1);if(song.room===v)return;change('room',-1,()=>{song.room=v;SN().setRoom(v);});},
-  setTempo(bpm){const v=snapBpm(bpm);if(v===song.bpm)return;change('tempo',-1,()=>song.bpm=v);retime();SN().setTempo(song.bpm,song.metre);emit('clock',{});},
-  setMood(m){if(!MO.includes(m)||m===song.mood)return;change('mood',-1,()=>song.mood=m);SN().setRoot(rootMidi());emit('clock',{});},
+  setTempo(bpm){const v=snapBpm(bpm);if(v===song.bpm)return;change('tempo',-1,()=>song.bpm=v);retime();SN().setTempo(song.bpm,song.metre);emit('clock',{});emit('songs',{});},
+  setMood(m){if(!MO.includes(m)||m===song.mood)return;change('mood',-1,()=>song.mood=m);SN().setRoot(rootMidi());emit('clock',{});emit('songs',{});},
   setMetre(m){m=m==6?6:4;if(m===song.metre)return;const S0=S_();change('metre',-1,()=>song=fix(TH.remetre(song,m)));
-    drop();rebar(S0);SN().setTempo(song.bpm,song.metre);emit('clock',{});},
+    drop();rebar(S0);SN().setTempo(song.bpm,song.metre);emit('clock',{});emit('songs',{});},
   gesture(label,track){if(gest)return()=>{};const g=gest={label,track,b:snap()};let done=false;
     return()=>{if(done||gest!==g)return;done=true;gest=null;   // an undo mid-drag drops the gesture
       if(snap()!==g.b){hist.push(g.b,label,track);kin=false;save();emit('change',{label,track});}};},
-  kindle(prefs={},again=false){const was=song,S0=S_(),b=snap();
+  /* Kindle a new song into position n (default: the current one) and make it current; playback goes on. */
+  kindle(prefs={},again=false,n=current){n=posOk(n|0)?n|0:current;const was=song,S0=S_(),b=snap();
     const s=fix(TH.kindle(prefs,1+Math.random()*1e9|0));
-    if(!(again&&kin))hist.push(b,'kindle',-1);kin=true;   // kindling again replaces the last kindle inside its undo step
-    song=s;swapped(was,S0,true);save();emit('change',{label:'kindle',track:-1});emit('clock',{});},
+    if(n!==current){flush();current=n;savePtr();hist.clear();}
+    else if(!(again&&kin)&&!isEmpty(was))hist.push(b,'kindle',-1);   // kindling again replaces the last kindle inside its undo step
+    kin=true;song=s;drop();swapped(was,S0,true);save();
+    emit('songs',{});emit('change',{label:'kindle',track:-1});emit('clock',{});},
   undo(){const h=hist.undo();if(!h)return null;kin=false;gest=null;const was=song,S0=S_();song=fix(JSON.parse(h.snapshot));
     if(h.label!=='kindle')song.tracks.forEach((t,i)=>{t.on=was.tracks[i].on;t.sel=was.tracks[i].sel;});
     swapped(was,S0,h.label==='kindle');save();
-    const r={label:h.label,track:h.track};emit('undo',r);emit('clock',{});return r;},
+    const r={label:h.label,track:h.track};emit('undo',r);emit('clock',{});emit('songs',{});return r;},
   canUndo(){return hist.size>0;},
   chord(){return cur;},
   chordName(){return TH.chord(song.mood,cur).name;},
