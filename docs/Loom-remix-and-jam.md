@@ -12,7 +12,7 @@ The last part of Loom: two more views of a song you've made. [Loom-next.md](Loom
 
 - One switch, same song, same transport: switching views never stops playback.
 - Mix and Jam never edit patterns.
-- The switch sits in the top bar on wide screens and at the bottom on phones, where the top bar is full. Undo only shows in Create.
+- The switch is a dropdown in the top bar at every size. Undo only shows in Create.
 
 Two things apply to the whole of Loom: the **metronome** and the song's **key** (both below).
 

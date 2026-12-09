@@ -182,7 +182,6 @@ function draw(now, c) {
     const fs = ctx.phone ? 9 : 10;
     if (page === 'level') {
       const v = s.tracks[i].level, y = r.y + r.h * (1 - v);
-      g2.fillStyle = toneK(i, .8 * al, 1.3); g2.fillRect(r.x + r.w / 2 - 1, y, 2, r.y + r.h - y);
       g2.fillStyle = rgba(CREAM, .9 * al); g2.fillRect(r.x + 4, y - 1.5, r.w - 8, 3);
       const u = r.y + r.h * (1 - .8); g2.fillStyle = rgba(INK, .35); g2.fillRect(r.x, u, 5, 1); g2.fillRect(r.x + r.w - 5, u, 5, 1);   // unity
       text(Math.round(v * 100) + '', r.x + r.w / 2, r.y + r.h - 10, fs, rgba(INK, .6 * al), 'center', .08);
