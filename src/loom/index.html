@@ -268,13 +268,13 @@ void main(){
     disc+=GLOW*.10*wheel.w*exp(-pow((sdW+D*2.)/(D*3.),2.));
     col=mix(col,disc,inW*sh);
     col+=EMBER*(.07+.05*wheel.w)*exp(-pow(sdW/(D*5.),2.))*sh;
-    /* the flame: a teardrop that grows with the music, flickers, and leans toward whoever just played */
+    /* the flame: a teardrop that grows a little with the music, breathes, and sways gently toward whoever just played */
     float S=R*.27;vec2 u=vec2(wc.x,R*.16-wc.y)/S;
-    float h=.8+.85*lv+.06*sin(time*6.3)*lv,y=u.y;
-    float x=u.x-flame.y*y*y*.32-(noise(vec2(y*2.4-time*1.7,time*.8))-.5)*(.22+.3*lv)*y;
+    float h=.8+.6*lv+.035*sin(time*2.3)*(.4+lv),y=u.y;
+    float x=u.x-flame.y*y*y*.18-(noise(vec2(y*1.6-time*.7,time*.33))-.5)*(.13+.15*lv)*y;
     float prof=.52*sqrt(max(y+.12,0.))*max(1.-y/h,0.);
     float inten=clamp(1.-abs(x)/max(prof,1e-3),0.,1.)*step(-.12,y);
-    inten*=.78+.22*noise(vec2(x*5.,y*4.-time*3.5));
+    inten*=.82+.18*noise(vec2(x*4.,y*2.4-time*1.1));
     vec3 fl=mix(EMBER*.85,GLOW,smoothstep(.25,.7,inten));
     fl=mix(fl,CREAM,smoothstep(.72,.98,inten)*smoothstep(h*.8,0.,y));
     col=mix(col,fl,smoothstep(0.,.28,inten)*sh);
@@ -777,15 +777,35 @@ function pollDom(){
 }
 
 /* ---------- frame ---------- */
-let shownA=.55;
+let shownA=.55,lastPt=pnow(),fLean=0;
+/* sparks: loose particles lifted off the tip, carried by warm moving air, cooling as they rise */
+const sparks=[];let sparkAcc=0;
+function stepSparks(dt,t,show){
+  const R=WH.R,S=R*.27,h=.8+.6*lvl,tipY=WH.cy+R*.16-h*S,tipX=WH.cx+fLean*h*h*.18*S;
+  sparkAcc+=dt*(.3+2.2*lvl*lvl);
+  while(sparkAcc>=1){sparkAcc-=1+Math.random()*.6;if(sparks.length<24)sparks.push({
+    x:tipX+(Math.random()-.5)*S*.35,y:tipY+S*(.15+Math.random()*.3),
+    vx:(Math.random()-.5)*R*.08,vy:-R*(.06+Math.random()*.08),age:0,life:1.5+Math.random()*2,big:Math.random()<.25,ph:Math.random()*TAU});}
+  for(let k=sparks.length-1;k>=0;k--){const p=sparks[k];p.age+=dt;if(p.age>=p.life){sparks.splice(k,1);continue;}
+    const nx=(p.x-WH.cx)/R,ny=(p.y-WH.cy)/R;
+    const wind=R*(.07*Math.sin(ny*5.3+t*.6)+.045*Math.sin(nx*3.1-ny*2.2+t*.37+1.7)+.05*fLean);
+    p.vx+=(wind-p.vx)*1.4*dt+(Math.random()-.5)*R*.3*Math.sqrt(dt);   // carried by the air, plus a little jitter
+    p.vy+=(-R*.11-p.vy*1.1)*dt+(Math.random()-.5)*R*.12*Math.sqrt(dt); // buoyancy against drag
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    const f=p.age/p.life,a=Math.pow(1-f,1.4)*Math.min(1,p.age*6)*(.75+.25*Math.sin(t*7+p.ph))*show;
+    const col=f<.15&&a>.5?HUE.cream:f<.5?HUE.glow:HUE.ember;
+    const sz=D*(p.big&&f<.25?2:1);
+    lx.fillStyle=rgba(col,a);lx.fillRect(Math.floor(p.x/D)*D,Math.floor(p.y/D)*D,sz,sz);}
+}
 function frame(){
-  const pt=pnow(),inRoom=began&&mode!=='intro';
+  const pt=pnow(),inRoom=began&&mode!=='intro',dt=clamp(pt-lastPt,0,.05);lastPt=pt;
   const c=E.clock();flush(c);
   /* the fire follows the master level when the sound engine offers one, else the notes going by */
   let lv=0;const sn=window.Loom.sound;if(sn&&sn.level)try{lv=+sn.level()||0;}catch(e){}
   for(let i=0;i<5;i++)act[i]*=.94;
   const busy=Math.min(1,act.reduce((a,b)=>a+b,0)*.28),target=clamp(Math.max(lv*1.8,busy*.8),0,1);
   lvl+=(target-lvl)*(target>lvl?.2:.05);leanT*=.985;lean+=(leanT-lean)*.06;
+  fLean+=(clamp(lean,-.6,.6)*.5-fLean)*(1-Math.exp(-dt*1.2));       // the flame only sways softly
   if(inRoom)pollDom();
   if(inRoom&&view==='steps'){const g=grid();if(E.playing&&g.st.on===g.st.sel&&g.st.pos>=0&&pt-pinT>3){const pg=Math.floor(g.st.pos/g.ps);if(pg!==stepPage)stepPage=pg;}buildPages();}
   const show=inRoom?(still?1:clamp((pt-startT)/1.6,0,1)):0;
@@ -798,7 +818,8 @@ function frame(){
     for(const r of [KN,GR]){const g=lightGrad(r,1,HUE.ember,.18+.25*lvl,.02);lx.fillStyle='rgba(30,18,16,.9)';lx.beginPath();lx.arc(r.x+r.w/2,r.y+r.h/2,r.w*.36,0,TAU);lx.fill();lx.fillStyle=g;lx.fill();}
     if(mode==='room'){if(view==='pads')drawLightPads(pt,lvl);else drawLightSteps(grid(),pt,lvl);}
     lx.globalAlpha=1;
-  }
+    if(!still&&WH.R)stepSparks(dt,pt,show);
+  }else sparks.length=0;
   /* sharp layer */
   g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,W,H);
   if(inRoom){
@@ -820,7 +841,7 @@ function frame(){
   gl.uniform1f(SCN.u.time,still?12:pt);shownA+=((inRoom?1:.55)-shownA)*.05;gl.uniform1f(SCN.u.shown,still?(inRoom?1:.55):shownA);gl.uniform1f(SCN.u.heat,lvl*.6);
   const bp=barPulses.length?pt-barPulses[barPulses.length-1]:9;
   gl.uniform4f(SCN.u.wheel,WH.cx,WH.cy,inRoom?WH.R:0,bp<1.5?Math.exp(-bp*2.5):0);
-  gl.uniform4f(SCN.u.flame,lvl,still?0:lean,0,show);gl.uniform1i(SCN.u.light,1);
+  gl.uniform4f(SCN.u.flame,lvl,still?0:fLean,0,show);gl.uniform1i(SCN.u.light,1);
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
