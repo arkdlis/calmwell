@@ -410,7 +410,7 @@ function flush(c){
 /* ---------- start ---------- */
 const openHow=Calmwell.panel($('#howB'),$('#how'));
 Calmwell.menu($('#cog'),{app:'loom',hap:Hap});
-Calmwell.homeTitle($('#brand'));
+Calmwell.homeTitle($('#brand'),()=>{try{sessionStorage.setItem('calmwell:loom-intro','1');}catch(e){}});   // the title shows the intro, not the song
 const isEmpty=()=>E.song.tracks.every(t=>t.slots.every(p=>!p));
 async function enter(next){
   if(!began){began=true;startT=pnow();
@@ -426,6 +426,22 @@ function toRoom(){
 }
 $('#go').onclick=()=>{enter('room').then(()=>say(isEmpty()?tr('empty'):tr('welcome')));};
 $('#sparkB').onclick=()=>enter('kindle');
+/* a saved song opens straight into the room; the sound starts on the first tap or key (calmwell.js resumes it) */
+{let ask=false;try{ask=!!sessionStorage.getItem('calmwell:loom-intro');sessionStorage.removeItem('calmwell:loom-intro');}catch(e){}
+  if(!ask&&!isEmpty())$('#go').onclick();}
+
+/* ---------- lifecycle: the screen stays awake while playing; hiding the page (a lock, another tab) stops the song ---------- */
+let wl=null,asking=false;
+async function wake(on){
+  try{if(!on){const w=wl;wl=null;if(w)await w.release();return;}
+    if(wl||asking||document.hidden||!('wakeLock' in navigator))return;
+    asking=true;const w=await navigator.wakeLock.request('screen').finally(()=>asking=false);
+    wl=w;w.addEventListener('release',()=>{if(wl===w)wl=null;});
+    if(!E.playing||document.hidden)wake(0);}   // stopped while the request was pending
+  catch(e){}
+}
+E.on('transport',({playing})=>wake(playing));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)E.stop();else if(E.playing)wake(1);});
 
 /* ---------- Kindle ---------- */
 const KOPT={mood:['any','ember','day','dusk','night'],metre:['any','4','6'],pace:['any','slow','walking','flowing']};

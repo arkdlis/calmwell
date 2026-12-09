@@ -7,7 +7,8 @@
    - Keep / Grow / a Steps edit on a silent track also launch the slot (next bar while playing, at once when stopped); Keep always does.
    - Undo restores everything but `on`/`sel` (launching is performance), except undoing a Kindle, which restores the whole song.
    - Hits while stopped are captured on a virtual clock; Keep then aligns the phrase to its first note at the current tempo.
-   - Extras: setWander(t,v), setSound(t,i), heard(perfMs) (the audio time being heard at a performance.now() time). */
+   - Extras: setWander(t,v), setSound(t,i), heard(perfMs) (the audio time being heard at a performance.now() time),
+     on('transport', {playing}) after play() and stop(). */
 window.Loom=window.Loom||{};
 (()=>{
 const TH=Loom.theory,TR=TH.TRACKS,MO=TH.MOODS,SN=()=>Loom.sound,ORD=[2,0,1,3,4],LA=.12;
@@ -137,8 +138,8 @@ const E={
   get song(){return song;},
   get playing(){return playing;},
   play(){const ac=SN()&&SN().ac;if(playing||!ac)return;if(ac.state==='suspended')ac.resume();
-    playing=true;sd=stepDur();aS=next=bS=bN=0;aT=ac.currentTime+.06;drop();R.forEach(r=>{r.o=0;r.q=r.no=r.pat=null;});tick();},
-  stop(){if(!playing)return;frozen=E.clock();playing=false;vBase=null;R.forEach(r=>{r.q=r.no=null;});},
+    playing=true;sd=stepDur();aS=next=bS=bN=0;aT=ac.currentTime+.06;drop();R.forEach(r=>{r.o=0;r.q=r.no=r.pat=null;});tick();emit('transport',{playing});},
+  stop(){if(!playing)return;frozen=E.clock();playing=false;vBase=null;R.forEach(r=>{r.q=r.no=null;});emit('transport',{playing});},
   clock(){const S=S_();if(!playing)return{t:frozen.t,bar:frozen.bar,step:frozen.step,spb:S,beat:Math.floor(frozen.step/4)};
     const t=heard(),a=Math.max(0,absAt(t)),rel=a-bS,b=Math.floor(rel/S),st=rel-b*S;
     frozen={t,bar:bN+b,step:st,a};return{t,bar:bN+b,step:st,spb:S,beat:Math.floor(st/4)};},
