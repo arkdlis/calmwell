@@ -1257,7 +1257,7 @@ function draw(t){
     if(m.dead)continue;
     const va=Math.min(1,(t-m.born)/.4),sp=m.spore?Math.min(1,(m.die-t)/1.5):1;
     if(m.spore){glowAt(m.side===1?SPR.cream:SPR.rose,m.x,m.y,gs*2.4*(.85+.15*Math.sin(t*9+m.rf*6)),.45*va*sp);}
-    else glowAt(m.side===1?SPR.glow:SPR.rose,m.x,m.y,gs,va*(m.side===1?.3:.2));
+    else glowAt(m.side===1?SPR.glow:SPR.rose,m.x,m.y,gs*1.4,va*(m.side===1?.42:.28));
     const tl=m.mode==='f'||m.spore?.09:.06;
     ctx.globalAlpha=1;ctx.strokeStyle=`rgba(${m.spore?(m.side===1?RGB.glow:RGB.rose):m.side===1?RGB.ember:RGB.plum},${.8*va*sp})`;ctx.lineWidth=m.spore?2.2:1.2;
     ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(m.x-m.vx*tl,m.y-m.vy*tl);ctx.stroke();
