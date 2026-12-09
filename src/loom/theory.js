@@ -7,6 +7,7 @@ globalThis.Loom=globalThis.Loom||{};
      ladder 0,1,2 is a triad for every 3rd-based chord). Bass roots sit in C2..B2 (G2 = 43): G1 roots are mud on small speakers; the ladder climbs
      from there. Arp roots sit at G4..F#5 as written.
    - Lead ladder: 16 scale notes from D4 (D4..E6; D4..D6 is only 15).
+   - Key moves every pitch but the drums; names are spelt in the new key with \u266f/\u266d (spelling()).
    - padLabels(track, mood, pad=0): the optional pad names the chord for bass/arp note labels.
    - grow/padLabels accept a track id or index. Patterns from grow always start with bar-1 material at step 0 (a chord pattern always has a
      chord on step 0, so a fresh start never begins on the wrong chord).
@@ -35,9 +36,10 @@ const chord=(mood,pad)=>{const c=(CH[mood]||CH.ember)[clamp(pad|0,0,7)];return{n
 /* intervals above the root for an 8-rung ladder; a 9th goes above the octave */
 const lad=tones=>{const r=tones[0],iv=[...new Set(tones.map(p=>{const i=(p-r+12)%12;return i&&i<3?i+12:i;}))],o=[];
   for(let k=0;k<3;k++)iv.forEach(i=>o.push(i+12*k));return o.sort((a,b)=>a-b).slice(0,8);};
-const bassNote=(mood,pad,n)=>{const c=chord(mood,pad);return 36+(c.root+7)%12+lad(c.tones)[clamp(n|0,0,7)];};
-const arpNote=(mood,pad,n)=>{const c=chord(mood,pad),m=67+c.root+lad(c.tones)[clamp(n|0,0,7)];let x=m;while(x>91)x-=12;return x;}; // the top rungs fold down: past G6 the arp turns shrill
-const leadNote=(mood,n)=>{const d=clamp(n|0,0,15)+4;return 55+scale(mood)[d%7]+12*Math.floor(d/7);};
+/* key: semitones the whole song is moved by (-6..+5); 0 is G. Bass roots stay in C2..B2 whatever the key. */
+const bassNote=(mood,pad,n,key=0)=>{const c=chord(mood,pad);return 36+((c.root+7+key)%12+12)%12+lad(c.tones)[clamp(n|0,0,7)];};
+const arpNote=(mood,pad,n,key=0)=>{const c=chord(mood,pad),m=67+c.root+key+lad(c.tones)[clamp(n|0,0,7)];let x=m;while(x>91)x-=12;return x;}; // the top rungs fold down: past G6 the arp turns shrill
+const leadNote=(mood,n,key=0)=>{const d=clamp(n|0,0,15)+4;return 55+key+scale(mood)[d%7]+12*Math.floor(d/7);};
 /* close-position voicing nearest the previous chord, pulled gently to the middle of the range so a long chain doesn't drift to an edge */
 function voice(mood,pad,prev){
   const t=chord(mood,pad).tones,hi7=pad==7,lo=hi7?67:55,hi=hi7?79:72,mid=hi7?71:63,w=hi7?1.2:.35;let best=null,bc=1e9;
@@ -48,15 +50,44 @@ function voice(mood,pad,prev){
     if(c<bc){bc=c;best=v;}}
   return best;
 }
-const NS=['G','G#','A','A#','B','C','C#','D','D#','E','F','F#'],NF=['G','Ab','A','Bb','B','C','Db','D','Eb','E','F','Gb'];
-const nn=(mood,m)=>((mood=='dusk'||mood=='night')?NF:NS)[pcOf(m)]+(Math.floor(m/12)-1);
+/* ---- spelling. Every Loom note is in the song's scale, so each is named by its scale degree: the tonic takes the spelling (of two
+   enharmonic ones) whose scale has fewer accidentals. inst: a transposing instrument's offset (Bb +2, Eb +9, F +7), names only. */
+const LET='CDEFGAB',NAT=[0,2,4,5,7,9,11],PARENT={ember:7,day:0,dusk:10,night:3};   // the parent major's tonic above the mode's
+const m12=x=>((x%12)+12)%12,acc6=x=>m12(x+6)-6;
+const accStr=a=>a>0?'\u266f'.repeat(a):a<0?'\u266d'.repeat(-a):'';
+const spCache=new Map();
+function spelling(mood,key=0,inst=0){
+  const t=m12(7+key+inst),id=mood+t;if(spCache.has(id))return spCache.get(id);
+  const sc=scale(mood);let best=null,bc=1e9;
+  for(let li=0;li<7;li++){if(Math.abs(acc6(t-NAT[li]))>1)continue;
+    const notes=sc.map((iv,d)=>{const l=(li+d)%7,pc=m12(t+iv);return{pc,l,a:acc6(pc-NAT[l])};});
+    const c=notes.reduce((s,x)=>s+Math.abs(x.a)*(Math.abs(x.a)>1?9:1),0);if(c<bc){bc=c;best=notes;}}
+  const map=new Map(best.map(x=>[x.pc,x])),n=best.filter(x=>x.a).length,sharp=best.some(x=>x.a>0);
+  const o={map,n,sign:n?(sharp?'\u266f':'\u266d'):'',tonic:LET[best[0].l]+accStr(best[0].a),sharp};spCache.set(id,o);return o;
+}
+const NS=['C','C\u266f','D','D\u266f','E','F','F\u266f','G','G\u266f','A','A\u266f','B'],NF=['C','D\u266d','D','E\u266d','E','F','G\u266d','G','A\u266d','A','B\u266d','B'];
+function pcName(sp,pc){pc=m12(pc);const x=sp.map.get(pc);return x?LET[x.l]+accStr(x.a):(sp.sharp?NS:NF)[pc];}
+/* a sounding midi note's name: in the key, for the instrument; with or without the octave */
+function noteName(mood,m,key=0,inst=0,oct=true){const sp=spelling(mood,key,inst),w=m+inst,x=sp.map.get(m12(w)),a=x?x.a:0;
+  return pcName(sp,w)+(oct?Math.floor((w-a)/12)-1:'');}
+const nn=(mood,m,key=0)=>noteName(mood,m,key);
+/* a chord's name in the key: its root re-spelt, the rest as written */
+function chordName(mood,pad,key=0,inst=0){const c=(CH[mood]||CH.ember)[clamp(pad|0,0,7)],suf=c[0].replace(/^[A-G][#b]?/,'');
+  return pcName(spelling(mood,key,inst),7+c[1][0]+key+inst)+suf;}
+/* the key as words: tonic, mode, and how many sharps or flats it has for the instrument */
+function keyInfo(mood,key=0,inst=0){const sp=spelling(mood,key,inst);return{tonic:sp.tonic,n:sp.n,sign:sp.sign};}
+/* the key with no sharps or flats for the instrument, in -6..+5 */
+function easyKey(mood,inst=0){const k=m12(-(7+inst+(PARENT[mood]??0)));return k>5?k-12:k;}
+/* a chord's sounding pitch classes (0 = C), its root and the note to land on: the third, else the root */
+function chordPcs(mood,pad,key=0){const c=chord(mood,pad),r=c.root,third=c.tones.find(p=>[3,4].includes(m12(p-r)));
+  return{pcs:c.tones.map(p=>m12(p+7+key)),root:m12(r+7+key),land:m12((third??r)+7+key)};}
 const DRUM=['Low','Tone','Slap','Low tom','High tom','Shaker','Rim','Bell'];
 const tid=t=>typeof t=='number'?TRACKS[t]:t;
-function padLabels(track,mood,pad=0){track=tid(track);
+function padLabels(track,mood,pad=0,key=0){track=tid(track);
   if(track=='drums')return DRUM.slice();
-  if(track=='chords')return CH[mood].map(c=>c[0]);
-  if(track=='lead')return[...Array(16)].map((_,n)=>nn(mood,leadNote(mood,n)));
-  const f=track=='bass'?bassNote:arpNote;return[...Array(8)].map((_,n)=>nn(mood,f(mood,pad,n)));
+  if(track=='chords')return CH[mood].map((c,i)=>chordName(mood,i,key));
+  if(track=='lead')return[...Array(16)].map((_,n)=>nn(mood,leadNote(mood,n,key),key));
+  const f=track=='bass'?bassNote:arpNote;return[...Array(8)].map((_,n)=>nn(mood,f(mood,pad,n,key),key));
 }
 /* the chord pad sounding at a step of a looping chord pattern (wraps to the last chord) */
 function chordAt(ch,s,S){if(!ch||!ch.notes.length)return 0;const L=ch.bars*S;s=((s%L)+L)%L;let p=ch.notes[ch.notes.length-1][1];
@@ -175,7 +206,7 @@ function grow(track,seed,ctx={}){
 /* ---- songs */
 const KNOB=[.5,.5,.5,.5,.5],LEVEL=[.8,.75,.8,.8,.8];   // .8 = unity: sound.js pre-mixes each track to sit right there
 const track=(id,i)=>({id,sound:0,knob:KNOB[i],level:LEVEL[i],density:.5,sel:0,on:-1,slots:[null,null,null,null],seeds:[null,null,null,null],len:[0,0,0,0]});
-const newSong=()=>({v:1,mood:'ember',metre:4,bpm:84,room:.35,tracks:TRACKS.map(track)});
+const newSong=()=>({v:1,mood:'ember',metre:4,bpm:84,room:.35,echo:.5,tilt:.5,key:0,tracks:TRACKS.map(track)});
 const PACE={slow:[60,76],walking:[80,96],flowing:[100,120]};
 /* kindle densities per mood, per track (drums, bass, chords, arp, lead): [slot A, slot B]. Night leaves room; Day fills it. */
 const MD={night:[[.3,.55],[.35,.55],[.35,.55],[.2,.4],[.2,.4]],
@@ -223,5 +254,6 @@ function oneChord(notes,pref){const w=new Map();
 class History{constructor(limit=100){this.limit=limit;this.a=[];}
   push(snapshot,label,track){this.a.push({snapshot,label,track});if(this.a.length>this.limit)this.a.shift();}
   undo(){return this.a.pop()||null;} clear(){this.a=[];} get size(){return this.a.length;}}
-return{MOODS,TRACKS,spb,rng,scale,chord,voice,bassNote,arpNote,leadNote,padLabels,grow,kindle,newSong,remetre,keep,keepStart,History,chordAt,oneChord,MD};
+return{MOODS,TRACKS,spb,rng,scale,chord,voice,bassNote,arpNote,leadNote,padLabels,grow,kindle,newSong,remetre,keep,keepStart,History,chordAt,oneChord,MD,
+  noteName,chordName,keyInfo,easyKey,chordPcs,PARENT};
 })();

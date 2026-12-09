@@ -8,7 +8,11 @@
    Every sound is level-matched to its track's default, and its main knob moves several hidden params between two ends
    that both sound good (each sound may set its own filter / reverb / echo ends: tk).
    API: init({ac, compressor}) (tests render offline); play(track, v, when, {accent, dur}); setSound(track, k) -> promise
-   (resolves once that sound is rendered); stop() releases held and live voices; make() builds a second engine. */
+   (resolves once that sound is rendered); stop() releases held and live voices; make() builds a second engine.
+   Mix: after each track's filter, a muffle (lowpass, open at rest) and a chop gain (Stutter), then the level, then a mute gain,
+   then the sends: the shared reverb and echo, and two punch-in sends (a throw echo with a long tail, a big space). Dry, reverb
+   and echoes meet in a bus with a tilt EQ (Tilt) before master.effects; the metronome's click skips all of it.
+   fx(track, 'muffle'|'echo'|'space', amount 0..1 | 0 off), gate(track, when, open) for Stutter, setMute, setEcho, setTilt, click. */
 window.Loom = window.Loom || {};
 (() => {
 const A = Calmwell.audio, TR = ['drums', 'bass', 'chords', 'arp', 'lead'];
@@ -122,7 +126,8 @@ const set = (lo, hi, step) => { const a = []; for (let m = lo; m <= hi; m += ste
 const ARP = set(61, 101, 4), CHORD = set(52, 84, 4), LEAD = set(56, 92, 4), BASSM = set(34, 74, 4);
 
 function make() {
-  let ac, master, an, abuf, lv = 0, hums = [], ready = null, beat = 60 / 84, metre = 4, room = .35, nb = null, mono = null;
+  let ac, master, an, abuf, lv = 0, hums = [], ready = null, beat = 60 / 84, metre = 4, room = .35, nb = null, mono = null, bus = null, echo = .5, tiltV = .5;
+  const clicks = [];
   const T = [], knob = [.5, .5, .5, .5, .5], lev = [.8, .8, .8, .8, .8], sound = [0, 0, 0, 0, 0], vs = [], held = [], lives = [], buf = {}, rend = {};
   const S = { ac: null, TRACKS: TR, SOUNDS };
   const now = () => ac.currentTime;
@@ -318,22 +323,34 @@ function make() {
   S.init = (opt = {}) => ready || (ready = (async () => {
     ac = S.ac = opt.ac || A.context();
     master = A.master(ac, { gain: .9, fade: 1.5, compressor: opt.compressor ?? true });
+    // the bus, through the tilt: a low shelf and a high shelf turned opposite ways
+    const ls = ac.createBiquadFilter(), hs = ac.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 320; hs.type = 'highshelf'; hs.frequency.value = 2600;
+    bus = ac.createGain(); bus.connect(ls).connect(hs).connect(master.effects); S._tilt = { ls, hs };
     const verb = A.reverb(ac, 3, 2.6), vr = ac.createGain(), dry = ac.createGain();
-    dry.gain.value = .8; dry.connect(master.effects); verb.connect(vr).connect(master.effects);
+    dry.gain.value = .8; dry.connect(bus); verb.connect(vr).connect(bus);
     // echo: filtered feedback so repeats darken and thin out; a little of it goes into the reverb
     const dl = ac.createDelay(2), lp = ac.createBiquadFilter(), hp = ac.createBiquadFilter(), fb = ac.createGain(), er = ac.createGain(), ev = ac.createGain();
     lp.type = 'lowpass'; lp.frequency.value = 2800; hp.type = 'highpass'; hp.frequency.value = 280; fb.gain.value = .3; ev.gain.value = .25;
-    dl.connect(lp).connect(hp); hp.connect(fb).connect(dl); hp.connect(er).connect(master.effects); er.connect(ev).connect(verb);
-    S._room = { vr, er }; S._dl = dl; S._T = T; S._master = master;
+    const ein = ac.createGain(); ein.connect(dl);   // Echo: how much of every track's send reaches the echo
+    dl.connect(lp).connect(hp); hp.connect(fb).connect(dl); hp.connect(er).connect(bus); er.connect(ev).connect(verb);
+    // punch-ins: a throw echo that rings on after the finger lifts, and a long, soft space
+    const tdl = ac.createDelay(2), tlp = ac.createBiquadFilter(), thp = ac.createBiquadFilter(), tfb = ac.createGain(), tout = ac.createGain(), tv = ac.createGain();
+    tlp.type = 'lowpass'; tlp.frequency.value = 3400; thp.type = 'highpass'; thp.frequency.value = 220; tfb.gain.value = .58; tout.gain.value = .8; tv.gain.value = .3;
+    tdl.connect(tlp).connect(thp); thp.connect(tfb).connect(tdl); thp.connect(tout).connect(bus); tout.connect(tv).connect(verb);
+    const space = A.reverb(ac, 6, 1.6), sout = ac.createGain(); sout.gain.value = 1.1; space.connect(sout).connect(bus);
+    S._room = { vr, er }; S._dl = dl; S._tdl = tdl; S._ein = ein; S._T = T; S._master = master;
     TK.forEach((c, i) => {
       const f = ac.createBiquadFilter(), l = ac.createGain(), rv = ac.createGain(), ec = ac.createGain();
+      const mf = ac.createBiquadFilter(), ch = ac.createGain(), mu = ac.createGain(), te = ac.createGain(), ts = ac.createGain();
+      mf.type = 'lowpass'; mf.frequency.value = 20000; mf.Q.value = .7; te.gain.value = ts.gain.value = 0;
       f.type = 'lowpass'; f.Q.value = .5; const p = c.pan.map(v => { const x = ac.createStereoPanner(); x.pan.value = v; x.connect(f); return x; });
-      f.connect(l); l.connect(dry); l.connect(rv).connect(verb); l.connect(ec).connect(dl);
-      T[i] = { p, f, l, rv, ec }; S.setLevel(i, lev[i]); knobs(i, .001);
+      f.connect(mf).connect(ch).connect(l).connect(mu); mu.connect(dry); mu.connect(rv).connect(verb); mu.connect(ec).connect(ein);
+      mu.connect(te).connect(tdl); mu.connect(ts).connect(space);
+      T[i] = { p, f, l, rv, ec, mf, ch, mu, te, ts }; S.setLevel(i, lev[i]); knobs(i, .001);
     });
     an = ac.createAnalyser(); an.fftSize = 1024; abuf = new Float32Array(an.fftSize); master.connect(an);
     hums = A.ambience(ac, master.ambient, { humLevel: .6 });
-    S.setRoom(room); S.setTempo(60 / beat, metre);
+    S.setRoom(room); S.setTempo(60 / beat, metre); S.setEcho(echo); S.setTilt(tiltV);
     const sr = ac.sampleRate; nb = new AudioBuffer({ length: sr * 2, sampleRate: sr }); const nd = nb.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     // the defaults, and whatever the song already chose
@@ -351,7 +368,28 @@ function make() {
   S.setRoom = v => { room = v; if (!ac) return; const r = .3 + 1.4 * clamp(v, 0, 1), n = ac.currentTime;
     S._room.vr.gain.setTargetAtTime(.55 * r, n, .1); S._room.er.gain.setTargetAtTime(.5 * r, n, .1); };
   // echo: a dotted eighth in 4/4, a quarter in 6/4 (the beat is a quarter in both)
-  S.setTempo = (bpm, m = metre) => { beat = 60 / bpm; metre = m; if (ac) S._dl.delayTime.setTargetAtTime(Math.min(1.9, beat * (m === 6 ? 1 : .75)), ac.currentTime, .05); };
+  S.setTempo = (bpm, m = metre) => { beat = 60 / bpm; metre = m; if (!ac) return; const d = Math.min(1.9, beat * (m === 6 ? 1 : .75));
+    S._dl.delayTime.setTargetAtTime(d, ac.currentTime, .05); S._tdl.delayTime.setTargetAtTime(d, ac.currentTime, .05); };
+  S.beat = () => beat * (metre === 6 ? 1 : .75);   // the echo's repeat time
+  // Echo 0..1: .5 is the house amount; Tilt 0..1: .5 flat, 0 dark, 1 bright (up to 7 dB each way)
+  S.setEcho = v => { echo = clamp(v, 0, 1); if (ac) S._ein.gain.setTargetAtTime(echo * 2, ac.currentTime, .08); };
+  S.setTilt = v => { tiltV = clamp(v, 0, 1); if (!ac) return; const g = (tiltV - .5) * 14, n = ac.currentTime;
+    S._tilt.ls.gain.setTargetAtTime(-g, n, .08); S._tilt.hs.gain.setTargetAtTime(g, n, .08); };
+  S.setMute = (t, m) => { const i = tix(t); if (T[i]) T[i].mu.gain.setTargetAtTime(m ? 0 : 1, ac.currentTime, .02); };
+  /* a punch-in: on (amount > 0) or back to rest; the finger's height is the amount */
+  S.fx = (t, type, amt) => { const i = tix(t), x = T[i]; if (!x) return; const n = ac.currentTime, a = clamp(+amt || 0, 0, 1);
+    if (type === 'muffle') { x.mf.frequency.setTargetAtTime(a ? 9000 * Math.pow(220 / 9000, a) : 20000, n, a ? .03 : .06); x.mf.Q.value = a ? 1.6 : .7; }
+    else if (type === 'echo') x.te.gain.setTargetAtTime(a ? .25 + 1.1 * a : 0, n, a ? .015 : .03);
+    else if (type === 'space') x.ts.gain.setTargetAtTime(a ? .2 + 1.4 * a : 0, n, a ? .02 : .05); };
+  /* Stutter: the track's chop gain opens or closes at an exact time */
+  S.gate = (t, when, open) => { const x = T[tix(t)]; if (x) x.ch.gain.setTargetAtTime(open ? 1 : 0, Math.max(when, ac.currentTime), open ? .002 : .004); };
+  S.ungate = t => { const x = T[tix(t)]; if (!x) return; hold(x.ch.gain, ac.currentTime); x.ch.gain.setTargetAtTime(1, ac.currentTime, .004); };
+  /* the metronome: a short wooden tick straight to the output; lvl 1 is the one */
+  S.click = (when, lvl = .35) => { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = Math.max(when, ac.currentTime);
+    o.type = 'triangle'; o.frequency.value = lvl >= 1 ? 1900 : lvl > .5 ? 1500 : 1250;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09 * Math.sqrt(lvl), t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + .05);
+    o.connect(g).connect(master.effects); o.start(t); o.stop(t + .06);
+    const n = now(); for (let j = clicks.length - 1; j >= 0; j--) if (clicks[j].t < n) clicks.splice(j, 1); clicks.push({ o, t }); };
   S.setRoot = m => { if (!ac || !hums.length) return; const f = mf(m), n = ac.currentTime;
     hums[0].frequency.setTargetAtTime(A.humFreq(f), n, 1.2); hums[1]?.frequency.setTargetAtTime(A.humFreq(f * 1.5), n, 1.2); };
   /* a sound switches at once; one not yet rendered renders now, and notes fall back to the default until it's ready */
@@ -365,6 +403,7 @@ function make() {
   S.stop = () => { if (!ac) return; const n = now();
     for (const v of held.splice(0).concat(lives.splice(0))) { if (v.t > n) { for (const x of v.os) try { x.stop(n); } catch (e) {} } else if (v.end > n) release(v, n, .05); }
     for (const v of vs.splice(0)) { if (v.t > n) { try { v.s.stop(n); } catch (e) {} } else if (v.end > n) { hold(v.g.gain, n); v.g.gain.setTargetAtTime(0, n, .25); try { v.s.stop(n + 1.8); } catch (e) {} } }
+    for (const c of clicks.splice(0)) if (c.t > n) try { c.o.stop(n); } catch (e) {}
     mono = null; };
   // smoothed RMS of everything heard, ~.3-.7 in normal play; quick to rise, slow to fall
   S.level = () => { if (!an) return 0; an.getFloatTimeDomainData(abuf); let s = 0; for (const x of abuf) s += x * x;

@@ -16,7 +16,9 @@
    - Kindle into the current position swaps the song in while playing (undoable, unless the old song was empty); into another position
      it moves there (Undo cleared) and keeps playing too. Kindle again (again=true, same position) replaces the last kindle.
    - Extras: setSound(t,i), heard(perfMs) (the audio time being heard at a performance.now() time),
-     on('transport', {playing}) after play() and stop(). */
+     on('transport', {playing}) after play() and stop().
+   - Mix and Jam: key (-6..+5, every pitch but the drums), echo and tilt (master, like room), a metronome (a preference, not
+     the song), play({count:true}) for a one-bar count-in, stepTime(k) and chart(i,a0,a1) for what is coming. */
 window.Loom=window.Loom||{};
 (()=>{
 const TH=Loom.theory,TR=TH.TRACKS,MO=TH.MOODS,SN=()=>Loom.sound,ORD=[2,0,1,3,4],LA=.12,NSONG=8;
@@ -37,8 +39,9 @@ function fixPat(p,S,i){
 }
 function fix(s){
   const d=TH.newSong();if(!s||typeof s!=='object')return d;
-  const o={v:2,mood:MO.includes(s.mood)?s.mood:d.mood,metre:s.metre==6?6:4,bpm:snapBpm(s.bpm??d.bpm),room:num(s.room,d.room)},S=o.metre*4;
   const int=(v,a,b,df)=>Number.isInteger(v)&&v>=a&&v<=b?v:df;
+  const o={v:2,mood:MO.includes(s.mood)?s.mood:d.mood,metre:s.metre==6?6:4,bpm:snapBpm(s.bpm??d.bpm),room:num(s.room,d.room),
+    echo:num(s.echo,.5),tilt:num(s.tilt,.5),key:int(s.key,-6,5,0)},S=o.metre*4;
   o.tracks=d.tracks.map((t,i)=>{const x=Array.isArray(s.tracks)&&s.tracks[i]&&typeof s.tracks[i]==='object'?s.tracks[i]:{};
     const sl=Array.isArray(x.slots)?x.slots:[],sd=Array.isArray(x.seeds)?x.seeds:[];
     return{id:TR[i],sound:int(x.sound,0,2,0),knob:num(x.knob,t.knob),level:num(x.level,t.level),
@@ -60,7 +63,7 @@ if(typeof addEventListener==='function'){addEventListener('pagehide',flush);
   addEventListener('visibilitychange',()=>{if(typeof document==='undefined'||document.visibilityState==='hidden')flush();});}
 
 /* ---------- transport ---------- */
-let playing=false,next=0,aS=0,aT=0,sd=.25,bS=0,bN=0,frozen={t:0,bar:0,step:0,a:0},cur=0,prevV=null;
+let playing=false,next=0,aS=0,aT=0,sd=.25,bS=0,bN=0,frozen={t:0,bar:0,step:0,a:0},cur=0,prevV=null,metro=false;
 const R=TR.map(()=>({o:0,q:null,no:null,pat:null}));   // loop origin, queued slot (-1 stop), origin for the next bar, pattern of this bar
 const stepT=k=>aT+(k-aS)*sd,absAt=t=>aS+(t-aT)/sd;
 const nextBar=()=>bS+Math.ceil((next-bS)/S_())*S_();
@@ -69,10 +72,12 @@ function heard(ms=pnow()){
   if(ac.getOutputTimestamp){const ts=ac.getOutputTimestamp();if(ts.contextTime>0&&ts.performanceTime>0)return ts.contextTime+(ms-ts.performanceTime)/1000;}
   return ac.currentTime-(ac.outputLatency||ac.baseLatency||0)+(ms-pnow())/1000;
 }
-const rootMidi=()=>TH.bassNote(song.mood,cur,0);
+const rootMidi=()=>TH.bassNote(song.mood,cur,0,song.key);
+/* the metronome's click on a step that starts a beat: the one strong, beat four of 6/4 medium */
+const clickAt=(k,t)=>{const b=(((k-bS)%S_())+S_())%S_();if(b%4)return;SN().click&&SN().click(t,b===0?1:S_()===24&&b===12?.6:.35);};
 function setChord(pad,when){const ch=pad!==cur;cur=pad;prevV=TH.voice(song.mood,pad,prevV);emit('chord',{pad,when});
   if(ch)SN().setRoot(rootMidi());}
-const pitch=(i,n)=>i===0?n:i===1?TH.bassNote(song.mood,cur,n):i===2?prevV:i===3?TH.arpNote(song.mood,cur,n):TH.leadNote(song.mood,n);
+const pitch=(i,n)=>{const m=song.mood,k=song.key;return i===0?n:i===1?TH.bassNote(m,cur,n,k):i===2?prevV.map(x=>x+k):i===3?TH.arpNote(m,cur,n,k):TH.leadNote(m,n,k);};
 /* steps from pos to the next note of the pattern, wrapping */
 function gap(p,pos,L){for(const x of p.notes)if(x[0]>pos)return x[0]-pos;return p.notes.length?L-pos+p.notes[0][0]:L;}
 function step(k,t,mute){
@@ -83,6 +88,7 @@ function step(k,t,mute){
       else if(r.no!=null){r.o=r.no;r.no=null;}
       r.pat=tr.on>=0?tr.slots[tr.on]:null;});}
   if(mute)return;
+  if(metro)clickAt(k,t);
   for(const i of ORD){const r=R[i],tr=T(i),p=r.pat;if(!p||tr.on<0||!tr.slots[tr.on])continue;
     const L=p.bars*S,pos=((k-r.o)%L+L)%L;
     for(const x of p.notes){if(x[0]>pos)break;if(x[0]<pos)continue;
@@ -121,7 +127,7 @@ const lastPerBeat=ev=>{const bt=e=>Math.floor((Math.round(e.s)-bS)/4),w=new Map(
 /* ---------- undo ---------- */
 function change(label,track,fn){const b=gest?null:snap();fn();
   if(b!==null&&snap()!==b){hist.push(b,label,track);kin=false;}save();emit('change',{label,track});}
-function applySound(){const s=SN();if(!s)return;s.setTempo(song.bpm,song.metre);s.setRoom(song.room);
+function applySound(){const s=SN();if(!s)return;s.setTempo(song.bpm,song.metre);s.setRoom(song.room);s.setEcho&&s.setEcho(song.echo);s.setTilt&&s.setTilt(song.tilt);
   song.tracks.forEach((t,i)=>{s.setKnob(i,t.knob);s.setLevel(i,t.level);s.setSound&&s.setSound(i,t.sound);});s.setRoot(rootMidi());}
 // after the whole song was swapped (kindle, undo): sound, tempo, and where the loops restart
 function swapped(was,S0,fresh){applySound();retime();
@@ -162,6 +168,24 @@ function edit(i,s,n,acc){
 }
 function setT(label,i,key,v,fn){v=clamp(+v||0,0,1);const tr=T(i);if(tr[key]===v)return;change(label,i,()=>{tr[key]=v;fn&&fn(tr);});}
 
+/* ---------- what is coming, for Jam's chart ----------
+   Mirrors step(): before the next bar line a track loops the pattern it took at the last one; from it, the queued slot (or the
+   slot on, as a Grow may have replaced it) from its origin. Notes are [s, e) in transport steps; e as step() sets the length. */
+const CAPS=[1,1e9,null,4,8];
+function segs(j,a0,a1){
+  const tr=T(j),r=R[j],out=[],add=(f,t,p,o)=>{f=Math.max(f,a0,0);t=Math.min(t,a1);if(p&&p.notes.length&&t>f)out.push({f,t,p,o});};
+  if(!playing){add(0,a1,tr.on>=0?tr.slots[tr.on]:null,0);return out;}
+  const nb=nextBar();add(a0,nb,tr.on>=0&&tr.slots[tr.on]?r.pat:null,r.o);
+  const on=r.q!==null?r.q:tr.on,o=r.q!==null?(r.no??nb):(r.no??r.o);add(nb,a1,on>=0?tr.slots[on]:null,o);
+  return out;
+}
+function evs(j,a0,a1){const S=S_(),cap=j===2?2*S:CAPS[j],out=[];
+  for(const g of segs(j,a0,a1)){const L=g.p.bars*S;
+    for(let c=Math.floor((g.f-g.o)/L);g.o+c*L<g.t;c++)for(const x of g.p.notes){const s=g.o+c*L+x[0];if(s<g.f||s>=g.t)continue;
+      out.push({s,e:s+Math.min(gap(g.p,x[0],L),cap),n:x[1]});}}
+  return out.sort((a,b)=>a.s-b.s||a.n-b.n);
+}
+
 /* ---------- the API ---------- */
 const E={
   init(){const c=Calmwell.load('loom',{});current=posOk(c.current)?c.current:0;savePtr();
@@ -186,14 +210,17 @@ const E={
     if(n===current)load(n);else emit('songs',{});},
   freeSlot(){if(isEmpty(song))return current;
     for(let n=0;n<NSONG;n++){if(n===current)continue;const s=readSong(n);if(!s||isEmpty(s))return n;}return -1;},
-  play(){const ac=SN()&&SN().ac;if(playing||!ac)return;if(ac.state==='suspended')ac.resume();
-    playing=true;sd=stepDur();aS=next=bS=bN=0;aT=ac.currentTime+.06;drop();R.forEach(r=>{r.o=0;r.q=r.no=r.pat=null;});tick();emit('transport',{playing});},
+  /* count: one bar of clicks first (Jam); the clock then runs from minus one bar */
+  play(o={}){const ac=SN()&&SN().ac;if(playing||!ac)return;if(ac.state==='suspended')ac.resume();
+    playing=true;sd=stepDur();aS=next=bS=bN=0;aT=ac.currentTime+.06;drop();R.forEach(r=>{r.o=0;r.q=r.no=r.pat=null;});
+    if(o.count){const S=S_();aT+=S*sd;for(let k=-S;k<0;k+=4)clickAt(k,stepT(k));}
+    tick();emit('transport',{playing});},
   stop(){if(!playing)return;frozen=E.clock();playing=false;drop();R.forEach(r=>{r.q=r.no=null;});
     const s=SN();if(s&&s.stop)try{s.stop();}catch(e){console.warn(e);}
     emit('transport',{playing});},
   clock(){const S=S_();if(!playing)return{t:frozen.t,bar:frozen.bar,step:frozen.step,spb:S,beat:Math.floor(frozen.step/4)};
-    const t=heard(),a=Math.max(0,absAt(t)),rel=a-bS,b=Math.floor(rel/S),st=rel-b*S;
-    frozen={t,bar:bN+b,step:st,a};return{t,bar:bN+b,step:st,spb:S,beat:Math.floor(st/4)};},
+    const t=heard(),abs=absAt(t),a=Math.max(0,abs),rel=a-bS,b=Math.floor(rel/S),st=rel-b*S;
+    frozen={t,bar:bN+b,step:st,a};return{t,bar:bN+b,step:st,spb:S,beat:Math.floor(st/4),abs};},
   heard,
   get focus(){return focus;},
   setFocus(i){i=clamp(i|0,0,4);if(i!==focus)drop();focus=i;},   // Keep remembers only what was played since the focus moved
@@ -264,6 +291,25 @@ const E={
   setLevel(i,v){setT('level',i,'level',v,tr=>SN().setLevel(i,tr.level));},
   setSound(i,s){s=clamp(s|0,0,2);const tr=T(i);if(tr.sound===s)return;change('sound',i,()=>{tr.sound=s;SN().setSound&&SN().setSound(i,s);});},
   setRoom(v){v=clamp(+v||0,0,1);if(song.room===v)return;change('room',-1,()=>{song.room=v;SN().setRoom(v);});},
+  setEcho(v){v=clamp(+v||0,0,1);if(song.echo===v)return;change('echo',-1,()=>{song.echo=v;SN().setEcho(v);});},
+  setTilt(v){v=clamp(+v||0,0,1);if(song.tilt===v)return;change('tilt',-1,()=>{song.tilt=v;SN().setTilt(v);});},
+  setKey(k){k=clamp(Math.round(+k||0),-6,5);if(song.key===k)return;change('key',-1,()=>song.key=k);SN().setRoot(rootMidi());emit('clock',{});emit('songs',{});},
+  get metro(){return metro;},
+  set metro(v){metro=!!v;},
+  /* the audio time a transport step starts at (only while playing), and where the transport's bars lie */
+  stepTime(k){return stepT(k);},
+  grid(){return playing?{bS,bN,S:S_(),next,now:absAt(SN().ac.currentTime)}:{bS:0,bN:0,S:S_(),next:0,now:0};},
+  /* what track i plays from step a0 to a1 (transport steps; from 0 while stopped, as Play starts there), queued patterns
+     from their bar: notes [{s,e,m:[midi…],n}] (e: where the engine ends it), and the chords [{s,e,pad}] */
+  chart(i,a0,a1){const S=S_(),ev=j=>evs(j,a0-4*S,a1),ch=ev(2),cs=[];
+    for(const x of ch)if(!cs.length||cs[cs.length-1].pad!==x.n)cs.push({s:x.s,e:a1,pad:x.n});
+    cs.forEach((c,k)=>{if(k)cs[k-1].e=c.s;});
+    if(!cs.length||cs[0].s>a0)cs.unshift({s:a0<0?0:-1e9,e:cs.length?cs[0].s:a1,pad:cur});   // nothing sounds before step 0 (a count-in)
+    const padAt=s=>{let p=cs[0].pad;for(const c of cs){if(c.s<=s)p=c.pad;else break;}return p;};
+    const m=song.mood,k=song.key;let notes;
+    if(i===2){let pv=null;notes=ch.map(x=>{pv=TH.voice(m,x.n,pv);return{s:x.s,e:x.e,n:x.n,m:pv.map(v=>v+k)};});}
+    else notes=ev(i).map(x=>({s:x.s,e:x.e,n:x.n,m:[i===1?TH.bassNote(m,padAt(x.s),x.n,k):i===3?TH.arpNote(m,padAt(x.s),x.n,k):TH.leadNote(m,x.n,k)]}));
+    return{notes:notes.filter(x=>x.e>a0&&x.s<a1),chords:cs.filter(c=>c.e>c.s&&c.e>a0&&c.s<a1)};},
   setTempo(bpm){const v=snapBpm(bpm);if(v===song.bpm)return;change('tempo',-1,()=>song.bpm=v);retime();SN().setTempo(song.bpm,song.metre);emit('clock',{});emit('songs',{});},
   setMood(m){if(!MO.includes(m)||m===song.mood)return;change('mood',-1,()=>song.mood=m);SN().setRoot(rootMidi());emit('clock',{});emit('songs',{});},
   setMetre(m){m=m==6?6:4;if(m===song.metre)return;const S0=S_();change('metre',-1,()=>song=fix(TH.remetre(song,m)));
@@ -284,8 +330,8 @@ const E={
     const r={label:h.label,track:h.track};emit('undo',r);emit('clock',{});emit('songs',{});return r;},
   canUndo(){return hist.size>0;},
   chord(){return cur;},
-  chordName(){return TH.chord(song.mood,cur).name;},
-  labels(i,pad=cur){return TH.padLabels(i,song.mood,pad);},
+  chordName(pad=cur){return TH.chordName(song.mood,pad,song.key);},
+  labels(i,pad=cur){return TH.padLabels(i,song.mood,pad,song.key);},
   on(type,fn){(subs[type]||(subs[type]=[])).push(fn);return()=>{subs[type]=subs[type].filter(f=>f!==fn);};},
   _tick:tick
 };

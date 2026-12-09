@@ -1,179 +1,200 @@
-# Calmwell Loom: Remix and Jam views (ideas, 2026-12-09)
+# Calmwell Loom: Mix and Jam (plan, 2026-12-09)
 
-Two new views for the last part of Loom, drafted from Arek's notes. Nothing here is decided yet; open questions are at the end. [Loom-next.md](Loom-next.md) stays the plan for prototype 2, and both views build on its Songs sheet, sounds, Keep and layout.
+The last part of Loom: two more views of a song you've made. [Loom-next.md](Loom-next.md) stays the plan for everything else.
 
-## Three views, one switch
-Loom today is one view (the **room**: hearth, stations, bench). It gets a switch with three states: **Compose** (today's room), **Remix** and **Jam**. The switch sits in the top bar, before Song. All three show the same song and the same transport, so Play never stops when you switch views.
+## Three views
 
-| View | You are | Hearth/clock | Stations | Bench |
-| --- | --- | --- | --- | --- |
-| Compose | writing patterns | clock: bars, chords, your notes | compact | pads/steps, Keep, Grow |
-| Remix | performing the arrangement | the **punch-in** surface | **expanded into mixer strips** | hidden |
-| Jam | playing a real instrument along | small flame, glow behind the sheet | hidden | the **chart** (scrolling chords + sheet) |
+| View | Polish | You are | On screen |
+| --- | --- | --- | --- |
+| **Create** | Stwórz | writing patterns | today's room |
+| **Mix** | Miks | playing the song | five strips, flame |
+| **Jam** | Dżem | playing a real instrument along | scrolling chart |
 
-Remix and Jam never edit a pattern. They change what plays and how it sounds, so they're safe to play with: leave and the patterns are as you wrote them.
+- One switch, same song, same transport: switching views never stops playback.
+- Mix and Jam never edit patterns.
+- The switch sits in the top bar on wide screens and at the bottom on phones, where the top bar is full. Undo only shows in Create.
+
+Two things apply to the whole of Loom: the **metronome** and the song's **key** (both below).
 
 ---
 
-## 1. Remix
+## 1. Mix
 
-### 1.1 Mixer strips
-The stations area grows to fill the bench's space (the same grid slot, so landscape and portrait layouts need no new rules). Each track becomes a **strip**; the strips sit side by side, five of them. Each strip has three zones, and a zone is the same height on every strip so the eye reads *rows* across the mixer:
+### Strips with three pages
+Five strips, one per instrument. The top of each strip never changes; a page switch changes what the long part of all five does.
 
-1. **Patterns row:** the four ABCD selectors, stacked, large (a finger-sized target each, not today's compact chips). Each keeps its progress line (2x thick, as in the feedback), the playing one lit, the queued one pulsing until the bar line. An empty pattern is dimmed but still selectable (it's a rest: a useful remix move).
-2. **Tone row:** the track's main dial, bigger than in Compose, with the sound's two ends labelled (Body to Warmth, Bloom, Air, and so on: the names already in `sound.js`).
-3. **Level row:** a tall fader, the longest part of the strip, so small moves are easy.
+- **Always there:** instrument name (tap to mute, hold to solo) and its ABCD patterns.
+- **Level:** the strip is a volume fader.
+- **Tone:** the strip is the instrument's tone control (Body, Warmth, Bloom, Shimmer, Air). It replaces the dial here, so all pages feel the same under the finger.
+- **FX:** the strip is a punch-in touch strip.
 
-On top of the strip: the track name and sound name. Tapping the name **mutes**; holding it **solos** for as long as it's held (a quick dropout is the cheapest and best remix move). A muted strip dims and its fader stays put, so unmuting returns to the same level.
+### Punch-in effects, per instrument
+Pick an effect from a row under the strips, then touch an instrument's strip. The effect is on **while you hold**, your finger's height sets how much, and letting go returns to normal.
 
-Phone portrait: the hearth takes the top third, the strips the rest; five columns of about 68 px still fit a 44 px target. Phone landscape and tablets use the room's two-column grid: hearth left, strips right.
-
-Tone, level and pattern choices stay saved with the song as today. Pattern choice is not an undo step (it's performing); tone and level changes are not either (Undo is for editing patterns).
-
-### 1.2 Master dials (resting state)
-"Room" leaves the song sheet and joins a row of **master dials**, beside the hearth or under it. Persistent, saved per song, with a good default that sounds right. More are cheap because `sound.js` already has the shared reverb and echo buses:
-
-| Dial | What it does | How (in `sound.js`) |
+| Effect | Finger higher means | Drawn in the strip as |
 | --- | --- | --- |
-| Room | size and amount of the shared reverb (today's slider) | `setRoom`, as now |
-| Echo | amount of the tempo-synced echo, all tracks | scales the echo returns |
-| Tilt | dark to bright across the whole mix | one tilt/shelf filter on the master |
-| Drive (maybe) | soft saturation, a little warmth then grit | a waveshaper, optional |
+| **Muffle** | more closed (lowpass) | fog filling down over the strip |
+| **Echo** | more thrown into the echo; the tail rings after release | copies of the touch drifting up and fading |
+| **Space** | more reverb | dots spreading and softening |
+| **Stutter** | faster chop: 1/4, 1/8, 1/16, locked to the beat | the strip cut into that many slices |
 
-These are the *resting* values. The punch-ins below are what you do on top of them.
+- Several fingers work at once: hold Muffle on drums, then pick Echo and throw the lead. A touch keeps the effect it started with.
+- Stutter starts and stops on the beat grid; the others respond at once.
+- No latch, nothing saved, nothing to undo.
 
-### 1.3 Punch-ins
-The idea from Pocket Operators and Maschine JAM: effects you **hold**, that go away when you let go, so you can't break the song and every gesture is a phrase. Rules for all of them:
+The drawings are where the Slate + Ash feel goes: each effect has its own moving pattern that follows your finger and the sound.
 
-- **Momentary.** Hold to apply, release to return to the resting state (the master dials). Several at once are fine on a touch screen.
-- **Latch** with a small lock toggle: while it's on, a tap latches the punch-in instead.
-- **Quantized where it's rhythmic.** Smooth ones (filters, echo, room) respond at once. Chopping ones (Flutter, Stir) start and stop on the next beat, so it always lands.
-- **A second axis.** While held, dragging up and down inside the punch-in sets its amount (the Maschine JAM strip idea). A plain tap gives a good default amount.
-- **Returns smoothly**, a few tens of milliseconds, never clicks.
+### Master and flame
+Three small dials, saved with the song: **Room** (moved out of song settings), **Echo** (overall amount) and **Tilt** (dark to bright). The flame is just a sound visualiser, with no controls on it.
 
-The set for the first version (six, each a sweet spot, not a parameter panel):
+### Layout
+On screen at once: mute, patterns, one page of strips, the page switch, master dials. Swapped: Level / Tone / FX.
 
-| Punch-in | Gesture it gives | Sound | Flame |
-| --- | --- | --- | --- |
-| **Veil** | a hand over the fire | master lowpass closes, the mix goes muffled | flame sinks and darkens |
-| **Thin** | the music steps back | master highpass opens, bass and body leave | flame turns tall and pale |
-| **Throw** | a dub echo throw | echo send up on every track, feedback up while held, the tail rings after release | each spark leaves a fading ghost |
-| **Bloom** | the room opens | reverb send and size up, dry down slightly | the glow widens |
-| **Flutter** | a gate/stutter | master chopper at 1/8 or 1/16 (a gain LFO locked to the beat) | flame flickers on the chop |
-| **Stir** | a fill | the engine adds ratchets and extra hits from the playing patterns (density up, deterministic: the same fill each time) | a burst of sparks, kept calm |
+```
+Phone portrait (about 370 x 680 usable)     Tablet / desktop landscape
 
-Later candidates, if these prove fun: **Freeze** (hold the current chord and let it ring), **Tape slow** (a short drop in pitch and speed, hard with scheduled synths), **Reverse swell**, **Octave up** on the Arp.
++---------------------------+              +----------+--------------------------------+
+| flame      Room Echo Tilt |  ~140        |          | Drums  Chords  Bass  Arp  Lead |
++---------------------------+              |  flame   |  [A]    [A]    [A]   [A]  [A]  |
+| Drm  Chd  Bas  Arp  Lead  |   ~35        |          |  [B]    [B]    [B]   [B]  [B]  |
+| [A]  [A]  [A]  [A]  [A]   |              |          |  [C]    [C]    [C]   [C]  [C]  |
+| [B]  [B]  [B]  [B]  [B]   |  ~150        |  Room    |  [D]    [D]    [D]   [D]  [D]  |
+| [C]  [C]  [C]  [C]  [C]   |              |  Echo    |   |      |      |     |    |   |
+| [D]  [D]  [D]  [D]  [D]   |              |  Tilt    |   |      |      |     |    |   |
+|  |    |    |    |    |    |              |          |   |      |      |     |    |   |
+|  |    |    |    |    |    |  ~260        |          +--------------------------------+
+|  |    |    |    |    |    |              |          | [Level] [Tone] [FX]   effects  |
++---------------------------+              +----------+--------------------------------+
+| Muffle Echo Space Stutter |   ~45  (FX page only; the space is kept on other pages)
+|  [Level]  [Tone]  [FX]    |   ~45
++---------------------------+
+```
 
-### 1.4 The hearth as the performance surface
-"The clock can change its purpose": in Remix the face has nothing to count (the bars are in the strips and the chords are in Compose), so it becomes the **instrument for the punch-ins**, in the Slate + Ash spirit of a control that is an object, not a button.
-
-- **Six stones** sit on the ring where the clock marks were, evenly spaced, each a dithered, flame-lit disc with a small engraved sign (no text on it; the name appears in the caption when touched). The ring is now an instrument, not a dial.
-- Pressing a stone presses it into the surface (it dims and sinks slightly) and the **flame answers** as in the table, so you see the effect as well as hear it. The fire is the mix; its reaction to a punch-in is the feedback.
-- The ring also shows quietly what the strips do: a faint arc per track for its level, so the hearth still reads as "the whole mix" and not only a button panel.
-- The centre stays the fire. Chords are no longer printed; a small caption shows the current chord and bar number, so you know where you are without the clock.
-- On a phone the stones are about 52 px, and a thumb can hold two at once.
-
-Fallback if six stones are too busy on a small screen: three stones (Veil, Throw, Flutter) and the rest behind a long press.
-
-### 1.5 Engine and sound contract (sketch)
-- `Loom.sound.punch(id, on, amount)`: starts or stops a punch-in; the ones that live in the audio graph (Veil, Thin, Throw, Bloom, Flutter) get one small node chain between the track buses and `master.effects`, built once at start, bypassed (unity) at rest.
-- `Loom.sound.setMaster(name, v)`: Room, Echo, Tilt (and Drive if it's kept). `setRoom` becomes `setMaster('room', v)`.
-- `E.stir(on)`: lives in the engine because it changes which notes are scheduled; it asks `theory.js` for a fill from the pattern now playing.
-- `E.setMute(track, on)` and `E.setSolo(track, on)`: gates at the scheduler (and releases held voices), not just the fader, so muted tracks cost no CPU and Stop leaves nothing ringing.
-- Master dial values are saved in the song (`room`, `echo`, `tilt`); punch-ins and mutes are never saved. Songs from the prototype 1 save simply load the new dials at their defaults.
+Strips come out about 68 px wide on a phone and 150 px on a tablet. Phone landscape (about 280 px of height): patterns become a 2x2 block, the flame goes, and the page switch moves to the side.
 
 ---
 
 ## 2. Jam
 
-### 2.1 The idea
-Loom becomes a **play-along companion**. In Compose you make a backing (drums, bass, chords, arp, and a lead you leave out or turn into a guide), then in Jam you play your real instrument over it (guitar, keys, a clarinet, a ukulele) and Loom shows you **where the music is going**: the chords, which notes fit each, and the lead part as sheet music. The clock matters little here, so the hearth is kept for the mood only.
+You composed the backing; now you play over it. One chart shows where the music is going.
 
-### 2.2 The chart: a scrolling timeline
-One horizontal timeline that **scrolls**, with a fixed *now* line at about a quarter of the width from the left. Bars don't swap; they flow past, so you can read ahead and never lose your place at a bar change.
+### One layered timeline
+The chart scrolls right to left past a fixed **now** line. Layers, top to bottom: **bar numbers**, **chords**, then the **notes** of one instrument as bricks with their names on them. A brick's length is the note's length. No staves, no layer toggles.
+
+The rows of the note area are the notes of the song's scale, labelled in a wide **left bar** that also tells you what to play right now.
 
 ```
- now
-  |
-  v
- | Am7        | Fmaj7       | C           | G           |      <- chord symbols, at their bar line
- |------------+-------------+-------------+-------------|
- |  o   o o   |   o   o  o  |  o  o   o   |  o   o   o  |      <- sheet (staff): the lead, scrolling
- |------------+-------------+-------------+-------------|
- |  A   C E   |   F   A  C  |  C  E   G   |  G   B   D  |      <- or note names, "easy mode"
++--------------+-----------------------------------------------------+
+|              |  | 3             | 4             | 5              |  bars
+|  Am7         |  | Am7           | Cmaj7         | D              |  chords
+|  next Cmaj7  |  |               |               |                |
++--------------+--|---------------------------------------------------+
+|  D           |  |               |               |  [D-------]    |
+|  C   ● ┆     |  | [C---]        |      [C]      |                |
+|  B     ┆     |  |               |  [B------]    |                |
+|  A   ●       |  |     [A]  [A-] |               |           [A]  |
+|  G   ● ┆     |  |          [G]  |            [G]|                |
+|  F#          |  |               |               |      [F#--]    |
+|  E   ● ┆ ◆   |  | [E---]        |  [E]          |                |
+|  D           |  |               |               |                |
++--------------+--|---------------------------------------------------+
+   left bar       now
+   ● in this chord    ┆ coming in the next chord    ◆ land on
 ```
 
-Under the timeline, a **Now panel** (details in 2.3). On a phone in portrait: timeline on top, Now panel below. On a tablet on a music stand (landscape): the timeline wide, the Now panel on the right.
+### The left bar
+- The **current chord**, large, with the next chord's name under it.
+- One row for **every scale note** in the range of the instrument shown, lined up with the bricks. Big letters, readable from a music stand.
+- **In this chord:** the row is filled and lit; the root a little stronger.
+- **Look-ahead:** over the last two beats before a change, the next chord's notes get a thin outline in a cool colour. Different colour and shape from the current ones, never a fill, so they can't be mistaken for each other.
+- **Land on:** one note, marked with a diamond: the third of the next chord (the root if it has none, as in sus chords). It's a good note to arrive on.
 
-- **Time based.** Position comes from the audio clock (`ac.currentTime`), not from counting animation frames, so the scroll can't drift from what you hear. It draws at the display rate and moves a fixed distance per beat.
-- **Look ahead about two bars**, look back half a bar (faded).
-- **Count-in.** Press Play and the chart shows a one-bar count (4, 3, 2, 1, over a soft click) before the loop begins. Optional in the settings; on by default in Jam.
-- **Pattern changes.** The chart follows whichever pattern is playing; if you queue another in Remix, it shows from the moment it's queued. With no queue it assumes the loop continues.
-- **Loops forever**, as the song does. A thin bar counter ("bar 3 of 8") replaces the clock.
+All Loom chords are built from the song's scale, so every note you see in the chart is on one of these rows.
 
-### 2.3 What the chart shows
-Layers, each with a toggle; all on by default except the second sheet.
+### Controls
+Only these:
 
-1. **Chords:** the progression as large symbols above each bar line (the Chords track, with the symbol styled by the Compose view's rule, one chord per beat at most). The chord now is bold; the next is lit as it approaches.
-2. **Sheet:** one track shown as notation: **Lead** by default, or Arp or Bass (bass clef) with a picker. The part is exactly what the engine plays: if the patterns are rests, the staff is rests.
-3. **Now panel:** the current chord large, with *what fits it*:
-   - **Chord tones** (root, 3rd, 5th, 7th) as big chips: safe notes, the ones to land on.
-   - **Scale tones** that aren't chord tones, as smaller chips: colour, passing notes (from the song's mood scale, in `theory.js`).
-   - **Land on:** the note to aim at in the **next chord**, shown ahead of the change (the 3rd of the next chord, or the nearest chord tone to where the last one ended). This is the practical help for improvising, and costs one function in `theory.js`.
-   - The **next chord** with its chips, dimmer.
-4. **Instrument view** (optional, picked once in settings): the chord tones and scale tones drawn on a **keyboard strip** (two octaves), a **guitar fretboard** (frets 0 to 12; standard tuning, a Capo setting), or **just note names**. The hints follow the chord as it changes. Ukulele and bass fretboards later.
+- **Part:** which instrument the chart shows: Lead (default), Chords, Arp or Bass.
+- **I'll play it:** silences that instrument so you can take its part. It only applies in Jam; leaving Jam brings the sound back.
+- **Patterns:** ABCD for all five instruments, so you never need to leave to change them. No volume or tone. A queued pattern shows in the chart from the bar where it will start.
+- **Key** and **My instrument** (one popup, see below).
+- Play and the metronome, in the top bar as everywhere. In Jam, Play gives a one-bar count-in.
 
-### 2.4 Notation: staff first, letters as the easy way in
-Two styles, a toggle, saved in the settings (shared storage):
+Tempo stays in song settings.
 
-- **Staff** (default): treble clef (bass clef for Bass), key signature from the song's scale, barlines, chord symbols above, rests. Rhythm is always on the 16th grid, so only a few glyphs are needed: 16th, 8th, dotted 8th, quarter, dotted quarter, half and whole, with beams inside a beat. Durations come from the gap to the next note (or the pattern's note length, if the engine keeps one); a note crossing a bar line is tied. It's "good enough" engraving: readable, not publishable.
-- **Letters:** the same timeline, but every note is a block with its **name** (and optionally the octave), its length in the block's width. For players who don't read music; also good for a Kalimba-like song. It uses the same scroll code with a different drawing function.
+### Layout
+The chart gets the screen. No 50:50 split; the flame is only a glow behind the chart.
 
-Drawing is to a canvas (as the wheel and pads are), the staff laid out ahead of time per pattern, then only translated each frame. Layout is cached per `(pattern, transposition)` and rebuilt when the pattern changes.
+```
+Landscape                                   Phone portrait
 
-### 2.5 Taking the part (play-along)
-- **Me** toggle per track on the Jam toolbar: the track you play yourself. Turning it on **mutes** that track (the same mute as in Remix) and puts its notation on the sheet. So: "Me: Lead" removes the lead and shows its part to play.
-- **Guide level:** instead of fully muting, the track can be a quiet guide (about a quarter of its level, softened), so you can hear the tune you are meant to play while you learn it, then slide it to zero.
-- **Tempo** for practice: the song's slider goes lower in Jam (down to about 50 BPM). Changes apply at the next bar line, so nothing lurches.
-- **Click:** a metronome click that sits outside the song (for people who mute the drums).
++------------------------------------+      +-------------------------+
+| Part [Lead] [I'll play it]  [Key]  |      | [Lead] [I'll play] [Key]|
++--------+---------------------------+      +------+------------------+
+|        |                           |      |      |                  |
+| left   |   chart                   |      | left |  chart           |
+| bar    |   (about 3 bars)          |      | bar  |  (about 1½ bars) |
+| ~20%   |                           |      |      |                  |
+|        |                           |      |      |                  |
++--------+---------------------------+      +------+------------------+
+| Drums ABCD  Chords ABCD  ...       |      | patterns: five 2x2      |
++------------------------------------+      +-------------------------+
+```
 
-### 2.6 Transposition
-Two separate needs:
+In phone landscape there isn't height for the pattern row, so a **Patterns** button slides it over the chart.
 
-- **Key shift:** a ±6 semitone stepper that transposes the **backing and the chart together**, for a key that suits the voice or the instrument (a guitar in E, a clarinet in a friendlier key). Needs the generators to take a root offset; to be checked against how `theory.js` keeps the key (as a root plus the mood scale). It would be saved in the song as a transposition.
-- **Instrument pitch:** C (default), B♭ (clarinet, trumpet, tenor sax), E♭ (alto sax) and F (horn): **display only**. The chart's notes and chords are written for that instrument, with the sound unchanged. A guitar **Capo** is the same kind of setting (chord shapes relative to the capo).
+### Behind it
+- The scroll position comes from `E.clock()`, which already follows the audio being heard.
+- A new engine call lists a track's notes and chords for the coming bars, including a queued pattern.
+- Brick length is the note length the engine already uses (the gap to the next note).
+- Very short bricks drop their label; the row's letter in the left bar still names them.
 
-### 2.7 Hearth, clock and look
-- The flame stays, smaller and in a corner (or glowing behind the paper), as aesthetics. It still reacts: it flares on a chord change, and it is the beat's soft pulse.
-- The clock is gone; the bar counter and the *now* line do its work.
-- The sheet is warm paper-like, lit by the fire, with high contrast for reading at a distance. A "Stand" mode (large type, dark background, no animation beyond the scroll) is the same view with the sizes raised. Phones in landscape work as a small music stand; an iPad on a stand is the main target.
-- Screen wake-lock already holds while playing (done in `fff65cc`), and that matters most here.
-- Touch is minimal while playing: a large Play/Pause, the count-in, the tempo and the Me toggle. Everything else is in a settings sheet.
+---
+
+## 3. Key (transposition)
+
+Some keys are full of sharps and flats on a real instrument, so the whole song can be moved.
+
+**It's easy.** Patterns don't store pitches: lead notes are scale steps, bass and arp notes are steps up the current chord, chords are numbered pads. So the generators and saved patterns stay as they are. We add one number to the song (`key`, -6 to +5 semitones) and:
+
+- add it to the pitch in `engine.js` (`pitch()` and the drone's root); drums are left alone;
+- move note and chord names in `theory.js` by the same amount, choosing ♯ or ♭ to suit the new key (chord names are fixed strings today, so their root letter has to be rewritten);
+- keep bass notes from dropping too low by folding them up an octave;
+- default old saves to 0.
+
+There are two settings, because they answer different questions:
+
+| Setting | Question | Changes the sound? | Where it lives |
+| --- | --- | --- | --- |
+| **Key** | What key is the song in? | Yes, everywhere (Create pad names follow) | the song; in song settings and in Jam; undoable |
+| **My instrument** (C, B♭, E♭, F) | How are notes written for my instrument? | No, only the Jam chart's names | your preferences, for all songs |
+
+The Key control shows how hard the result is, for example "A major · 3♯", counted for *your* instrument. An **Easy key** button picks the key with **no sharps or flats**; every mood has one:
+
+| Mood | Today | Easy key (C instrument) |
+| --- | --- | --- |
+| Day | G major | C major |
+| Night | G minor | A minor |
+| Ember | G lydian | F lydian |
+| Dusk | G dorian | D dorian |
+
+---
+
+## 4. Metronome
+For all of Loom: a toggle next to Play. A soft click on each beat, stronger on the first beat of the bar (in 6/4 also a medium one on beat 4). It goes straight to the output, so effects and mutes don't touch it. It's a preference, not part of the song.
 
 ---
 
 ## Build order
-1. **View switch and shared plumbing:** the three-state switch, hiding/showing areas by view, per-track mute/solo in the engine, `setMaster`. (Small; unblocks the rest.)
-2. **Remix strips:** the expanded stations with ABCD rows, tone dials, faders, mute and solo. The Room dial leaves the song sheet. Usable already.
-3. **Master dials:** Echo and Tilt, saved per song.
-4. **Punch-ins in the audio graph:** Veil, Thin, Throw, Bloom; then the stones on the hearth with the flame reactions. Then Flutter, then Stir (the engine side).
-5. **Jam chart, letters first:** the scrolling timeline with chord symbols, bar counter, the Now panel with chord tones and *Land on*. Letters notation costs less than staff and is useful alone.
-6. **Jam sheet:** staff notation, bass clef, Me/Guide, count-in, tempo range, key shift, instrument pitch.
-7. **Instrument views:** keyboard strip first, then guitar fretboard.
+1. **Shared:** view switch, Key, metronome.
+2. **Mix:** strips with patterns, mute/solo, Level and Tone pages, master dials.
+3. **Punch-ins:** per-track nodes in `sound.js` (a filter, an echo send, a reverb send, a chopper), then the strip drawings.
+4. **Jam:** the timeline and left bar, then part picker, "I'll play it", patterns and count-in.
 
-Steps 1 to 4 make Remix; 5 to 7 make Jam. They don't depend on each other after step 1, so either can be built first. Jam is bigger.
+## To check on the prototype
+- Phone layouts, especially both landscapes.
+- CPU with the per-track effects.
+- Chart timing over Bluetooth headphones.
 
-## Risks
-- **Phone width for six stones and five strips.** Both have fallbacks: three stones plus a long press; narrower strips with a horizontal swipe if 68 px is too tight.
-- **Audio graph complexity.** Six punch-ins in the master chain can add latency or noise. Keep them as one shared chain, bypassed at rest; check CPU on the iPad, the weakest device in the earlier phone tests.
-- **Notation drawing.** Beaming, ties and rest placement are the fiddly part. The letters style and a simple fallback (no beams, flags only) keep it shippable while the staff is refined.
-- **Chart sync with Bluetooth audio.** Wireless headphones delay audio but not the screen, so the chart would run early. A single "audio delay" offset (the timing calibration dropped from Polish) may be needed for Jam in particular.
-- **Transposing the backing** may touch every generator in `theory.js`; check how the key is kept before promising it.
-
-## Open questions
-- **Names:** Compose / Remix / Jam in English; Polish names to choose (for example Układanie / Miks / Granie razem).
-- **Should Remix be recordable?** The song recording was dropped to keep Loom a toy. A short "capture my last remix as a new song" (the punch-ins baked into a copy) could be the non-destructive version; or never.
-- **Should punch-ins be playable from Compose** (for instance with a shake or a two-finger touch), or only in Remix? Proposed: only in Remix.
-- **Listening to the player:** pitch detection from the microphone, lighting the notes you actually play and marking the ones that fit the chord. Large and risky (latency, noise, permissions), so not in this plan; kept as a later idea.
-- **Printing/exporting the sheet** from Jam, for practice away from the screen. Later.
-- **Does Jam need its own mood and tempo defaults,** such as a Kindle option "for jamming" that favours a sparse lead and clear chord changes? Probably yes, and cheap.
+## Not doing
+Recording a mix, punch-ins outside Mix, effect controls on the flame, staff notation, instrument diagrams (keyboard, fretboard), listening through the microphone, printing, a guide volume or tempo slider in Jam, Jam-specific Kindle options.

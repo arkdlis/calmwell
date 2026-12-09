@@ -8,9 +8,11 @@
 <link rel="stylesheet" href="../shared/calmwell.css?v=2">
 <link rel="stylesheet" href="../shared/room.css?v=2">
 <script src="../shared/calmwell.js?v=2"></script>
-<script src="theory.js?v=2"></script>
-<script src="sound.js?v=2"></script>
-<script src="engine.js?v=2"></script>
+<script src="theory.js?v=3"></script>
+<script src="sound.js?v=3"></script>
+<script src="engine.js?v=3"></script>
+<script src="mix.js?v=3"></script>
+<script src="jam.js?v=3"></script>
 <style>
 /* VOICE: plain and short; strings live in the page dictionary (tr). IDEA: a small fire-lit room where five instruments sit around
    a turning wheel, each weaving its thread. Kindle a song, tend it, keep what you play.
@@ -140,6 +142,81 @@
 #sndP{position:fixed;z-index:9;background:var(--panel);border:1px solid var(--edge);padding:8px;display:flex;flex-direction:column;gap:5px;min-width:180px}
 #sndP[hidden]{display:none}#sndP button{justify-content:flex-start;height:38px;font-size:11px;letter-spacing:.16em}
 #popBack{position:fixed;inset:0;z-index:8}#popBack[hidden]{display:none}
+/* ---------- the three views: Create (the room above), Mix and Jam. One song, one transport ---------- */
+#views{display:flex}#views button{height:34px;font-size:11px;letter-spacing:.2em;padding:0 12px 0 calc(12px + .2em)}#views button+button{border-left:0}
+#metB{width:36px;padding:0}#metB svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.3}
+body:not(.v-create) #undoB{display:none}
+body:not(.v-create) #room{display:none}
+.vw{position:fixed;inset:0;z-index:1;display:none;gap:12px 22px;
+  padding:calc(60px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(46px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
+.vw .seg button{height:34px;font-size:10px;letter-spacing:.16em;padding:0 10px 0 calc(10px + .16em)}
+.st.mute .nm{text-decoration:line-through;opacity:.6}
+/* Mix: the flame and the master dials; the five strips with names and patterns; the page switch and the effects */
+#mix{flex-direction:column}
+#mSide{display:flex;gap:14px;height:clamp(110px,19vh,170px);flex:none}
+#mFlame{flex:1;min-width:0}
+#mDials{display:flex;gap:12px;align-items:center;justify-content:center}
+.mdial{display:flex;flex-direction:column;align-items:center;gap:5px}
+.mdial .dz{width:54px;height:54px;cursor:grab;touch-action:none}
+#mMain{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+#mCols{flex:1;min-height:0;display:flex;gap:8px}
+.mcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.mcol .slots,.jg .slots{flex:none}
+.mcol .nm{height:36px;padding:0;font-size:11px;letter-spacing:.12em;color:var(--muted);overflow:hidden}
+.mcol .nm.mute{color:var(--rule);text-decoration:line-through;border-style:dashed}
+.mcol .nm.solo{border-color:var(--glow);color:#ffedc7;background:#eda85c22}
+.mcol .nm.hold{border-color:var(--ink)}
+.strip{flex:1;min-height:70px;touch-action:none;cursor:ns-resize}
+#mBottom{display:flex;flex-direction:column;gap:8px;align-items:center;flex:none}
+#mFx{visibility:hidden}#mix.fx #mFx{visibility:visible}
+@media (min-aspect-ratio:23/20){
+  #mix{flex-direction:row}#mSide{flex-direction:column;height:auto;width:clamp(150px,22%,260px)}
+  #mDials{flex-direction:column;flex:none;gap:10px}#mBottom{flex-direction:row;justify-content:space-between}}
+/* phone landscape: no flame, patterns as 2x2, the page switch at the side */
+@media (min-aspect-ratio:23/20) and (max-height:520px){
+  #mFlame{display:none}#mSide{width:auto}#mDials{gap:4px}.mdial .dz{width:44px;height:44px}.mdial .lab{font-size:9px}
+  .mcol .slots{grid-template-columns:1fr 1fr}.mcol .slot{height:22px}.mcol .nm{height:28px}
+  #mMain{flex-direction:row}#mBottom{flex-direction:column;justify-content:center;gap:12px}#mBottom .seg{flex-direction:column}#mBottom .seg button+button{border-left:1px solid var(--edge);border-top:0}}
+/* Jam: the part and its controls; the chart; the patterns of all five */
+#jam{flex-direction:column}
+#jTop{display:flex;gap:8px;align-items:center;flex:none}
+#jTop button{height:34px;font-size:10px;letter-spacing:.16em;padding:0 11px 0 calc(11px + .16em)}
+#jPartB{gap:7px}#jPartB::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+#jKeyB{margin-left:auto}#jPatB{display:none}
+#jChart{flex:1;min-height:0;touch-action:none}
+#jPats{display:flex;gap:10px;flex:none}
+.jg{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.jg .nm{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--rule);text-align:center;white-space:nowrap;overflow:hidden}
+.jg .slots{grid-template-columns:repeat(4,1fr)}
+@media (min-aspect-ratio:23/20) and (max-height:520px){
+  #jPatB{display:inline-flex}
+  #jPats{position:fixed;z-index:4;left:calc(18px + env(safe-area-inset-left));right:calc(18px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));
+    background:var(--panel);border:1px solid var(--edge);padding:10px;transform:translateY(calc(100% + 60px));transition:transform .35s}
+  #jam.pats #jPats{transform:none}
+  .vw{padding-bottom:calc(30px + env(safe-area-inset-bottom));gap:8px}
+  #line{bottom:calc(6px + env(safe-area-inset-bottom));font-size:12px}
+  #jPats{bottom:calc(30px + env(safe-area-inset-bottom))}}
+/* the key: a stepper, Easy key, and (in Jam) the instrument the names are written for */
+.keyR{display:flex;align-items:stretch;gap:0;width:100%}
+.keyR button{width:40px;padding:0;font-size:16px;letter-spacing:0}
+.keyR output{flex:1;display:flex;align-items:center;justify-content:center;border:1px solid var(--edge);border-width:1px 0;font-size:12px;letter-spacing:.12em;white-space:nowrap;padding:0 6px}
+#keyP.panel{left:auto;top:calc(56px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));transform:none;width:min(340px,calc(100vw - 28px));z-index:9;padding:18px;align-items:stretch}
+#keyP .row{display:flex;flex-direction:column;gap:7px}
+#keyP .seg button{flex:1}
+#song .easy,#keyP .easy{align-self:center;height:32px;font-size:10px;letter-spacing:.16em}
+/* phones: the view switch sits at the bottom, under the voice line */
+@media (max-width:600px) and (max-aspect-ratio:23/20){
+  #views{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom))}
+  #views button{height:38px;padding:0 16px 0 calc(16px + .2em)}
+  #line{bottom:calc(54px + env(safe-area-inset-bottom))}
+  #room{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  .vw{gap:8px;padding:calc(56px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  #mCols{gap:4px}.mcol{gap:4px}.mcol .slots{gap:2px}.mcol .slot{height:22px}.mcol .nm{font-size:9px;letter-spacing:0;height:32px}
+  #mDials{gap:6px}.mdial .dz{width:46px;height:46px}
+  #jTop{gap:5px}#jTop button{padding:0 8px 0 calc(8px + .1em);letter-spacing:.1em}
+  #jPats{gap:5px}.jg .slots{grid-template-columns:1fr 1fr;gap:2px}.jg .slot{height:22px}.jg .nm{font-size:9px;letter-spacing:0}
+}
 </style>
 </head>
 <body data-game="loom">
@@ -149,9 +226,11 @@
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name"></b></a>
+  <div class="seg" id="views"><button data-v="create" data-t="vCreate"></button><button data-v="mix" data-t="vMix"></button><button data-v="jam" data-t="vJam"></button></div>
   <button id="songB" data-t="songT"></button>
   <button id="undoB" data-t="undo" disabled></button>
   <button id="playB" data-t="play"></button>
+  <button id="metB" data-t-title="metro" data-t-label="metro" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M7.5 2.5h5l3.5 15h-12zM10 14l4.5-9.5M5.5 11.5h9"/></svg></button>
   <button id="cog" class="gear"></button>
 </header>
 <div id="room" aria-hidden="true">
@@ -180,6 +259,33 @@
     <div id="pages" hidden></div>
   </section>
 </div>
+<section id="mix" class="vw">
+  <div id="mSide">
+    <div id="mFlame"></div>
+    <div id="mDials">
+      <div class="mdial"><div class="dz" id="dRoom" role="slider" tabindex="0" data-t-label="room"></div><span class="lab" data-t="room"></span></div>
+      <div class="mdial"><div class="dz" id="dEcho" role="slider" tabindex="0" data-t-label="echo"></div><span class="lab" data-t="echo"></span></div>
+      <div class="mdial"><div class="dz" id="dTilt" role="slider" tabindex="0" data-t-label="tilt"></div><span class="lab" data-t="tilt"></span></div>
+    </div>
+  </div>
+  <div id="mMain">
+    <div id="mCols"></div>
+    <div id="mBottom">
+      <div class="seg" id="mFx"><button data-fx="muffle" data-t="fx.muffle"></button><button data-fx="echo" data-t="fx.echo"></button><button data-fx="space" data-t="fx.space"></button><button data-fx="stutter" data-t="fx.stutter"></button></div>
+      <div class="seg" id="mPages"><button data-p="level" data-t="level"></button><button data-p="tone" data-t="tone"></button><button data-p="fx" data-t="fx"></button></div>
+    </div>
+  </div>
+</section>
+<section id="jam" class="vw">
+  <div id="jTop"><button id="jPartB" aria-haspopup="true"></button><button id="jPlayB" data-t="iplay" aria-pressed="false"></button><button id="jPatB" data-t="patterns"></button><button id="jKeyB"></button></div>
+  <div id="jChart"></div>
+  <div id="jPats"></div>
+</section>
+<section class="panel" id="keyP" hidden data-t-label="key">
+  <div class="row"><span class="lab" data-t="key"></span><div class="keyR"></div><button class="easy" data-t="easyKey"></button></div>
+  <div class="row"><span class="lab" data-t="myInst"></span><div class="seg" id="instG"></div></div>
+  <div class="acts"><button class="close" data-t="close"></button></div>
+</section>
 <section id="kindle" hidden>
   <h2 data-t="k.title"></h2>
   <div class="row"><span class="lab" data-t="mood"></span><div class="seg" data-k="mood"></div></div>
@@ -204,7 +310,7 @@
     <div class="row"><span class="lab" data-t="mood"></span><div class="seg" id="sMood"></div></div>
     <div class="row"><span class="lab" data-t="metre"></span><div class="seg" id="sMetre"></div></div>
     <div class="row"><label class="cw-lab" for="sTempo"><span data-t="tempo"></span><output id="oTempo"></output></label><input type="range" id="sTempo" min="60" max="120" step="4"></div>
-    <div class="row roomR"><canvas id="roomC" role="slider" tabindex="0" data-t-label="room"></canvas><span class="cw-lab"><span data-t="room"></span><output id="oRoom"></output></span></div>
+    <div class="row"><span class="lab" data-t="key"></span><div class="keyR"></div><button class="easy" data-t="easyKey"></button></div>
     <div class="acts"><button id="sClear" data-t="clearAll"></button><button id="sKindle" data-t="rekindle"></button><button class="close" data-t="close"></button></div>
   </div>
   <div class="pane" id="paneList" hidden>
@@ -222,7 +328,7 @@
 <div id="popBack" hidden></div>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
-  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li><li data-th="how.5"></li></ul>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li><li data-th="how.5"></li><li data-th="how.6"></li></ul>
   <button class="close" data-t="close"></button>
 </section>
 <p id="nogl" data-t="nogl"></p>
@@ -266,7 +372,16 @@ const tr=Calmwell.i18n({en:{
   'u.keep':'Keep','u.clear':'Clear','u.steps':'a step','u.grow':'Grow','u.sound':'the sound','u.level':'the level','u.room':'Room','u.bars':'Bars','u.clearAll':'Clear all',
   'u.density':'Density','u.wander':'Wander','u.mood':'the mood','u.metre':'the metre','u.tempo':'the tempo','u.kindle':'Kindle',
   kindled:'A new start: {mood}, {metre}, {bpm} a minute.',empty:'An empty loom. Play the pads and keep, or turn Grow.',
-  welcome:'Welcome back. Press play.'
+  welcome:'Welcome back. Press play.',
+  'how.6':'<b>Mix</b> plays the song: tap a name to mute it, hold it for solo, and turn the strips into Level, Tone or FX. On FX, pick an effect and hold a strip: higher is more. <b>Jam</b> scrolls what is coming, so you can play along on a real instrument; <b>I\'ll play it</b> silences that part.',
+  vCreate:'Create',vMix:'Mix',vJam:'Jam',metro:'Metronome',metroOn:'Metronome on.',metroOff:'Metronome off.',
+  tone:'Tone',fx:'FX','fx.muffle':'Muffle','fx.echo':'Echo','fx.space':'Space','fx.stutter':'Stutter',echo:'Echo',tilt:'Tilt',
+  mMuted:'{t} muted.',mBack:'{t} back on.',soloOn:'Solo: {t}.',soloOff:'Solo off.',fxHint:'Hold a strip: higher is more.',
+  'fxSay.muffle':'Muffle: hold a strip to close it in.','fxSay.echo':'Echo: hold a strip to throw it into the echo.','fxSay.space':'Space: hold a strip to send it far away.','fxSay.stutter':'Stutter: hold a strip; higher chops faster.',
+  part:'Part',iplay:'I\'ll play it',iplayOn:'{t} is silent: the part is yours.',iplayOff:'{t} plays again.',patterns:'Patterns',
+  key:'Key',myInst:'My instrument',easyKey:'Easy key',keyCap:'{t} {m} · {a}',noAcc:'no \u266f or \u266d',keySet:'Key: {k}.',nextC:'next {c}',
+  'mode.ember':'lydian','mode.day':'major','mode.dusk':'dorian','mode.night':'minor',instSet:'Names written for a {i} instrument.',
+  'u.key':'the key','u.echo':'Echo','u.tilt':'Tilt'
 },pl:{
   'game.loom.desc':'Pięć instrumentów wokół obracającego się koła. Rozpal piosenkę, graj do niej, zachowaj, co ci się podoba, i przełączaj wzory, by ją rozbudować.',
   'how.1':'<b>Koło</b> obraca się raz na takt; góra to jedynka. Jego pierścienie to takty instrumentu, na którym grasz, akordy leżą na obręczy, a progresja jest zapisana pod ogniem.',
@@ -302,7 +417,16 @@ const tr=Calmwell.i18n({en:{
   'u.keep':'zachowanie','u.clear':'czyszczenie','u.steps':'krok','u.grow':'wzrost','u.sound':'brzmienie','u.level':'głośność','u.room':'przestrzeń','u.bars':'liczba taktów','u.clearAll':'czyszczenie wszystkiego',
   'u.density':'gęstość','u.wander':'wędrówka','u.mood':'nastrój','u.metre':'metrum','u.tempo':'tempo','u.kindle':'rozpalenie',
   kindled:'Nowy początek: {mood}, {metre}, {bpm} na minutę.',empty:'Puste krosno. Zagraj na padach i zachowaj albo obróć Wzrost.',
-  welcome:'Witaj z powrotem. Wciśnij Graj.'
+  welcome:'Witaj z powrotem. Wciśnij Graj.',
+  'how.6':'<b>Miks</b> to granie piosenki: stuknij nazwę, by wyciszyć instrument, przytrzymaj, by grał solo, a paski przełączaj między Głośnością, Barwą i Efektami. W Efektach wybierz efekt i przytrzymaj pasek: wyżej znaczy mocniej. <b>Dżem</b> przewija to, co nadchodzi, żebyś mógł grać razem na prawdziwym instrumencie; <b>Zagram to</b> wycisza tę partię.',
+  vCreate:'Stwórz',vMix:'Miks',vJam:'Dżem',metro:'Metronom',metroOn:'Metronom włączony.',metroOff:'Metronom wyłączony.',
+  tone:'Barwa',fx:'Efekty','fx.muffle':'Stłum','fx.echo':'Echo','fx.space':'Głębia','fx.stutter':'Szatkuj',echo:'Echo',tilt:'Jasność',
+  mMuted:'{t}: wyciszone.',mBack:'{t}: znowu gra.',soloOn:'Solo: {t}.',soloOff:'Koniec solo.',fxHint:'Przytrzymaj pasek: wyżej znaczy mocniej.',
+  'fxSay.muffle':'Stłum: przytrzymaj pasek, by go przygasić.','fxSay.echo':'Echo: przytrzymaj pasek, by rzucić go w echo.','fxSay.space':'Głębia: przytrzymaj pasek, by odesłać go daleko.','fxSay.stutter':'Szatkuj: przytrzymaj pasek; wyżej tnie szybciej.',
+  part:'Partia',iplay:'Zagram to',iplayOn:'{t} milknie: ta partia jest twoja.',iplayOff:'{t} znowu gra.',patterns:'Wzory',
+  key:'Tonacja',myInst:'Mój instrument',easyKey:'Łatwa tonacja',keyCap:'{t} {m} · {a}',noAcc:'bez znaków',keySet:'Tonacja: {k}.',nextC:'potem {c}',
+  'mode.ember':'lidyjska','mode.day':'dur','mode.dusk':'dorycka','mode.night':'moll',instSet:'Nazwy zapisane dla instrumentu w {i}.',
+  'u.key':'tonacja','u.echo':'echo','u.tilt':'jasność'
 }});
 const E=Loom.engine;
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -347,7 +471,7 @@ const FS_SCENE=HEAD+`
 uniform vec2 sres,view;
 uniform float D,time,shown,heat;
 uniform vec4 wheel;          // centre, radius, bar pulse
-uniform vec4 flame;          // level, lean, -, room shown
+uniform vec4 flame;          // level, lean, the wheel's disc shown (0 in Mix), room shown
 uniform vec2 fx;             // a flare (Kindle, Keep, Grow): strength now, seconds since it began
 uniform sampler2D light;     // the fire-lit surfaces, drawn at the dither grid
 out vec4 o;
@@ -376,8 +500,8 @@ void main(){
     /* the disc: dark, warmed from the middle by the fire */
     vec3 disc=NIGHT*.40+F*.05+EMBER*(.05+.20*lv)*exp(-pow(pr/R,2.)*2.4)+GLOW*.05*lv*exp(-pow(pr/R,2.)*7.);
     disc+=GLOW*.10*wheel.w*exp(-pow((sdW+D*2.)/(D*3.),2.));
-    col=mix(col,disc,inW*sh);
-    col+=EMBER*(.07+.05*wheel.w)*exp(-pow(sdW/(D*5.),2.))*sh;
+    col=mix(col,disc,inW*sh*flame.z);
+    col+=EMBER*(.07+.05*wheel.w)*exp(-pow(sdW/(D*5.),2.))*sh*flame.z;
     /* the flame: a teardrop that grows a little with the music, breathes, and sways gently toward whoever just played */
     float S=R*.27;vec2 u=vec2(wc.x,R*.16-wc.y)/S;
     float h=.8+.6*lv+.035*sin(time*2.3)*(.4+lv),y=u.y;
@@ -389,7 +513,7 @@ void main(){
     fl=mix(fl,CREAM,smoothstep(.72,.98,inten)*smoothstep(h*.8,0.,y));
     col=mix(col,fl,smoothstep(0.,.28,inten)*sh);
     vec2 hc=u-vec2(flame.y*.2,h*.38);
-    col+=EMBER*.16*(.35+lv)*exp(-dot(hc,hc)*1.3)*sh*inW;
+    col+=EMBER*.16*(.35+lv)*exp(-dot(hc,hc)*1.3)*sh*mix(1.,inW,flame.z);
   }
   /* the flare's sweep: a warm wave running out from the fire through the glow */
   if(fx.x>.001){float sw=fx.y*1.05,ring=exp(-pow((rr-sw)/(.08+.14*fx.y),2.));
@@ -432,12 +556,16 @@ const sharp=$('#sharp'),g2=sharp.getContext('2d');
 const lc=document.createElement('canvas'),lx=lc.getContext('2d');   // the light layer, one pixel per dither cell
 let W,H,D,px,sw,sh,dpr=1,phone=false;
 
+/* ---------- slot buttons: the same in Create's stations, Mix and Jam; polled together ---------- */
+const slotEls=[];
+function slotBtns(i){return [0,1,2,3].map(k=>{const b=document.createElement('button');b.className='slot';b.dataset.k=k;b.innerHTML=LETTER[k]+'<i></i>';
+  b.onclick=()=>pickSlot(i,k);slotEls.push({i,k,b});return b;});}
 /* ---------- the stations (built once) ---------- */
 const stEls=[];
 for(let i=0;i<5;i++){
   const s=document.createElement('div');s.className='st';s.dataset.i=i;
-  s.innerHTML=`<div class="nm" data-t="tr.${i}"></div>
-    <div class="body"><div class="slots">${[0,1,2,3].map(k=>`<button class="slot" data-k="${k}">${LETTER[k]}<i></i></button>`).join('')}</div><div class="fad"></div></div>`;
+  s.innerHTML=`<div class="nm" data-t="tr.${i}"></div><div class="body"><div class="slots"></div><div class="fad"></div></div>`;
+  s.querySelector('.slots').append(...slotBtns(i));
   stEls.push(s);
 }
 for(const i of ORDER)$('#stations').append(stEls[i]);
@@ -451,6 +579,8 @@ const padCount=t=>t===4&&!phone?16:8;
 /* Lead has 16 notes; where only 8 rows fit, Low/High picks which half the pads and steps show */
 let oct=0;const rowOff=()=>E.focus===4&&padCount(4)===8?oct:0;
 function measure(){
+  if(pane==='mix'){MX.measure();return;}
+  if(pane==='jam'){JM.measure();return;}
   const wz=rect($('#wheelZ'));
   WH={cx:wz.x+wz.w/2,cy:wz.y+wz.h/2,R:Math.max(40,Math.min(wz.w,wz.h)/2-14)};
   STR=stEls.map(s=>({fad:rect(s.querySelector('.fad')),box:rect(s)}));
@@ -517,7 +647,7 @@ function apply(ev,t){
   const i=ev.track;act[i]=Math.min(1.4,act[i]+.55);lastTrack=i;
   if(i===2&&ev.n!==chordPad){chordPad=ev.n;refreshLabels();}   // bass and arp pads name the notes of the chord now sounding
   /* the flame leans toward the station that played */
-  const s=STR[i];if(s&&WH.R){const dx=s.box.x+s.box.w/2-WH.cx;leanT=clamp(dx/(WH.R*2.2),-1,1)*.9;}
+  const s=pane==='create'&&STR[i];if(s&&WH.R){const dx=s.box.x+s.box.w/2-WH.cx;leanT=clamp(dx/(WH.R*2.2),-1,1)*.9;}
   const vn=ev.n-(i===E.focus?rowOff():0);
   if(i===E.focus&&!ev.live&&vn>=0&&vn<padCount(i)){padFx[vn]=padFx[vn]||{t:-9,held:0};padFx[vn].s=t;}   // a pattern's note: a soft glow, not a press
 }
@@ -536,7 +666,7 @@ const isEmpty=()=>E.song.tracks.every(t=>t.slots.every(p=>!p));
 async function enter(next){
   if(!began){began=true;startT=pnow();
     try{await E.begin();}catch(e){console.warn(e);}}
-  intro.classList.add('gone');hud.classList.add('on');room.classList.add('on');room.removeAttribute('aria-hidden');
+  intro.classList.add('gone');hud.classList.add('on');room.classList.add('on');room.removeAttribute('aria-hidden');document.body.classList.add('inroom');M.apply();
   refreshLabels();syncSong();
   if(next==='kindle')openKindle();else toRoom();
 }
@@ -570,6 +700,7 @@ function buildKindle(){
       b.onclick=()=>{prefs[k]=v;Calmwell.save('loom-prefs',prefs);for(const x of seg.children)x.setAttribute('aria-pressed',String(x===b));};seg.append(b);}}
 }
 function openKindle(){
+  if(pane!=='create')setPane('create',true);
   mode='kindle';kindledHere=false;openSong(false);buildKindle();
   $('#kKeep').hidden=true;$('#kBack').hidden=false;$('#kHint').textContent=tr('k.hint');
   room.classList.add('k');kindleEl.hidden=false;placeKindle();requestAnimationFrame(()=>kindleEl.classList.add('on'));
@@ -619,7 +750,7 @@ function syncSong(){
   for(const b of $('#sMood').children)b.setAttribute('aria-pressed',String(b.dataset.v===s.mood));
   for(const b of $('#sMetre').children)b.setAttribute('aria-pressed',String(+b.dataset.v===s.metre));
   if(!slid.sTempo){$('#sTempo').value=s.bpm;}$('#oTempo').textContent=s.bpm;
-  $('#oRoom').textContent=Math.round(s.room*100)+'%';drawRoom();
+  syncKey();
   const h=$('#sCap'),c=(E.songs?(curSong()+1)+' · ':'')+songCaption();if(h.textContent!==c)h.textContent=c;
   renderLists();
 }
@@ -662,47 +793,91 @@ function wrapRange(el,label,track,set){
   el.addEventListener('input',()=>{const keyb=!end;if(keyb)open();set(+el.value);if(keyb)close();});
   el.addEventListener('change',close);el.addEventListener('pointerup',close);el.addEventListener('pointercancel',close);
 }
-/* Room: a small dial of its own, turned like the Tone dial */
-const roomC=$('#roomC'),rx=roomC.getContext('2d'),RK0=PI*.75,RKS=PI*1.5;
-function drawRoom(){
-  const d=Math.min(devicePixelRatio||1,3),S=64;if(roomC.width!==S*d){roomC.width=roomC.height=S*d;}
-  const v=E.song?E.song.room:0,x=S/2,y=S/2,R=S*.36;rx.setTransform(d,0,0,d,0,0);rx.clearRect(0,0,S,S);rx.lineCap='round';
-  const ar=(a0,a1,w,c)=>{rx.beginPath();rx.arc(x,y,R,a0,a1);rx.lineWidth=w;rx.strokeStyle=c;rx.stroke();};
-  ar(RK0,RK0+RKS,1,rgba(INK,.35));if(v>.002){ar(RK0,RK0+RKS*v,6,rgba(HUE.ember,.18));ar(RK0,RK0+RKS*v,2.4,rgba(HUE.glow,.9));}
-  const a=RK0+RKS*v;rx.beginPath();rx.arc(x+Math.cos(a)*R,y+Math.sin(a)*R,4,0,TAU);rx.fillStyle=CREAM;rx.fill();
-  roomC.setAttribute('aria-valuenow',Math.round(v*100));
+/* small dials (Mix: Room, Echo, Tilt): drawn on the sharp layer into their boxes, turned round the arc; a turn is one undo step */
+const RK0=PI*.75,RKS=PI*1.5;
+function drawDial(r,v,centre){
+  if(!r||r.w<4)return;const x=r.x+r.w/2,y=r.y+r.h/2,R=r.w*.36;g2.lineCap='round';
+  arc(x,y,R,RK0,RK0+RKS,1,rgba(INK,.35));
+  const a0=centre?RK0+RKS/2:RK0,a1=RK0+RKS*v,lo=Math.min(a0,a1),hi=Math.max(a0,a1);
+  if(hi-lo>.01){arc(x,y,R,lo,hi,6,rgba(HUE.ember,.18));arc(x,y,R,lo,hi,2.4,rgba(HUE.glow,.9));}
+  if(centre)spoke(x,y,a0,R+4,R+8,1.2,rgba(INK,.55));
+  dot(x+Math.cos(a1)*R,y+Math.sin(a1)*R,4,CREAM);
 }
-{let d=null;
-  const val=e=>{const r=roomC.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let a=Math.atan2(e.clientY-cy,e.clientX-cx)-RK0;a=((a%TAU)+TAU)%TAU;return a>RKS?(E.song.room>.5?1:0):a/RKS;};
-  const set=v=>{E.setRoom(clamp(v,0,1));$('#oRoom').textContent=Math.round(E.song.room*100)+'%';drawRoom();};
-  roomC.addEventListener('pointerdown',e=>{e.preventDefault();try{roomC.setPointerCapture(e.pointerId);}catch(_){}d={id:e.pointerId,end:E.gesture('room')};set(val(e));});
-  roomC.addEventListener('pointermove',e=>{if(d&&d.id===e.pointerId)set(val(e));});
-  const up=e=>{if(!d||d.id!==e.pointerId)return;d.end();d=null;};roomC.addEventListener('pointerup',up);roomC.addEventListener('pointercancel',up);
-  roomC.addEventListener('keydown',e=>{const k={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key];if(k){e.preventDefault();set(E.song.room+k);}});}
+function dialInput(el,get,set,label,centre){let d=null;
+  const snap=v=>centre&&Math.abs(v-.5)<.035?.5:v;
+  const val=e=>{const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let a=Math.atan2(e.clientY-cy,e.clientX-cx)-RK0;a=((a%TAU)+TAU)%TAU;return a>RKS?(get()>.5?1:0):snap(a/RKS);};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}d={id:e.pointerId,end:E.gesture(label)};set(val(e));});
+  el.addEventListener('pointermove',e=>{if(d&&d.id===e.pointerId)set(val(e));});
+  const up=e=>{if(!d||d.id!==e.pointerId)return;d.end();d=null;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('keydown',e=>{const k={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key];if(k){e.preventDefault();set(clamp(get()+k,0,1));}});}
 wrapRange($('#sTempo'),'tempo',()=>undefined,v=>{E.setTempo(v);$('#oTempo').textContent=v;});
 wrapRange($('#densR'),'density',()=>E.focus,v=>E.setDensity(E.focus,v/100));
 $('#sKindle').onclick=()=>{openSong(false);openKindle();};
 $('#sClear').onclick=()=>{openSong(false);if(isEmpty())return;E.clearAll();Hap.go([10,60,20]);say(tr('clearedAll'));buildPages(true);measure();};
 
 /* ---------- HUD ---------- */
-const togglePlay=()=>{if(E.playing)E.stop();else E.play();Hap.go(8);};
+const togglePlay=()=>{if(E.playing)E.stop();else E.play({count:pane==='jam'});Hap.go(8);};
 $('#playB').onclick=togglePlay;
 const doUndo=()=>{if(E.canUndo()){E.undo();Hap.go(10);}};
 $('#undoB').onclick=doUndo;
 
+/* ---------- views, metronome, mutes, key: what Create, Mix and Jam share ---------- */
+const ui=Object.assign({pane:'create',metro:false,inst:0,part:4},Calmwell.load('loom-ui',{}));
+const saveUi=()=>{try{Calmwell.save('loom-ui',ui);}catch(e){}};
+let pane='create';
+function setPane(p,quiet){
+  if(!['create','mix','jam'].includes(p))p='create';
+  if(mode==='kindle'&&p!=='create')kDone();
+  const was=pane;pane=p;ui.pane=p;saveUi();
+  document.body.classList.remove('v-create','v-mix','v-jam');document.body.classList.add('v-'+p);
+  for(const b of $$('#views button'))b.setAttribute('aria-pressed',String(b.dataset.v===p));
+  if(was!==p){if(was==='mix')MX.hide();if(was==='jam')JM.hide();}
+  closeSnd();M.apply();domCache.clear();measure();if(!quiet)Hap.go(5);
+}
+for(const b of $$('#views button'))b.onclick=()=>setPane(b.dataset.v);
+E.metro=!!ui.metro;
+$('#metB').onclick=()=>{E.metro=ui.metro=!E.metro;saveUi();Hap.go(5);say(tr(E.metro?'metroOn':'metroOff'));};
+/* mutes are performance, not the song: Mix's mute and solo, and Jam's "I'll play it" (only while in Jam) */
+const M={mute:[0,0,0,0,0],solo:-1,iplay:false,
+  muted(i){return !!this.mute[i]||(this.solo>=0&&this.solo!==i)||(pane==='jam'&&this.iplay&&ui.part===i);},
+  apply(){const s=Loom.sound;if(!s.setMute||!s.ac)return;for(let i=0;i<5;i++)s.setMute(i,this.muted(i));}};
+/* the key: a stepper and Easy key (song sheet, Jam), and the instrument the names are written for (Jam) */
+const INST=[0,2,9,7],INSTN=['C','B\u266d','E\u266d','F'];
+const inst=()=>INST[ui.inst]||0;
+const keyInfo=(k=E.song.key)=>Loom.theory.keyInfo(E.song.mood,k,inst());
+const keyCap=()=>{const i=keyInfo();return tr('keyCap',{t:i.tonic,m:tr('mode.'+E.song.mood),a:i.n?i.n+i.sign:tr('noAcc')});};
+const keyShort=()=>{const i=keyInfo();return i.tonic+(i.n?' \u00b7 '+i.n+i.sign:'');};
+function setKey(k){if(k===E.song.key)return;E.setKey(k);syncKey();say(tr('keySet',{k:keyCap()}));Hap.go(5);}
+function buildKey(){
+  for(const box of $$('.keyR')){box.innerHTML='';const mk=(t,d)=>{const b=document.createElement('button');b.textContent=t;b.dataset.d=d;b.onclick=()=>setKey(clamp(E.song.key+d,-6,5));return b;};
+    box.append(mk('\u2212',-1),document.createElement('output'),mk('+',1));}
+  for(const b of $$('.easy'))b.onclick=()=>setKey(Loom.theory.easyKey(E.song.mood,inst()));
+  const g=$('#instG');g.innerHTML='';INSTN.forEach((n,k)=>{const b=document.createElement('button');b.textContent=n;b.dataset.i=k;
+    b.onclick=()=>{ui.inst=k;saveUi();syncKey();Hap.go(5);say(tr('instSet',{i:n}));};g.append(b);});
+}
+function syncKey(){const c=keyCap();
+  for(const o of $$('.keyR output'))if(o.textContent!==c)o.textContent=c;
+  for(const b of $$('.keyR button'))b.disabled=E.song.key+(+b.dataset.d)<-6||E.song.key+(+b.dataset.d)>5;
+  for(const b of $$('.easy'))b.disabled=keyInfo().n===0;
+  for(const b of $('#instG').children)b.setAttribute('aria-pressed',String(+b.dataset.i===ui.inst));
+  const j=$('#jKeyB'),t=tr('key')+' '+keyShort();if(j.textContent!==t)j.textContent=t;}
+buildKey();
+const openKey=Calmwell.panel(null,$('#keyP'),v=>{pop(v?()=>openKey(false):null);if(v)syncKey();});
+$('#jKeyB').onclick=()=>openKey($('#keyP').hidden);
+
 /* ---------- stations ---------- */
 function focusTrack(i){if(i===E.focus)return;E.setFocus(i);stepPage=0;pinT=-9;refreshLabels();measure();Hap.go(5);}
+function pickSlot(i,k){
+  const t=tname(i),S=LETTER[k];E.select(i,k);Hap.go(6);
+  const st=E.state(i);
+  if(st.queued===k)say(tr('slot.next',{s:S}));
+  else if(st.queued===-1)say(tr('slot.stop',{t}));
+  else if(!E.pattern(i,k))say(tr('slot.empty',{s:S}));
+  else if(st.on===k)say(tr(E.playing?'slot.stay':'slot.now',{s:S,t}));
+  else if(st.on<0)say(tr('slot.off',{t}));
+}
 stEls.forEach((s,i)=>{
   s.querySelector('.nm').onclick=()=>focusTrack(i);
-  s.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{
-    const k=+b.dataset.k,t=tname(i),S=LETTER[k];E.select(i,k);Hap.go(6);
-    const st=E.state(i);
-    if(st.queued===k)say(tr('slot.next',{s:S}));
-    else if(st.queued===-1)say(tr('slot.stop',{t}));
-    else if(!E.pattern(i,k))say(tr('slot.empty',{s:S}));
-    else if(st.on===k)say(tr(E.playing?'slot.stay':'slot.now',{s:S,t}));
-    else if(st.on<0)say(tr('slot.off',{t}));
-  });
   fader(s.querySelector('.fad'),()=>i);
 });
 function fader(el,track){
@@ -726,14 +901,17 @@ $('#growB').onclick=()=>{const end=E.gesture('grow',E.focus);E.grow(E.focus,0);e
 const SND0=[['hand','soft','wood'],['round','pluck','hum'],['pad','keys','choir'],['tongue','kalimba','glass'],['reed','softlead','chime']];
 const sounds=i=>(Loom.sound.SOUNDS&&Loom.sound.SOUNDS[i])||SND0[i];
 const soundName=i=>tr('snd.'+sounds(i)[clamp(E.song.tracks[i].sound|0,0,2)]);
-const closeSnd=()=>{$('#sndP').hidden=true;$('#sndB').setAttribute('aria-expanded','false');if(popClose===closeSnd)pop(null);};
-$('#sndB').onclick=()=>{const P=$('#sndP');if(!P.hidden)return closeSnd();
-  const i=E.focus,cur=E.song.tracks[i].sound|0;P.innerHTML='';
-  sounds(i).forEach((id,k)=>{const b=document.createElement('button');b.textContent=tr('snd.'+id);b.setAttribute('role','menuitemradio');b.setAttribute('aria-pressed',String(k===cur));
-    b.onclick=()=>{closeSnd();if(k!==cur){E.setSound(i,k);say(tr('soundSet',{t:tname(i),s:tr('snd.'+id)}));}};P.append(b);});
-  P.hidden=false;const r=$('#sndB').getBoundingClientRect(),h=P.offsetHeight,w=P.offsetWidth;
+/* a small list dropping from its button (the sound here, the part in Jam) */
+const closeSnd=()=>{const P=$('#sndP');P.hidden=true;if(P._btn)P._btn.setAttribute('aria-expanded','false');if(popClose===closeSnd)pop(null);};
+function popMenu(btn,items,cur,pick){const P=$('#sndP');if(!P.hidden){const same=P._btn===btn;closeSnd();if(same)return;}
+  P.innerHTML='';P._btn=btn;
+  items.forEach((t,k)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('role','menuitemradio');b.setAttribute('aria-pressed',String(k===cur));
+    b.onclick=()=>{closeSnd();pick(k);};P.append(b);});
+  P.hidden=false;const r=btn.getBoundingClientRect(),h=P.offsetHeight,w=P.offsetWidth;
   P.style.left=clamp(r.left,8,innerWidth-w-8)+'px';P.style.top=(r.bottom+6+h>innerHeight-8?r.top-6-h:r.bottom+6)+'px';
-  $('#sndB').setAttribute('aria-expanded','true');pop(closeSnd);};
+  btn.setAttribute('aria-expanded','true');pop(closeSnd);}
+$('#sndB').onclick=()=>{const i=E.focus,cur=E.song.tracks[i].sound|0;
+  popMenu($('#sndB'),sounds(i).map(id=>tr('snd.'+id)),cur,k=>{if(k!==cur){E.setSound(i,k);say(tr('soundSet',{t:tname(i),s:tr('snd.'+sounds(i)[k])}));}});};
 /* Lead's Low/High, where only 8 rows fit */
 for(const b of $$('#octG button'))b.onclick=()=>{oct=+b.dataset.o;padFx.length=0;pinT=-9;Hap.go(5);};
 /* Bars: how long the slot is. Auto lets Keep choose 1, 2 or 4 */
@@ -827,9 +1005,10 @@ function buildPages(force){
 /* ---------- keys: space plays, Z undoes, 1-8 (and Q-I for the upper lead pads) play, arrows move the focus ---------- */
 const PADKEYS='12345678qwertyui';
 addEventListener('keydown',e=>{
-  if(mode!=='room'||!$('#how').hidden||!songP.hidden||!$('#pick').hidden||e.target.tagName==='INPUT')return;
+  if(mode!=='room'||!$('#how').hidden||!songP.hidden||!$('#pick').hidden||!$('#keyP').hidden||e.target.tagName==='INPUT')return;
   const k=e.key.toLowerCase();
   if(k===' '){e.preventDefault();if(!e.repeat)togglePlay();return;}
+  if(pane!=='create')return;
   if(k==='z'){e.preventDefault();doUndo();return;}
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   if(k==='arrowleft'||k==='arrowright'){focusTrack(ORDER[(ORDER.indexOf(E.focus)+(k==='arrowleft'?4:1))%5]);return;}
@@ -977,13 +1156,15 @@ const setIf=(el,k,v,fn)=>{const key=el.id+'|'+(el.dataset.k??'')+'|'+(el.parentN
 function pollDom(){
   const u=$('#undoB'),can=E.canUndo();if(u.disabled===can)u.disabled=!can;
   setIf($('#playB'),'t',E.playing?'stop':'play',v=>{$('#playB').textContent=tr(v);$('#playB').setAttribute('aria-pressed',String(v==='stop'));});
-  stEls.forEach((s,i)=>{
-    const st=E.state(i);s.classList.toggle('focus',i===E.focus);
-    s.querySelectorAll('.slot').forEach((b,k)=>{
-      const cls='slot'+(E.pattern(i,k)?' full':'')+(st.on===k?' on':'')+(st.queued===k||(st.queued===-1&&st.on===k)?' q':'')+(st.sel===k?' sel':'');
-      if(b.className!==cls)b.className=cls;
-      const p=st.on===k&&st.len>0&&st.pos>=0?(st.pos/st.len).toFixed(3):'0';if(b.style.getPropertyValue('--p')!==p)b.style.setProperty('--p',p);});
-  });
+  const sts=[0,1,2,3,4].map(i=>E.state(i));
+  for(const {i,k,b} of slotEls){if(!b.offsetParent)continue;const st=sts[i];
+    const cls='slot'+(E.pattern(i,k)?' full':'')+(st.on===k?' on':'')+(st.queued===k||(st.queued===-1&&st.on===k)?' q':'')+(st.sel===k&&pane==='create'?' sel':'');
+    if(b.className!==cls)b.className=cls;
+    const p=st.on===k&&st.len>0&&st.pos>=0?(st.pos/st.len).toFixed(3):'0';if(b.style.getPropertyValue('--p')!==p)b.style.setProperty('--p',p);}
+  setIf($('#metB'),'m',E.metro,v=>$('#metB').setAttribute('aria-pressed',String(v)));
+  if(pane==='mix'){MX.poll();return;}
+  if(pane==='jam'){JM.poll();return;}
+  stEls.forEach((s,i)=>{s.classList.toggle('focus',i===E.focus);s.classList.toggle('mute',M.muted(i));});
   const f=E.focus;
   setIf($('#bName'),'t',tname(f),v=>$('#bName').textContent=v);
   setIf($('#knobL'),'t',tr('knob.'+f),v=>$('#knobL').textContent=v);
@@ -1014,14 +1195,14 @@ let shownA=.55,lastPt=pnow(),fLean=0;
 /* sparks: loose particles lifted off the tip, carried by warm moving air, cooling as they rise */
 const sparks=[];let sparkAcc=0;
 /* a flare: the fire leaps and a wave of warmth runs out; Kindle is the big one (1), Keep and Grow small ones */
-let flareT=-9,flareA=0;
+let flareT=-9,flareA=0,FL=null;   // FL: where the flame burns (the wheel in Create, Mix's flame box, none in Jam)
 const flareStr=t=>{const a=t-flareT;return a<0||a>5?0:flareA*(a<.12?a/.12:Math.exp(-(a-.12)*1.7));};
 function flareGo(a){if(still)return;const t=pnow();flareA=Math.max(a,flareStr(t));flareT=t;
-  if(!WH.R)return;const R=WH.R,S=R*.27;
-  for(let k=Math.round(18*a);k>0;k--)sparks.push({x:WH.cx+(Math.random()-.5)*S*.5,y:WH.cy+R*.16-S*(.6+Math.random()*.6),
+  if(!FL||!FL.R)return;const R=FL.R,S=R*.27;
+  for(let k=Math.round(18*a);k>0;k--)sparks.push({x:FL.cx+(Math.random()-.5)*S*.5,y:FL.cy+R*.16-S*(.6+Math.random()*.6),
     vx:(Math.random()-.5)*R*.5*a,vy:-R*(.15+Math.random()*.35)*(.5+a),age:0,life:1.2+Math.random()*1.6,big:Math.random()<.4,ph:Math.random()*TAU});}
 function stepSparks(dt,t,show){
-  const R=WH.R,S=R*.27,h=.8+.6*(lvl+flareStr(t)*1.3),tipY=WH.cy+R*.16-h*S,tipX=WH.cx+fLean*h*h*.18*S;
+  const WH=FL,R=WH.R,S=R*.27,h=.8+.6*(lvl+flareStr(t)*1.3),tipY=WH.cy+R*.16-h*S,tipX=WH.cx+fLean*h*h*.18*S;
   sparkAcc+=dt*(.3+2.2*lvl*lvl);
   while(sparkAcc>=1){sparkAcc-=1+Math.random()*.6;if(sparks.length<24)sparks.push({
     x:tipX+(Math.random()-.5)*S*.35,y:tipY+S*(.15+Math.random()*.3),
@@ -1050,29 +1231,36 @@ function draw(){
   const busy=Math.min(1,act.reduce((a,b)=>a+b,0)*.28),target=clamp(Math.max(lv*1.8,busy*.8),0,1);
   lvl+=(target-lvl)*(target>lvl?.2:.05);leanT*=.985;lean+=(leanT-lean)*.06;
   fLean+=(clamp(lean,-.6,.6)*.5-fLean)*(1-Math.exp(-dt*1.2));       // the flame only sways softly
+  FL=pane==='create'?WH:pane==='mix'?MX.flame():null;
   if(inRoom)pollDom();
-  if(inRoom&&view==='steps'){const g=grid();if(E.playing&&g.st.on===g.st.sel&&g.st.pos>=0&&pt-pinT>3){const pg=Math.floor(g.st.pos/g.ps);if(pg!==stepPage)stepPage=pg;}buildPages();}
+  if(inRoom&&pane==='create'&&view==='steps'){const g=grid();if(E.playing&&g.st.on===g.st.sel&&g.st.pos>=0&&pt-pinT>3){const pg=Math.floor(g.st.pos/g.ps);if(pg!==stepPage)stepPage=pg;}buildPages();}
   const show=inRoom?(still?1:clamp((pt-startT)/1.6,0,1)):0;
   /* light layer */
   lx.setTransform(1,0,0,1,0,0);lx.clearRect(0,0,sw,sh);
   if(inRoom){
     lx.setTransform(1/D,0,0,1/D,0,0);lx.globalAlpha=show;
-    LT.x=WH.cx+lean*WH.R*.1;LT.y=WH.cy-WH.R*.05;
-    for(const r of growShown?[KN,GR]:[KN]){const g=lightGrad(r,1,HUE.ember,.18+.25*lvl,.02);lx.fillStyle='rgba(30,18,16,.9)';lx.beginPath();lx.arc(r.x+r.w/2,r.y+r.h/2,r.w*.36,0,TAU);lx.fill();lx.fillStyle=g;lx.fill();}
-    if(mode==='room'){if(view==='pads')drawLightPads(pt,lvl);else drawLightSteps(grid(),pt,lvl);}
+    if(FL){LT.x=FL.cx+lean*FL.R*.1;LT.y=FL.cy-FL.R*.05;}else{LT.x=W/2;LT.y=H*.4;}
+    if(pane==='mix')MX.light(pt,lvl,dt);
+    else if(pane==='jam')JM.light(pt,lvl);
+    else{
+      for(const r of growShown?[KN,GR]:[KN]){const g=lightGrad(r,1,HUE.ember,.18+.25*lvl,.02);lx.fillStyle='rgba(30,18,16,.9)';lx.beginPath();lx.arc(r.x+r.w/2,r.y+r.h/2,r.w*.36,0,TAU);lx.fill();lx.fillStyle=g;lx.fill();}
+      if(mode==='room'){if(view==='pads')drawLightPads(pt,lvl);else drawLightSteps(grid(),pt,lvl);}}
     lx.globalAlpha=1;
-    if(!still&&WH.R)stepSparks(dt,pt,show);
+    if(!still&&FL&&FL.R)stepSparks(dt,pt,show);
   }else sparks.length=0;
   /* sharp layer */
   g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,W,H);
   if(inRoom){
     g2.globalAlpha=show*.999+.001;
-    drawWheel(c,pt,show);
-    STR.forEach((s,i)=>drawFader(s.fad,E.song.tracks[i].level,i,i===E.focus));
-    if(mode==='room'){
-      drawKnob(KN,E.song.tracks[E.focus].knob);if(growShown)drawGrow(GR,E.seed(E.focus),pt);
-      if(view==='pads')drawPads(pt);else drawSteps(grid(),pt);
-    }
+    if(pane==='mix')MX.draw(pt,c);
+    else if(pane==='jam')JM.draw(pt,c);
+    else{
+      drawWheel(c,pt,show);
+      STR.forEach((s,i)=>drawFader(s.fad,E.song.tracks[i].level,i,i===E.focus));
+      if(mode==='room'){
+        drawKnob(KN,E.song.tracks[E.focus].knob);if(growShown)drawGrow(GR,E.seed(E.focus),pt);
+        if(view==='pads')drawPads(pt);else drawSteps(grid(),pt);
+      }}
     g2.globalAlpha=1;
   }
   /* the scene */
@@ -1082,17 +1270,24 @@ function draw(){
   gl.uniform2f(SCN.u.sres,sw,sh);gl.uniform2f(SCN.u.view,W,H);gl.uniform1f(SCN.u.D,D);
   gl.uniform1f(SCN.u.time,still?12:pt);shownA+=((inRoom?1:.55)-shownA)*.05;gl.uniform1f(SCN.u.shown,still?(inRoom?1:.55):shownA);gl.uniform1f(SCN.u.heat,lvl*.6);
   const bp=barPulses.length?pt-barPulses[barPulses.length-1]:9;
-  gl.uniform4f(SCN.u.wheel,WH.cx,WH.cy,inRoom?WH.R:0,bp<1.5?Math.exp(-bp*2.5):0);
-  gl.uniform4f(SCN.u.flame,lvl,still?0:fLean,0,show);gl.uniform1i(SCN.u.light,1);gl.uniform2f(SCN.u.fx,inRoom?flareStr(pt):0,pt-flareT);
+  gl.uniform4f(SCN.u.wheel,FL?FL.cx:0,FL?FL.cy:0,inRoom&&FL?FL.R:0,bp<1.5&&pane==='create'?Math.exp(-bp*2.5):0);
+  gl.uniform4f(SCN.u.flame,lvl,still?0:fLean,pane==='create'?1:0,show);gl.uniform1i(SCN.u.light,1);gl.uniform2f(SCN.u.fx,inRoom?flareStr(pt):0,pt-flareT);
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);gl.uniform1i(CP.u.scene,0);
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
+/* ---------- Mix and Jam (mix.js, jam.js), given what they share with the room ---------- */
+const ctx={E,tr,$,$$,clamp,PI,TAU,pnow,still,HUE,TONE,CREAM,INK,rgba,toneK,text,arc,spoke,dot,say,Hap,tname,rect,LETTER,ORDER,act,g2,lx,
+  slotBtns,lightGrad,drawDial,dialInput,popMenu,M,ui,saveUi,inst,keyShort,
+  get D(){return D;},get phone(){return phone;},get W(){return W;},get H(){return H;},get pane(){return pane;},LT};
+const MX=Loom.mixView(ctx),JM=Loom.jamView(ctx);
+tr.apply($('#mix'));tr.apply($('#jam'));
 tr.on(()=>{buildKindle();buildSong();buildBars();listKey='';syncSong();refreshLabels();domCache.clear();});
 resize();addEventListener('resize',resize);
-new ResizeObserver(()=>measure()).observe(room);
+{const ro=new ResizeObserver(()=>measure());for(const el of [room,$('#mix'),$('#jam')])ro.observe(el);}
+setPane(ui.pane,true);
 refreshLabels();syncSong();
 requestAnimationFrame(frame);
 /* a saved song opens straight into the room; the sound starts on the first tap or key (calmwell.js resumes it) */
