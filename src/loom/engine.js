@@ -63,7 +63,7 @@ if(typeof addEventListener==='function'){addEventListener('pagehide',flush);
   addEventListener('visibilitychange',()=>{if(typeof document==='undefined'||document.visibilityState==='hidden')flush();});}
 
 /* ---------- transport ---------- */
-let playing=false,next=0,aS=0,aT=0,sd=.25,bS=0,bN=0,frozen={t:0,bar:0,step:0,a:0},cur=0,prevV=null,metro=false;
+let playing=false,next=0,aS=0,aT=0,sd=.25,bS=0,bN=0,frozen={t:0,bar:0,step:0,a:0},cur=0,prevV=null,metro=false,silent=-1;   // silent: a part the player plays themselves (Jam), not scheduled
 const R=TR.map(()=>({o:0,q:null,no:null,pat:null}));   // loop origin, queued slot (-1 stop), origin for the next bar, pattern of this bar
 const stepT=k=>aT+(k-aS)*sd,absAt=t=>aS+(t-aT)/sd;
 const nextBar=()=>bS+Math.ceil((next-bS)/S_())*S_();
@@ -95,7 +95,7 @@ function step(k,t,mute){
       const n=x[1],o={accent:!!x[2]};
       if(i===2){setChord(n,t);o.dur=Math.min(gap(p,pos,L),2*S)*sd;}
       if(i===1)o.dur=gap(p,pos,L)*sd;if(i===4)o.dur=Math.min(gap(p,pos,L),8)*sd;
-      const v=pitch(i,n);SN().play(i,v,t,o);emit('note',{track:i,n,when:t,live:false,midi:i?v:undefined});}}
+      const v=pitch(i,n);if(i!==silent)SN().play(i,v,t,o);emit('note',{track:i,n,when:t,live:false,midi:i?v:undefined});}}
 }
 function tick(){
   const ac=SN()&&SN().ac;if(!playing||!ac)return;
@@ -296,6 +296,8 @@ const E={
   setKey(k){k=clamp(Math.round(+k||0),-6,5);if(song.key===k)return;change('key',-1,()=>song.key=k);SN().setRoot(rootMidi());emit('clock',{});emit('songs',{});},
   get metro(){return metro;},
   set metro(v){metro=!!v;},
+  get silent(){return silent;},
+  set silent(v){silent=v;},
   /* the audio time a transport step starts at (only while playing), and where the transport's bars lie */
   stepTime(k){return stepT(k);},
   grid(){return playing?{bS,bN,S:S_(),next,now:absAt(SN().ac.currentTime)}:{bS:0,bN:0,S:S_(),next:0,now:0};},

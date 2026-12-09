@@ -10,9 +10,9 @@
 <script src="../shared/calmwell.js?v=2"></script>
 <script src="theory.js?v=3"></script>
 <script src="sound.js?v=3"></script>
-<script src="engine.js?v=3"></script>
+<script src="engine.js?v=4"></script>
 <script src="mix.js?v=4"></script>
-<script src="jam.js?v=4"></script>
+<script src="jam.js?v=5"></script>
 <style>
 /* VOICE: plain and short; strings live in the page dictionary (tr). IDEA: a small fire-lit room where five instruments sit around
    a turning wheel, each weaving its thread. Kindle a song, tend it, keep what you play.
@@ -224,6 +224,8 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
 #jHelp .root{background:linear-gradient(90deg,rgba(237,168,92,.35),rgba(237,168,92,.85));box-shadow:inset 3px 0 #f6e7cb}
 #jHelp .cool{background:linear-gradient(90deg,rgba(143,180,200,0),rgba(143,180,200,.65))}
 #jHelp .orb{background:radial-gradient(circle,#e6f5ff 0 4px,rgba(143,180,200,.55) 6px,rgba(143,180,200,0) 12px)}
+/* portrait: the patterns above the chart, where the notes fall */
+@media (max-aspect-ratio:23/20){#jTop{order:-2}#jPats{order:-1}}
 /* phones: Mix and Jam */
 @media (max-width:600px) and (max-aspect-ratio:23/20){
   .vw{gap:8px;padding:calc(56px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(44px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
@@ -407,7 +409,7 @@ const tr=Calmwell.i18n({en:{
   'fxSay.muffle':'Muffle: hold a strip to close it in.','fxSay.echo':'Echo: hold a strip to throw it into the echo.','fxSay.space':'Space: hold a strip to send it far away.','fxSay.stutter':'Stutter: hold a strip; higher chops faster.',
   part:'Part',iplay:'I\'ll play it',iplayOn:'{t} is silent: the part is yours.',iplayOff:'{t} plays again.',patterns:'Patterns',
   key:'Key',myInst:'My instrument',easyKey:'Easy key',keyCap:'{t} {m} · {a}',noAcc:'no \u266f or \u266d',keySet:'Key: {k}.',nextC:'next {c}',jHow:'How',
-  'jh.t':'Playing along','jh.p':'The chart scrolls toward the bright line. Play along on your own instrument.',
+  'jh.t':'Playing along','jh.p':'The chart scrolls toward the bright line. Play along on your own instrument, or tap the note names.',
   'jh.warm':'<b>Warm rows</b> are the chord playing now. Any of these notes will sound right.',
   'jh.root':'<b>The brightest row</b> is the chord\'s root, its home note.',
   'jh.cool':'<b>Blue light</b> is the next chord, on its way.',
@@ -458,7 +460,7 @@ const tr=Calmwell.i18n({en:{
   'fxSay.muffle':'Stłum: przytrzymaj pasek, by go przygasić.','fxSay.echo':'Echo: przytrzymaj pasek, by rzucić go w echo.','fxSay.space':'Głębia: przytrzymaj pasek, by odesłać go daleko.','fxSay.stutter':'Szatkuj: przytrzymaj pasek; wyżej tnie szybciej.',
   part:'Partia',iplay:'Zagram to',iplayOn:'{t} milknie: ta partia jest twoja.',iplayOff:'{t} znowu gra.',patterns:'Wzory',
   key:'Tonacja',myInst:'Mój instrument',easyKey:'Łatwa tonacja',keyCap:'{t} {m} · {a}',noAcc:'bez znaków',keySet:'Tonacja: {k}.',nextC:'potem {c}',jHow:'Jak',
-  'jh.t':'Granie do wtóru','jh.p':'Wykres przesuwa się ku jasnej linii. Graj razem z nim na swoim instrumencie.',
+  'jh.t':'Granie do wtóru','jh.p':'Wykres przesuwa się ku jasnej linii. Graj razem z nim na swoim instrumencie albo stukaj w nazwy nut.',
   'jh.warm':'<b>Ciepłe rzędy</b> to akord, który gra teraz. Każda z tych nut zabrzmi dobrze.',
   'jh.root':'<b>Najjaśniejszy rząd</b> to pryma akordu, jego dom.',
   'jh.cool':'<b>Niebieskie światło</b> to następny akord, który nadchodzi.',
@@ -882,7 +884,9 @@ $('#metB').onclick=()=>{E.metro=ui.metro=!E.metro;saveUi();Hap.go(5);say(tr(E.me
 /* mutes are performance, not the song: Mix's mute and solo, and Jam's "I'll play it" (only while in Jam) */
 const M={mute:[0,0,0,0,0],solo:-1,iplay:false,
   muted(i){return !!this.mute[i]||(this.solo>=0&&this.solo!==i)||(pane==='jam'&&this.iplay&&ui.part===i);},
-  apply(){const s=Loom.sound;if(!s.setMute||!s.ac)return;for(let i=0;i<5;i++)s.setMute(i,this.muted(i));}};
+  /* "I'll play it" stops scheduling the part instead of muting its channel, so the notes tapped in Jam still sound */
+  apply(){E.silent=pane==='jam'&&this.iplay?ui.part:-1;const s=Loom.sound;if(!s.setMute||!s.ac)return;
+    for(let i=0;i<5;i++)s.setMute(i,!!this.mute[i]||(this.solo>=0&&this.solo!==i));}};
 /* the key: a stepper and Easy key (song sheet, Jam), and the instrument the names are written for (Jam) */
 const INST=[0,2,9,7],INSTN=['C','B\u266d','E\u266d','F'];
 const inst=()=>INST[ui.inst]||0;
