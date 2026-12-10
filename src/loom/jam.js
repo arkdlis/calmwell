@@ -6,7 +6,9 @@
    root when it has none), in every octave: it rides in with the change, a ring closes on it, and it ripples as it arrives.
    Wide screens scroll right to left past keys on the left; tall ones let the notes fall onto keys at the bottom, like a
    piano roll. The keys play the part's sound (slide for the next one), also while "I'll play it" silences the part.
-   Controls: the part (Lead, Chords, Arp, Bass), "I'll play it" (silences that part while in Jam), Key and My instrument (one
+   The patterns of all five sit in a drawer at the bottom, opened by Patterns.
+   Controls: the part (Lead, Chords, Arp, Bass), "I'll play it" (silences that part while in Jam), Keep, Fresh and Undo for
+   what the keys played (by I'll play it; in portrait, in the gutter left of the keys) (Keep joins it to the part's slot; with "I'll play it" it replaces the slot), Key and My instrument (one
    popup, in the page), How (also in the page), and every instrument's patterns. Names are written for My instrument; the
    sound never changes.
    Built by the page: Loom.jamView(ctx) -> {measure, poll, light, draw, hide}. */
@@ -28,12 +30,21 @@ for (const i of ORDER) {
   g.append(n, sl); $('#jPats').append(g);
 }
 $('#jPartB').onclick = () => ctx.popMenu($('#jPartB'), PARTS.map(tname), PARTS.indexOf(ui.part), k => {
-  ui.part = PARTS[k]; ctx.saveUi(); M.apply(); Hap.go(5); });
+  E.forget(ui.part); ui.part = PARTS[k]; ctx.saveUi(); M.apply(); Hap.go(5); });
+/* Keep what the keys played into the part's slot: joined to it, or (I'll play it) in its place, as the part was yours alone */
+$('#jKeepB').onclick = () => { if (!E.playing) { Hap.go(4); say(tr('keepPlay')); return; }
+  const r = E.keep(ui.part, { replace: M.iplay }); Hap.go(r ? [8, 50, 12] : 4); if (!r) say(tr('keptNone')); };
+$('#jFreshB').onclick = () => { E.forget(ui.part); Hap.go(5); say(tr('freshSaid')); };
+$('#jUndoB').onclick = () => ctx.doUndo();
 $('#jPlayB').onclick = () => { M.iplay = !M.iplay; M.apply(); Hap.go(5); say(tr(M.iplay ? 'iplayOn' : 'iplayOff', { t: tname(ui.part) })); };
 $('#jPatB').onclick = () => { $('#jam').classList.toggle('pats'); Hap.go(4); };
+/* the drawer closes on a tap anywhere else (the keys still play) */
+addEventListener('pointerdown', e => { if ($('#jam').classList.contains('pats') && !e.target.closest('#jPats,#jPatB')) $('#jam').classList.remove('pats'); }, true);
 function poll() {
   const p = $('#jPartB'), t = tname(ui.part); if (p.textContent !== t) p.textContent = t;
   const b = $('#jPlayB'), v = String(M.iplay); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v);
+  const k = $('#jKeepB'), inv = E.playing && E.take(ui.part).notes.length > 0; if (k.classList.contains('inv') !== inv) k.classList.toggle('inv', inv);
+  const u = $('#jUndoB'), can = E.canUndo(); if (u.disabled === can) u.disabled = !can;
   const q = String($('#jam').classList.contains('pats')); if ($('#jPatB').getAttribute('aria-pressed') !== q) $('#jPatB').setAttribute('aria-pressed', q);
 }
 function measure() { C = rect($('#jChart')); }
@@ -85,8 +96,16 @@ function build() {
 }
 
 /* ---------- light layer: a dark sheet under the chart so it reads, warmer at the now line ---------- */
+/* portrait: Keep, Fresh and Undo stand in the gutter left of the keys, below the now line */
+let placed = '';
+function place() {
+  const el = $('#jKeep'), at = G && G.V ? [G.area.x, G.nowP + 8, G.gx - G.area.x - 6, G.keys.y + G.keys.h - G.nowP - 10].map(Math.round) : null, k = String(at);
+  if (k === placed) return; placed = k;
+  if (at) Object.assign(el.style, { left: at[0] + 'px', top: at[1] + 'px', width: at[2] + 'px', height: at[3] + 'px' });
+  else el.removeAttribute('style');
+}
 function light() {
-  G = build(); if (!G) return;
+  G = build(); place(); if (!G) return;
   const { V, head, keys, area, nowP } = G;
   lx.fillStyle = 'rgba(24,15,12,.82)'; lx.fillRect(keys.x, keys.y, keys.w, keys.h); if (!V) lx.fillRect(head.x, head.y, head.w, head.h);
   lx.fillStyle = 'rgba(18,11,10,.72)'; lx.fillRect(area.x, area.y, area.w, area.h);
@@ -130,7 +149,7 @@ function sound(m) {
   if (sn.ac.state === 'suspended') sn.ac.resume();
   const part = ui.part, beat = 60 / E.song.bpm;
   sn.play(part, part === 2 ? [m] : m, sn.ac.currentTime + .005, { dur: beat * (part === 2 ? 2 : 1) });
-  presses.set(m, -1); Hap.go(4);
+  presses.set(m, -1); Hap.go(4); E.capture(part, m);
 }
 { const el = $('#jChart');
   el.addEventListener('pointerdown', e => { const m = keyAt(e.clientX, e.clientY); if (m == null) return;
@@ -184,11 +203,11 @@ function draw(t) {
       glowT(inset(span(k, s0 + d, s1 - d), 1, 0), on ? HUE.glow : COOL, al2 * f, al2 * f * .25); });
   }
   /* bars and beats; bar numbers */
-  const gr = E.grid();
+  const gr = E.grid(), lp = E.loop(part);
   for (let k = gr.bS + Math.ceil((a0 - gr.bS) / 4) * 4; k <= a1; k += 4) {
-    const bar = ((k - gr.bS) % S + S) % S === 0, n = gr.bN + Math.round((k - gr.bS) / S) + 1;
+    const bar = ((k - gr.bS) % S + S) % S === 0, n = (((Math.round((k - lp.O) / S)) % lp.N) + lp.N) % lp.N + 1;   // the bar of the part's loop
     if (bar) { across(k, rgba(INK, .34), 1, V ? area.x : area.y);
-      if (n >= 1) { if (V) text(String(n), gx + gw - 5, T(k) - 8, 11, rgba(INK, .6), 'right', .1); else text(String(n), T(k) + 6, area.y + (ly - area.y) * .17, 11, rgba(INK, .6), 'left', .1); } }
+      if (k >= 0) { if (V) text(String(n), gx + gw - 5, T(k) - 8, 11, rgba(INK, .6), 'right', .1); else text(String(n), T(k) + 6, area.y + (ly - area.y) * .17, 11, rgba(INK, .6), 'left', .1); } }
     else across(k, rgba(INK, .08));
   }
   /* chords: a tick where each starts and its name, in the head row (wide) or the gutter (tall); the one sounding bright */
@@ -202,23 +221,34 @@ function draw(t) {
       if (x0 === gx && x1 - gx < nmC.length * cf * .62 + 14) continue;   // a chord leaving on the left: no room for its name
       text(nmC, x0 + 7, area.y + hh * .66, cf, col, 'left', .04);
     } else {
-      const GL = gx - area.x, cf = clamp((GL - 10) / (nmC.length * .6), 9, 15), yb = Math.min(T(c.s), area.y + area.h), ye = T(c.e);
-      if (c.s > a0) { g2.fillStyle = tick; g2.fillRect(area.x, Math.round(T(c.s)) - 1, GL - 4, 2); }
+      const GL = gx - area.x, cf = clamp((GL - 10) / (nmC.length * .6), 9, 15), yb = Math.min(T(c.s), nowP), ye = T(c.e);
+      if (c.s > a0 && T(c.s) < nowP) { g2.fillStyle = tick; g2.fillRect(area.x, Math.round(T(c.s)) - 1, GL - 4, 2); }
       if (yb - ye < cf * 1.6 + 6) continue;   // a chord leaving at the bottom: no room for its name
       text(nmC, area.x + 4, yb - cf * .8 - 4, cf, col, 'left', 0);
     }
   }
-  /* the notes as bricks, named when there is room */
+  /* the notes as bricks, named when there is room. Past the now line a brick burns out: lit at the line, fading to nothing */
   const bf = clamp((V ? Math.min(lw * .45, 15) : lw * .45), 9, 15), pad = Math.max(1, Math.min(4, lw * .1));
+  const fade = (V ? area.y + area.h - nowP : nowP - gx) * .95;
+  const burn = V ? g2.createLinearGradient(0, nowP, 0, nowP + fade) : g2.createLinearGradient(nowP, 0, nowP - fade, 0);
+  burn.addColorStop(0, rgba(CREAM, .95)); burn.addColorStop(.3, toneK(part, .45, 1.25)); burn.addColorStop(1, toneK(part, 0));
+  /* a brick split at the line: the part still coming, the part gone */
+  const ahead = r => V ? { x: r.x, y: r.y, w: r.w, h: Math.min(r.y + r.h, nowP) - r.y } : { x: Math.max(r.x, nowP), y: r.y, w: r.x + r.w - Math.max(r.x, nowP), h: r.h };
+  const gone = r => V ? { x: r.x, y: Math.max(r.y, nowP), w: r.w, h: r.y + r.h - Math.max(r.y, nowP) } : { x: r.x, y: r.y, w: Math.min(r.x + r.w, nowP) - r.x, h: r.h };
+  const sparks = [];
   g2.save(); g2.beginPath(); g2.rect(gx, ly, gw, lh); g2.clip();
   for (const n of ch.notes) { if (n.e < a0 || n.s > a1) continue;
-    const now = n.s <= a && a < n.e, past = n.e <= a;
+    const now = n.s <= a && a < n.e;
     for (const m of n.m) { const k = idx.get(m); if (k == null) continue;
       const r = inset(span(k, n.s, n.e), pad, 1); if (V) { if (r.h < 3) { r.y -= (3 - r.h) / 2; r.h = 3; } } else if (r.w < 3) r.w = 3;
-      g2.fillStyle = now ? rgba(CREAM, .95) : past ? toneK(part, .28) : toneK(part, .8, 1.25); g2.fillRect(r.x, r.y, r.w, r.h);
-      const tc = past ? rgba(INK, .45) : rgba(DARK, .9);
-      if (V) { if (r.w >= bf * 1.1 && r.h >= bf + 6) text(name(m), r.x + r.w / 2, r.y + r.h - bf * .5 - 4, bf, tc, 'center', 0); }
-      else if (r.w >= Math.max(16, bf * 1.5) && r.h >= 11) text(name(m), r.x + 4, r.y + r.h / 2, bf, tc, 'left', .02); }
+      const f = ahead(r), p = gone(r);
+      if (p.w > 0 && p.h > 0) { g2.fillStyle = burn; g2.fillRect(p.x, p.y, p.w, p.h); }
+      if (f.w <= 0 || f.h <= 0) continue;
+      g2.fillStyle = now ? rgba(CREAM, .95) : toneK(part, .8, 1.25); g2.fillRect(f.x, f.y, f.w, f.h);
+      if (now && E.playing) sparks.push(V ? [f.x + f.w / 2, nowP, f.w] : [nowP, f.y + f.h / 2, f.h]);
+      const tc = rgba(DARK, .9);
+      if (V) { if (f.w >= bf * 1.1 && f.h >= bf + 6) text(name(m), f.x + f.w / 2, f.y + f.h - bf * .5 - 4, bf, tc, 'center', 0); }
+      else if (f.w >= Math.max(16, bf * 1.5) && f.h >= 11) text(name(m), f.x + 4, f.y + f.h / 2, bf, tc, 'left', .02); }
   }
   g2.restore();
   /* where to land: an orb at each change of chord, riding in; a ring closes on the next one */
@@ -248,6 +278,10 @@ function draw(t) {
   /* now */
   g2.fillStyle = rgba(CREAM, E.playing ? .9 : .45);
   if (V) g2.fillRect(gx, Math.round(nowP) - 1, gw, 2); else g2.fillRect(Math.round(nowP) - 1, area.y, 2, area.h);
+  /* where a sounding note meets the line, it glows */
+  for (const [x, y, s] of sparks) { const rr = s * .9 + 6, g = g2.createRadialGradient(x, y, 0, x, y, rr);
+    g.addColorStop(0, rgba(CREAM, .75)); g.addColorStop(.4, rgba(HUE.glow, .35)); g.addColorStop(1, rgba(HUE.glow, 0));
+    g2.fillStyle = g; g2.beginPath(); g2.arc(x, y, rr, 0, Math.PI * 2); g2.fill(); }
   g2.restore();
 }
 return { measure, poll, light, draw, hide };

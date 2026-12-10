@@ -122,6 +122,9 @@ function grid(i){
   return{O:bS,N:n||4,fixed:!!n};
 }
 // chords: the last chord played in each beat
+function record(i,n,ms,accent){if(!playing)return;const st=absAt(heard(ms)),c=cap[i],b=barOf(st);
+  if(c.ev.length&&b-barOf(c.ev[c.ev.length-1].s)>=2)c.ev=[];   // a whole bar of silence: a fresh take
+  c.ev.push({s:st,n,a:accent?1:0});c.ev=c.ev.filter(e=>barOf(e.s)>b-4);}
 const lastPerBeat=ev=>{const bt=e=>Math.floor((Math.round(e.s)-bS)/4),w=new Map();for(const e of ev)w.set(bt(e),e);return ev.filter(e=>w.get(bt(e))===e);};
 
 /* ---------- undo ---------- */
@@ -233,15 +236,23 @@ const E={
       o.dur=d*stepDur();}
     const v=pitch(i,n);
     if(ac){if(ac.state==='suspended')ac.resume();s.play(i,v,when,o);}
-    if(playing){const st=absAt(heard(ms)),c=cap[i],b=barOf(st);
-      if(c.ev.length&&b-barOf(c.ev[c.ev.length-1].s)>=2)c.ev=[];   // a whole bar of silence: a fresh take
-      c.ev.push({s:st,n,a:accent?1:0});c.ev=c.ev.filter(e=>barOf(e.s)>b-4);}
+    record(i,n,ms,accent);
     emit('note',{track:i,n,when,live:true,midi:i?v:undefined});
   },
-  /* Keep: the take into the sel slot, heard at once. Returns {bars, count} or null (stopped, nothing played) */
-  keep(i){
+  /* Jam's keys: a note the page already sounded, by pitch, captured for Keep as the nearest pad (chords: the chord on that root) */
+  capture(i,m,ms=pnow()){if(!playing||i<1)return;let n=-1;
+    if(i===2){const pc=x=>((x%12)+12)%12,k=song.key,ch=n=>TH.chord(song.mood,n);
+      for(let j=0;j<8&&n<0;j++)if(pc(ch(j).root+7+k)===pc(m))n=j;
+      for(let j=0;j<8&&n<0;j++)if(ch(j).tones.some(t=>pc(t+7+k)===pc(m)))n=j;
+      if(n<0)return;}
+    else{let bd=1e9;for(let j=0;j<(i===4?16:8);j++){const d=Math.abs(pitch(i,j)-m);if(d<bd){bd=d;n=j;}}}
+    record(i,n,ms,false);},
+  /* Keep: the take into the sel slot, heard at once. Returns {bars, count} or null (stopped, nothing played).
+     replace (Jam, "I'll play it"): the take overwrites the slot instead of joining it, on the same bars */
+  keep(i,o={}){
     const c=cap[i];if(!playing||!c.ev.length)return null;
-    const tr=T(i),k=tr.sel,old=tr.slots[k],S=S_(),r=R[i],live=!!old&&tr.on===k,n=tr.len[k]||(old?old.bars:0);
+    const tr=T(i),k=tr.sel,S=S_(),r=R[i],live=!!tr.slots[k]&&tr.on===k,n=tr.len[k]||(tr.slots[k]?tr.slots[k].bars:0);
+    const old=o.replace&&tr.slots[k]?{bars:tr.slots[k].bars,notes:[]}:tr.slots[k];
     const ev=i===2?lastPerBeat(c.ev):c.ev,lb=barOf(ev[ev.length-1].s);let pat,W;
     if(live){   // the last bars of the take, folded onto the playing loop
       const rb=x=>Math.floor((Math.round(x)-r.o)/S),l=rb(ev[ev.length-1].s);
@@ -264,6 +275,8 @@ const E={
     R.forEach(r=>{r.q=r.no=null;});drop();emit('songs',{});},
   forget(i){cap[i].ev=[];},
   /* what Keep holds for track i, on the slot's bars: N bars, the bar the hand is in (-1 stopped), the notes by bar and step */
+  /* where track i's loop lies on the transport, for bar numbers: origin step O, N bars (from step 0 while stopped) */
+  loop(i){const g=grid(i);return{O:playing?g.O:0,N:g.N};},
   take(i){const g=grid(i),S=S_(),L=g.N*S,m=x=>((Math.round(x)-g.O)%L+L)%L;let cur=-1;
     if(playing)cur=Math.floor(m(absAt(heard()))/S);
     return{N:g.N,fixed:g.fixed,cur,notes:cap[i].ev.map(e=>{const p=m(e.s);return{bar:Math.floor(p/S),k:p%S,n:e.n,a:e.a};})};},

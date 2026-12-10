@@ -10,9 +10,9 @@
 <script src="../shared/calmwell.js?v=2"></script>
 <script src="theory.js?v=3"></script>
 <script src="sound.js?v=3"></script>
-<script src="engine.js?v=4"></script>
+<script src="engine.js?v=5"></script>
 <script src="mix.js?v=4"></script>
-<script src="jam.js?v=6"></script>
+<script src="jam.js?v=9"></script>
 <style>
 /* VOICE: plain and short; strings live in the page dictionary (tr). IDEA: a small fire-lit room where five instruments sit around
    a turning wheel, each weaving its thread. Kindle a song, tend it, keep what you play.
@@ -192,20 +192,34 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
   #mMain{flex-direction:row}#mBottom{flex-direction:column;justify-content:center;gap:12px}#mBottom .seg{flex-direction:column}#mBottom .seg button+button{border-left:1px solid var(--edge);border-top:0}}
 /* Jam: the part and its controls; the chart; the patterns of all five */
 #jam{flex-direction:column}
-#jTop{display:flex;gap:8px;align-items:center;flex:none}
+/* two groups; when they don't fit on one line the left one wraps under, the right one stays up by the top bar */
+#jTop{display:flex;flex-wrap:wrap-reverse;gap:8px;align-items:center;flex:none}
+#jTop .grp{display:flex;gap:8px;align-items:center}#jTop .grp.r{margin-left:auto}
 #jTop button{height:34px;font-size:10px;letter-spacing:.16em;padding:0 11px 0 calc(11px + .16em)}
 #jPartB{gap:7px}#jPartB::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
-#jKeyB{margin-left:auto}#jPatB{display:none}
+
 #jChart{flex:1;min-height:0;touch-action:none}
-#jPats{display:flex;gap:10px;flex:none}
-.jg{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+/* Keep, Fresh and Undo for what the keys played: in the top bar by I'll play it; Keep a little wider, in the fire's colour.
+   Portrait: stacked in the gutter left of the keys, placed there by jam.js */
+#jKeep{display:flex;gap:8px;align-items:center;flex:none}
+#jKeepB{position:relative;min-width:110px;border-color:var(--glow);color:#ffedc7;background:radial-gradient(ellipse at 50% 130%,#cc4f2133,transparent 70%)}
+#jKeepB:active{background:var(--ink);color:var(--bg)}
+#jKeepB.inv{animation:inv 2.2s ease-in-out infinite;background:radial-gradient(ellipse at 50% 120%,#cc4f2177,transparent 75%)}
+#jKeepB.inv::after{content:'';position:absolute;inset:-1px;border:1px solid var(--glow);animation:rip 2.2s ease-out infinite;pointer-events:none}
+#jFreshB,#jUndoB{color:var(--muted)}
+@media (max-aspect-ratio:23/20){
+  #jKeep{position:fixed;z-index:2;flex-direction:column;align-items:stretch;gap:4px}
+  #jTop #jKeep button{width:100%;min-width:0;height:24px;padding:0;font-size:9px;letter-spacing:.06em}
+  #jTop #jKeep #jKeepB{flex:1;height:auto;min-height:30px;font-size:10px;letter-spacing:.14em}}
+/* the patterns of all five: a drawer rising from the bottom, opened by Patterns; big slots, easy to tap */
+#jPats{display:flex;gap:12px;position:fixed;z-index:4;left:calc(18px + env(safe-area-inset-left));right:calc(18px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));
+  max-width:900px;margin:0 auto;background:var(--panel);border:1px solid var(--edge);padding:12px;transform:translateY(calc(100% + 60px));transition:transform .35s}
+#jam.pats #jPats{transform:none}
+.jg{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .jg .nm{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--rule);text-align:center;white-space:nowrap;overflow:hidden}
-.jg .slots{grid-template-columns:repeat(4,1fr)}
+.jg .slots{grid-template-columns:1fr 1fr;gap:5px}.jg .slot{height:42px;font-size:12px}
 @media (min-aspect-ratio:23/20) and (max-height:520px){
-  #jPatB{display:inline-flex}
-  #jPats{position:fixed;z-index:4;left:calc(18px + env(safe-area-inset-left));right:calc(18px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));
-    background:var(--panel);border:1px solid var(--edge);padding:10px;transform:translateY(calc(100% + 60px));transition:transform .35s}
-  #jam.pats #jPats{transform:none}
+  .jg .slot{height:34px}
   .vw{padding-bottom:calc(30px + env(safe-area-inset-bottom));gap:8px}
   #line{bottom:calc(6px + env(safe-area-inset-bottom));font-size:12px}
   #jPats{bottom:calc(30px + env(safe-area-inset-bottom))}}
@@ -224,15 +238,14 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
 #jHelp .root{background:linear-gradient(90deg,rgba(237,168,92,.35),rgba(237,168,92,.85));box-shadow:inset 3px 0 #f6e7cb}
 #jHelp .cool{background:linear-gradient(90deg,rgba(143,180,200,0),rgba(143,180,200,.65))}
 #jHelp .orb{background:radial-gradient(circle,#e6f5ff 0 4px,rgba(143,180,200,.55) 6px,rgba(143,180,200,0) 12px)}
-/* portrait: the patterns above the chart, where the notes fall */
-@media (max-aspect-ratio:23/20){#jTop{order:-2}#jPats{order:-1}}
+
 /* phones: Mix and Jam */
 @media (max-width:600px) and (max-aspect-ratio:23/20){
   .vw{gap:8px;padding:calc(56px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(44px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
   #mCols{gap:4px}.mcol{gap:4px}.mcol .slots{gap:2px}.mcol .slot{height:22px}.mcol .nm{font-size:9px;letter-spacing:0;height:32px}
   #mix{--md:min(25vw,12vh,104px)}#mFlame{display:none}#mSide{height:auto}#mDials{flex:1;justify-content:space-evenly;gap:6px}
-  #jTop{gap:5px}#jTop button{padding:0 8px 0 calc(8px + .1em);letter-spacing:.1em}
-  #jPats{gap:5px}.jg .slots{grid-template-columns:1fr 1fr;gap:2px}.jg .slot{height:22px}.jg .nm{font-size:9px;letter-spacing:0}
+  #jTop,#jTop .grp{gap:5px}#jTop button{padding:0 8px 0 calc(8px + .1em);letter-spacing:.1em}
+  #jPats{gap:6px;padding:10px 8px;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}.jg .slots{grid-template-columns:1fr;gap:4px}.jg .slot{height:38px}.jg .nm{font-size:9px;letter-spacing:0}
 }
 </style>
 </head>
@@ -294,7 +307,10 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
   </div>
 </section>
 <section id="jam" class="vw">
-  <div id="jTop"><button id="jPartB" aria-haspopup="true"></button><button id="jPlayB" data-t="iplay" aria-pressed="false"></button><button id="jPatB" data-t="patterns"></button><button id="jKeyB"></button><button id="jHowB" data-t="jHow"></button></div>
+  <div id="jTop">
+    <div class="grp"><button id="jPartB" aria-haspopup="true"></button><button id="jPlayB" data-t="iplay" aria-pressed="false"></button><div id="jKeep"><button id="jUndoB" data-t="undo" disabled></button><button id="jFreshB" data-t="fresh" data-t-title="freshT"></button><button id="jKeepB" data-t="keep"></button></div></div>
+    <div class="grp r"><button id="jPatB" data-t="patterns" aria-pressed="false"></button><button id="jKeyB"></button><button id="jHowB" data-t="jHow"></button></div>
+  </div>
   <div id="jChart"></div>
   <div id="jPats"></div>
 </section>
@@ -312,6 +328,7 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
     <li><i class="cool"></i><span data-th="jh.cool"></span></li>
     <li><i class="orb"></i><span data-th="jh.orb"></span></li>
   </ul>
+  <p data-th="jh.keep"></p>
   <p data-t="jh.tip"></p>
   <div class="acts"><button class="close" data-t="close"></button></div>
 </section>
@@ -402,7 +419,7 @@ const tr=Calmwell.i18n({en:{
   'u.density':'Density','u.wander':'Wander','u.mood':'the mood','u.metre':'the metre','u.tempo':'the tempo','u.kindle':'Kindle',
   kindled:'A new start: {mood}, {metre}, {bpm} a minute.',empty:'An empty loom. Play the pads and keep, or grow one in Steps.',
   welcome:'Welcome back. Press play.',
-  'how.6':'<b>Mix</b> plays the song: tap a name to mute it, hold it for solo, and turn the strips into Level, Tone or FX. On FX, pick an effect and hold a strip: higher is more. <b>Jam</b> scrolls what is coming, so you can play along on a real instrument; <b>I\'ll play it</b> silences that part.',
+  'how.6':'<b>Mix</b> plays the song: tap a name to mute it, hold it for solo, and turn the strips into Level, Tone or FX. On FX, pick an effect and hold a strip: higher is more. <b>Jam</b> scrolls what is coming, so you can play along on a real instrument; <b>I\'ll play it</b> silences that part. Played something good on its keys? <b>Keep</b> adds it to the part; with I\'ll play it on, it replaces the part.',
   vCreate:'Create',vMix:'Mix',vJam:'Jam',metro:'Metronome',metroOn:'Metronome on.',metroOff:'Metronome off.',
   tone:'Tone',fx:'FX','fx.muffle':'Muffle','fx.echo':'Echo','fx.space':'Space','fx.stutter':'Stutter',echo:'Echo',tilt:'Tilt',
   mMuted:'{t} muted.',mBack:'{t} back on.',soloOn:'Solo: {t}.',soloOff:'Solo off.',fxHint:'Hold a strip: higher is more.',
@@ -414,6 +431,7 @@ const tr=Calmwell.i18n({en:{
   'jh.root':'<b>The brightest row</b> is the chord\'s root, its home note.',
   'jh.cool':'<b>Blue light</b> is the next chord, on its way.',
   'jh.orb':'<b>The orb</b> is the note to land on. Be playing it when it reaches the line.',
+  'jh.keep':'Played something you like on the note names? <b>Keep</b> adds it to the part; with <b>I\'ll play it</b> on, it replaces the part. <b>Fresh</b> forgets what you played, <b>Undo</b> takes a Keep back.',
   'jh.tip':'To start, hold one warm note per chord. Then aim for the orbs. Then wander between them through the dark rows.',
   'mode.ember':'lydian','mode.day':'major','mode.dusk':'dorian','mode.night':'minor',instSet:'Names written for a {i} instrument.',
   'u.key':'the key','u.echo':'Echo','u.tilt':'Tilt'
@@ -453,7 +471,7 @@ const tr=Calmwell.i18n({en:{
   'u.density':'gęstość','u.wander':'wędrówka','u.mood':'nastrój','u.metre':'metrum','u.tempo':'tempo','u.kindle':'rozpalenie',
   kindled:'Nowy początek: {mood}, {metre}, {bpm} na minutę.',empty:'Puste krosno. Zagraj na padach i zachowaj albo wyhoduj wzór w Krokach.',
   welcome:'Witaj z powrotem. Wciśnij Graj.',
-  'how.6':'<b>Miks</b> to granie piosenki: stuknij nazwę, by wyciszyć instrument, przytrzymaj, by grał solo, a paski przełączaj między Głośnością, Barwą i Efektami. W Efektach wybierz efekt i przytrzymaj pasek: wyżej znaczy mocniej. <b>Dżem</b> przewija to, co nadchodzi, żebyś mógł grać razem na prawdziwym instrumencie; <b>Zagram to</b> wycisza tę partię.',
+  'how.6':'<b>Miks</b> to granie piosenki: stuknij nazwę, by wyciszyć instrument, przytrzymaj, by grał solo, a paski przełączaj między Głośnością, Barwą i Efektami. W Efektach wybierz efekt i przytrzymaj pasek: wyżej znaczy mocniej. <b>Dżem</b> przewija to, co nadchodzi, żebyś mógł grać razem na prawdziwym instrumencie; <b>Zagram to</b> wycisza tę partię. Zagrało się coś dobrego na klawiszach? <b>Zachowaj</b> dokłada to do partii, a przy włączonym Zagram to zastępuje nią partię.',
   vCreate:'Stwórz',vMix:'Miks',vJam:'Dżem',metro:'Metronom',metroOn:'Metronom włączony.',metroOff:'Metronom wyłączony.',
   tone:'Barwa',fx:'Efekty','fx.muffle':'Stłum','fx.echo':'Echo','fx.space':'Głębia','fx.stutter':'Szatkuj',echo:'Echo',tilt:'Jasność',
   mMuted:'{t}: wyciszone.',mBack:'{t}: znowu gra.',soloOn:'Solo: {t}.',soloOff:'Koniec solo.',fxHint:'Przytrzymaj pasek: wyżej znaczy mocniej.',
@@ -465,6 +483,7 @@ const tr=Calmwell.i18n({en:{
   'jh.root':'<b>Najjaśniejszy rząd</b> to pryma akordu, jego dom.',
   'jh.cool':'<b>Niebieskie światło</b> to następny akord, który nadchodzi.',
   'jh.orb':'<b>Kula</b> to nuta, na której warto wylądować. Zagraj ją, gdy dotrze do linii.',
+  'jh.keep':'Zagrało się coś fajnego na nazwach nut? <b>Zachowaj</b> dokłada to do partii, a przy włączonym <b>Zagram to</b> zastępuje nią partię. <b>Od nowa</b> zapomina zagrane nuty, <b>Cofnij</b> wycofuje zachowanie.',
   'jh.tip':'Na początek trzymaj jedną ciepłą nutę na akord. Potem celuj w kule. Potem wędruj między nimi po ciemnych rzędach.',
   'mode.ember':'lidyjska','mode.day':'dur','mode.dusk':'dorycka','mode.night':'moll',instSet:'Nazwy zapisane dla instrumentu w {i}.',
   'u.key':'tonacja','u.echo':'echo','u.tilt':'jasność'
@@ -1330,7 +1349,7 @@ function draw(){
 }
 /* ---------- Mix and Jam (mix.js, jam.js), given what they share with the room ---------- */
 const ctx={E,tr,$,$$,clamp,PI,TAU,pnow,still,HUE,TONE,CREAM,INK,rgba,toneK,text,arc,spoke,dot,say,Hap,tname,rect,LETTER,ORDER,act,g2,lx,
-  slotBtns,lightGrad,drawDial,dialInput,popMenu,M,ui,saveUi,inst,keyShort,
+  slotBtns,lightGrad,drawDial,dialInput,popMenu,M,ui,saveUi,inst,keyShort,doUndo,
   get D(){return D;},get phone(){return phone;},get W(){return W;},get H(){return H;},get pane(){return pane;},LT};
 const MX=Loom.mixView(ctx),JM=Loom.jamView(ctx);
 tr.apply($('#mix'));tr.apply($('#jam'));
