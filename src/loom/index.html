@@ -11,7 +11,7 @@
 <script src="theory.js?v=3"></script>
 <script src="sound.js?v=3"></script>
 <script src="engine.js?v=5"></script>
-<script src="mix.js?v=5"></script>
+<script src="mix.js?v=6"></script>
 <script src="jam.js?v=9"></script>
 <style>
 /* VOICE: plain and short; strings live in the page dictionary (tr). IDEA: a small fire-lit room where five instruments sit around
@@ -186,6 +186,10 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
 .mcol .nm.solo{border-color:var(--glow);color:#ffedc7;background:#eda85c22}
 .mcol .nm.hold{border-color:var(--ink)}
 .strip{flex:1;min-height:70px;touch-action:none;cursor:ns-resize}
+.mcol .fxc{display:none;flex:none;height:30px;padding:0 4px;gap:5px;font-size:10px;letter-spacing:.08em;color:var(--muted);min-width:0}
+.mcol .fxc span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mcol .fxc::after{content:'';flex:none;width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+#mix.fx .mcol .fxc{display:flex}
 #mBottom{display:flex;flex-direction:column;gap:8px;align-items:center;flex:none}
 #mFx{visibility:hidden}#mix.fx #mFx{visibility:visible}
 @media (min-aspect-ratio:23/20){
@@ -427,7 +431,7 @@ const tr=Calmwell.i18n({en:{
   vCreate:'Create',vMix:'Mix',vJam:'Jam',metro:'Metronome',metroOn:'Metronome on.',metroOff:'Metronome off.',
   tone:'Tone',fx:'FX','fx.muffle':'Muffle','fx.echo':'Echo','fx.space':'Space','fx.stutter':'Stutter',echo:'Echo',tilt:'Tilt',
   mMuted:'{t} muted.',mBack:'{t} back on.',soloOn:'Solo: {t}.',soloOff:'Solo off.',fxHint:'Hold a strip: higher is more.',
-  'fxSay.muffle':'Muffle: hold a strip to close it in.','fxSay.echo':'Echo: hold a strip to throw it into the echo.','fxSay.space':'Space: hold a strip to send it far away.','fxSay.stutter':'Stutter: hold a strip; higher chops faster.',
+  'fxSay.muffle':'Muffle: hold a strip to close it in.','fxSay.echo':'Echo: hold a strip to throw it into the echo.','fxSay.space':'Space: hold a strip to send it far away.','fxSay.stutter':'Stutter: hold a strip; higher chops faster.','fxSay.mixed':'Hold a strip to punch in its effect.',
   part:'Part',iplay:'I\'ll play it',iplayOn:'{t} is silent: the part is yours.',iplayOff:'{t} plays again.',patterns:'Patterns',
   key:'Key',myInst:'My instrument',easyKey:'Easy key',keyCap:'{t} {m} · {a}',noAcc:'no \u266f or \u266d',keySet:'Key: {k}.',nextC:'next {c}',jHow:'How',
   'jh.t':'Playing along','jh.p':'The chart scrolls toward the bright line. Play along on your own instrument, or tap the note names.',
@@ -479,7 +483,7 @@ const tr=Calmwell.i18n({en:{
   vCreate:'Stwórz',vMix:'Miks',vJam:'Dżem',metro:'Metronom',metroOn:'Metronom włączony.',metroOff:'Metronom wyłączony.',
   tone:'Barwa',fx:'Efekty','fx.muffle':'Stłum','fx.echo':'Echo','fx.space':'Głębia','fx.stutter':'Szatkuj',echo:'Echo',tilt:'Jasność',
   mMuted:'{t}: wyciszone.',mBack:'{t}: znowu gra.',soloOn:'Solo: {t}.',soloOff:'Koniec solo.',fxHint:'Przytrzymaj pasek: wyżej znaczy mocniej.',
-  'fxSay.muffle':'Stłum: przytrzymaj pasek, by go przygasić.','fxSay.echo':'Echo: przytrzymaj pasek, by rzucić go w echo.','fxSay.space':'Głębia: przytrzymaj pasek, by odesłać go daleko.','fxSay.stutter':'Szatkuj: przytrzymaj pasek; wyżej tnie szybciej.',
+  'fxSay.muffle':'Stłum: przytrzymaj pasek, by go przygasić.','fxSay.echo':'Echo: przytrzymaj pasek, by rzucić go w echo.','fxSay.space':'Głębia: przytrzymaj pasek, by odesłać go daleko.','fxSay.stutter':'Szatkuj: przytrzymaj pasek; wyżej tnie szybciej.','fxSay.mixed':'Przytrzymaj pasek, by włączyć jego efekt.',
   part:'Partia',iplay:'Zagram to',iplayOn:'{t} milknie: ta partia jest twoja.',iplayOff:'{t} znowu gra.',patterns:'Wzory',
   key:'Tonacja',myInst:'Mój instrument',easyKey:'Łatwa tonacja',keyCap:'{t} {m} · {a}',noAcc:'bez znaków',keySet:'Tonacja: {k}.',nextC:'potem {c}',jHow:'Jak',
   'jh.t':'Granie do wtóru','jh.p':'Wykres przesuwa się ku jasnej linii. Graj razem z nim na swoim instrumencie albo stukaj w nazwy nut.',

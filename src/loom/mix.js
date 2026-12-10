@@ -2,7 +2,7 @@
    into a Level fader, a Tone control or a punch-in touch strip (FX). Three master dials (Room, Echo, Tilt) sit
    beside them. Nothing here edits patterns. Level, Tone and the dials are the song's (saved, undoable); mutes and punch-ins
    are performance (never saved).
-   Punch-ins: pick an effect, hold a strip; the finger's height is the amount, letting go returns to rest. Several fingers at
+   Punch-ins: each strip has its own effect, picked from the button under it (the row of effects sets all five); hold a strip; the finger's height is the amount, letting go returns to rest. Several fingers at
    once; a touch keeps the effect it started with. Stutter chops on the transport's grid (1/4, 1/8, 1/16 by height), starting
    and stopping on a slice line; the others answer at once.
    Built by the page: Loom.mixView(ctx) -> {measure, poll, light, draw, hide}. */
@@ -11,16 +11,20 @@ Loom.mixView = ctx => {
 const { E, tr, $, $$, clamp, TAU, pnow, still, HUE, CREAM, INK, rgba, toneK, text, arc, dot, say, Hap, tname, rect, ORDER, act, g2, lx, M } = ctx;
 const SN = () => Loom.sound;
 const FX = ['muffle', 'echo', 'space', 'stutter'];
-let page = 'level', fxSel = 'muffle', SR = [], DR = {};
+let page = 'level', SR = [], DR = {};
+const fxOf = ['muffle', 'muffle', 'muffle', 'muffle', 'muffle'];   // each strip's effect: performance, never saved
+const fxAll = () => fxOf.every(f => f === fxOf[0]) ? fxOf[0] : null;
 const cols = [];
 
-/* ---------- the five columns: name (tap mutes, hold solos), patterns, strip ---------- */
+/* ---------- the five columns: name (tap mutes, hold solos), patterns, strip, and in FX the strip's effect ---------- */
 for (const i of ORDER) {
   const c = document.createElement('div'); c.className = 'mcol';
   const nm = document.createElement('button'); nm.className = 'nm'; nm.dataset.t = 'tr.' + i;
   const sl = document.createElement('div'); sl.className = 'slots'; sl.append(...ctx.slotBtns(i));
   const st = document.createElement('div'); st.className = 'strip';
-  c.append(nm, sl, st); $('#mCols').append(c); cols[i] = { c, nm, st };
+  const fb = document.createElement('button'); fb.className = 'fxc'; fb.setAttribute('aria-haspopup', 'true'); fb.append(document.createElement('span'));
+  fb.onclick = () => ctx.popMenu(fb, FX.map(f => tr('fx.' + f)), FX.indexOf(fxOf[i]), k => { fxOf[i] = FX[k]; Hap.go(5); poll(); say(tr('fxSay.' + FX[k])); });
+  c.append(nm, sl, st, fb); $('#mCols').append(c); cols[i] = { c, nm, st, fb };
   let hold = null;
   nm.addEventListener('pointerdown', e => { e.preventDefault(); nm.classList.add('hold');
     hold = setTimeout(() => { hold = 0; nm.classList.remove('hold'); M.solo = M.solo === i ? -1 : i; M.apply(); Hap.go([6, 40, 6]);
@@ -32,8 +36,8 @@ for (const i of ORDER) {
   nm.addEventListener('contextmenu', e => e.preventDefault());
   stripInput(st, i);
 }
-for (const b of $$('#mPages button')) b.onclick = () => { page = b.dataset.p; endAll(); Hap.go(5); poll(true); if (page === 'fx') say(tr('fxSay.' + fxSel)); };
-for (const b of $$('#mFx button')) b.onclick = () => { fxSel = b.dataset.fx; Hap.go(5); poll(true); say(tr('fxSay.' + fxSel)); };
+for (const b of $$('#mPages button')) b.onclick = () => { page = b.dataset.p; endAll(); Hap.go(5); poll(true); if (page === 'fx') say(tr(fxAll() ? 'fxSay.' + fxAll() : 'fxSay.mixed')); };
+for (const b of $$('#mFx button')) b.onclick = () => { fxOf.fill(b.dataset.fx); Hap.go(5); poll(); say(tr('fxSay.' + b.dataset.fx)); };
 /* the master dials */
 const song = () => E.song;
 ctx.dialInput($('#dRoom'), () => song().room, v => E.setRoom(v), 'room');
@@ -47,7 +51,7 @@ const amtAt = (y, r) => clamp(1 - (y - r.y) / r.h, 0, 1);
 function stripInput(el, i) {
   el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
     const r = SR[i]; if (!r) return;
-    if (page === 'fx') { const t = { i, fx: fxSel, amt: amtAt(e.clientY, r), y: e.clientY, x: e.clientX, t0: pnow(), live: true, lastE: -9 };
+    if (page === 'fx') { const t = { i, fx: fxOf[i], amt: amtAt(e.clientY, r), y: e.clientY, x: e.clientX, t0: pnow(), live: true, lastE: -9 };
       touches.set(e.pointerId, t); active[i][t.fx] = t; fxOn(t); Hap.go(4); return; }
     const key = page === 'level' ? 'level' : 'knob';
     touches.set(e.pointerId, { i, key, y0: e.clientY, v0: song().tracks[i][key], h: Math.max(r.h, 120), end: E.gesture(key, i) }); });
@@ -105,9 +109,11 @@ function measure() {
 function poll(force) {
   $('#mix').classList.toggle('fx', page === 'fx');
   for (const b of $$('#mPages button')) { const v = String(b.dataset.p === page); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }
-  for (const b of $$('#mFx button')) { const v = String(b.dataset.fx === fxSel); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }
+  const all = fxAll();
+  for (const b of $$('#mFx button')) { const v = String(b.dataset.fx === all); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }
   for (let i = 0; i < 5; i++) { const nm = cols[i].nm, cls = 'nm' + (M.mute[i] ? ' mute' : '') + (M.solo === i ? ' solo' : '') + (nm.classList.contains('hold') ? ' hold' : '');
-    if (nm.className !== cls) nm.className = cls; }
+    if (nm.className !== cls) nm.className = cls;
+    const lab = tr('fx.' + fxOf[i]), fb = cols[i].fb; if (fb.firstChild.textContent !== lab) { fb.firstChild.textContent = lab; fb.setAttribute('aria-label', tname(i) + ': ' + lab); } }
   stutTick();
   if (force) measure();
 }
@@ -208,7 +214,6 @@ function drawFx(i, r, now, al, fs) {
     else dot(t.x, y, 3.5, CREAM);
   }
   g2.restore();
-  if (!active[i].muffle && !active[i].echo && !active[i].space && !stut[i]) text(tr('fx.' + fxSel), r.x + r.w / 2, r.y + r.h - 10, fs, rgba(INK, .4 * al), 'center', .08);
 }
 return { measure, poll, light, draw, hide };
 };
