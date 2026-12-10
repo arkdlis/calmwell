@@ -629,84 +629,30 @@ vec3 m11(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   o+=GLOW*.22*exp(-dot(u,u)/.025)*(1.+.15*sin(t*.9));
   return o;
 }
-/* 12 Soar: the canyon at sundown. Bands of fiery cloud, a sunlit wall and a backlit one, a mesa and old arches sinking into
-   warm haze, under a gliding eagle. Drawn as one brightness per pixel through the game's two ramps. */
-vec3 sRamp(float v,float m){   // m: 0 stone (night, ember, glow, cream), 1 ruins (night, plum, rose, cream)
+/* 12 Soar: an eagle gliding across the sundown, long strips of fiery cloud round a low sun.
+   Drawn as one brightness per pixel through the game's stone ramp. */
+vec3 sRamp(float v){   // night, ember, glow, cream
   vec3 A[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
-  vec3 B[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.54,.31,.43),vec3(.79,.48,.42),vec3(.90,.72,.55),vec3(.91,.86,.75));
-  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
-  return mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),m);}
+  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));
+  return mix(A[i],A[i+1],s-float(i));}
 vec3 m12(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   vec2 fr=u/vec2(1.5,1.08);
   float edge=1.-smoothstep(.72,1.04,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25));
   if(edge<=0.)return col;
-  const vec2 VP=vec2(.02,.0),SUN=vec2(.12,-.36);
-  float m=0.,ds=length(u-SUN),near=length((u-VP)*vec2(.8,1.5));
-  float haze=.40+.24*exp(-near*near*2.2);              // what far things fade into
+  u.y-=.36;                                            // the sun sits in the middle of the frame
+  const vec2 SUN=vec2(.12,-.36);
+  float ds=length(u-SUN);
   /* sky: dark overhead, burning at the horizon and round the sun */
   float v=.14+.40*exp(-abs(u.y)*2.8)*(1.-.35*smoothstep(.2,1.4,abs(u.x)))+.22*exp(-ds*ds*7.);
   /* long strips of cloud */
   vec2 cq=vec2(u.x*1.1-t*.025,(u.y+u.x*.035)*13.);
   float cn=noise(cq)*.62+noise(cq*vec2(2.3,2.1)+3.1)*.38;
-  float cband=smoothstep(-1.1,-.75,u.y)*(1.-smoothstep(-.2,-.04,u.y));
+  float cband=smoothstep(-1.1,-.75,u.y)*(1.-smoothstep(-.12,.24,u.y));
   float cl=smoothstep(.50,.62,cn)*cband;
   float lit=exp(-ds*ds*1.6);
   v=mix(v,.22+.50*lit+.30*smoothstep(.68,.82,cn),cl*.92);
   v=mix(v,max(v,.74),exp(-ds*ds*55.));
   v=mix(v,.97,step(ds,.13)*(1.-.35*cl));
-  /* the canyon floor, banded with distance */
-  if(u.y>VP.y){
-    float z=.35/(u.y-VP.y+.02);
-    float gn=noise(vec2((u.x-VP.x)*z*3.,z*3.));
-    v=mix(.34+.11*(gn-.5),haze,exp(-(u.y-VP.y)*5.5));
-  }
-  /* left wall: catches the low sun, ledges running back to the vanishing point */
-  {float x=u.x,top=mix(-.74,-.02,smoothstep(-1.4,-.08,x)*.55+clamp((x+1.4)/1.32,0.,1.)*.45)+.10*(noise(vec2(x*5.,.7))-.5)+.04*(noise(vec2(x*17.,3.))-.5);
-   float foot=VP.x-.10-max(u.y-VP.y,0.)*.62+.09*(noise(vec2(u.y*6.,1.3))-.5);
-   if(u.y>top&&x<foot){
-     float a=(u.y-VP.y)/max(VP.x-x,.12),rough=noise(vec2(x*11.,u.y*11.))-.5;
-     float led=noise(vec2(a*4.2+rough*.45,x*.7))*.75+noise(vec2(a*11.+rough,x*2.3+7.))*.25;
-     float w=.50-.12*smoothstep(.50,.62,led)+.04*rough-.12*smoothstep(.2,1.,u.y)-.05*smoothstep(.6,1.4,-x);
-     if(foot-x<.045)w+=.05;
-     if(u.y-top<.022)w=.56;
-     v=mix(w,haze-.08,exp(-near*near*5.)*.8);}}
-  /* right wall: backlit, nearly black, with a thread of light along its ledges */
-  {float x=u.x,top=VP.y-.02-pow(clamp((x-.24)/1.1,0.,1.),.7)*.72+.09*(noise(vec2(x*6.,8.))-.5)+.035*(noise(vec2(x*19.,4.))-.5);
-   float foot=VP.x+.24+max(u.y-VP.y,0.)*1.45+.07*(noise(vec2(u.y*7.,9.))-.5);
-   if(u.y>top&&(x>foot||u.y<VP.y+.04)&&x>.26){
-     float a=(u.y-VP.y)/max(x-VP.x,.12),ln=noise(vec2(a*8.,x*1.1+4.));
-     float w=.17-.08*smoothstep(.5,.66,ln);
-     if(abs(ln-.74)<.018&&noise(vec2(x*9.,a*3.))>.45)w=.43;
-     if(x-foot<.016&&u.y>VP.y+.04&&noise(vec2(u.y*13.,2.))>.4)w=.72;
-     if(u.y-top<.018)w=.50;
-     v=mix(w,haze,exp(-near*near*6.)*.8);}}
-  /* a lone mesa standing clear of both walls, half lost in the haze */
-  {float x=u.x+.18,top=-.30+max(abs(x+.02)-.04,0.)*1.5+.05*noise(vec2(u.x*16.,2.));
-   if(u.y>top&&u.y<.12+.03*noise(vec2(u.x*9.,5.))){
-     v=mix(.25+.13*step(.03,x)*step(.5,noise(vec2(u.x*11.,u.y*22.))),haze,.18);
-     if(u.y-top<.018&&x>0.)v=.55;}}
-  /* a broken wall far down the canyon */
-  for(int i=0;i<5;i++){float fi=float(i),h=.035+.05*hash(vec2(fi,4.));
-    if(i!=2&&abs(u.x-(.0+fi*.036))<.015&&u.y<.12&&u.y>.12-h){v=mix(.24,haze,.3);m=.75;}}
-  /* old arches in the foreground, the far one paler, each with a lit crown */
-  for(int i=0;i<2;i++){
-    bool front=i==1;
-    vec2 q=u-(front?vec2(.76,.80):vec2(.57,.68));
-    float r=front?.125:.115,th=front?.068:.052,leg=front?.31:.28;
-    if(abs(q.x)>r+th||q.y>0.||q.y<-leg-r-th)continue;
-    float d=(q.y>-leg?abs(abs(q.x)-r):abs(length(q+vec2(0.,leg))-r))-th*.5;
-    if(d>0.)continue;
-    float crown=step(q.y,-leg)*step(r+th*.22,length(q+vec2(0.,leg)))*step(q.x,r*.5);
-    v=crown>.5?.52:front?.19:q.x<0.?.33:.27;m=1.;
-  }
-  for(int i=0;i<2;i++){
-    vec2 q=u-(i==0?vec2(.34,.50):vec2(.45,.49)),b=i==0?vec2(.035,.055):vec2(.036,.022);
-    if(abs(q.x)<b.x&&abs(q.y)<b.y){v=q.y<-b.y+.014?.46:.20;m=1.;}
-  }
-  /* sparks turning up a thermal */
-  for(int i=0;i<22;i++){float fi=float(i),h=fract(t*.045+hash(vec2(fi,1.))),an=fi*2.4+t*(.35+.3*hash(vec2(fi,2.)));
-    vec2 p=vec2(-.46+cos(an)*(.10+.07*h),.16-h*1.0);
-    if(length(u-p)<e*(.8+.5*step(.7,hash(vec2(fi,3.))))&&bay<sin(h*PI)){v=.88;m=0.;}}
   /* the eagle: banking slowly, a lazy wingbeat now and then */
   {vec2 c=vec2(-.12+.10*sin(t*.21),-.56+.04*sin(t*.37));
    float bk=.14*cos(t*.21),cs=cos(bk),sn=sin(bk);vec2 q=mat2(cs,-sn,sn,cs)*(u-c);
@@ -715,8 +661,8 @@ vec3 m12(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
    float up=mid-.017*(1.-.4*sp),dn=mid+.040*(1.-.65*sp);
    bool wing=sp<1.&&q.y>up&&q.y<max(dn,up+e*1.2)&&!(sp>.74&&q.y>mid&&fract(x/(e*2.))>.55);
    bool body=length(q*vec2(2.3,1.))<.045||length(q+vec2(0.,.05))<.017||(q.y>0.&&q.y<.082&&x<q.y*.36);
-   if(wing||body){v=.04;m=0.;}}
-  vec3 pic=sRamp(floor(v*10.+bay)/10.,m);
+   if(wing||body)v=.04;}
+  vec3 pic=sRamp(floor(v*10.+bay)/10.);
   return mix(col,pic,step(bay+.001,edge));
 }
 vec3 motif(float id,vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
