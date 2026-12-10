@@ -23,7 +23,7 @@
 #sharp{pointer-events:none}
 #room{position:fixed;inset:0;display:grid;gap:12px 30px;z-index:1;
   padding:calc(60px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(46px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
-  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto minmax(0,50%);grid-template-areas:"wheel" "stations" "bench";
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto fit-content(50%);grid-template-areas:"wheel" "stations" "bench";
   opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s}
 #room.on{opacity:1;visibility:visible;transition:opacity 1.2s}
 @media (min-aspect-ratio:23/20){#room{grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"wheel bench" "stations bench"}}
@@ -46,10 +46,12 @@
 .slot i{position:absolute;left:0;bottom:0;height:4px;background:var(--glow);width:calc(var(--p,0)*100%);opacity:.8}
 .slot:active,.slot[aria-pressed=true]{background:#eda85c33;color:var(--ink)}
 #bench,#kindle{grid-area:bench}
-/* the bench, the same at every size: name and sound; Bars, Clear, Pads/Steps; Tone with Keep or Grow; the surface; the steps' bars */
-#bench{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;--d:clamp(64px,9vh,100px)}
+/* the bench, the same at every size: name and sound; Bars, Clear, Pads/Steps; Keep or Grow; the surface; the steps' bars.
+   It sits at the bottom, near the hands; the surface is only as tall as the pads or the grid need (set in measure) */
+#bench{display:flex;flex-direction:column;justify-content:flex-end;gap:10px;min-height:0;min-width:0}
 #room.k #bench{visibility:hidden}
 .bhead,.bopts{display:flex;align-items:center;gap:8px}
+.bhead{min-height:34px}   /* Lead's Low/High may join it */
 #bName{font-weight:300;font-size:14px;letter-spacing:.34em;padding-left:.34em;text-transform:uppercase;white-space:nowrap}
 #sndB{height:28px;font-size:10px;letter-spacing:.16em;padding:0 10px 0 calc(10px + .16em);color:var(--muted);gap:7px}
 #sndB::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
@@ -59,11 +61,11 @@
 #clearB{margin-left:auto}
 #clearB i{width:13px;height:13px;margin-right:8px;border-radius:50%;flex:none;
   background:conic-gradient(var(--glow) calc(var(--p,0)*1turn),#8a795c66 0);-webkit-mask:radial-gradient(circle,transparent 4px,#000 4.5px);mask:radial-gradient(circle,transparent 4px,#000 4.5px)}
-.bctl{display:flex;gap:clamp(14px,3vw,30px);align-items:flex-end}
-/* right of the Tone dial, set apart by a rule: Keep (pads) or Grow (steps), both sitting on the bottom line */
-.side{flex:1;min-width:0;display:flex;gap:clamp(10px,2vw,22px);align-items:flex-end;justify-content:flex-end;border-left:1px solid var(--edge);padding-left:clamp(12px,2.4vw,26px);align-self:stretch}
-.side[hidden],.side .ctl[hidden]{display:none}
-#keepB{position:relative;height:46px;min-width:min(42%,150px);font-size:13px;letter-spacing:.36em;padding:0 16px 0 calc(16px + .36em);border-color:var(--glow);color:#ffedc7;background:radial-gradient(ellipse at 50% 130%,#cc4f2133,transparent 70%)}
+/* right above the surface: Keep (pads) or Grow (steps) */
+.bact{display:flex}
+.side{flex:1;min-width:0;display:flex;gap:clamp(10px,2vw,22px);align-items:center;justify-content:flex-end}
+.side[hidden]{display:none}
+#keepB{position:relative;height:42px;min-width:min(42%,150px);font-size:13px;letter-spacing:.36em;padding:0 16px 0 calc(16px + .36em);border-color:var(--glow);color:#ffedc7;background:radial-gradient(ellipse at 50% 130%,#cc4f2133,transparent 70%)}
 #keepB:active{background:var(--ink);color:var(--bg)}
 /* something to keep: a slow glow and a ring breathing out of the button */
 #keepB.inv{animation:inv 2.2s ease-in-out infinite;background:radial-gradient(ellipse at 50% 120%,#cc4f2177,transparent 75%)}
@@ -71,18 +73,23 @@
 @keyframes inv{50%{box-shadow:0 0 18px 2px #eda85c44;color:#fff}}
 @keyframes rip{0%{opacity:.7;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.18,1.5)}}
 #freshB,#growB{font-size:10px;letter-spacing:.2em;padding:0 10px 0 calc(10px + .2em);height:34px;color:var(--muted)}
-#growB{height:auto;min-height:46px;white-space:normal;max-width:220px;line-height:1.5;padding:8px 14px 8px calc(14px + .2em);font-size:11px;color:var(--ink)}
+#growB{height:42px;padding:0 16px 0 calc(16px + .2em);font-size:11px;color:var(--ink);gap:8px}
+#growB::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+#growB[aria-expanded=true]{border-color:var(--glow);color:#ffedc7}
+/* Grow's popup: the seed dial and the density, dropping from the button like the sound list */
+#growP{position:fixed;z-index:9;background:var(--panel);border:1px solid var(--edge);padding:16px 18px 14px;display:flex;gap:22px;align-items:flex-end}
+#growP[hidden]{display:none}
+#growP #growZ{position:static;width:104px;height:104px;cursor:grab;touch-action:none}
 .barsS{display:flex;align-items:center;gap:6px}
 .barsS .lab{margin-right:2px}
 .bopts .barsS button{min-width:30px;padding:0 8px 0 calc(8px + .1em);letter-spacing:.1em}
 .ctl{display:flex;flex-direction:column;align-items:center;gap:6px}
-.dial{width:var(--d);height:var(--d);cursor:grab}
 .lab{font-size:10px;letter-spacing:.24em;padding-left:.24em;text-transform:uppercase;color:var(--rule);white-space:nowrap}
-.dens{width:clamp(100px,22%,170px);padding-bottom:0}
+.dens{width:150px;padding-bottom:4px}
 .dens input{width:100%}
 #surf{flex:1;min-height:0;touch-action:none;cursor:pointer}
 /* the steps' bars: under the grid, always the same height so the grid never jumps */
-#pages{display:flex;justify-content:center;height:28px;flex:none}#pages[hidden]{display:none}
+#pages{display:flex;justify-content:flex-end;height:28px;flex:none}#pages[hidden]{display:none}
 #pages button{height:28px;font-size:10px;letter-spacing:.2em;padding:0 12px 0 calc(12px + .2em);font-variant-numeric:tabular-nums}
 #pages button+button{border-left:0}
 /* Kindle: takes the bench's place, so the wheel and the stations stay in view; the whole screen on a phone */
@@ -131,7 +138,7 @@ body.boot #intro,body.boot #room,body.boot #hud>*{transition:none}
   #room{gap:10px;padding-bottom:calc(52px + env(safe-area-inset-bottom));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
   #stations{gap:4px}.st{padding:4px 2px;gap:4px}.st .body{gap:3px}.st .fad{width:14px}.st .nm{margin:-4px -2px 0;padding:11px 0 8px;font-size:12px;letter-spacing:0}
   .slots{gap:2px}.slot{height:20px;font-size:10px}
-  #bench{--d:70px;gap:8px}.bctl{gap:12px}
+  #bench{gap:8px}
   .bopts .barsS .lab{display:none}
   #line{font-size:12px;letter-spacing:.08em;line-height:1.4;bottom:calc(10px + env(safe-area-inset-bottom))}
   .bopts button,#octG button{letter-spacing:.1em;padding:0 8px 0 calc(8px + .1em)}
@@ -276,14 +283,9 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
       <button id="clearB"><i></i><span data-t="clear"></span></button>
       <div class="seg"><button id="padsB" data-t="pads" aria-pressed="true"></button><button id="stepsB" data-t="steps" aria-pressed="false"></button></div>
     </div>
-    <div class="bctl">
-      <div class="ctl"><div id="knobZ" class="dial"></div><span class="lab" id="knobL"></span></div>
+    <div class="bact">
       <div class="side" id="keepS"><button id="freshB" data-t="fresh" data-t-title="freshT"></button><button id="keepB" data-t="keep"></button></div>
-      <div class="side" id="growS" hidden>
-        <button id="growB" data-t="growIt"></button>
-        <div class="ctl" id="growC"><div id="growZ" class="dial"></div><span class="lab" data-t="seed"></span></div>
-        <div class="ctl dens" id="densC"><input type="range" id="densR" min="0" max="100" step="1"><label class="lab" for="densR" data-t="density"></label></div>
-      </div>
+      <div class="side" id="growS" hidden><button id="growB" data-t="growIt" aria-haspopup="true"></button></div>
     </div>
     <div id="surf"></div>
     <div id="pages" hidden></div>
@@ -372,6 +374,10 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
 </section>
 <div id="sndP" hidden role="menu"></div>
 <div id="popBack" hidden></div>
+<div id="growP" hidden role="dialog" data-t-label="growIt">
+  <div class="ctl"><canvas id="growZ"></canvas><span class="lab" data-t="seed"></span></div>
+  <div class="ctl dens"><input type="range" id="densR" min="0" max="100" step="1"><label class="lab" for="densR" data-t="density"></label></div>
+</div>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
   <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li><li data-th="how.5"></li><li data-th="how.6"></li></ul>
@@ -388,7 +394,7 @@ const tr=Calmwell.i18n({en:{
   'how.1':'<b>The wheel</b> goes round once a bar; the top is the one. Its rings are the bars of the instrument you play, the chords sit on the rim, and the progression is written under the fire.',
   'how.2':'Press play, then <b>play</b> the pads of the instrument you tapped; the rings show what you played. Liked it? <b>Keep</b> puts it in the slot and plays it at once, from the bar you are in. <b>Fresh</b> forgets it. <b>Bars</b> sets how long the slot is. Hold <b>Clear</b> to empty it.',
   'how.3':'<b>Slots A to D</b> hold four patterns for each instrument. Tap one and it starts on the next bar; tap the playing one to stop it.',
-  'how.4':'<b>Steps</b> lets you place notes by hand: tap to add, hold to accent. <b>Grow the pattern</b> writes one for you; turn the dial through numbered variations, and back for the one you heard.',
+  'how.4':'<b>Steps</b> lets you place notes by hand: tap to add, hold to accent. <b>Grow new pattern</b> writes one for you and opens its Seed dial: turn it through numbered variations, and back for the one you heard. Density thins it or fills it in.',
   'how.5':'<b>Kindle</b> starts a whole song at once. <b>Song</b> holds its settings and up to eight songs. The button by an instrument\'s name changes its sound. <b>Undo</b> takes back any change. Keys: space plays, Z undoes, 1 to 8 play the pads.',
   spark:'Start with a spark',undo:'Undo',play:'Play',stop:'Stop',songT:'Song',songsT:'Songs',thisSong:'This song',
   emptySong:'Empty',newS:'New',copyS:'Copy',delS:'Delete',sureS:'Sure?',cancel:'Cancel',low:'Low',high:'High',
@@ -401,7 +407,7 @@ const tr=Calmwell.i18n({en:{
   'tr.0':'Drums','tr.1':'Bass','tr.2':'Chords','tr.3':'Arp','tr.4':'Lead',
   'knob.0':'Body','knob.1':'Warmth','knob.2':'Bloom','knob.3':'Shimmer','knob.4':'Air',
   seed:'Seed',density:'Density',level:'Level',pads:'Pads',steps:'Steps',keep:'Keep',clear:'Clear',
-  bars:'Bars',auto:'Auto',fresh:'Fresh',freshT:'Forget what you played and start fresh',growIt:'Grow the pattern',
+  bars:'Bars',auto:'Auto',fresh:'Fresh',freshT:'Forget what you played and start fresh',growIt:'Grow new pattern',
   clearAll:'Clear all',rekindle:'Rekindle',clearedAll:'Cleared every slot. Undo brings them back.',freshSaid:'Fresh start: Keep forgot what you played.',
   barOf:'Bar {b} of {n}',barsSet:['{t}: {n} bar.','{t}: {n} bars.'],barsAuto:'{t}: Keep picks 1, 2 or 4 bars.',
   kindle:'Kindle',kindleAgain:'Kindle again',keepThis:'Keep this',kBack:'Back','k.title':'Kindle a song',
@@ -440,7 +446,7 @@ const tr=Calmwell.i18n({en:{
   'how.1':'<b>Koło</b> obraca się raz na takt; góra to jedynka. Jego pierścienie to takty instrumentu, na którym grasz, akordy leżą na obręczy, a progresja jest zapisana pod ogniem.',
   'how.2':'Wciśnij Graj, potem <b>graj</b> na padach wybranego instrumentu; pierścienie pokazują, co zagrano. Podoba ci się? <b>Zachowaj</b> wkłada to do slotu i od razu odtwarza, od bieżącego taktu. <b>Od nowa</b> zapomina zagrane nuty. <b>Takty</b> ustalają długość slotu. Przytrzymaj <b>Wyczyść</b>, by go opróżnić.',
   'how.3':'<b>Sloty od A do D</b> mieszczą po cztery wzory dla każdego instrumentu. Stuknij jeden, a zacznie grać od następnego taktu; stuknij grający, by go zatrzymać.',
-  'how.4':'<b>Kroki</b> pozwalają układać nuty ręcznie: stuknij, by dodać, przytrzymaj, by zaakcentować. <b>Wyhoduj wzór</b> napisze go za ciebie; obracaj pokrętło przez ponumerowane wariacje i wróć do tej, która ci się spodobała.',
+  'how.4':'<b>Kroki</b> pozwalają układać nuty ręcznie: stuknij, by dodać, przytrzymaj, by zaakcentować. <b>Wyhoduj nowy wzór</b> napisze go za ciebie i otworzy pokrętło Ziarna: obracaj je przez ponumerowane wariacje i wróć do tej, która ci się spodobała. Gęstość przerzedza wzór albo go zagęszcza.',
   'how.5':'<b>Rozpal</b> zaczyna od razu całą piosenkę. <b>Piosenka</b> trzyma jej ustawienia i do ośmiu piosenek. Przycisk przy nazwie instrumentu zmienia jego brzmienie. <b>Cofnij</b> wycofuje każdą zmianę. Klawisze: spacja gra, Z cofa, 1 do 8 grają pady.',
   spark:'Zacznij od iskry',undo:'Cofnij',play:'Graj',stop:'Stop',songT:'Piosenka',songsT:'Piosenki',thisSong:'Ta piosenka',
   emptySong:'Pusta',newS:'Nowa',copyS:'Kopiuj',delS:'Usuń',sureS:'Na pewno?',cancel:'Anuluj',low:'Nisko',high:'Wysoko',
@@ -453,7 +459,7 @@ const tr=Calmwell.i18n({en:{
   'tr.0':'Perkusja','tr.1':'Bas','tr.2':'Akordy','tr.3':'Arpeggio','tr.4':'Melodia',
   'knob.0':'Ciało','knob.1':'Ciepło','knob.2':'Rozkwit','knob.3':'Połysk','knob.4':'Powietrze',
   seed:'Ziarno',density:'Gęstość',level:'Głośność',pads:'Pady',steps:'Kroki',keep:'Zachowaj',clear:'Wyczyść',
-  bars:'Takty',auto:'Auto',fresh:'Od nowa',freshT:'Zapomnij zagrane nuty i zacznij od nowa',growIt:'Wyhoduj wzór',
+  bars:'Takty',auto:'Auto',fresh:'Od nowa',freshT:'Zapomnij zagrane nuty i zacznij od nowa',growIt:'Wyhoduj nowy wzór',
   clearAll:'Wyczyść wszystko',rekindle:'Rozpal na nowo',clearedAll:'Wyczyszczono wszystkie sloty. Cofnij je przywraca.',freshSaid:'Od nowa: Zachowaj nie pamięta już zagranych nut.',
   barOf:'Takt {b} z {n}',barsSet:['{t}: {n} takt.','{t}: {n} takty.','{t}: {n} taktów.'],barsAuto:'{t}: Zachowaj wybiera 1, 2 lub 4 takty.',
   kindle:'Rozpal',kindleAgain:'Rozpal jeszcze raz',keepThis:'Zostaw tę',kBack:'Wróć','k.title':'Rozpal piosenkę',
@@ -634,22 +640,32 @@ tr.apply($('#stations'));
 /* ---------- layout: CSS places the boxes; we read them ---------- */
 const rect=el=>{const r=el.getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height};};
 const probe=$('#probe');
-let WH={cx:0,cy:0,R:0},STR=[],KN=null,GR=null,SF=null,pads=[];
+let WH={cx:0,cy:0,R:0},STR=[],SF=null,pads=[];
 const padCount=t=>t===4&&!phone?16:8;
 /* Lead has 16 notes; where only 8 rows fit, Low/High picks which half the pads and steps show */
 let oct=0;const rowOff=()=>E.focus===4&&padCount(4)===8?oct:0;
 function measure(){
   if(pane==='mix'){MX.measure();return;}
   if(pane==='jam'){JM.measure();return;}
+  /* the surface first takes all the room the bench has, then shrinks to what eight pads or an eight-row grid need,
+     so the controls stay by it (and in portrait the wheel gets the rest). One height for Pads and Steps and every
+     instrument, so nothing above it moves: with the pads, it also takes the place of the steps' bars */
+  const sf=$('#surf'),gap=phone?6:8,pg=$('#pages'),extra=28+parseFloat(getComputedStyle($('#bench')).rowGap||0);
+  sf.style.flex='0 1 auto';sf.style.height='9999px';SF=rect(sf);
+  if(mode!=='kindle'){
+    const base=SF.h-(pg.hidden?extra:0),c8=SF.w/base>3?8:4,r8=8/c8,w8=(SF.w-gap*(c8-1))/c8;
+    const padsNeed=r8*Math.min((base-gap*(r8-1))/r8,w8*1.5)+gap*(r8-1),stepsNeed=8*Math.min(base/8,phone?38:60);
+    const h=Math.floor(Math.min(base,Math.max(padsNeed,stepsNeed)));
+    sf.style.flex='none';sf.style.height=(pg.hidden?h+extra:h)+'px';SF=rect(sf);}
+  const n=padCount(E.focus);
+  const cols=n===16?(SF.w/SF.h>1.5?8:4):(SF.w/SF.h>3?8:4),rows=n/cols;
+  const cw=(SF.w-gap*(cols-1))/cols,ch=Math.max(20,Math.min((SF.h-gap*(rows-1))/rows,cw*(n===16?1.1:1.5)*1.2));
+  /* then the wheel and the stations, which may have grown into what the bench gave back */
   const wz=rect($('#wheelZ'));
   WH={cx:wz.x+wz.w/2,cy:wz.y+wz.h/2,R:Math.max(40,Math.min(wz.w,wz.h)/2-14)};
   STR=stEls.map(s=>({fad:rect(s.querySelector('.fad')),box:rect(s)}));
-  KN=rect($('#knobZ'));GR=rect($('#growZ'));SF=rect($('#surf'));
-  /* pads: low notes at the bottom left, rising to the right and up; anchored to the bottom, near the hands */
-  const n=padCount(E.focus),gap=phone?6:8;
-  const cols=n===16?(SF.w/SF.h>1.5?8:4):(SF.w/SF.h>3?8:4),rows=n/cols;
-  const cw=(SF.w-gap*(cols-1))/cols,ch=Math.max(20,Math.min((SF.h-gap*(rows-1))/rows,cw*(n===16?1.05:1.4)));
-  const y0=SF.y+SF.h-(rows*ch+gap*(rows-1));pads=[];
+  /* pads: low notes at the bottom left, rising to the right and up; hung from the top, right under Keep */
+  const y0=SF.y;pads=[];
   for(let k=0;k<n;k++){const c=k%cols,r=(k/cols)|0;pads.push({n:k,x:SF.x+c*(cw+gap),y:y0+(rows-1-r)*(ch+gap),w:cw,h:ch});}
   if(mode==='kindle')placeKindle();
 }
@@ -764,7 +780,7 @@ function openKindle(){
   if(pane!=='create')setPane('create',true);
   mode='kindle';kindledHere=false;openSong(false);buildKindle();
   $('#kKeep').hidden=true;$('#kBack').hidden=false;$('#kHint').textContent=tr('k.hint');
-  room.classList.add('k');kindleEl.hidden=false;placeKindle();requestAnimationFrame(()=>kindleEl.classList.add('on'));
+  room.classList.add('k');kindleEl.hidden=false;measure();requestAnimationFrame(()=>kindleEl.classList.add('on'));
 }
 /* Kindle fills an empty song (the open one first); with all eight full, a list asks which to give up. Kindle again replaces it. */
 let kSlot=-1;
@@ -963,7 +979,13 @@ $('#padsB').onclick=()=>setView('pads');$('#stepsB').onclick=()=>setView('steps'
 $('#keepB').onclick=()=>{if(!E.playing){Hap.go(4);say(tr('keepPlay'));return;}
   const r=E.keep(E.focus);Hap.go(r?[8,50,12]:4);if(r)flareGo(.35);else say(tr('keptNone'));};
 $('#freshB').onclick=()=>{E.forget(E.focus);Hap.go(5);say(tr('freshSaid'));};
-$('#growB').onclick=()=>{const end=E.gesture('grow',E.focus);E.grow(E.focus,0);end();growT=pnow();growDir=1;Hap.go(6);flareGo(.3);};
+/* Grow new pattern: grows one if the slot has none, and opens the Seed dial and Density under the button */
+const closeGrow=()=>{$('#growP').hidden=true;$('#growB').setAttribute('aria-expanded','false');if(popClose===closeGrow)pop(null);};
+$('#growB').onclick=()=>{const P=$('#growP'),b=$('#growB');if(!P.hidden){closeGrow();return;}
+  if(E.seed(E.focus)==null){const end=E.gesture('grow',E.focus);E.grow(E.focus,0);end();growT=pnow();growDir=1;Hap.go(6);flareGo(.3);}
+  P.hidden=false;const r=b.getBoundingClientRect(),h=P.offsetHeight,w=P.offsetWidth;
+  P.style.left=clamp(r.right-w,8,innerWidth-w-8)+'px';P.style.top=(r.top-6-h<8?r.bottom+6:r.top-6-h)+'px';
+  b.setAttribute('aria-expanded','true');pop(closeGrow);};
 /* the sound: a small list under the name, three sounds a track */
 const SND0=[['hand','soft','wood'],['round','pluck','hum'],['pad','keys','choir'],['tongue','kalimba','glass'],['reed','softlead','chime']];
 const sounds=i=>(Loom.sound.SOUNDS&&Loom.sound.SOUNDS[i])||SND0[i];
@@ -996,27 +1018,14 @@ buildBars();
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(_){}t0=pnow();done=false;run();});
   const up=()=>{if(!raf)return;const short=pnow()-t0<.3;stop();if(short&&!done)say(tr('holdClear'));};
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',()=>stop());}
-/* the main knob: drag round the arc; near the middle, a vertical drag */
-const K0=PI*.75,KS=PI*1.5;
-{const el=$('#knobZ');let d=null;
-  const angV=(x,y)=>{let a=Math.atan2(y-d.cy,x-d.cx)-K0;a=((a%TAU)+TAU)%TAU;
-    if(a>KS)return d.v>.5?1:0;return a/KS;};
-  el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}
-    const i=E.focus,c={cx:KN.x+KN.w/2,cy:KN.y+KN.h/2};
-    d={id:e.pointerId,i,...c,y:e.clientY,v:E.song.tracks[i].knob,end:E.gesture('knob',i),arc:Math.hypot(e.clientX-c.cx,e.clientY-c.cy)>KN.w*.24};
-    if(d.arc)E.setKnob(i,d.v=angV(e.clientX,e.clientY));});
-  el.addEventListener('pointermove',e=>{if(!d||d.id!==e.pointerId)return;
-    if(d.arc)E.setKnob(d.i,d.v=angV(e.clientX,e.clientY));else E.setKnob(d.i,clamp(d.v-(e.clientY-d.y)/180,0,1));});
-  const up=e=>{if(!d||d.id!==e.pointerId)return;d.end();d=null;};
-  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}
 /* Grow: a detented dial. Each click is the next or previous seed; the whole turn is one undo step. A tap steps by one. */
 const DET=PI/6;
 {const el=$('#growZ');let d=null;
   const click=dir=>{if(!d.end)d.end=E.gesture('grow',d.i);E.grow(d.i,dir);d.clicks++;growT=pnow();growDir=dir;Hap.go(4);flareGo(.15);};
   el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}
-    const cx=GR.x+GR.w/2,cy=GR.y+GR.h/2;
+    const GR=rect(el),cx=GR.x+GR.w/2,cy=GR.y+GR.h/2;
     d={id:e.pointerId,i:E.focus,cx,cy,x:e.clientX,y:e.clientY,a:Math.atan2(e.clientY-cy,e.clientX-cx),acc:0,vy:0,end:null,clicks:0,
-      arc:Math.hypot(e.clientX-cx,e.clientY-cy)>GR.w*.22,moved:0};});
+      arc:Math.hypot(e.clientX-cx,e.clientY-cy)>GR.w*.22,moved:0,w:GR.w};});
   el.addEventListener('pointermove',e=>{if(!d||d.id!==e.pointerId)return;
     d.moved=Math.max(d.moved,Math.hypot(e.clientX-d.x,e.clientY-d.y));
     if(d.arc){const a=Math.atan2(e.clientY-d.cy,e.clientX-d.cx);let da=a-d.a;if(da>PI)da-=TAU;if(da<-PI)da+=TAU;d.a=a;d.acc+=da;}
@@ -1024,7 +1033,7 @@ const DET=PI/6;
     while(d.acc>=DET){d.acc-=DET;if(!d.arc)d.y-=26;click(1);}
     while(d.acc<=-DET){d.acc+=DET;if(!d.arc)d.y+=26;click(-1);}});
   const up=e=>{if(!d||d.id!==e.pointerId)return;
-    if(e.type==='pointerup'&&!d.clicks&&d.moved<8)click(e.clientX<d.cx-GR.w*.12?-1:1);
+    if(e.type==='pointerup'&&!d.clicks&&d.moved<8)click(e.clientX<d.cx-d.w*.12?-1:1);
     if(d.end)d.end();d=null;};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);}
 
@@ -1037,7 +1046,7 @@ let stepHold=null;
 function grid(){
   const i=E.focus,s=E.song,spb=s.metre*4,rows=padCount(i),ps=phone&&spb===24?12:spb;
   const st=E.state(i),p=E.pattern(i,st.sel),len=(p?p.bars:E.bars(i)||1)*spb,pages=Math.max(1,Math.ceil(len/ps));
-  const lw=phone?40:58,cw=(SF.w-lw)/ps,ch=Math.min(SF.h/rows,phone?34:60),gy=SF.y+SF.h-rows*ch;
+  const lw=phone?40:58,cw=(SF.w-lw)/ps,ch=Math.min(SF.h/rows,phone?46:72),gy=SF.y;
   return{i,spb,rows,ps,st,p,len,pages,lw,cw,ch,gx:SF.x+lw,gy};
 }
 function stepAt(x,y){const g=grid(),c=Math.floor((x-g.gx)/g.cw),r=Math.floor((g.gy+g.rows*g.ch-y)/g.ch);
@@ -1083,11 +1092,12 @@ addEventListener('keydown',e=>{
 });
 
 /* ---------- drawing helpers ---------- */
-function arc(x,y,r,a0,a1,w,col){g2.beginPath();g2.arc(x,y,Math.max(.5,r),a0,a1);g2.lineWidth=w;g2.strokeStyle=col;g2.stroke();}
-function spoke(x,y,a,r0,r1,w,col){const c=Math.cos(a),s=Math.sin(a);g2.beginPath();g2.moveTo(x+c*r0,y+s*r0);g2.lineTo(x+c*r1,y+s*r1);g2.lineWidth=w;g2.strokeStyle=col;g2.stroke();}
-function dot(x,y,r,col){g2.beginPath();g2.arc(x,y,r,0,TAU);g2.fillStyle=col;g2.fill();}
-function text(s,x,y,size,col,align='center',sp=.2){g2.font=`300 ${size}px "IBM Plex Sans","Helvetica Neue",Arial,sans-serif`;g2.fillStyle=col;g2.textAlign=align;g2.textBaseline='middle';
-  if('letterSpacing' in g2)g2.letterSpacing=(size*sp).toFixed(1)+'px';g2.fillText(s,x,y);}
+let G=g2;   // what the helpers draw on: the sharp canvas, or for a moment the Grow popup's dial
+function arc(x,y,r,a0,a1,w,col){G.beginPath();G.arc(x,y,Math.max(.5,r),a0,a1);G.lineWidth=w;G.strokeStyle=col;G.stroke();}
+function spoke(x,y,a,r0,r1,w,col){const c=Math.cos(a),s=Math.sin(a);G.beginPath();G.moveTo(x+c*r0,y+s*r0);G.lineTo(x+c*r1,y+s*r1);G.lineWidth=w;G.strokeStyle=col;G.stroke();}
+function dot(x,y,r,col){G.beginPath();G.arc(x,y,r,0,TAU);G.fillStyle=col;G.fill();}
+function text(s,x,y,size,col,align='center',sp=.2){G.font=`300 ${size}px "IBM Plex Sans","Helvetica Neue",Arial,sans-serif`;G.fillStyle=col;G.textAlign=align;G.textBaseline='middle';
+  if('letterSpacing' in G)G.letterSpacing=(size*sp).toFixed(1)+'px';G.fillText(s,x,y);}
 
 /* the wheel: face marks, five threads, the hand */
 function drawWheel(c,t,show){
@@ -1135,16 +1145,13 @@ function drawWheel(c,t,show){
     for(let j=0;j<n;j++){const on=j===pg.now;if(on)g2.fillStyle=rgba(HUE.glow,.95),g2.fillRect(x0+j*gp-3,y-1,6,2);else dot(x0+j*gp,y,1.1,rgba(INK,.45));}}
   if(N>1&&here>=0)text(tr('barOf',{b:here+1,n:N}),cx,cy-R*.4,f2*.85,rgba(INK,E.playing?.6:.35),'center',.2);
 }
-/* the knob: a smooth glowing arc */
-function drawKnob(r,v,label){
-  const x=r.x+r.w/2,y=r.y+r.h/2,R=r.w*.42;g2.lineCap='round';
-  arc(x,y,R,K0,K0+KS,1,rgba(INK,.3));
-  if(v>.002){arc(x,y,R,K0,K0+KS*v,3.2,rgba(HUE.glow,.9));arc(x,y,R,K0,K0+KS*v,8,rgba(HUE.ember,.14));}
-  for(let k=0;k<=10;k++){const a=K0+KS*k/10;spoke(x,y,a,R+5,R+(k%5?8:11),1,rgba(INK,k/10<=v?.55:.25));}
-  const a=K0+KS*v;dot(x+Math.cos(a)*R,y+Math.sin(a)*R,5,CREAM);
-  spoke(x,y,a,R*.25,R*.62,1.4,rgba(CREAM,.6));
+/* Grow: detent dots round a dial, the seed in the middle; drawn on the popup's own canvas */
+const growCv=$('#growZ'),growG=growCv.getContext('2d');
+function paintGrow(t){
+  const w=growCv.clientWidth,d=dpr,px=Math.round(w*d);if(growCv.width!==px)growCv.width=growCv.height=px;
+  growG.setTransform(d,0,0,d,0,0);growG.clearRect(0,0,w,w);
+  G=growG;try{drawGrow({x:0,y:0,w,h:w},E.seed(E.focus),t);}finally{G=g2;}
 }
-/* Grow: detent dots round a dial, the seed in the middle */
 function drawGrow(r,seed,t){
   const x=r.x+r.w/2,y=r.y+r.h/2,R=r.w*.4,ga=t-growT,kick=ga<.25?(1-ga/.25)*growDir*.12:0;
   arc(x,y,R,0,TAU,1,rgba(INK,.35));
@@ -1235,12 +1242,9 @@ function pollDom(){
   stEls.forEach((s,i)=>{s.classList.toggle('focus',i===E.focus);s.classList.toggle('mute',M.muted(i));});
   const f=E.focus;
   setIf($('#bName'),'t',tname(f),v=>$('#bName').textContent=v);
-  setIf($('#knobL'),'t',tr('knob.'+f),v=>$('#knobL').textContent=v);
   if(!slid.densR){const v=String(Math.round(E.song.tracks[f].density*100));if($('#densR').value!==v)$('#densR').value=v;}
-  /* right of the Tone dial: Keep with the pads, Grow with the steps; the Grow dial and Density only for a grown pattern */
-  const grown=E.seed(f)!=null;
-  setIf($('#growS'),'side',view+'|'+grown,()=>{$('#keepS').hidden=view!=='pads';$('#growS').hidden=view!=='steps';
-    $('#growB').hidden=grown;$('#growC').hidden=$('#densC').hidden=!grown;growShown=view==='steps'&&grown;measure();});
+  /* above the surface: Keep with the pads, Grow with the steps */
+  setIf($('#growS'),'side',view,()=>{$('#keepS').hidden=view!=='pads';$('#growS').hidden=view!=='steps';if(view!=='steps')closeGrow();});
   const nb=E.bars(f)||E.pattern(f,E.state(f).sel)?.bars||0;for(const b of $('#barsG').children){const v=String(+b.dataset.v===nb);if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v);}
   setIf($('#sndB'),'t',soundName(f),v=>$('#sndB').textContent=v);
   const oc=f===4&&padCount(4)===8;setIf($('#octG'),'o',oc+'|'+oct,()=>{$('#octG').hidden=!oc;for(const b of $$('#octG button'))b.setAttribute('aria-pressed',String(+b.dataset.o===oct));});
@@ -1257,7 +1261,6 @@ function progSeq(){
   else seq.push({s:0,pad:chordPad});
   return{seq,now};
 }
-let growShown=false;
 /* ---------- frame ---------- */
 let shownA=.55,lastPt=pnow(),fLean=0;
 let glow=0,wavePh=0;   // the light on the surfaces follows the music slowly; the flame itself stays quick
@@ -1312,7 +1315,6 @@ function draw(){
     if(pane==='mix')MX.light(pt,glow,dt);
     else if(pane==='jam')JM.light(pt,glow);
     else{
-      for(const r of growShown?[KN,GR]:[KN]){const g=lightGrad(r,1,HUE.ember,.2+.2*glow,.02);lx.fillStyle='rgba(30,18,16,.9)';lx.beginPath();lx.arc(r.x+r.w/2,r.y+r.h/2,r.w*.36,0,TAU);lx.fill();lx.fillStyle=g;lx.fill();}
       if(mode==='room'){if(view==='pads')drawLightPads(pt,glow);else drawLightSteps(grid(),pt,glow);}}
     lx.globalAlpha=1;
     if(!still&&FL&&FL.R)stepSparks(dt,pt,show);
@@ -1327,7 +1329,7 @@ function draw(){
       drawWheel(c,pt,show);
       STR.forEach((s,i)=>drawFader(s.fad,E.song.tracks[i].level,i,i===E.focus));
       if(mode==='room'){
-        drawKnob(KN,E.song.tracks[E.focus].knob);if(growShown)drawGrow(GR,E.seed(E.focus),pt);
+        if(!$('#growP').hidden)paintGrow(pt);
         if(view==='pads')drawPads(pt);else drawSteps(grid(),pt);
       }}
     g2.globalAlpha=1;
