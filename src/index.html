@@ -907,7 +907,8 @@ addEventListener('wheel',e=>{if(phase!=='lobby'||menu.isOpen())return;
   wacc+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
   if(Math.abs(wacc)>60&&now()>wheelLock){audio();show(cur+Math.sign(wacc));wheelLock=now()+.55;wacc=0}},{passive:true});
 let sx=null,sy=0,tap=null;   // tap: the last still tap on the picture, waiting for its second
-addEventListener('pointerdown',e=>{if(e.button===0&&(e.target===cv||e.target===document.body)){sx=e.clientX;sy=e.clientY}});
+addEventListener('pointerdown',e=>{   // every press sets or clears the swipe start: one left over from the intro would turn a tile click into a swipe
+  const onPicture=e.button===0&&(e.target===cv||e.target===document.body);sx=onPicture?e.clientX:null;sy=e.clientY});
 addEventListener('pointerup',e=>{if(sx===null||phase!=='lobby')return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;
   if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.3){tap=null;audio();startDrone();show(cur+(dx<0?1:-1))}
   else if(Math.hypot(dx,dy)<16&&!menu.isOpen()){   // double tap or double click enters; counted here because iPad Safari's dblclick is unreliable
