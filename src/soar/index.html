@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Soar · Calmwell</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<style>
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: gliding like an eagle over a canyon at dusk, threading old stone arches.
+   PICTURE: WebGL 3D drawn into a coarse grid, mapped through the palette with an ordered dither. COLOUR: night, ember, glow, cream ink; plum and rose for ruins.
+   TYPE: IBM Plex Sans light, spaced capitals. LAYOUT: thin HUD top, wing beats over the message line at the bottom.
+   Add #debug to the URL for window.__soar. */
+/* the floating steering stick: where the drag started, and where the finger is */
+#stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
+#stick{border:1px solid var(--rule);border-radius:50%}
+#nub{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink)}
+body.steer #stick{opacity:.45}body.steer #nub{opacity:.8}
+/* points for an arch: rises and fades above the centre */
+#pop{position:fixed;left:0;right:0;top:36%;text-align:center;font-size:clamp(18px,3vmin,26px);letter-spacing:.24em;padding-left:.24em;color:var(--glow);
+  opacity:0;transform:translateY(0);pointer-events:none;z-index:1}
+#stam{position:fixed;left:50%;bottom:calc(52px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;opacity:0;transition:opacity .8s;pointer-events:none;z-index:1}
+body.flying #stam{opacity:1}
+#stam i{width:16px;height:3px;background:var(--glow);opacity:.8;transition:opacity .4s,background .4s}
+#stam i.off{background:var(--rule);opacity:.3}
+#pop.go{animation:pop 1.6s ease-out}
+@keyframes pop{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(-28px)}}
+</style>
+</head>
+<body data-game="soar">
+<canvas id="gl"></canvas>
+<div id="probe"></div>
+<div id="stick"></div><div id="nub"></div>
+<p id="pop" aria-hidden="true"></p>
+<div id="stam" aria-hidden="true"><i></i><i></i><i></i></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Soar</b></a>
+  <span id="cnt" class="count"></span>
+  <button id="cog" class="gear"></button>
+</header>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+  <p id="stats"></p>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  how:'How to play',
+  'how.1':'<b>Drag</b> to steer, or use the arrow keys. <b>Double-tap</b> or press Space to beat your wings. Dive to gain speed, climb to spend it.',
+  'how.2':'Fly through <b>arches</b> for points, more through the centre. <b>Thermals</b> lift you and <b>wind streams</b> carry you.',
+  'say.start':'Drag to steer. Double-tap to flap.', 'say.row':'Row complete.', 'say.needle':'Through the centre.',
+  'say.thermal':'Thermal. It lifts you.', 'say.stream':'Wind stream. It carries you.',
+  points:['{n} point','{n} points'], stats:'Best flight: {n}'
+},
+ pl:{
+  how:'Jak grać',
+  'how.1':'<b>Przeciągnij</b>, by sterować, albo użyj strzałek. <b>Stuknij dwa razy</b> albo naciśnij spację, by machnąć skrzydłami. Nurkuj, by nabrać prędkości, wznoś się, by ją wydać.',
+  'how.2':'Przelatuj przez <b>łuki</b> po punkty, więcej przez sam środek. <b>Kominy termiczne</b> cię unoszą, a <b>strugi wiatru</b> niosą.',
+  'say.start':'Przeciągnij, by sterować. Stuknij dwa razy, by machnąć skrzydłami.', 'say.row':'Rząd ukończony.', 'say.needle':'Przez sam środek.',
+  'say.thermal':'Komin termiczny. Unosi cię.', 'say.stream':'Struga wiatru. Niesie cię.',
+  points:['{n} punkt','{n} punkty','{n} punktów'], stats:'Najlepszy lot: {n}'
+}});
+const store=Calmwell.load('soar',{arches:0,rows:0,best:0});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('#gl'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
+
+/* ---------- the world: one wide canyon heading north (+z), meandering, sometimes split in two lanes by a mesa, with river stretches ---------- */
+const SEED=(Math.random()*1e9)|0, ZO=(SEED%997)*61, WL=-1.2;    // WL: water level
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hash2(i,j){let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+SEED)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
+function vn(x,y){const i=Math.floor(x),j=Math.floor(y);let fx=x-i,fy=y-j;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+  const a=hash2(i,j),b=hash2(i+1,j),c=hash2(i,j+1),d=hash2(i+1,j+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy;}
+const cx=z=>{const q=z+ZO;return 120*Math.sin(q*.0021)+60*Math.sin(q*.0053+1.3);};
+const split=z=>sm(.58,.72,vn((z+ZO)*.0018,7.5));                // 0 one lane, 1 two lanes
+const hw=z=>(110+35*Math.sin((z+ZO)*.0017+.7))*(1+.6*split(z));  // half-width of the floor
+const river=z=>sm(.45,.6,vn((z+ZO)*.0025,3.3));                 // 0 dry, 1 water
+const rx=z=>cx(z)+split(z)*.71*hw(z)+22*Math.sin((z+ZO)*.011);   // the river keeps to one lane when split
+const rw=z=>22+14*vn((z+ZO)*.01,1.7);
+const WALL=90;
+const terrace=t=>{const s=t*5,i=Math.min(Math.floor(s),4);return(i+sm(.5,1,s-i))/5;};
+function terr(x,z){
+  const c=cx(z),d=Math.abs(x-c),sp=split(z),w=hw(z);
+  let fl=3*vn(x*.02,z*.02)+1.5*vn(x*.06+5,z*.06);
+  const rp=river(z);if(rp>0){const r=rw(z);fl-=4.5*rp*(1-sm(r*.5,r*1.3,Math.abs(x-rx(z))));}
+  const nz=20*vn(x*.012+9,z*.012);
+  const t=clamp((d+nz-w)/WALL,0,1),ti=sp>0?clamp((sp*w*.42-d+nz*.5)/(WALL*.5),0,1):0;
+  const mesa=95+35*vn(x*.004+3,z*.004)+5*vn(x*.03,z*.03);
+  return fl+(mesa-fl)*Math.max(terrace(t),.8*terrace(ti));
+}
+const ground=(x,z)=>Math.max(terr(x,z),WL);
+const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+
+/* ---------- picture: 3D drawn into a coarse grid, lit, then mapped through the palette with an ordered dither ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const HEAD=`#version 300 es
+precision highp float;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+`;
+/* one brightness value per pixel, mapped through two palette ramps: stone (night, ember, glow, cream) and ruins (night, plum, rose, cream) */
+const COMMON=HEAD+`
+uniform float time;
+const vec3 SUN=normalize(vec3(-.2,.13,.97));       // the sun you see; terrain light (L) stays further right, so not everything is backlit
+vec3 ramp(float v,float m){
+  vec3 A[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
+  vec3 B[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.54,.31,.43),vec3(.79,.48,.42),vec3(.90,.72,.55),vec3(.91,.86,.75));
+  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
+  return mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),m);
+}
+float skyBase(vec3 d){float e=d.y,ah=.5+.5*dot(normalize(d.xz+1e-5),normalize(SUN.xz));
+  return .07+.46*exp(-abs(e)*6.)*(.3+.7*ah*ah)+.1*exp(-abs(e)*1.6)*ah;}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float clouds(vec3 d,out float lit){                  // long bands of cloud low over the horizon, fuller on the left
+  lit=0.;if(d.y<.012)return 0.;
+  vec2 uv=d.xz/(d.y+.08)*1.2+vec2(time*.004,0.);
+  float n=n2(uv*vec2(1.,5.))*.55+n2(uv*vec2(2.3,11.)+3.1)*.3+n2(uv*vec2(5.,23.)+7.)*.15;
+  float band=smoothstep(.012,.05,d.y)*(1.-smoothstep(.15,.3,d.y));
+  float side=mix(.72,1.08,smoothstep(-.35,.5,d.x));
+  float s=max(dot(normalize(d.xz),normalize(SUN.xz)),0.);
+  lit=.12+.62*pow(s,5.)+.2*smoothstep(.62,.8,n)*s*s;  // fiery towards the sun, plum away from it
+  return smoothstep(.5,.7,n*side)*band;
+}
+float skyV(vec3 d){
+  float v=skyBase(d),s=dot(d,SUN),lit;
+  v+=.14*smoothstep(.97,.9994,s)+.25*pow(max(s,0.),400.);
+  v=max(v,smoothstep(.9991,.9994,s)*.97);                          // the setting sun
+  float c=clouds(d,lit);v=mix(v,.2+.55*lit,c*.92);
+  if(d.y>.1){vec3 c=floor(d*150.);if(hash(c.xy+c.z*7.13)>.9965)v=max(v,.5*smoothstep(.1,.4,d.y));}
+  return v;
+}
+vec3 dith(float v,float m,float bay){return ramp(floor(v*8.+bay)/8.,m);}
+`;
+const FS_SKY=COMMON+`
+uniform vec2 sres,tn;uniform vec3 cr,cu,cf;out vec4 o;
+void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);
+  o=vec4(dith(skyV(d),0.,bayer4(gl_FragCoord.xy)),1);}`;
+const VS_MESH=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aId;
+uniform mat4 vp;out vec3 vP;out vec3 vN;flat out float vId;
+void main(){vP=aP;vN=aN;vId=aId;gl_Position=vp*vec4(aP,1);}`;
+const FS_MESH=COMMON+`
+uniform vec3 eye,L;uniform float mat,glow[48];
+in vec3 vP;in vec3 vN;flat in float vId;out vec4 o;
+void main(){
+  vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist,n=normalize(vN);float v;
+  if(mat>1.5){                                      // water: ripples reflect the sky and the low sun
+    vec2 w=vec2(sin(vP.x*.35+time*1.1)+sin(vP.z*.5-time*.8+vP.x*.2),sin(vP.z*.4+time*.9)+sin(vP.x*.6+vP.z*.3-time*1.3));
+    vec3 r=reflect(dir,normalize(vec3(w.x*.04,1.,w.y*.04)));
+    v=.1+.9*skyV(vec3(r.x,abs(r.y),r.z));
+  }else{
+    v=.09+.6*max(dot(n,L),0.)+.14*(n.y*.5+.5);
+    if(mat<.5)v=v*mix(.82,1.,smoothstep(1.,30.,vP.y))+.04*sin(vP.y*.45)*(1.-smoothstep(.85,.98,n.y));
+    else v=v*.86+.13*max(dot(n,-dir),0.);              // a soft fill from your side, so arch fronts stay readable
+    v+=(vId>-.5?glow[int(vId+.5)]:0.)*.4;
+  }
+  float fog=smoothstep(150.,1050.,dist);
+  v=mix(v,skyBase(vec3(dir.x,0.,dir.z)),fog);
+  o=vec4(dith(v,(mat>.5&&mat<1.5)?1.-fog:0.,bayer4(gl_FragCoord.xy)),1);
+}`;
+const VS_PT=`#version 300 es
+layout(location=0) in vec3 aA;layout(location=1) in vec4 aB;
+uniform mat4 vp;uniform vec3 eye;uniform float time,psz,zo;
+out float vA;flat out float vK;
+float cxG(float z){float q=z+zo;return 120.*sin(q*.0021)+60.*sin(q*.0053+1.3);}
+void main(){
+  float s=aB.x,k=aB.y,a;vec3 p;
+  if(k<.5){float h=mod(time*14.+s*997.,aB.w),an=s*40.+time*(.25+.5*fract(s*7.)),r=aB.z*sqrt(fract(s*13.));
+    p=aA+vec3(cos(an)*r,h,sin(an)*r);a=sin(3.1416*h/aB.w);}
+  else if(k<1.5){float z=aA.z+mod(s*aB.z+time*34.,aB.z);
+    p=vec3(cxG(z)+aA.x+sin(s*20.+time)*6.*fract(s*3.),aA.y+cos(s*17.+time*.7)*4.*fract(s*5.),z);a=sin(3.1416*(z-aA.z)/aB.z);}
+  else{p=eye+mod(aA-eye,60.)-30.;a=.5*(1.-smoothstep(8.,30.,length(p-eye)));}
+  float dist=length(p-eye);
+  vA=a*(1.-smoothstep(300.,900.,dist));vK=k;
+  gl_Position=vp*vec4(p,1);
+  gl_PointSize=k>1.5?1.:clamp(psz*70./dist,1.,3.);
+}`;
+const FS_PT=COMMON+`
+in float vA;flat in float vK;out vec4 o;
+void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(vK<.5?ramp(.92,0.):vK<1.5?ramp(.74,1.):ramp(.6,0.),1);}`;
+const FS_COMP=HEAD+`
+uniform vec2 res,sres;uniform float px,D,shown,dim,time;uniform sampler2D scene;out vec4 o;
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
+  vec3 col=texelFetch(scene,ivec2(min(dc.x,sres.x-1.),sres.y-1.-min(dc.y,sres.y-1.)),0).rgb;
+  float rr=length(frag-res*.5)/(min(res.x,res.y)*.62);
+  col*=dim*(1.-.45*pow(length(frag/res-.5)*1.25,2.));                    // vignette
+  col=mix(vec3(.09,.071,.055),col,step(bayer4(dc)+.001,clamp(shown*2.4-rr*.9,0.,1.)));   // dithered reveal from the centre
+  col+=(hash(dc+fract(time))-.5)*.02;                                     // faint grain
+  o=vec4(col,1);
+}`;
+function program(vs,fs,names){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
+}
+const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf','time']);
+const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','time','glow']);
+const PT=program(VS_PT,FS_PT,['vp','eye','time','psz','zo']);
+const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','time','scene']);
+const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
+gl.bindTexture(gl.TEXTURE_2D,tex);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+let W,H,D,px,sw,sh;
+function resize(){                       // re-lay out only; never lose the player's state here
+  W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
+  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
+  sw=Math.ceil(W/D);sh=Math.ceil(H/D);
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,sw,sh);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
+}
+function vao(data,layout,idx){
+  const v=gl.createVertexArray();gl.bindVertexArray(v);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  const per=layout.reduce((a,n)=>a+n,0);let off=0;
+  layout.forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,per*4,off);off+=n*4;});
+  let ib=null;if(idx){ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);}
+  gl.bindVertexArray(null);
+  return{v,b,ib,n:idx?idx.length:data.length/per};
+}
+const freeVao=m=>{if(!m)return;gl.deleteVertexArray(m.v);gl.deleteBuffer(m.b);if(m.ib)gl.deleteBuffer(m.ib);};
+
+/* ---------- ruins: boxes with flat faces; arches, pillars and broken walls ---------- */
+function box(R,x,y,z,sx,sy,sz,rz,ry,id){
+  const c=Math.cos(rz),s=Math.sin(rz),cy=Math.cos(ry),sy_=Math.sin(ry);
+  const rot=(a,b,d)=>{const x1=a*c-b*s,y1=a*s+b*c;return[x1*cy+d*sy_,y1,-x1*sy_+d*cy];};
+  const ex=rot(sx/2,0,0),ey=rot(0,sy/2,0),ez=rot(0,0,sz/2);
+  const P=(a,b,d)=>[x+ex[0]*a+ey[0]*b+ez[0]*d,y+ex[1]*a+ey[1]*b+ez[1]*d,z+ex[2]*a+ey[2]*b+ez[2]*d];
+  const nr=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l];};
+  const X=nr(ex),Y=nr(ey),Z=nr(ez),neg=v=>[-v[0],-v[1],-v[2]];
+  const face=(n,a,b,e,f)=>{for(const p of[a,b,e,a,e,f])R.push(p[0],p[1],p[2],n[0],n[1],n[2],id);};
+  face(X,P(1,-1,-1),P(1,1,-1),P(1,1,1),P(1,-1,1));
+  face(neg(X),P(-1,-1,1),P(-1,1,1),P(-1,1,-1),P(-1,-1,-1));
+  face(Y,P(-1,1,-1),P(-1,1,1),P(1,1,1),P(1,1,-1));
+  face(Z,P(-1,-1,1),P(1,-1,1),P(1,1,1),P(-1,1,1));
+  face(neg(Z),P(1,-1,-1),P(-1,-1,-1),P(-1,1,-1),P(1,1,-1));
+}
+const ARCH_T=3,ARCH_D=4;
+function arch(R,x,z,base,a,leg,id){
+  const sp=base+leg,rc=a+ARCH_T/2,N=11;
+  for(const g of[-1,1])box(R,x+g*rc,(sp+base-3)/2,z,ARCH_T,sp-base+3,ARCH_D,0,0,id);
+  for(let i=0;i<N;i++){const th=(i+.5)/N*Math.PI;
+    box(R,x+Math.cos(th)*rc,sp+Math.sin(th)*rc,z,ARCH_T,2*rc*Math.sin(Math.PI/(2*N))*1.12,ARCH_D,th,0,id);}
+}
+const minH=(x,z,r)=>Math.min(terr(x-r,z-r),terr(x+r,z-r),terr(x-r,z+r),terr(x+r,z+r));
+function pillar(R,B,x,z,hgt,rng){
+  const base=minH(x,z,2)-2,n=3+(rng()*3|0),dh=(hgt+2)/n;let y=base,w=3.6;
+  for(let i=0;i<n;i++){box(R,x+(rng()-.5)*.4,y+dh/2,z+(rng()-.5)*.4,w,dh*.97,w,0,(rng()-.5)*.3,-1);y+=dh;w*=.94;}
+  box(R,x,y+.5,z,w+1.4,1,w+1.4,0,0,-1);
+  B.push([x-2.3,x+2.3,base,y+1,z-2.3,z+2.3]);
+}
+function wall(R,B,x,z,len,hgt,alongZ,rng){
+  const n=4+(rng()*3|0),seg=len/n;
+  for(let i=0;i<n;i++){
+    if(rng()<.18)continue;                                   // a gap where the wall fell
+    const px=alongZ?x:x-len/2+seg*(i+.5),pz=alongZ?z-len/2+seg*(i+.5):z,hh=hgt*(.3+.7*rng()),base=minH(px,pz,seg/2)-2;
+    box(R,px,base+(hh+2)/2,pz,alongZ?2.8:seg*1.02,hh+2,alongZ?seg*1.02:2.8,0,0,-1);
+    B.push(alongZ?[px-1.4,px+1.4,base,base+hh+2,pz-seg/2,pz+seg/2]:[px-seg/2,px+seg/2,base,base+hh+2,pz-1.4,pz+1.4]);
+  }
+}
+
+/* ---------- chunks: 190 m of canyon each, made ahead of you and dropped behind ---------- */
+const CL=190,STEP=5,HALF=480,AHEAD=6;
+const chunks=new Map();let archN=0;
+function makeChunk(k){
+  const z0=k*CL,xc=Math.round(cx(z0+CL/2)/STEP)*STEP,nx=2*HALF/STEP+1,nz=CL/STEP+1,gx=nx+2,gz=nz+2;
+  const G=new Float32Array(gx*gz);
+  for(let j=0;j<gz;j++)for(let i=0;i<gx;i++)G[j*gx+i]=terr(xc-HALF+(i-1)*STEP,z0+(j-1)*STEP);
+  const V=new Float32Array(nx*nz*7);let o=0;
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+    const g=(j+1)*gx+i+1,ax=G[g-1]-G[g+1],az=G[g-gx]-G[g+gx],ay=2*STEP,l=Math.hypot(ax,ay,az);
+    V[o++]=xc-HALF+i*STEP;V[o++]=G[g];V[o++]=z0+j*STEP;V[o++]=ax/l;V[o++]=ay/l;V[o++]=az/l;V[o++]=-1;
+  }
+  const grid=(nx,nz)=>{const I=new Uint16Array((nx-1)*(nz-1)*6);let o=0;
+    for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;I[o++]=a;I[o++]=a+1;I[o++]=a+nx;I[o++]=a+1;I[o++]=a+nx+1;I[o++]=a+nx;}return I;};
+
+  let water=null;                                            // a flat strip along the river; the banks hide what is outside it
+  let wet=false;for(let z=z0;z<=z0+CL;z+=19)if(river(z)>.05)wet=true;
+  if(wet){const A=[];for(let j=0;j<nz;j++){const z=z0+j*STEP,c=rx(z);for(let i=0;i<25;i++)A.push(c-60+i*5,WL,z,0,1,0,-1);}
+    water=vao(new Float32Array(A),[3,3,1],grid(25,nz));}
+
+  const rng=mul32(k*7919+SEED),R=[],B=[],P=[],arches=[],thermals=[],streams=[];
+  const laneX=z=>{const c=cx(z),w=hw(z),sp=split(z);
+    return sp>.3?c+(rng()<.5?-1:1)*(sp*w*.42+(w-sp*w*.42)*.5):c+(rng()-.5)*w*1.1;};
+  const roll=rng();
+  const low=(x,z)=>terr(x,z)<18&&terr(x+25,z)<18&&terr(x-25,z)<18;   // canyon floor, not mesa or wall
+  const addArch=(x,z,note,row)=>{
+    if(!low(x,z)){row.n--;return;}
+    const a=7+rng()*3,leg=5+note*3,base=Math.min(terr(x-a-3,z),terr(x+a+3,z),terr(x,z)),id=archN++%48;
+    arch(R,x,z,base,a,leg,id);
+    arches.push({x,z,base,sp:base+leg,a,note,id,row,rung:false,flash:0});row.notes.push(note);
+  };
+  if(k===1||(k>1&&roll<.39)){                                 // a short row of arches: their heights are a melody
+    const n=2+(rng()*3|0),gap=22+rng()*8,row={n,hit:0,notes:[],done:false},z1=z0+20+rng()*(CL-30-n*gap);let note=2+(rng()*4|0);
+    const x0=laneX(z1);
+    for(let i=0;i<n;i++){const z=z1+i*gap;addArch(x0+cx(z)-cx(z1)+(rng()-.5)*10,z,note,row);note=clamp(note+[-2,-1,1,2][rng()*4|0],0,7);}
+  }else if(k>1&&roll<.69){                                  // a single arch
+    const z=z0+20+rng()*(CL-40),x=laneX(z);
+    addArch(x,z,1+(rng()*6|0),{n:1,hit:0,notes:[],done:true});
+  }
+  const decor=rng()*3|0;
+  for(let i=0;i<decor;i++){
+    const z=z0+10+rng()*(CL-20),x=laneX(z);
+    if(arches.some(a=>Math.abs(a.z-z)<25&&Math.abs(a.x-x)<30))continue;
+    if(rng()<.55){if(rng()<.4)for(let c=0;c<3+(rng()*3|0);c++)pillar(R,B,x,z+c*10,14+rng()*10,rng);else pillar(R,B,x,z,16+rng()*22,rng);}
+    else wall(R,B,x,z,16+rng()*22,8+rng()*10,rng()<.5,rng);
+  }
+  /* thermals and wind streams: over the canyon floor only (never on mesas), in the open stretches between arches */
+  const prevA=chunks.get(k-1)?.arches||[];
+  if(k>1){
+    const nTh=arches.length?0:1+(rng()<.35?1:0);
+    for(let i=0,tries=0;i<nTh&&tries<10;tries++){
+      const z=z0+30+rng()*(CL-60),x=laneX(z);
+      if(!low(x,z)||prevA.some(a=>z-a.z<100)||thermals.some(h=>Math.hypot(h.x-x,h.z-z)<70))continue;
+      const y=terr(x,z);thermals.push({x,z,y,r:24,top:y+240});
+      for(let j=0;j<320;j++)P.push(x,y,z,rng(),0,24,240);i++;
+    }
+    if(rng()<(arches.length?.58:1)){
+      const zc=z0+CL/2,off=laneX(zc)-cx(zc),za=z0+5,len=CL-10;
+      let ok=true;for(let z=za;z<=za+len;z+=19)if(!low(cx(z)+off,z))ok=false;
+      if(ok){const y0=ground(cx(zc)+off,zc)+14+rng()*26;streams.push({off,y0,z0:za,len});
+        for(let j=0;j<300;j++)P.push(off,y0,za,rng(),1,len,0);}
+    }
+  }
+  return{k,t:vao(V,[3,3,1],grid(nx,nz)),w:water,r:R.length?vao(new Float32Array(R),[3,3,1]):null,p:P.length?vao(new Float32Array(P),[3,4]):null,arches,boxes:B,thermals,streams};
+}
+function ensureChunks(all){
+  const kc=Math.floor(S.z/CL);let made=0;
+  for(let k=kc-1;k<=kc+AHEAD;k++)if(!chunks.has(k)&&(all||made++<1))chunks.set(k,makeChunk(k));
+  for(const [k,c] of chunks)if(k<kc-1||k>kc+AHEAD+1){freeVao(c.t);freeVao(c.w);freeVao(c.r);freeVao(c.p);chunks.delete(k);}
+}
+const MOTES=(()=>{const a=[];for(let i=0;i<260;i++)a.push(Math.random()*60,Math.random()*60,Math.random()*60,Math.random(),2,0,0);return vao(new Float32Array(a),[3,4]);})();
+
+/* ---------- sound: one quiet piece in G lydian at 72 bpm. Pads and faint percussion play on their own;
+   arches are bells, thermals swell a chord, drafts swoop, all in the same key and the same room ---------- */
+const NOTES=[196,246.94,293.66,369.99,440,554.37,587.33,739.99];   // arch bells: G B D F# A C# D F#
+const CHORDS=[                                                       // two bars each
+  [98,146.83,185,220,246.94],          // Gmaj9
+  [123.47,185,220,293.66,329.63],      // Bm11
+  [82.41,123.47,185,196,246.94],       // Em9
+  [73.42,146.83,220,277.18,329.63]];   // D6/9
+const PAD=[0,1,.38,.16,.08,.035,.015];                               // a soft, warm saw
+const Snd={ac:null,
+  init(){
+    if(this.ac)return;
+    const ac=this.ac=Calmwell.audio.context();
+    const master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
+    const verb=Calmwell.audio.reverb(ac,4,2.2),wet=ac.createGain();
+    wet.gain.value=.6;verb.connect(wet).connect(master.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.6;this.dry.connect(master.effects);this.send=verb;
+    this.beat=60/72;
+    /* canyon echo: a fixed dotted-eighth delay, so echoes stay in time and in tune; only its level follows the walls */
+    const dl=ac.createDelay(2),fb=ac.createGain(),lp=ac.createBiquadFilter(),eg=ac.createGain();
+    dl.delayTime.value=this.beat*.75;fb.gain.value=.3;lp.type='lowpass';lp.frequency.value=1600;eg.gain.value=0;
+    dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(eg);eg.connect(master.effects);eg.connect(verb);
+    this.dl=dl;this.eg=eg;
+    Calmwell.audio.ambience(ac,master.ambient,{wind:.35,hum:[98,146.83],humLevel:.45});
+    const sr=ac.sampleRate,buf=ac.createBuffer(1,sr*4,sr),d=buf.getChannelData(0);let l=0;
+    for(let i=0;i<d.length;i++){l+=.25*((Math.random()*2-1)-l);d[i]=l*1.6;}
+    const white=ac.createBuffer(1,sr,sr),wd=white.getChannelData(0);for(let i=0;i<wd.length;i++)wd[i]=Math.random()*2-1;
+    this.noise=buf;this.white=white;
+    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=.7;bp.frequency.value=400;
+    const wg=ac.createGain();wg.gain.value=0;
+    src.connect(bp).connect(wg).connect(master.ambient);src.start();
+    this.bp=bp;this.wg=wg;
+    /* the music bus: ambient level, a warm low-pass, a share of the reverb */
+    const mus=ac.createGain(),mlp=ac.createBiquadFilter(),msend=ac.createGain();
+    mus.gain.setValueAtTime(0,ac.currentTime);mus.gain.linearRampToValueAtTime(1,ac.currentTime+8);
+    mlp.type='lowpass';mlp.frequency.value=1500;mlp.Q.value=.3;msend.gain.value=.8;
+    mus.connect(mlp);mlp.connect(master.ambient);mlp.connect(msend);msend.connect(verb);
+    this.mus=mus;this.chord=0;this.next=ac.currentTime+.4;this.stepN=0;
+    setInterval(()=>this.tick(),25);
+  },
+  tick(){                                                             // look-ahead scheduler on the audio clock
+    const ac=this.ac;if(ac.state!=='running')return;
+    if(this.next<ac.currentTime)this.next=ac.currentTime+.05;
+    while(this.next<ac.currentTime+.15){this.play(this.stepN,this.next);this.next+=this.beat/2;this.stepN++;}
+  },
+  play(s,t){
+    const e=s%16,bar=Math.floor(s/8);
+    if(e===0){this.chord=Math.floor(s/16)%4;this.pad(CHORDS[this.chord],t,this.beat*8+3.5);}
+    if(bar<2)return;                                                  // percussion joins after two bars
+    if(s%8===0)this.drum(t,.055);
+    if(s%8===5)this.drum(t,.03);
+    if(s%2===1)this.shaker(t,s%4===3?.011:.007);
+    if(e===12&&Math.random()<.45){                                    // now and then, a high note from the chord
+      const c=CHORDS[this.chord];this.bell(c[2+(Math.random()*3|0)]*4,t,.014,3.5,(Math.random()-.5)*.8,this.mus);}
+  },
+  pad(ch,t,dur){
+    const ac=this.ac,g=ac.createGain(),f=ac.createBiquadFilter();
+    f.type='lowpass';f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(1100,t+dur*.45);f.frequency.linearRampToValueAtTime(600,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+2.8);g.gain.setValueAtTime(1,t+dur-3.2);g.gain.linearRampToValueAtTime(0,t+dur);
+    g.connect(f).connect(this.mus);
+    ch.forEach((hz,i)=>{
+      const v=ac.createGain(),p=ac.createStereoPanner();v.gain.value=i?.011:.016;p.pan.value=i?((i%2)*2-1)*.35:0;
+      v.connect(p).connect(g);Calmwell.audio.partials(ac,hz,PAD.map((a,h)=>[h,a]).slice(1),v,t,t+dur+.05,0);
+    });
+  },
+  drum(t,lvl){                                                        // a soft frame drum
+    const ac=this.ac,o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.setValueAtTime(96,t);o.frequency.exponentialRampToValueAtTime(52,t+.25);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.6);
+    o.connect(g).connect(this.mus);o.start(t);o.stop(t+.65);
+  },
+  shaker(t,lvl){
+    const ac=this.ac,s=ac.createBufferSource(),h=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createStereoPanner();
+    s.buffer=this.white;h.type='bandpass';h.frequency.value=7000;h.Q.value=.9;p.pan.value=.3;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.09);
+    s.connect(h).connect(g).connect(p).connect(this.mus);s.start(t,Math.random()*.8);s.stop(t+.1);
+  },
+  bell(hz,t,lvl,dur,pan,dest){                                        // harmonic partials on one oscillator: clean, no detune
+    const ac=this.ac,g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=clamp(pan,-.8,.8);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.006);g.gain.exponentialRampToValueAtTime(lvl*.35,t+.25);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    g.connect(p);if(dest)p.connect(dest);else{this.out(p);p.connect(this.dl);}
+    Calmwell.audio.partials(ac,hz,[[1,1],[2,.32],[3,.1],[4,.12],[6,.04]],g,t,t+dur+.05,0);
+    const s=ac.createOscillator(),sg=ac.createGain();s.frequency.value=hz*2;   // a faint upper shimmer that fades faster
+    sg.gain.setValueAtTime(0,t);sg.gain.linearRampToValueAtTime(lvl*.25,t+.006);sg.gain.exponentialRampToValueAtTime(.0001,t+dur*.4);
+    s.connect(sg).connect(p);s.start(t);s.stop(t+dur*.4+.05);
+  },
+  update(spd,echo){
+    const ac=this.ac;if(!ac)return;const t=ac.currentTime;
+    this.bp.frequency.setTargetAtTime(200+spd*18,t,.4);this.wg.gain.setTargetAtTime(.015+spd*spd*.000032,t,.5);
+    this.eg.gain.setTargetAtTime(.4*echo,t,.6);
+  },
+  out(g){g.connect(this.dry);g.connect(this.send);},
+  note(i,pan=0,lvl=.075){if(this.ac)this.bell(NOTES[i],this.ac.currentTime+.01,lvl,4.5,pan);},
+  chordSwell(notes,lvl=.022,dur=7){                                   // a warm swell: chord tones through an opening filter
+    const ac=this.ac;if(!ac)return;const t=ac.currentTime+.05,g=ac.createGain(),f=ac.createBiquadFilter();
+    f.type='lowpass';f.Q.value=2;f.frequency.setValueAtTime(350,t);f.frequency.exponentialRampToValueAtTime(2400,t+dur*.35);f.frequency.exponentialRampToValueAtTime(500,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+dur*.3);g.gain.setValueAtTime(1,t+dur*.45);g.gain.linearRampToValueAtTime(0,t+dur);
+    g.connect(f);this.out(f);
+    notes.forEach((hz,i)=>{const v=ac.createGain(),p=ac.createStereoPanner();v.gain.value=lvl;p.pan.value=(i/(notes.length-1||1)-.5)*.9;
+      v.connect(p).connect(g);Calmwell.audio.partials(ac,hz,PAD.map((a,h)=>[h,a]).slice(1),v,t,t+dur+.05,0);});
+  },
+  thermal(){const c=CHORDS[this.chord||0];this.chordSwell([c[1]*2,c[2]*2,c[3]*2,c[4]*2],.016,6);},
+  stream(){                                                           // a wind swoop: rises, falls and crosses from left to right
+    const ac=this.ac;if(!ac)return;
+    const t=ac.currentTime+.01,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createStereoPanner();
+    s.buffer=this.noise;s.loop=true;b.type='bandpass';b.Q.value=1.4;
+    b.frequency.setValueAtTime(350,t);b.frequency.exponentialRampToValueAtTime(1900,t+1);b.frequency.exponentialRampToValueAtTime(450,t+2.8);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.9);g.gain.linearRampToValueAtTime(0,t+2.8);
+    p.pan.setValueAtTime(-.7,t);p.pan.linearRampToValueAtTime(.7,t+2.8);
+    s.connect(b).connect(g).connect(p);this.out(p);s.start(t);s.stop(t+2.9);
+  },
+  whoosh(dur,f0,f1,lvl,q=.8){
+    const ac=this.ac;if(!ac)return;
+    const t=ac.currentTime+.01,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=this.noise;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f0,t);b.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+dur*.4);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(b).connect(g);this.out(g);s.start(t,Math.random()*2);s.stop(t+dur+.05);
+  },
+  flap(){this.whoosh(.4,260,700,.05);},
+  beat_(){this.whoosh(.55,180,600,.09);setTimeout(()=>this.whoosh(.5,200,680,.07),280);},
+  rowChord(notes){this.chordSwell([...new Set(notes)].map(n=>NOTES[n]/2),.02,8);},
+  brush(){this.whoosh(.45,600,180,.05,1.2);}
+};
+
+/* ---------- haptics: Vibration API; iOS Safari taps through a hidden switch ---------- */
+const Hap={on:true,lab:null,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p){if(!this.on)return;try{
+    if('vibrate' in navigator){navigator.vibrate(p);return;}
+    if(this.ios)this.tap();
+  }catch(e){}}
+};
+
+/* ---------- message line and points ---------- */
+let sayT;
+function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
+  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+const popEl=$('#pop');
+function pop(s){popEl.textContent=s;popEl.classList.remove('go');void popEl.offsetWidth;popEl.classList.add('go');}
+
+/* ---------- flight: free within a wide cone northward; every change of direction is eased, nothing snaps ---------- */
+const S={x:cx(0),y:0,z:0,yaw:0,pitch:-.05,spd:30,roll:0,sx:0,sy:0,lift:0};S.y=ground(S.x,0)+95;
+const glow=new Float32Array(48),seen={};
+let began=false,startT=0,score=0,brushCd=0,flapCd=0,inTh=false,inSt=false,inX=0,inY=0,pid=null,ax0=0,ay0=0;
+const keys=new Set();
+const now=()=>performance.now()/1000;
+const once=(k,s)=>{if(!seen[k]){seen[k]=true;say(tr(s));}};
+/* a wing beat: some speed (never past 42 m/s, slower than dives and streams) and a lift that fades; three beats, one back every 3.5 s */
+let stam=3,stamT=0,flapLock=0,beatP=1,fov=60;
+const stamEl=[...document.querySelectorAll('#stam i')];
+const showStam=()=>stamEl.forEach((e,i)=>e.classList.toggle('off',i>=stam));
+function beat(){
+  if(!began||flapLock>0||stam<1)return;
+  stam--;flapLock=.6;beatP=0;
+  Snd.beat_();Hap.go(12);showStam();
+}
+function brush(){if(brushCd>0)return;brushCd=.8;S.spd*=.95;Snd.brush();Hap.go(6);}
+function gain(n){score+=n;if(score>store.best)store.best=score;showCount();}
+function pass(a,centre){
+  a.rung=true;a.flash=1;store.arches++;
+  const pts=centre?3:1;gain(pts);pop('+'+pts);
+  Snd.note(a.note,(a.x-S.x)*.03);if(centre)setTimeout(()=>Snd.note(Math.min(a.note+2,7),0,.045),Snd.beat*500);
+  Hap.go(centre?[8,40,8]:8);if(centre)once('needle','say.needle');
+  const r=a.row;r.hit++;
+  if(r.n>1&&r.hit===r.n&&!r.done){r.done=true;store.rows++;gain(r.n);setTimeout(()=>{Snd.rowChord(r.notes);pop('+'+r.n);},700);say(tr('say.row'));}
+  Calmwell.save('soar',store);
+}
+function step(dt,t){
+  let ix=0,iy=0;
+  if(!began){                                                 // autopilot behind the intro: high and steady
+    const want=Math.atan2(cx(S.z+150)-S.x,150);
+    ix=clamp((S.yaw-want)*2,-1,1);iy=clamp((ground(cx(S.z),S.z)+95-S.y)*.02-S.pitch*1.5,-1,1);
+  }else if(pid!==null){ix=inX;iy=inY;}
+  else{ix=(keys.has('r')?1:0)-(keys.has('l')?1:0);iy=(keys.has('u')?1:0)-(keys.has('d')?1:0);}
+  const d=S.x-cx(S.z),far=sm(300,420,Math.abs(d));           // far out over the mesas, the wind eases you back
+  if(far>0)ix=clamp(ix+(S.yaw+Math.sign(d)*.6)*1.5*far,-1,1);
+  S.sx+=(ix-S.sx)*Math.min(1,dt*4);S.sy+=(iy-S.sy)*Math.min(1,dt*4);
+  let turn=-S.sx*1.0;if(turn*S.yaw>0)turn*=1-sm(.9,1.25,Math.abs(S.yaw));   // turning gets heavier near the edge of the cone
+  S.yaw+=turn*dt;
+  S.roll+=((still?0:S.sx*.38)-S.roll)*Math.min(1,dt*4);
+  const tp=-.03+(S.sy>0?S.sy*.7:S.sy*.95);
+  S.pitch+=(tp-S.pitch)*Math.min(1,dt*1.6);
+  S.spd=clamp(S.spd+(-14*Math.sin(S.pitch)-.2*(S.spd-30))*dt,0,80);
+  const flapping=S.spd<16;                                    // slow: beat the wings, keep a little speed and climb gently
+  if(flapping){S.spd+=(17-S.spd)*Math.min(1,dt*2);flapCd-=dt;if(flapCd<=0&&began){flapCd=.85;Snd.flap();}}
+  brushCd-=dt;flapLock-=dt;
+  if(stam<3&&(stamT+=dt)>=3.5){stamT=0;stam++;showStam();}
+  let lift=0,th=false,st=false;
+  const kc=Math.floor(S.z/CL),near=[chunks.get(kc-1),chunks.get(kc),chunks.get(kc+1)].filter(Boolean);
+  for(const c of near){
+    for(const h of c.thermals){const r=Math.hypot(S.x-h.x,S.z-h.z);
+      if(r<h.r*1.3&&S.y<h.top){lift+=12*(1-sm(.4*h.r,1.3*h.r,r))*sm(0,60,h.top-S.y);th=th||r<h.r;}}
+    for(const s of c.streams)if(S.z>s.z0&&S.z<s.z0+s.len&&Math.abs(S.x-cx(S.z)-s.off)<10&&Math.abs(S.y-s.y0)<9){st=true;if(S.spd<58)S.spd+=(58-S.spd)*dt*1.2;}
+  }
+  S.lift+=(lift-S.lift)*Math.min(1,dt*1.2);                   // lift fades in and out, it never kicks
+  if(th&&!inTh&&began){Snd.thermal();once('th','say.thermal');}
+  if(st&&!inSt&&began){Snd.stream();once('st','say.stream');}
+  inTh=th;inSt=st;
+  const cp=Math.cos(S.pitch),pz0=S.z;
+  let vy=S.spd*Math.sin(S.pitch)-1+S.lift;
+  if(flapping&&vy>4)vy=4;
+  if(beatP<1){                                                // the beat's push follows a sine bump: starts and ends at zero
+    const p0=beatP;beatP=Math.min(1,beatP+dt/.8);const area=(Math.cos(Math.PI*p0)-Math.cos(Math.PI*beatP))/2;
+    if(S.spd<42)S.spd=Math.min(42,S.spd+7*area);vy+=7*Math.sin(Math.PI*beatP);
+  }
+  if(S.y>320)vy-=(S.y-320)*.4;
+  S.x+=S.spd*cp*Math.sin(S.yaw)*dt;S.z+=S.spd*cp*Math.cos(S.yaw)*dt;S.y+=vy*dt;
+  /* keep a few metres above the ground, looking ahead so cliffs are climbed early and smoothly; no bounce */
+  const fx=Math.sin(S.yaw),fz=Math.cos(S.yaw),la=Math.max(10,S.spd*.8);
+  const g0=ground(S.x,S.z),floorY=Math.max(g0,ground(S.x+fx*la,S.z+fz*la)-2,ground(S.x+fx*la*2,S.z+fz*la*2)-6)+4;
+  if(S.y<floorY){S.y+=(floorY-S.y)*Math.min(1,dt*5);if(S.pitch<0)S.pitch+=-S.pitch*Math.min(1,dt*1.5);}
+  S.y=Math.max(S.y,g0+2);
+  for(const c of near){
+    for(const a of c.arches){
+      if(a.rung||!(pz0<a.z&&S.z>=a.z))continue;
+      const dx=S.x-a.x,ad=Math.abs(dx),o=a.a+ARCH_T,top=a.sp+a.a;
+      if(ad<a.a&&S.y>a.base&&S.y<a.sp+Math.sqrt(a.a*a.a-dx*dx)){
+        if(began)pass(a,ad<a.a*.35&&Math.abs(S.y-(Math.max(a.base,WL+2)+top)/2)<(top-a.base)*.22);
+      }else if(ad<o&&S.y>a.base-1&&S.y<a.sp+Math.sqrt(Math.max(o*o-dx*dx,0)))brush();
+    }
+    for(const b of c.boxes)if(S.x>b[0]&&S.x<b[1]&&S.y>b[2]&&S.y<b[3]&&S.z>b[4]&&S.z<b[5])brush();
+  }
+  glow.fill(0);
+  for(const c of chunks.values())for(const a of c.arches){
+    a.flash*=Math.exp(-dt*.7);
+    glow[a.id]=a.rung?a.flash:.1+.06*Math.sin(t*2+a.z);      // waiting arches breathe faintly, so you can spot them
+  }
+  const c0=cx(S.z),w=hw(S.z),wallD=Math.max(2,w+20-Math.abs(S.x-c0)),rim=terr(c0+w+WALL,S.z);
+  const echo=clamp(1-wallD/150,0,1)*.7+.2,inside=S.y<rim?1:clamp(1-(S.y-rim)/40,0,1);
+  Snd.update(S.spd,echo*inside);
+}
+
+/* ---------- drawing ---------- */
+const L=(()=>{const v=[-.5,.42,.76],l=Math.hypot(...v);return v.map(a=>a/l);})();
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l];};
+function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=t/asp;m[5]=t;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m;}
+function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+function render(t){
+  fov+=((still?62:60+clamp(S.spd-30,0,50)*.25)-fov)*.04;
+  const asp=sw/sh,fy=fov*Math.PI/180,ty=Math.tan(fy/2);
+  const cp=Math.cos(S.pitch),f=[Math.sin(S.yaw)*cp,Math.sin(S.pitch),Math.cos(S.yaw)*cp];
+  const r0=norm(cross(f,[0,1,0])),u0=cross(r0,f),c=Math.cos(S.roll),s=Math.sin(S.roll);
+  const r=[0,1,2].map(i=>r0[i]*c-u0[i]*s),u=[0,1,2].map(i=>u0[i]*c+r0[i]*s);
+  const e=[S.x,S.y,S.z];
+  const VP=mul(persp(fy,asp,.5,1500),look(e,r,u,f));
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);
+  gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+  gl.bindVertexArray(null);gl.useProgram(SKY.p);
+  gl.uniform2f(SKY.u.sres,sw,sh);gl.uniform2f(SKY.u.tn,ty*asp,ty);gl.uniform3fv(SKY.u.cr,r);gl.uniform3fv(SKY.u.cu,u);gl.uniform3fv(SKY.u.cf,f);gl.uniform1f(SKY.u.time,still?0:t);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.DEPTH_TEST);gl.useProgram(MESH.p);
+  gl.uniformMatrix4fv(MESH.u.vp,false,VP);gl.uniform3fv(MESH.u.eye,e);gl.uniform3fv(MESH.u.L,L);
+  gl.uniform1f(MESH.u.time,still?0:t);gl.uniform1fv(MESH.u.glow,glow);
+  for(const ch of chunks.values()){
+    gl.uniform1f(MESH.u.mat,0);gl.bindVertexArray(ch.t.v);gl.drawElements(gl.TRIANGLES,ch.t.n,gl.UNSIGNED_SHORT,0);
+    if(ch.w){gl.uniform1f(MESH.u.mat,2);gl.bindVertexArray(ch.w.v);gl.drawElements(gl.TRIANGLES,ch.w.n,gl.UNSIGNED_SHORT,0);}
+    if(ch.r){gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(ch.r.v);gl.drawArrays(gl.TRIANGLES,0,ch.r.n);}
+  }
+  gl.depthMask(false);gl.useProgram(PT.p);
+  gl.uniformMatrix4fv(PT.u.vp,false,VP);gl.uniform3fv(PT.u.eye,e);gl.uniform1f(PT.u.time,t);gl.uniform1f(PT.u.psz,sh/270);gl.uniform1f(PT.u.zo,ZO);
+  for(const ch of chunks.values())if(ch.p){gl.bindVertexArray(ch.p.v);gl.drawArrays(gl.POINTS,0,ch.p.n);}
+  gl.bindVertexArray(MOTES.v);gl.drawArrays(gl.POINTS,0,MOTES.n);
+  gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
+  const shown=!began?.62:still?1:.62+.38*Math.min((t-startT)/2.4,1);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
+  gl.uniform1f(CP.u.shown,shown);gl.uniform1f(CP.u.dim,began?1:.5);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+
+/* ---------- input: drag anywhere, a floating stick; arrows or WASD on a keyboard ---------- */
+const stick=$('#stick'),nub=$('#nub');
+const stickR=()=>Math.min(W,H)*.18;
+function moveStick(e){
+  let dx=e.clientX-ax0,dy=e.clientY-ay0;const r=stickR(),l=Math.hypot(dx,dy);
+  if(l>r){ax0+=dx*(1-r/l);ay0+=dy*(1-r/l);dx*=r/l;dy*=r/l;}           // the stick follows a finger that goes past its edge
+  inX=dx/r;inY=-dy/r;
+  Object.assign(stick.style,{width:2*r+'px',height:2*r+'px',transform:`translate(${ax0-r}px,${ay0-r}px)`});
+  nub.style.transform=`translate(${ax0+dx}px,${ay0+dy}px)`;
+}
+let lastTap={t:0,x:0,y:0},down={t:0,x:0,y:0,moved:0};     // double-tap: two short taps close together; a drag never counts
+cv.addEventListener('pointerdown',e=>{
+  if(!began||pid!==null)return;
+  const t=now();if(t-lastTap.t<.32&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<45){beat();lastTap.t=0;}
+  down={t,x:e.clientX,y:e.clientY,moved:0};
+  pid=e.pointerId;ax0=e.clientX;ay0=e.clientY;
+  try{cv.setPointerCapture(pid);}catch(_){}moveStick(e);document.body.classList.add('steer');
+});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;down.moved=Math.max(down.moved,Math.hypot(e.clientX-down.x,e.clientY-down.y));moveStick(e);});
+const release=e=>{if(e.pointerId!==pid)return;pid=null;
+  lastTap=now()-down.t<.25&&down.moved<14?{t:now(),x:down.x,y:down.y}:{t:0,x:0,y:0};inX=inY=0;document.body.classList.remove('steer');};
+cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+const KEY={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
+addEventListener('keydown',e=>{if(e.code==='Space'&&began){e.preventDefault();if(!e.repeat)beat();return;}const k=KEY[e.code];if(k&&began){keys.add(k);e.preventDefault();}});
+addEventListener('keyup',e=>{const k=KEY[e.code];if(k)keys.delete(k);});
+addEventListener('blur',()=>keys.clear());
+
+/* ---------- shared UI ---------- */
+const showCount=()=>{$('#cnt').textContent=tr.n('points',score);};
+const showStats=()=>{$('#stats').textContent=store.best?tr('stats',{n:store.best}):'';};
+Calmwell.menu($('#cog'),{app:'soar',hap:Hap});
+Calmwell.panel($('#howB'),$('#how'));
+Calmwell.homeTitle($('#brand'));
+showStats();showCount();
+tr.on(()=>{showStats();showCount();});
+$('#go').onclick=()=>{
+  try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
+  began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');document.body.classList.add('flying');showStam();say(tr('say.start'));
+};
+
+let last=now();
+function frame(){
+  const t=now(),dt=Math.min(.05,t-last);last=t;
+  step(dt,t);ensureChunks(false);render(t);
+  requestAnimationFrame(frame);
+}
+resize();addEventListener('resize',resize);ensureChunks(true);
+if(location.hash==='#debug')window.__soar={S,step,render,ensureChunks,chunks,begin:()=>$('#go').click(),beat,river,rx,ground,set:v=>{inX=v[0];inY=v[1];pid=v[2]??null;}};
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
