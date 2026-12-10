@@ -151,7 +151,7 @@ const GLYPH={
  7:`<circle cx="12" cy="12" r="8.5" stroke-dasharray="1.5 2.6"/><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".35"/>`,
  9:[[6,9.4,2.4],[12,9.4,2.4],[18,9.4,2.4],[9,14.6,2.4],[15,14.6,2.4],[3,14.6,1.5],[21,14.6,1.5]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join(''),
  10:`<circle cx="9" cy="15" r="5.6"/><circle cx="18.6" cy="6.8" r="2.6"/><path d="M9 9.4V3.2M9 6.6 6.4 4M9 5.4l2.4-2.4"/>${dot(15.6,12.4,.9)}${dot(17.6,11.2,.9)}${dot(19.6,10.4,.9)}`,
- 11:`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" opacity=".45"/><path d="M12 3v1.8M21 12h-1.8M12 21v-1.8M3 12h1.8M14.2 9.8l3.4-3.4M12 14.6c-1.3 0-1.9-.9-1.9-1.8 0-1.3 1.2-1.9 1.9-3.4.7 1.5 1.9 2.1 1.9 3.4 0 .9-.6 1.8-1.9 1.8z"/>`
+ 11:`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" opacity=".45"/><path d="M12 3v1.8M21 12h-1.8M12 21v-1.8M3 12h1.8M15.2 8.8l2.4-2.4"/>${dot(12,12,1.3)}`
 };
 row.innerHTML=GAMES.map((g,i)=>`<button class="tile" style="--d:${(i*70)}ms" data-i="${i}" aria-label="${gname(g)}" aria-current="false"><svg viewBox="0 0 24 24">${GLYPH[g.m]}</svg></button>`).join('');
 const tiles=[...row.children];
@@ -602,7 +602,7 @@ vec3 m11(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   float ha=fract(t/REV)*TAU,lag=mod(ha-a,TAU);   // the hand, and how far behind it this angle is
   vec3 o=col+GLOW*.07*exp(-pow((d-R)/.1,2.))*step(R,d);
   if(d>R+e*2.)return o;
-  /* the disc: dark ground, warmed by the flame in dithered steps toward the hub, and a faint wake behind the hand */
+  /* the disc: dark ground, warmed in dithered steps toward the hub, and a faint wake behind the hand */
   float lit=.12+.55*exp(-d*d/.09)+.22*exp(-lag*2.2)*smoothstep(.14,.3,d);
   vec3 disc=mix(vec3(.098,.07,.062)+F*.05,win(F)*.42,step(bay+.001,lit));
   o=mix(o,disc,step(d,R));
@@ -622,15 +622,9 @@ vec3 m11(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
     o+=GLOW*.35*fl*exp(-pow(dd/.05,2.))*step(bay+.001,.9);}
   /* the hand */
   {vec2 hv=ang(ha);float al=dot(u,hv),pd=abs(u.x*hv.y-u.y*hv.x);
-   o+=GLOW*.85*step(pd,e*.55)*step(.13,al)*step(al,R-.04)+GLOW*.1*exp(-pow(pd/(e*2.5),2.))*step(.13,al)*step(al,R);}
-  /* the flame at the hub: a teardrop, round at the base, swaying at the tip; gold core, ember edge */
-  {float fk=noise(vec2(t*2.3,0.))-.5;vec2 q=u-vec2(0.,.03);
-   float s=clamp((q.y+.17)/.22,0.,1.);q.x-=fk*.05*(1.-s)*(1.-s);
-   float w=.058*pow(s,.75)*sqrt(max(1.-pow(max(s-.62,0.)/.38,2.),0.))*(1.+.1*fk);
-   float fd=abs(q.x)/max(w,1e-4),inF=step(fd,1.)*step(-.17,q.y)*step(q.y,.05);
-   o+=GLOW*.22*exp(-dot(u,u)/.025)*(1.+.3*fk);
-   float core=step(bay+.001,(1.-fd)*1.6*smoothstep(.2,.6,s));
-   o=mix(o,mix(EMBER*1.1,mix(GLOW*1.1,WGOLD,step(.55,s)),core),inF);}
+   o+=GLOW*.85*step(pd,e*.55)*step(.36,al)*step(al,R-.04)+GLOW*.1*exp(-pow(pd/(e*2.5),2.))*step(.36,al)*step(al,R);}
+  /* the warmth at the hub: no source, just a slow breath of light */
+  o+=GLOW*.22*exp(-dot(u,u)/.025)*(1.+.15*sin(t*.9));
   return o;
 }
 vec3 motif(float id,vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){

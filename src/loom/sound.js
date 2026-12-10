@@ -337,7 +337,9 @@ function make() {
     const tdl = ac.createDelay(2), tlp = ac.createBiquadFilter(), thp = ac.createBiquadFilter(), tfb = ac.createGain(), tout = ac.createGain(), tv = ac.createGain();
     tlp.type = 'lowpass'; tlp.frequency.value = 3400; thp.type = 'highpass'; thp.frequency.value = 220; tfb.gain.value = .58; tout.gain.value = .8; tv.gain.value = .3;
     tdl.connect(tlp).connect(thp); thp.connect(tfb).connect(tdl); thp.connect(tout).connect(bus); tout.connect(tv).connect(verb);
-    const space = A.reverb(ac, 6, 1.6), sout = ac.createGain(); sout.gain.value = 1.1; space.connect(sout).connect(bus);
+    // Space hears only the upper part of the sound (two highpasses, ~24 dB/oct below 320 Hz), so its long tail doesn't pile up mud in the bass
+    const space = A.reverb(ac, 6, 1.6), sout = ac.createGain(), shp = [0, 1].map(() => { const h = ac.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 320; h.Q.value = .6; return h; });
+    sout.gain.value = 1.1; shp[0].connect(shp[1]).connect(space); space.connect(sout).connect(bus);
     S._room = { vr, er }; S._dl = dl; S._tdl = tdl; S._ein = ein; S._T = T; S._master = master;
     TK.forEach((c, i) => {
       const f = ac.createBiquadFilter(), l = ac.createGain(), rv = ac.createGain(), ec = ac.createGain();
@@ -345,7 +347,7 @@ function make() {
       mf.type = 'lowpass'; mf.frequency.value = 20000; mf.Q.value = .7; te.gain.value = ts.gain.value = 0;
       f.type = 'lowpass'; f.Q.value = .5; const p = c.pan.map(v => { const x = ac.createStereoPanner(); x.pan.value = v; x.connect(f); return x; });
       f.connect(mf).connect(ch).connect(l).connect(mu); mu.connect(dry); mu.connect(rv).connect(verb); mu.connect(ec).connect(ein);
-      mu.connect(te).connect(tdl); mu.connect(ts).connect(space);
+      mu.connect(te).connect(tdl); mu.connect(ts).connect(shp[0]);
       T[i] = { p, f, l, rv, ec, mf, ch, mu, te, ts }; S.setLevel(i, lev[i]); knobs(i, .001);
     });
     an = ac.createAnalyser(); an.fftSize = 1024; abuf = new Float32Array(an.fftSize); master.connect(an);

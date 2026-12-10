@@ -11,12 +11,12 @@
 <script src="theory.js?v=3"></script>
 <script src="sound.js?v=3"></script>
 <script src="engine.js?v=5"></script>
-<script src="mix.js?v=4"></script>
+<script src="mix.js?v=5"></script>
 <script src="jam.js?v=9"></script>
 <style>
 /* VOICE: plain and short; strings live in the page dictionary (tr). IDEA: a small fire-lit room where five instruments sit around
    a turning wheel, each weaving its thread. Kindle a song, tend it, keep what you play.
-   PICTURE: one WebGL scene (fog, the wheel's dithered disc, the flame, and a light layer of fire-lit surfaces drawn on a small 2D
+   PICTURE: one WebGL scene (fog, the wheel's dithered disc with warmth in its middle, and a light layer of fire-lit surfaces drawn on a small 2D
    canvas, all dithered together), with the marks you read drawn sharp on a 2D canvas over it, as in Duets.
    LAYOUT: CSS lays out the room (wheel, stations, bench); the canvases draw into the boxes it leaves empty, and those boxes take
    the pointer. Landscape: wheel and stations left, bench right. Portrait: wheel, stations in a row, bench. */
@@ -171,10 +171,9 @@ body:not(.v-create) #room{display:none}
 body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
 .vw .seg button{height:34px;font-size:10px;letter-spacing:.16em;padding:0 10px 0 calc(10px + .16em)}
 .st.mute .nm{text-decoration:line-through;opacity:.6}
-/* Mix: the flame and the master dials; the five strips with names and patterns; the page switch and the effects */
+/* Mix: the master dials; the five strips with names and patterns; the page switch and the effects */
 #mix{flex-direction:column;--md:clamp(96px,15vh,140px)}
-#mSide{display:flex;gap:14px;height:clamp(130px,19vh,190px);flex:none}
-#mFlame{flex:1;min-width:0}
+#mSide{display:flex;justify-content:center;gap:14px;height:clamp(130px,19vh,190px);flex:none}
 #mDials{display:flex;gap:12px;align-items:center;justify-content:center}
 .mdial{display:flex;flex-direction:column;align-items:center}
 .mdial .dz{width:var(--md);height:var(--md);cursor:grab;touch-action:none}
@@ -192,9 +191,9 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
 @media (min-aspect-ratio:23/20){
   #mix{flex-direction:row}#mSide{flex-direction:column;height:auto;width:clamp(150px,22%,260px)}
   #mDials{flex-direction:column;flex:none;gap:12px}#mBottom{flex-direction:row;justify-content:space-between}}
-/* phone landscape: no flame, patterns as 2x2, the page switch at the side */
+/* phone landscape: patterns as 2x2, the page switch at the side */
 @media (min-aspect-ratio:23/20) and (max-height:520px){
-  #mix{--md:clamp(48px,16vh,68px)}#mFlame{display:none}#mSide{width:auto}#mDials{gap:4px}.mdial .lab{font-size:9px}
+  #mix{--md:clamp(48px,16vh,68px)}#mSide{width:auto}#mDials{gap:4px}.mdial .lab{font-size:9px}
   .mcol .slots{grid-template-columns:1fr 1fr}.mcol .slot{height:22px}.mcol .nm{height:28px}
   #mMain{flex-direction:row}#mBottom{flex-direction:column;justify-content:center;gap:12px}#mBottom .seg{flex-direction:column}#mBottom .seg button+button{border-left:1px solid var(--edge);border-top:0}}
 /* Jam: the part and its controls; the chart; the patterns of all five */
@@ -250,7 +249,7 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
 @media (max-width:600px) and (max-aspect-ratio:23/20){
   .vw{gap:8px;padding:calc(56px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(44px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
   #mCols{gap:4px}.mcol{gap:4px}.mcol .slots{gap:2px}.mcol .slot{height:22px}.mcol .nm{font-size:9px;letter-spacing:0;height:32px}
-  #mix{--md:min(25vw,12vh,104px)}#mFlame{display:none}#mSide{height:auto}#mDials{flex:1;justify-content:space-evenly;gap:6px}
+  #mix{--md:min(25vw,12vh,104px)}#mSide{height:auto}#mDials{flex:1;justify-content:space-evenly;gap:6px}
   #jTop,#jTop .grp{gap:5px}#jTop button{padding:0 8px 0 calc(8px + .1em);letter-spacing:.1em}
   #jPats{gap:6px;padding:10px 8px;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}.jg .slots{grid-template-columns:1fr;gap:4px}.jg .slot{height:38px}.jg .nm{font-size:9px;letter-spacing:0}
 }
@@ -293,7 +292,6 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
 </div>
 <section id="mix" class="vw">
   <div id="mSide">
-    <div id="mFlame"></div>
     <div id="mDials">
       <div class="mdial"><div class="dz" id="dRoom" role="slider" tabindex="0" data-t-label="room"></div><span class="lab" data-t="room"></span></div>
       <div class="mdial"><div class="dz" id="dEcho" role="slider" tabindex="0" data-t-label="echo"></div><span class="lab" data-t="echo"></span></div>
@@ -391,7 +389,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const tr=Calmwell.i18n({en:{
   'game.loom.name':'Loom','game.loom.kind':'Making','kind.making':'Making',
   'game.loom.desc':'Five instruments around a turning wheel. Kindle a song, play over it, keep what you like, and switch patterns to build it up.',
-  'how.1':'<b>The wheel</b> goes round once a bar; the top is the one. Its rings are the bars of the instrument you play, the chords sit on the rim, and the progression is written under the fire.',
+  'how.1':'<b>The wheel</b> goes round once a bar; the top is the one. Its rings are the bars of the instrument you play, the chords sit on the rim, and the progression is written in the middle.',
   'how.2':'Press play, then <b>play</b> the pads of the instrument you tapped; the rings show what you played. Liked it? <b>Keep</b> puts it in the slot and plays it at once, from the bar you are in. <b>Fresh</b> forgets it. <b>Bars</b> sets how long the slot is. Hold <b>Clear</b> to empty it.',
   'how.3':'<b>Slots A to D</b> hold four patterns for each instrument. Tap one and it starts on the next bar; tap the playing one to stop it.',
   'how.4':'<b>Steps</b> lets you place notes by hand: tap to add, hold to accent. <b>Grow new pattern</b> writes one for you and opens its Seed dial: turn it through numbered variations, and back for the one you heard. Density thins it or fills it in.',
@@ -443,7 +441,7 @@ const tr=Calmwell.i18n({en:{
   'u.key':'the key','u.echo':'Echo','u.tilt':'Tilt'
 },pl:{
   'game.loom.desc':'Pięć instrumentów wokół obracającego się koła. Rozpal piosenkę, graj do niej, zachowaj, co ci się podoba, i przełączaj wzory, by ją rozbudować.',
-  'how.1':'<b>Koło</b> obraca się raz na takt; góra to jedynka. Jego pierścienie to takty instrumentu, na którym grasz, akordy leżą na obręczy, a progresja jest zapisana pod ogniem.',
+  'how.1':'<b>Koło</b> obraca się raz na takt; góra to jedynka. Jego pierścienie to takty instrumentu, na którym grasz, akordy leżą na obręczy, a progresja jest zapisana w środku.',
   'how.2':'Wciśnij Graj, potem <b>graj</b> na padach wybranego instrumentu; pierścienie pokazują, co zagrano. Podoba ci się? <b>Zachowaj</b> wkłada to do slotu i od razu odtwarza, od bieżącego taktu. <b>Od nowa</b> zapomina zagrane nuty. <b>Takty</b> ustalają długość slotu. Przytrzymaj <b>Wyczyść</b>, by go opróżnić.',
   'how.3':'<b>Sloty od A do D</b> mieszczą po cztery wzory dla każdego instrumentu. Stuknij jeden, a zacznie grać od następnego taktu; stuknij grający, by go zatrzymać.',
   'how.4':'<b>Kroki</b> pozwalają układać nuty ręcznie: stuknij, by dodać, przytrzymaj, by zaakcentować. <b>Wyhoduj nowy wzór</b> napisze go za ciebie i otworzy pokrętło Ziarna: obracaj je przez ponumerowane wariacje i wróć do tej, która ci się spodobała. Gęstość przerzedza wzór albo go zagęszcza.',
@@ -524,7 +522,7 @@ const Hap={on:true,lab:null,
   go(p){if(!this.on)return;try{if('vibrate' in navigator){navigator.vibrate(p);return;}if(this.ios)this.tap();}catch(e){}}
 };
 
-/* ---------- picture: fog, the wheel's disc and the flame, plus the light layer; dithered together ---------- */
+/* ---------- picture: fog, the wheel's disc and its warmth, plus the light layer; dithered together ---------- */
 const VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 const HEAD=`#version 300 es
@@ -537,7 +535,7 @@ const FS_SCENE=HEAD+`
 uniform vec2 sres,view;
 uniform float D,time,shown,heat;
 uniform vec4 wheel;          // centre, radius, bar pulse
-uniform vec4 flame;          // level, lean, the wheel's disc shown (0 in Mix), room shown
+uniform vec3 warm;           // the warmth at the wheel's hub: level, lean, room shown
 uniform vec2 fx;             // a flare (Kindle, Keep, Grow): strength now, seconds since it began
 uniform sampler2D light;     // the fire-lit surfaces, drawn at the dither grid
 out vec4 o;
@@ -559,27 +557,18 @@ void main(){
   F=mix(F,NIGHT*.55,exp(-pow(drift*3.6,2.)));
   float rr=length(q),body=1.-smoothstep(.4,1.8,rr);
   vec3 col=mix(BG,F*(.24+.14*heat)+BG*.45,body);
-  float lv=flame.x+fx.x*1.3,sh=flame.w;
+  float lv=warm.x+fx.x*1.3,sh=warm.z;
   if(wheel.z>0.){
     float R=wheel.z;vec2 wc=p-wheel.xy;float pr=length(wc),sdW=pr-R;
     float inW=1.-smoothstep(-D,0.,sdW);
     /* the disc: dark, warmed from the middle by the fire */
     vec3 disc=NIGHT*.40+F*.05+EMBER*(.05+.20*lv)*exp(-pow(pr/R,2.)*2.4)+GLOW*.05*lv*exp(-pow(pr/R,2.)*7.);
     disc+=GLOW*.10*wheel.w*exp(-pow((sdW+D*2.)/(D*3.),2.));
-    col=mix(col,disc,inW*sh*flame.z);
-    col+=EMBER*(.07+.05*wheel.w)*exp(-pow(sdW/(D*5.),2.))*sh*flame.z;
-    /* the flame: a teardrop that grows a little with the music, breathes, and sways gently toward whoever just played */
-    float S=R*.27;vec2 u=vec2(wc.x,R*.16-wc.y)/S;
-    float h=.8+.6*lv+.035*sin(time*2.3)*(.4+lv),y=u.y;
-    float x=u.x-flame.y*y*y*.18-(noise(vec2(y*1.6-time*.7,time*.33))-.5)*(.13+.15*lv)*y;
-    float prof=.52*sqrt(max(y+.12,0.))*max(1.-y/h,0.);
-    float inten=clamp(1.-abs(x)/max(prof,1e-3),0.,1.)*step(-.12,y);
-    inten*=.82+.18*noise(vec2(x*4.,y*2.4-time*1.1));
-    vec3 fl=mix(EMBER*.85,GLOW,smoothstep(.25,.7,inten));
-    fl=mix(fl,CREAM,smoothstep(.72,.98,inten)*smoothstep(h*.8,0.,y));
-    col=mix(col,fl,smoothstep(0.,.28,inten)*sh);
-    vec2 hc=u-vec2(flame.y*.2,h*.38);
-    col+=EMBER*.16*(.35+lv)*exp(-dot(hc,hc)*1.3)*sh*mix(1.,inW,flame.z);
+    col=mix(col,disc,inW*sh);
+    col+=EMBER*(.07+.05*wheel.w)*exp(-pow(sdW/(D*5.),2.))*sh;
+    /* the warmth in the middle: no source you can see, it grows with the music and leans toward whoever just played */
+    vec2 hc=(wc-vec2(warm.y*R*.12,0.))/(R*.3);
+    col+=EMBER*.16*(.35+lv)*exp(-dot(hc,hc)*1.1)*sh;
   }
   /* the flare's sweep: a warm wave running out from the fire through the glow */
   if(fx.x>.001){float sw=fx.y*1.05,ring=exp(-pow((rr-sw)/(.08+.14*fx.y),2.));
@@ -613,7 +602,7 @@ function program(fs,names){
   }
   gl.linkProgram(p);const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SCN=program(FS_SCENE,['sres','view','D','time','shown','heat','wheel','flame','light','fx']);
+const SCN=program(FS_SCENE,['sres','view','D','time','shown','heat','wheel','warm','light','fx']);
 const CP=program(FS_COMP,['res','sres','px','D','scene']);
 const mkTex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
   for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t;};
@@ -656,7 +645,10 @@ function measure(){
     const base=SF.h-(pg.hidden?extra:0),c8=SF.w/base>3?8:4,r8=8/c8,w8=(SF.w-gap*(c8-1))/c8;
     const padsNeed=r8*Math.min((base-gap*(r8-1))/r8,w8*1.5)+gap*(r8-1),stepsNeed=8*Math.min(base/8,phone?38:60);
     const h=Math.floor(Math.min(base,Math.max(padsNeed,stepsNeed)));
-    sf.style.flex='none';sf.style.height=(pg.hidden?h+extra:h)+'px';SF=rect(sf);}
+    /* in Steps the bars sit right under the grid; what the grid leaves goes below them */
+    const gh=pg.hidden?h+extra:Math.floor(padCount(E.focus)*Math.min(h/padCount(E.focus),phone?46:72));
+    pg.style.marginBottom=pg.hidden?'':(h-gh)+'px';
+    sf.style.flex='none';sf.style.height=gh+'px';SF=rect(sf);}
   const n=padCount(E.focus);
   const cols=n===16?(SF.w/SF.h>1.5?8:4):(SF.w/SF.h>3?8:4),rows=n/cols;
   const cw=(SF.w-gap*(cols-1))/cols,ch=Math.max(20,Math.min((SF.h-gap*(rows-1))/rows,cw*(n===16?1.1:1.5)*1.2));
@@ -722,7 +714,7 @@ function apply(ev,t){
   if(ev.bar){barPulses.push(t);if(barPulses.length>4)barPulses.shift();return;}
   const i=ev.track;act[i]=Math.min(1.4,act[i]+.55);lastTrack=i;
   if(i===2&&ev.n!==chordPad){chordPad=ev.n;refreshLabels();}   // bass and arp pads name the notes of the chord now sounding
-  /* the flame leans toward the station that played */
+  /* the warmth leans toward the station that played */
   const s=pane==='create'&&STR[i];if(s&&WH.R){const dx=s.box.x+s.box.w/2-WH.cx;leanT=clamp(dx/(WH.R*2.2),-1,1)*.9;}
   const vn=ev.n-(i===E.focus?rowOff():0);
   if(i===E.focus&&!ev.live&&vn>=0&&vn<padCount(i)){padFx[vn]=padFx[vn]||{t:-9,held:0};padFx[vn].s=t;}   // a pattern's note: a soft glow, not a press
@@ -1100,6 +1092,7 @@ function text(s,x,y,size,col,align='center',sp=.2){G.font=`300 ${size}px "IBM Pl
   if('letterSpacing' in G)G.letterSpacing=(size*sp).toFixed(1)+'px';G.fillText(s,x,y);}
 
 /* the wheel: face marks, five threads, the hand */
+let takeSeen=new Map();   // Keep's notes on the wheel, by track:bar:step:note: when each first showed, for its ripple
 function drawWheel(c,t,show){
   const {cx,cy,R}=WH,spb=c.spb,metre=E.song.metre;g2.lineCap='round';
   const bp=barPulses.length?t-barPulses[barPulses.length-1]:9,pulse=bp<1.4?Math.exp(-bp*2.2):0;
@@ -1121,9 +1114,12 @@ function drawWheel(c,t,show){
   if(p)for(const [step,n,acc] of p.notes){const b=Math.floor(step/spb);if(b>=N)continue;const k=step%spb,[x,y]=at(b,k,n);
     const f=E.playing&&b===here?Math.exp(-(((c.step-k)%spb+spb)%spb)*1.1):0;
     dot(x,y,((acc?2.3:1.7)+1.4*f)*ds,f>.05?rgba(CREAM,.35+.5*f):toneK(i,.4,1.2));}
-  /* what you played, which Keep would save: bright */
-  for(const m of tk.notes){if(m.bar>=N)continue;const [x,y]=at(m.bar,m.k,m.n);
-    dot(x,y,(m.a?3.6:3)*ds,rgba(CREAM,.95));arc(x,y,5.5*ds,0,TAU,1,rgba(HUE.glow,.45));}
+  /* what you played, which Keep would save: bright; a new one lands with a ripple */
+  const seen=new Map();
+  for(const m of tk.notes){if(m.bar>=N)continue;const [x,y]=at(m.bar,m.k,m.n),key=i+':'+m.bar+':'+m.k+':'+m.n,t0=takeSeen.get(key)??t;seen.set(key,t0);
+    dot(x,y,(m.a?3.6:3)*ds,rgba(CREAM,.95));arc(x,y,5.5*ds,0,TAU,1,rgba(HUE.glow,.45));
+    const q=(t-t0)/.8;if(q<1&&!still){const e=1-(1-q)**3;arc(x,y,(5.5+12*e)*ds,0,TAU,1.4*(1-q)+.4,rgba(HUE.glow,.7*(1-q)));}}
+  takeSeen=seen;
   /* the chords of this bar on the rim: a tick where each starts, the one sounding bright */
   const cl=E.chordLoop(),TH=Loom.theory,mood=E.song.mood,fs=clamp(R*.062,9,12);
   if(cl){const S=cl.spb,pos=Math.max(0,cl.pos),b0=Math.floor(pos/S)*S,pat={bars:cl.L/S,notes:cl.notes};
@@ -1137,13 +1133,14 @@ function drawWheel(c,t,show){
   const a=c.step/spb*TAU-PI/2;g2.lineCap='butt';
   for(let i=0;i<3;i++)arc(cx,cy,R,a-(i+1)/spb*TAU,a-i/spb*TAU,3,rgba(CREAM,(E.playing?.5:.25)-.15*i));
   g2.lineCap='round';spoke(cx,cy,a,R*.4,R+9,1.2,rgba(CREAM,E.playing?.55:.28));spoke(cx,cy,a,R-10,R+9,2.4,rgba(CREAM,E.playing?.95:.5));
-  /* inside, under the fire: the chord sounding now, the next one, and the whole progression as marks; above the fire, the bar */
-  const pg=progSeq(),f1=clamp(R*.1,12,20),f2=clamp(R*.066,9,13);let y=cy+R*.27;
+  /* in the middle: the chord sounding now, the next one, and the whole progression as marks; above them, the bar */
+  const pg=progSeq(),f1=clamp(R*.1,12,20),f2=clamp(R*.066,9,13);
+  let y=cy-(pg.seq.length>1?f1*.6+f2*1.5+5:0)/2;
   text(TH.chord(mood,chordPad).name,cx,y,f1,rgba(CREAM,.88),'center',.08);
   if(pg.seq.length>1){y+=f1*.6+f2*.85;text('› '+TH.chord(mood,pg.seq[(pg.now+1)%pg.seq.length].pad).name,cx,y,f2,rgba(INK,.55),'center',.08);
     y+=f2*.65+5;const n=pg.seq.length,gp=clamp(R*.06,6,10),x0=cx-(n-1)*gp/2;
     for(let j=0;j<n;j++){const on=j===pg.now;if(on)g2.fillStyle=rgba(HUE.glow,.95),g2.fillRect(x0+j*gp-3,y-1,6,2);else dot(x0+j*gp,y,1.1,rgba(INK,.45));}}
-  if(N>1&&here>=0)text(tr('barOf',{b:here+1,n:N}),cx,cy-R*.4,f2*.85,rgba(INK,E.playing?.6:.35),'center',.2);
+  if(N>1&&here>=0)text(tr('barOf',{b:here+1,n:N}),cx,cy-R*.23,f2*.85,rgba(INK,E.playing?.6:.35),'center',.2);
 }
 /* Grow: detent dots round a dial, the seed in the middle; drawn on the popup's own canvas */
 const growCv=$('#growZ'),growG=growCv.getContext('2d');
@@ -1263,33 +1260,11 @@ function progSeq(){
 }
 /* ---------- frame ---------- */
 let shownA=.55,lastPt=pnow(),fLean=0;
-let glow=0,wavePh=0;   // the light on the surfaces follows the music slowly; the flame itself stays quick
-/* sparks: loose particles lifted off the tip, carried by warm moving air, cooling as they rise */
-const sparks=[];let sparkAcc=0;
-/* a flare: the fire leaps and a wave of warmth runs out; Kindle is the big one (1), Keep and Grow small ones */
-let flareT=-9,flareA=0,FL=null;   // FL: where the flame burns (the wheel in Create, Mix's flame box, none in Jam)
+let glow=0,wavePh=0;   // the light on the surfaces follows the music slowly; the warmth itself stays quick
+/* a flare: the warmth leaps and a wave of it runs out; Kindle is the big one (1), Keep and Grow small ones */
+let flareT=-9,flareA=0,FL=null;   // FL: where the warmth sits (the wheel in Create, else none)
 const flareStr=t=>{const a=t-flareT;return a<0||a>5?0:flareA*(a<.12?a/.12:Math.exp(-(a-.12)*1.7));};
-function flareGo(a){if(still)return;const t=pnow();flareA=Math.max(a,flareStr(t));flareT=t;
-  if(!FL||!FL.R)return;const R=FL.R,S=R*.27;
-  for(let k=Math.round(18*a);k>0;k--)sparks.push({x:FL.cx+(Math.random()-.5)*S*.5,y:FL.cy+R*.16-S*(.6+Math.random()*.6),
-    vx:(Math.random()-.5)*R*.5*a,vy:-R*(.15+Math.random()*.35)*(.5+a),age:0,life:1.2+Math.random()*1.6,big:Math.random()<.4,ph:Math.random()*TAU});}
-function stepSparks(dt,t,show){
-  const WH=FL,R=WH.R,S=R*.27,h=.8+.6*(lvl+flareStr(t)*1.3),tipY=WH.cy+R*.16-h*S,tipX=WH.cx+fLean*h*h*.18*S;
-  sparkAcc+=dt*(.3+2.2*lvl*lvl);
-  while(sparkAcc>=1){sparkAcc-=1+Math.random()*.6;if(sparks.length<24)sparks.push({
-    x:tipX+(Math.random()-.5)*S*.35,y:tipY+S*(.15+Math.random()*.3),
-    vx:(Math.random()-.5)*R*.08,vy:-R*(.06+Math.random()*.08),age:0,life:1.5+Math.random()*2,big:Math.random()<.25,ph:Math.random()*TAU});}
-  for(let k=sparks.length-1;k>=0;k--){const p=sparks[k];p.age+=dt;if(p.age>=p.life){sparks.splice(k,1);continue;}
-    const nx=(p.x-WH.cx)/R,ny=(p.y-WH.cy)/R;
-    const wind=R*(.07*Math.sin(ny*5.3+t*.6)+.045*Math.sin(nx*3.1-ny*2.2+t*.37+1.7)+.05*fLean);
-    p.vx+=(wind-p.vx)*1.4*dt+(Math.random()-.5)*R*.3*Math.sqrt(dt);   // carried by the air, plus a little jitter
-    p.vy+=(-R*.11-p.vy*1.1)*dt+(Math.random()-.5)*R*.12*Math.sqrt(dt); // buoyancy against drag
-    p.x+=p.vx*dt;p.y+=p.vy*dt;
-    const f=p.age/p.life,a=Math.pow(1-f,1.4)*Math.min(1,p.age*6)*(.75+.25*Math.sin(t*7+p.ph))*show;
-    const col=f<.15&&a>.5?HUE.cream:f<.5?HUE.glow:HUE.ember;
-    const sz=D*(p.big&&f<.25?2:1);
-    lx.fillStyle=rgba(col,a);lx.fillRect(Math.floor(p.x/D)*D,Math.floor(p.y/D)*D,sz,sz);}
-}
+function flareGo(a){if(still)return;const t=pnow();flareA=Math.max(a,flareStr(t));flareT=t;}
 function frame(){
   requestAnimationFrame(frame);
   try{draw();}catch(e){if(!frame.err){frame.err=1;console.error(e);}}
@@ -1302,8 +1277,8 @@ function draw(){
   for(let i=0;i<5;i++)act[i]*=.94;
   const busy=Math.min(1,act.reduce((a,b)=>a+b,0)*.28),target=clamp(Math.max(lv*1.8,busy*.8),0,1);
   lvl+=(target-lvl)*(target>lvl?.2:.05);glow+=(lvl-glow)*(1-Math.exp(-dt/.9));wavePh+=dt*(1.7+.8*glow);leanT*=.985;lean+=(leanT-lean)*.06;
-  fLean+=(clamp(lean,-.6,.6)*.5-fLean)*(1-Math.exp(-dt*1.2));       // the flame only sways softly
-  FL=pane==='create'?WH:pane==='mix'?MX.flame():null;
+  fLean+=(clamp(lean,-.6,.6)*.5-fLean)*(1-Math.exp(-dt*1.2));       // the warmth only leans softly
+  FL=pane==='create'?WH:null;
   if(inRoom)pollDom();
   if(inRoom&&pane==='create'&&view==='steps'){const g=grid();if(E.playing&&g.st.on===g.st.sel&&g.st.pos>=0&&pt-pinT>3){const pg=Math.floor(g.st.pos/g.ps);if(pg!==stepPage)stepPage=pg;}buildPages();}
   const show=inRoom?(still?1:clamp((pt-startT)/1.6,0,1)):0;
@@ -1317,8 +1292,7 @@ function draw(){
     else{
       if(mode==='room'){if(view==='pads')drawLightPads(pt,glow);else drawLightSteps(grid(),pt,glow);}}
     lx.globalAlpha=1;
-    if(!still&&FL&&FL.R)stepSparks(dt,pt,show);
-  }else sparks.length=0;
+  }
   /* sharp layer */
   g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,W,H);
   if(inRoom){
@@ -1342,7 +1316,7 @@ function draw(){
   gl.uniform1f(SCN.u.time,still?12:pt);shownA+=((inRoom?1:.55)-shownA)*.05;gl.uniform1f(SCN.u.shown,still?(inRoom?1:.55):shownA);gl.uniform1f(SCN.u.heat,lvl*.6);
   const bp=barPulses.length?pt-barPulses[barPulses.length-1]:9;
   gl.uniform4f(SCN.u.wheel,FL?FL.cx:0,FL?FL.cy:0,inRoom&&FL?FL.R:0,bp<1.5&&pane==='create'?Math.exp(-bp*2.5):0);
-  gl.uniform4f(SCN.u.flame,lvl,still?0:fLean,pane==='create'?1:0,show);gl.uniform1i(SCN.u.light,1);gl.uniform2f(SCN.u.fx,inRoom?flareStr(pt):0,pt-flareT);
+  gl.uniform3f(SCN.u.warm,lvl,still?0:fLean,show);gl.uniform1i(SCN.u.light,1);gl.uniform2f(SCN.u.fx,inRoom?flareStr(pt):0,pt-flareT);
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);

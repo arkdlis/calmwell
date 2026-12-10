@@ -1,17 +1,17 @@
 /* Loom Mix: playing the song. Five strips (one per instrument) under their names and patterns; a page switch turns every strip
-   into a Level fader, a Tone control or a punch-in touch strip (FX). The flame and three master dials (Room, Echo, Tilt) sit
+   into a Level fader, a Tone control or a punch-in touch strip (FX). Three master dials (Room, Echo, Tilt) sit
    beside them. Nothing here edits patterns. Level, Tone and the dials are the song's (saved, undoable); mutes and punch-ins
    are performance (never saved).
    Punch-ins: pick an effect, hold a strip; the finger's height is the amount, letting go returns to rest. Several fingers at
    once; a touch keeps the effect it started with. Stutter chops on the transport's grid (1/4, 1/8, 1/16 by height), starting
    and stopping on a slice line; the others answer at once.
-   Built by the page: Loom.mixView(ctx) -> {measure, flame, poll, light, draw, hide}. */
+   Built by the page: Loom.mixView(ctx) -> {measure, poll, light, draw, hide}. */
 window.Loom = window.Loom || {};
 Loom.mixView = ctx => {
 const { E, tr, $, $$, clamp, TAU, pnow, still, HUE, CREAM, INK, rgba, toneK, text, arc, dot, say, Hap, tname, rect, ORDER, act, g2, lx, M } = ctx;
 const SN = () => Loom.sound;
 const FX = ['muffle', 'echo', 'space', 'stutter'];
-let page = 'level', fxSel = 'muffle', FR = null, SR = [], DR = {};
+let page = 'level', fxSel = 'muffle', SR = [], DR = {};
 const cols = [];
 
 /* ---------- the five columns: name (tap mutes, hold solos), patterns, strip ---------- */
@@ -70,6 +70,7 @@ const rateOf = a => a < .34 ? 4 : a < .67 ? 2 : 1;   // Stutter: a slice every 4
 const stut = [null, null, null, null, null];
 function fxOn(t) {
   const a = Math.max(.04, t.amt);
+  if (t.fx === 'muffle') { SN().fx(t.i, 'muffle', Math.max(.04, 1 - t.amt)); return; }   // low on the strip closes it in, high lets it through
   if (t.fx !== 'stutter') { SN().fx(t.i, t.fx, a); return; }
   const want = rateOf(a), s = stut[t.i];
   if (s && !s.stop) { s.want = want; return; }
@@ -99,9 +100,6 @@ function stutTick() {
 /* ---------- layout ---------- */
 function measure() {
   SR = []; for (let i = 0; i < 5; i++) SR[i] = rect(cols[i].st);
-  const f = $('#mFlame'), r = rect(f);
-  // the flame stands on the box's floor and reaches about two thirds up
-  FR = r.w > 20 && r.h > 20 && f.offsetParent ? (() => { const R = Math.min(r.h / .62, r.w * 1.6); return { cx: r.x + r.w / 2, cy: r.y + r.h - R * .16 - 4, R }; })() : null;
   DR = { room: rect($('#dRoom')), echo: rect($('#dEcho')), tilt: rect($('#dTilt')) };
 }
 function poll(force) {
@@ -144,8 +142,8 @@ function light(now, lv, dt) {
     if (page !== 'fx') continue;
     lx.save(); lx.beginPath(); lx.rect(r.x, r.y, r.w, r.h); lx.clip();
     const mu = active[i].muffle, st = stut[i];
-    if (mu) {   // fog filling down from the top, deeper the higher the finger; slow drifting blobs in it
-      const depth = r.h * (.15 + .85 * mu.amt), g = lx.createLinearGradient(0, r.y, 0, r.y + depth);
+    if (mu) {   // fog filling down from the top to the finger: the lower the finger, the more of the strip is fogged; slow drifting blobs in it
+      const depth = r.h * Math.max(.06, 1 - mu.amt), g = lx.createLinearGradient(0, r.y, 0, r.y + depth);
       g.addColorStop(0, 'rgba(120,104,96,.75)'); g.addColorStop(.75, 'rgba(96,82,76,.5)'); g.addColorStop(1, 'rgba(80,70,66,0)');
       lx.fillStyle = g; lx.fillRect(r.x, r.y, r.w, depth);
       for (let k = 0; k < 4; k++) { const bx = r.x + r.w * (.5 + .45 * Math.sin(now * (.3 + k * .13) + k * 2)), by = r.y + depth * (.2 + .2 * k), br = r.w * (.35 + .1 * k);
@@ -205,12 +203,12 @@ function drawFx(i, r, now, al, fs) {
     const y = clamp(t.y, r.y, r.y + r.h); g2.fillStyle = rgba(CREAM, .85); g2.fillRect(r.x, y - .75, r.w, 1.5);
     if (t.fx === 'stutter') { const n = 16 / rateOf(t.amt); for (let k = 1; k < n; k++) { g2.fillStyle = rgba(INK, .35); g2.fillRect(r.x, r.y + r.h * k / n, r.w, 1); }
       text('1/' + (16 / rateOf(t.amt) * 1), r.x + r.w / 2, y - 12, fs, rgba(CREAM, .9), 'center', .06); }
-    else if (t.fx === 'muffle') { g2.beginPath(); for (let x = 0; x <= r.w; x += 3) { const yy = r.y + r.h * (.15 + .85 * t.amt) + Math.sin(x * .15 + now * 2) * 2; x ? g2.lineTo(r.x + x, yy) : g2.moveTo(r.x, yy); }
+    else if (t.fx === 'muffle') { g2.beginPath(); for (let x = 0; x <= r.w; x += 3) { const yy = r.y + r.h * Math.max(.06, 1 - t.amt) + Math.sin(x * .15 + now * 2) * 2; x ? g2.lineTo(r.x + x, yy) : g2.moveTo(r.x, yy); }
       g2.strokeStyle = rgba(INK, .5); g2.lineWidth = 1; g2.stroke(); }
     else dot(t.x, y, 3.5, CREAM);
   }
   g2.restore();
   if (!active[i].muffle && !active[i].echo && !active[i].space && !stut[i]) text(tr('fx.' + fxSel), r.x + r.w / 2, r.y + r.h - 10, fs, rgba(INK, .4 * al), 'center', .08);
 }
-return { measure, flame: () => FR, poll, light, draw, hide };
+return { measure, poll, light, draw, hide };
 };
