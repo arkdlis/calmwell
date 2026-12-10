@@ -593,9 +593,9 @@ vec3 m10(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
      o=mix(o,CREAM,step(dd,e*.9)*al);o+=GLOW*.16*exp(-pow(dd/(e*3.),2.))*al;}}
   return o;
 }
-/* 11 Loom: the wheel. A dithered disc lit from the hub, a clean rim with sixteen face marks, five faint threads
-   (one per instrument, in the Threads kinds) holding a few notes; a slow hand sweeps round and lights each note it passes */
-const float LR[5]=float[5](.3,.41,.52,.63,.74);
+/* 11 Loom: the wheel. A dithered disc lit from the hub, a clean rim with sixteen face marks, four rings
+   (one per bar, the first outermost) holding orange notes; a slow hand sweeps round once a bar, lights that bar's ring
+   and each note it passes */
 vec3 m11(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   const float R=.9,S=16.,REV=9.6;
   float d=length(u),a=atan(u.x,-u.y);if(a<0.)a+=TAU;
@@ -611,12 +611,15 @@ vec3 m11(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   float km=floor(a/TAU*S+.5),ak=km/S*TAU,bt=step(mod(km,4.),.5),pp=abs(u.x*cos(ak)+u.y*sin(ak));
   float hit=exp(-mod(ha-ak,TAU)*1.6),mk=bt>.5?step(pp,e*.6)*step(R-.1,d)*step(d,R-.02):step(length(u-(R-.05)*ang(ak)),e*1.1);
   o=mix(o,mix(RULEC,GLOW*1.1,hit),mk*(.6+.4*max(bt,hit)));
-  /* the threads, and their notes lighting as the hand passes */
-  for(int i=0;i<5;i++){float r=LR[i];vec3 pc=TP[i];
-    o+=pc*.09*exp(-pow((d-r)/(e*.9),2.));
-    float sk=floor(a/TAU*S+.5);if(hash(vec2(float(i)*3.1,sk))>.3)continue;
-    float an=sk/S*TAU,dd=length(u-r*ang(an)),age=mod(ha-an,TAU)/TAU*REV,fl=exp(-age*1.4);
-    o+=pc*(.5+.9*fl)*step(dd,e*(1.4+.8*fl))+pc*.35*fl*exp(-pow(dd/.05,2.))*step(bay+.001,.9);}
+  /* the bars, and their notes: the bar the hand is in is lit, and its notes flare as the hand passes */
+  float bar=mod(floor(t/REV),4.),sk=mod(floor(a/TAU*S+.5),S),an=sk/S*TAU,age=mod(ha-an,TAU)/TAU*REV;
+  for(int i=0;i<4;i++){float r=.74-.11*float(i),now=step(abs(float(i)-bar),.5);
+    o+=mix(RULEC*.3,GLOW*.42,now)*clamp(1.-abs(d-r)/(e*(.75+.25*now)),0.,1.);
+    vec2 id=vec2(float(i)*3.1,sk);if(hash(id)>.34)continue;
+    float dd=length(u-(r+(hash(id+7.3)-.5)*.05)*ang(an)),fl=now*exp(-age*1.4);
+    vec3 nc=mix(EMBER*1.15,GLOW*1.2,max(now*.6,fl));
+    o=mix(o,nc,step(dd,e*(1.5+.9*fl)));
+    o+=GLOW*.35*fl*exp(-pow(dd/.05,2.))*step(bay+.001,.9);}
   /* the hand */
   {vec2 hv=ang(ha);float al=dot(u,hv),pd=abs(u.x*hv.y-u.y*hv.x);
    o+=GLOW*.85*step(pd,e*.55)*step(.13,al)*step(al,R-.04)+GLOW*.1*exp(-pow(pd/(e*2.5),2.))*step(.13,al)*step(al,R);}

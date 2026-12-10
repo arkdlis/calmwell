@@ -162,7 +162,7 @@ function draw(t) {
     if (V) { g2.fillStyle = rgba(INK, .05); g2.beginPath(); g2.roundRect(r.x, r.y, r.w, r.h, 4); g2.fill(); }
     if (inC) { glowT(r, HUE.glow, root ? .3 : .1, root ? .72 : .36);
       g2.fillStyle = rgba(CREAM, .95); if (root) { if (V) g2.fillRect(r.x + 2, r.y + r.h - 3, r.w - 4, 3); else g2.fillRect(r.x, r.y + 1, 3, r.h - 2); } }
-    else if (coming && flow > 0) glowT(chartSide(r, flow), COOL, .2 + .45 * flow, 0);
+    if (coming && flow > 0) glowT(chartSide(r, flow), COOL, (inC ? .25 : .2) + .45 * flow, 0);   // also over a note that stays: it is in both
     let p = presses.get(m); if (p === -1) presses.set(m, p = t);
     if (p != null) { const f = (t - p) / .6; if (f >= 1) presses.delete(m); else glowT(r, CREAM, .55 * (1 - f) * (1 - f), .2 * (1 - f)); }
     const tc = inC ? CREAM : rgba(coming && flow > 0 ? PALE : INK, .5 + (coming ? .4 * flow : 0));

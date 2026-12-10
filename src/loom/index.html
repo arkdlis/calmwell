@@ -12,7 +12,7 @@
 <script src="sound.js?v=3"></script>
 <script src="engine.js?v=4"></script>
 <script src="mix.js?v=4"></script>
-<script src="jam.js?v=5"></script>
+<script src="jam.js?v=6"></script>
 <style>
 /* VOICE: plain and short; strings live in the page dictionary (tr). IDEA: a small fire-lit room where five instruments sit around
    a turning wheel, each weaving its thread. Kindle a song, tend it, keep what you play.
@@ -1153,10 +1153,11 @@ function drawLightPads(t,lv){
   for(const p of pads){if(p.n>=n)continue;
     const f=padFx[p.n]||{t:-9,held:0},ha=t-f.t,hit=ha>=0?Math.exp(-ha*6):0;
     const cx=p.x+p.w/2,cy=p.y+p.h/2,d=Math.hypot(cx-LT.x,cy-LT.y);
-    /* a slow swell of light from the fire over the pads, a little livelier with the music */
-    const wave=still?.5:.5+.5*Math.sin(d*.011-wavePh);
+    /* firelight over the pads: a wave running out from the fire, broken up by each pad's own flutter. Its strength barely
+       depends on the music, so loud passages don't flash */
+    const wave=still?.5:.5+.33*Math.sin(d*.014-wavePh)+.17*Math.sin(wavePh*2.7+p.n*2.1);
     lx.fillStyle='rgba(38,22,17,.92)';lx.fillRect(p.x,p.y,p.w,p.h);
-    lx.fillStyle=lightGrad(p,1,HUE.ember,.1+.12*lv+.05*wave,0);lx.fillRect(p.x,p.y,p.w,p.h);
+    lx.fillStyle=lightGrad(p,1,HUE.ember,.08+.12*lv+.11*wave,0);lx.fillRect(p.x,p.y,p.w,p.h);
     if(hit>.01||f.held)lx.fillStyle=toneK(i,clamp(.42*hit+(f.held?.22:0),0,.7),1.4),lx.fillRect(p.x,p.y,p.w,p.h);
     const sg=f.s!=null&&t>=f.s?Math.exp(-(t-f.s)*4):0;if(sg>.01){lx.fillStyle=rgba(HUE.cream,.13*sg);lx.fillRect(p.x,p.y,p.w,p.h);}
   }
@@ -1278,7 +1279,7 @@ function draw(){
   let lv=0;const sn=window.Loom.sound;if(sn&&sn.level)try{lv=+sn.level()||0;}catch(e){}
   for(let i=0;i<5;i++)act[i]*=.94;
   const busy=Math.min(1,act.reduce((a,b)=>a+b,0)*.28),target=clamp(Math.max(lv*1.8,busy*.8),0,1);
-  lvl+=(target-lvl)*(target>lvl?.2:.05);glow+=(lvl-glow)*(1-Math.exp(-dt/.9));wavePh+=dt*(.7+.8*glow);leanT*=.985;lean+=(leanT-lean)*.06;
+  lvl+=(target-lvl)*(target>lvl?.2:.05);glow+=(lvl-glow)*(1-Math.exp(-dt/.9));wavePh+=dt*(1.7+.8*glow);leanT*=.985;lean+=(leanT-lean)*.06;
   fLean+=(clamp(lean,-.6,.6)*.5-fLean)*(1-Math.exp(-dt*1.2));       // the flame only sways softly
   FL=pane==='create'?WH:pane==='mix'?MX.flame():null;
   if(inRoom)pollDom();
