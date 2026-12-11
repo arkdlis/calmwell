@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Umbra · Calmwell</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<style>
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: drift over a desert at nightfall, drawing stars into constellations that sing.
+   PICTURE: WebGL 3D drawn into a coarse grid, mapped through the palette with an ordered dither; stars and threads sharp on a 2D canvas above it. COLOUR: night, ember, glow, cream ink; plum and rose for the sky.
+   TYPE: IBM Plex Sans light, spaced capitals. LAYOUT: thin HUD top, the message line at the bottom, the sky is the board.
+   Add #debug to the URL for window.__umbra. */
+/* the sharp layer: stars, threads and pulses at full resolution over the dithered scene */
+#ov{pointer-events:none;z-index:1}
+/* a dark pool behind the intro text, so it reads over the moving scene */
+#intro{z-index:1}
+#intro::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 46em 30em at 50% 50%,rgba(23,18,14,.88),rgba(23,18,14,.6) 55%,rgba(23,18,14,0) 100%)}
+</style>
+</head>
+<body data-game="umbra">
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
+<div id="probe"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Umbra</b></a>
+  <button id="cog" class="gear"></button>
+</header>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  'how.1':'<b>Drag</b> across the stars to link them. Each one sings as you touch it.',
+  'how.2':'<b>Let go</b> to play your phrase back. Link every star of a group in one stroke to complete a constellation.',
+  'say.start':'Drag across the stars.', 'say.complete':'Constellation complete.', 'say.break':'The thread fell to sand.',
+  'say.finale':'The stars turn.', 'say.night':'A new night.'
+},
+ pl:{
+  'how.1':'<b>Przeciągnij</b> po gwiazdach, by je połączyć. Każda śpiewa, gdy jej dotkniesz.',
+  'how.2':'<b>Puść</b>, by usłyszeć swoją frazę. Połącz jednym ruchem wszystkie gwiazdy z grupy, by ukończyć gwiazdozbiór.',
+  'say.start':'Przeciągnij po gwiazdach.', 'say.complete':'Gwiazdozbiór ukończony.', 'say.break':'Nić rozsypała się w piasek.',
+  'say.finale':'Gwiazdy się obracają.', 'say.night':'Nowa noc.'
+}});
+const store=Calmwell.load('umbra',{stars:0,consts:0,cycles:0});   // quiet counts for later; nothing is shown
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('#gl'),ov=$('#ov'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();ov.remove();return;}
+const g2=ov.getContext('2d');
+
+/* ---------- the world: wide dunes running on, generated in pieces ahead and dropped behind ---------- */
+const SEED=(Math.random()*1e9)|0,RO=(SEED%613)*37;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hash2(i,j){let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+SEED)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
+function vn(x,y){const i=Math.floor(x),j=Math.floor(y);let fx=x-i,fy=y-j;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+  const a=hash2(i,j),b=hash2(i+1,j),c=hash2(i,j+1),d=hash2(i+1,j+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy;}
+const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const rail=z=>{const q=z+RO;return 30*Math.sin(q*.0019)+12*Math.sin(q*.0051+1.1);};   // the path you glide along
+function terr(x,z){                    // separate rounded dunes on a cell grid; low along your path, tall to the sides
+  const C=86,ci=Math.floor(x/C),cj=Math.floor(z/C);let h=0;
+  for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){
+    const ox=(i+.15+.7*hash2(i,j))*C,oz=(j+.15+.7*hash2(i+71,j+13))*C;
+    const Hd=6+22*Math.pow(hash2(i+3,j+29),1.3),Rd=34+28*hash2(i+17,j+5),el=1.1+.6*hash2(i+5,j+41);
+    const u=(x-ox)/(Rd*el),v=(z-oz)/Rd*(z>oz?1.7:.85);        // a long gentle face toward you, a steep slip face away
+    const d=Math.sqrt(u*u+v*v);if(d<1)h=Math.max(h,Hd*sm(0,1,1-d));
+  }
+  const keep=.3+.7*sm(7,50,Math.abs(x-rail(z)));
+  return 3.5*vn(x*.004+5,z*.004)+h*keep+.4*vn(x*.05,z*.05);
+}
+const ground=terr;
+
+/* ---------- picture: 3D drawn into a coarse grid, lit, then mapped through the palette with an ordered dither ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const HEAD=`#version 300 es
+precision highp float;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+`;
+/* one brightness per pixel through two palette ramps: land (night, ember, glow, cream) and night sky and stone (night, plum, rose, cream) */
+const COMMON=HEAD+`
+uniform float time,spin,trail;uniform vec3 pole;
+const vec3 SUN=normalize(vec3(-.07,-.045,1.));     // just gone: below the horizon, a little right of ahead
+vec3 ramp(float v,float m){
+  vec3 A[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
+  vec3 B[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.54,.31,.43),vec3(.79,.48,.42),vec3(.90,.72,.55),vec3(.91,.86,.75));
+  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
+  return mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),m);
+}
+float az(vec3 d){return .5+.5*dot(normalize(d.xz+1e-5),normalize(SUN.xz));}
+float skyBase(vec3 d){float e=d.y,ah=az(d);
+  return .09+.07*exp(-abs(e)*5.)+.16*exp(-abs(e)*9.)*pow(ah,4.);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+vec3 rot(vec3 v,vec3 k,float a){return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a));}
+float starAt(vec3 d){vec3 c=floor(d*230.);float h=hash(c.xy+c.z*7.13);
+  return h>.9925?(.26+.6*pow(fract(h*731.),4.))*smoothstep(.02,.2,d.y):0.;}
+float stars(vec3 d){                                // the night's stars; in the finale they wheel round the pole and leave trails
+  vec3 q=rot(d,pole,-spin);float s=starAt(q);
+  if(trail>.001){float j=bayer4(gl_FragCoord.xy);for(int i=0;i<30;i++){float f=(float(i)+j)/30.;s=max(s,starAt(rot(q,pole,trail*f))*(1.-f)*.85);}}
+  return s;
+}
+vec2 skyV(vec3 d){
+  float e=d.y,ah=az(d);
+  float line=exp(-max(e,0.)*60.)*smoothstep(-.025,0.,e)*pow(ah,9.);     // the last fire of the day, a thin line on the horizon
+  float v=skyBase(d)+.62*line,m=1.-smoothstep(.04,.3,line+.3*exp(-abs(e)*10.)*pow(ah,5.));
+  v+=.1*exp(-max(e,0.)*16.)*pow(ah,3.)*smoothstep(-.02,0.,e);       // a steady glow above the line, no clouds
+  float s=stars(d);if(s>0.){v=max(v,s);m=max(m,.7);}
+  return vec2(v,m);
+}
+vec3 dith(float v,float m,float bay){return ramp(floor(v*8.+bay)/8.,m);}
+`;
+const FS_SKY=COMMON+`
+uniform vec2 sres,tn;uniform vec3 cr,cu,cf;out vec4 o;
+void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);
+  vec2 s=skyV(d);o=vec4(dith(s.x,s.y,bayer4(gl_FragCoord.xy)),1);}`;
+const VS_MESH=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;
+uniform mat4 vp;out vec3 vP;out vec3 vN;
+void main(){vP=aP;vN=aN;gl_Position=vp*vec4(aP,1);}`;
+const FS_MESH=COMMON+`
+uniform vec3 eye,L;uniform float mat,flash;
+in vec3 vP;in vec3 vN;out vec4 o;
+void main(){
+  vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist,n=normalize(vN);float v,m;
+  if(mat<.5){                                       // sand: crests catch the horizon's fire, far sides fall into night
+    float dl=max(dot(n,L),0.);
+    v=.025+.46*dl*dl+.14*dl+.05*(n.y*.5+.5);
+    v+=.07*pow(max(dot(reflect(dir,n),SUN),0.),2.);   // a soft sheen toward the light
+    m=1.-smoothstep(.12,.34,v)*.9;
+  }else{                                            // stone
+    v=.03+.36*max(dot(n,L),0.)+.08*max(dot(n,-dir),0.);m=1.;
+  }
+  v+=flash*.22*(.35+.65*max(n.y,0.))*(1.-smoothstep(80.,500.,dist));
+  float fog=smoothstep(60.,720.,dist);
+  v=mix(v,skyBase(normalize(vec3(dir.x,.025,dir.z))),fog);m=mix(m,.85,fog);
+  o=vec4(dith(v,m,bayer4(gl_FragCoord.xy)),1);
+}`;
+const VS_PT=`#version 300 es
+layout(location=0) in vec3 aA;
+uniform mat4 vp;uniform vec3 eye;uniform float time;out float vA;
+void main(){
+  vec3 p=eye+mod(aA*60.+vec3(time*2.4,-time*.2,0.)-eye,60.)-30.;   // drifting sand in the air around you
+  vA=.45*(1.-smoothstep(6.,28.,length(p-eye)));
+  gl_Position=vp*vec4(p,1);gl_PointSize=1.;
+}`;
+const FS_PT=COMMON+`
+in float vA;out vec4 o;
+void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(ramp(.5,.4),1);}`;
+const FS_COMP=HEAD+`
+uniform vec2 res,sres;uniform float px,D,shown,dim,time;uniform sampler2D scene;out vec4 o;
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
+  vec3 col=texelFetch(scene,ivec2(min(dc.x,sres.x-1.),sres.y-1.-min(dc.y,sres.y-1.)),0).rgb;
+  float rr=length(frag-res*.5)/(min(res.x,res.y)*.62);
+  col*=dim*(1.-.45*pow(length(frag/res-.5)*1.25,2.));                    // vignette
+  col=mix(vec3(.09,.071,.055),col,step(bayer4(dc)+.001,clamp(shown*2.4-rr*.9,0.,1.)));   // dithered reveal from the centre
+  col+=(hash(dc+fract(time))-.5)*.02;                                     // faint grain
+  o=vec4(col,1);
+}`;
+function program(vs,fs,names){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
+}
+const SKYU=['time','spin','trail','pole'];
+const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SKYU]);
+const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','flash',...SKYU]);
+const PT=program(VS_PT,FS_PT,['vp','eye','time']);
+const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','time','scene']);
+const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
+gl.bindTexture(gl.TEXTURE_2D,tex);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+let W,H,D,px,sw,sh,DPR=1,phone=false;
+function resize(){                       // re-lay out only; never lose the player's state here
+  W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);px=cv.width/W;
+  ov.width=cv.width;ov.height=cv.height;
+  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
+  sw=Math.ceil(W/D);sh=Math.ceil(H/D);
+  phone=Math.min(W,H)<520;
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,sw,sh);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
+  makeSprites();
+}
+function vao(data,layout,idx){
+  const v=gl.createVertexArray();gl.bindVertexArray(v);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  const per=layout.reduce((a,n)=>a+n,0);let off=0;
+  layout.forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,per*4,off);off+=n*4;});
+  let ib=null;if(idx){ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);}
+  gl.bindVertexArray(null);
+  return{v,b,ib,n:idx?idx.length:data.length/per};
+}
+const freeVao=m=>{if(!m)return;gl.deleteVertexArray(m.v);gl.deleteBuffer(m.b);if(m.ib)gl.deleteBuffer(m.ib);};
+
+/* ---------- stone: boxes with flat faces; lone rocks, standing stones, a broken wall ---------- */
+function box(R,x,y,z,sx,sy,sz,rz,ry){
+  const c=Math.cos(rz),s=Math.sin(rz),cy=Math.cos(ry),sy_=Math.sin(ry);
+  const rot=(a,b,d)=>{const x1=a*c-b*s,y1=a*s+b*c;return[x1*cy+d*sy_,y1,-x1*sy_+d*cy];};
+  const ex=rot(sx/2,0,0),ey=rot(0,sy/2,0),ez=rot(0,0,sz/2);
+  const P=(a,b,d)=>[x+ex[0]*a+ey[0]*b+ez[0]*d,y+ex[1]*a+ey[1]*b+ez[1]*d,z+ex[2]*a+ey[2]*b+ez[2]*d];
+  const nr=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l];};
+  const X=nr(ex),Y=nr(ey),Z=nr(ez),neg=v=>[-v[0],-v[1],-v[2]];
+  const face=(n,a,b,e,f)=>{for(const p of[a,b,e,a,e,f])R.push(p[0],p[1],p[2],n[0],n[1],n[2]);};
+  face(X,P(1,-1,-1),P(1,1,-1),P(1,1,1),P(1,-1,1));
+  face(neg(X),P(-1,-1,1),P(-1,1,1),P(-1,1,-1),P(-1,-1,-1));
+  face(Y,P(-1,1,-1),P(-1,1,1),P(1,1,1),P(1,1,-1));
+  face(Z,P(-1,-1,1),P(1,-1,1),P(1,1,1),P(-1,1,1));
+  face(neg(Z),P(1,-1,-1),P(-1,-1,-1),P(-1,1,-1),P(1,1,-1));
+}
+function arch(R,x,z,base,a,leg){                       // an arch standing beside your path
+  const T=3,Dp=4,sp=base+leg,rc=a+T/2,N=11;
+  for(const g of[-1,1])box(R,x+g*rc,(sp+base-3)/2,z,T,sp-base+3,Dp,0,0);
+  for(let i=0;i<N;i++){const th=(i+.5)/N*Math.PI;box(R,x+Math.cos(th)*rc,sp+Math.sin(th)*rc,z,T,2*rc*Math.sin(Math.PI/(2*N))*1.12,Dp,th,0);}
+}
+function column(R,x,z,hgt,rng){                         // stacked drums, a little askew, with a capital
+  const base=minH(x,z,2)-2,n=3+(rng()*3|0),dh=(hgt+2)/n;let y=base,w=3.2;
+  for(let i=0;i<n;i++){box(R,x+(rng()-.5)*.4,y+dh/2,z+(rng()-.5)*.4,w,dh*.97,w,0,(rng()-.5)*.3);y+=dh;w*=.94;}
+  if(rng()<.7)box(R,x,y+.5,z,w+1.3,1,w+1.3,0,0);
+}
+const minH=(x,z,r)=>Math.min(terr(x-r,z-r),terr(x+r,z-r),terr(x-r,z+r),terr(x+r,z+r));
+
+/* ---------- chunks: 168 m of desert each, made ahead of you and dropped behind ---------- */
+const CL=168,STEP=6,HALF=522,AHEAD=7;
+const chunks=new Map();
+function makeChunk(k){
+  const z0=k*CL,xc=Math.round(rail(z0+CL/2)/STEP)*STEP,nx=2*HALF/STEP+1,nz=CL/STEP+1,gx=nx+2,gz=nz+2;
+  const G=new Float32Array(gx*gz);
+  for(let j=0;j<gz;j++)for(let i=0;i<gx;i++)G[j*gx+i]=terr(xc-HALF+(i-1)*STEP,z0+(j-1)*STEP);
+  const V=new Float32Array(nx*nz*6);let o=0;
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+    const g=(j+1)*gx+i+1,ax=G[g-1]-G[g+1],az=G[g-gx]-G[g+gx],ay=2*STEP,l=Math.hypot(ax,ay,az);
+    V[o++]=xc-HALF+i*STEP;V[o++]=G[g];V[o++]=z0+j*STEP;V[o++]=ax/l;V[o++]=ay/l;V[o++]=az/l;
+  }
+  const I=new Uint16Array((nx-1)*(nz-1)*6);o=0;
+  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;I[o++]=a;I[o++]=a+1;I[o++]=a+nx;I[o++]=a+1;I[o++]=a+nx+1;I[o++]=a+nx;}
+  /* stone is rare, so finding some is an event; never on your path */
+  const rng=mul32(k*7919+SEED),R=[];
+  const spot=()=>{for(let t=0;t<6;t++){const z=z0+10+rng()*(CL-20),x=rail(z)+(rng()<.5?-1:1)*(30+rng()*260);if(Math.abs(x-rail(z))>28)return[x,z];}return null;};
+  if(k>0&&rng()<.4){const p=spot();if(p){const[x,z]=p,s=2.5+rng()*4;box(R,x,minH(x,z,s*.5)+s*.3,z,s*1.3,s,s*1.1,(rng()-.5)*.5,rng()*3);}}
+  if(k>0&&rng()<.13){const p=spot();if(p){const[x,z]=p,n=3+(rng()*4|0),r=6+rng()*5;      // standing stones in a ring
+    for(let i=0;i<n;i++){if(rng()<.15)continue;const a=i/n*6.283+rng()*.3,sx=x+Math.cos(a)*r,sz=z+Math.sin(a)*r,h=5+rng()*5;
+      box(R,sx,minH(sx,sz,1)+h/2-1.5,sz,1.6,h+3,1.1,(rng()-.5)*.25,a+1.57);}}}
+  if(k>0&&rng()<.09){const p=spot();if(p){const[x,z]=p,n=4+(rng()*3|0),seg=5,ry=rng()*3;      // a half-buried wall
+    for(let i=0;i<n;i++){if(rng()<.22)continue;const dx=Math.cos(ry)*(i-n/2)*seg,dz=-Math.sin(ry)*(i-n/2)*seg,h=2+rng()*6;
+      box(R,x+dx,minH(x+dx,z+dz,2.5)+h/2-1.5,z+dz,seg*1.02,h+3,2.4,0,ry);}}}
+  /* on your path: columns, fallen blocks, now and then an arch you pass under */
+  if(k>1){
+    const r=rng(),zz=z0+30+rng()*(CL-60),xr=rail(zz);
+    if(r<.15){const a=7+rng()*3,x=xr+(rng()<.5?-1:1)*(a+16+rng()*16),base=Math.min(terr(x-a-3,zz),terr(x+a+3,zz))-1;arch(R,x,zz,base,a,5+rng()*5);}   // beside the path, never over it
+    else if(r<.6){const side=rng()<.5?-1:1,n=1+(rng()*3|0);
+      for(let i=0;i<n;i++){const z=zz+i*(14+rng()*8),x=rail(z)+side*(i%2&&rng()<.5?-1:1)*(8+rng()*12);column(R,x,z,7+rng()*12,rng);}}
+    else if(r<.85){const n=3+(rng()*4|0);
+      for(let i=0;i<n;i++){const z=zz+(rng()-.5)*30,x=rail(z)+(rng()<.5?-1:1)*(4+rng()*18),q=1+rng()*1.8;
+        box(R,x,minH(x,z,q)+q*.35,z,q*2.2,q,q*1.4,(rng()-.5)*.6,rng()*3);}}
+  }
+  return{k,t:vao(V,[3,3],I),r:R.length?vao(new Float32Array(R),[3,3]):null};
+}
+function ensureChunks(all){
+  const kc=Math.floor(S.z/CL);let made=0;
+  for(let k=kc-1;k<=kc+AHEAD;k++)if(!chunks.has(k)&&(all||made++<1))chunks.set(k,makeChunk(k));
+  for(const [k,c] of chunks)if(k<kc-1||k>kc+AHEAD+1){freeVao(c.t);freeVao(c.r);chunks.delete(k);}
+}
+const MOTES=(()=>{const a=[];for(let i=0;i<220;i++)a.push(Math.random(),Math.random(),Math.random());return vao(new Float32Array(a),[3]);})();
+
+/* ---------- sound: one dark piece in D aeolian at 76 bpm, on the audio clock. Stars are harp, singing bowl and warm pad,
+   rendered once into buffers and re-pitched; every note lands on the grid and in the chord ---------- */
+const BPM=76,BEAT=60/BPM,BAR=BEAT*4,CYCLE=64;
+const mf=m=>440*Math.pow(2,(m-69)/12);
+const SCALE=new Set([2,4,5,7,9,10,0]);                              // D aeolian pitch classes
+const CHORDS=[                                                      // two bars each; pool: star pitches low to high, pad: voicing
+  {pool:[62,64,65,69,74,76,77,81],pad:[38,57,64,65,69]},            // Dm(add9)
+  {pool:[62,65,69,70,74,77,81,82],pad:[46,58,62,65,69]},            // B♭maj7
+  {pool:[62,65,67,69,70,74,77,79],pad:[43,58,62,65,69]},            // Gm9
+  {pool:[62,64,67,69,74,76,79,81],pad:[45,57,62,64,67]}];           // A7sus4
+const PAD=[0,1,.34,.13,.06,.025,.01];
+const LV=[.032,.042,.034];                                           // harp, bowl, pad
+const Snd={ac:null,T0:0,voices:[],
+  init(){
+    if(this.ac)return;
+    const ac=this.ac=Calmwell.audio.context();
+    const master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
+    const verb=Calmwell.audio.reverb(ac,4.2,2.1),wl=ac.createBiquadFilter(),wet=ac.createGain();   // one shared room, longer and darker than Soar's
+    wl.type='lowpass';wl.frequency.value=2300;wet.gain.value=.7;verb.connect(wl).connect(wet).connect(master.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.62;this.dry.connect(master.effects);this.send=verb;
+    /* a fixed dotted-eighth echo, in time and in tune */
+    const dl=ac.createDelay(2),fb=ac.createGain(),lp=ac.createBiquadFilter(),eg=ac.createGain();
+    dl.delayTime.value=BEAT*.75;fb.gain.value=.3;lp.type='lowpass';lp.frequency.value=1500;eg.gain.value=.26;
+    dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(eg);eg.connect(master.effects);eg.connect(verb);this.dl=dl;
+    Calmwell.audio.ambience(ac,master.ambient,{wind:.55,hum:[73.42,110],humLevel:.8});
+    const sr=ac.sampleRate,nb=ac.createBuffer(1,sr*3,sr),nd=nb.getChannelData(0);let l=0;
+    for(let i=0;i<nd.length;i++){l+=.25*((Math.random()*2-1)-l);nd[i]=l*1.6;}this.noise=nb;
+    /* the music bus: ambient level, a warm low-pass, a share of the room */
+    const mus=ac.createGain(),mlp=ac.createBiquadFilter(),msend=ac.createGain();
+    mus.gain.setValueAtTime(0,ac.currentTime);mus.gain.linearRampToValueAtTime(1,ac.currentTime+7);
+    mlp.type='lowpass';mlp.frequency.value=1200;mlp.Q.value=.3;msend.gain.value=.85;
+    mus.connect(mlp);mlp.connect(master.ambient);mlp.connect(msend);msend.connect(verb);this.mus=mus;
+    /* a low drone on D, always there */
+    const dr=ac.createGain();dr.gain.value=.014;dr.connect(mus);
+    Calmwell.audio.partials(ac,mf(38),[[1,1],[2,.45],[3,.2],[4,.08]],dr,ac.currentTime,ac.currentTime+1e5,0);
+    this.render();
+    this.T0=ac.currentTime+.3;this.stepN=0;this.next=this.T0;
+    setInterval(()=>this.tick(),25);
+  },
+  /* star voices: rendered once, re-pitched with playbackRate */
+  render(){
+    const ac=this.ac,sr=ac.sampleRate,mk=(sec,fn)=>{const n=Math.floor(sr*sec),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);fn(d,n);
+      let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]*=.85/pk;return b;};
+    const N=Math.round(sr/293.66),rnd=mul32(41);this.f0=[sr/N,293.66,293.66];
+    this.buf=[
+      mk(3.4,(d,n)=>{const ex=new Float32Array(N);let l=0,l2=0;                          // harp: a soft plucked string (Karplus-Strong)
+        for(let i=0;i<N;i++){l+=.3*((rnd()*2-1)-l);l2+=.3*(l-l2);ex[i]=l2;}                // a rounded pluck, not a buzz
+        const pp=Math.round(N*.3);for(let i=0;i<N;i++)d[i]=ex[i]-(i>=pp?ex[i-pp]:0);
+        for(let i=N;i<n;i++)d[i]=.4975*(d[i-N]+(d[i-N-1]||0));
+        let lp=0;for(let i=0;i<n;i++){lp+=.4*(d[i]-lp);d[i]=lp*Math.min(1,i/(sr*.003))*Math.min(1,(n-i)/(sr*.25));}}),
+      mk(6.5,(d,n)=>{const P=[[1,1,5.5],[2.76,.42,3.4],[5.40,.2,2],[8.93,.08,1.1]];   // singing bowl: inharmonic pairs that beat slowly
+        for(const[r,a,dec]of P){const f=293.66*r,w1=2*Math.PI*f/sr,w2=2*Math.PI*(f+.55*r)/sr;
+          for(let i=0;i<n;i++){const t=i/sr;d[i]+=a*Math.exp(-t/dec)*(Math.sin(w1*i)+.7*Math.sin(w2*i));}}
+        for(let i=0;i<n;i++)d[i]*=(1-Math.exp(-i/(sr*.012)))*Math.min(1,(n-i)/(sr*.3));}),
+      mk(3.6,(d,n)=>{const P=[[1,1],[2,.32],[3,.12],[4,.05],[6,.02]];                     // warm pad: a soft swell
+        for(const[h,a]of P){const w=2*Math.PI*293.66*h/sr;for(let i=0;i<n;i++)d[i]+=a*Math.sin(w*i);}
+        for(let i=0;i<n;i++){const t=i/sr;d[i]*=(t<.4?Math.sin(t/.4*Math.PI/2):1)*(t<1.3?1:Math.exp(-(t-1.3)/.7));}})];
+  },
+  clock(){return this.ac?this.ac.currentTime:performance.now()/1000;},
+  grid(div,after=this.clock()+.02){const s=BEAT/div;return this.T0+Math.ceil((after-this.T0)/s)*s;},
+  chordAt(t){return CHORDS[Math.floor((t-this.T0)/(BAR*2)+1e-4)&3];},
+  tick(){                                                             // look-ahead scheduler on the audio clock
+    const ac=this.ac;if(ac.state!=='running')return;
+    while(this.next<ac.currentTime+.15){this.play(this.stepN,this.next);this.stepN++;this.next=this.T0+this.stepN*BEAT/4;}
+  },
+  play(s,t){                                                          // s counts sixteenths
+    const e=s%16,bar=Math.floor(s/16),cb=bar%CYCLE;
+    if(e===0){events.push({at:t,bar,cb});if(cb%2===0)this.pad(CHORDS[(cb/2)&3].pad,t,BAR*2+3.2,cb>=56?.6:1);}
+    if(bar>=2&&cb<60){                                                // a distant frame drum, very faint
+      if(e===0)this.drum(t,.034);
+      if(e===10&&cb>=32)this.drum(t,.016);
+    }
+    if(cb>=48&&cb<56&&e%4===0){                                       // finale: slow rising bells over the chord
+      const pool=this.chordAt(t).pool,i=(cb-48)*4+e/4,idx=Math.min(7,Math.floor(i/4));
+      this.voice(1,pool[idx]+(i%4===3?12:0),t,.028,((i%5)/4-.5)*.9);
+    }
+  },
+  pad(notes,t,dur,lvl){
+    const ac=this.ac,g=ac.createGain(),f=ac.createBiquadFilter();
+    f.type='lowpass';f.frequency.setValueAtTime(380,t);f.frequency.linearRampToValueAtTime(820,t+dur*.45);f.frequency.linearRampToValueAtTime(450,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+3);g.gain.setValueAtTime(lvl,t+dur-3.2);g.gain.linearRampToValueAtTime(0,t+dur);
+    g.connect(f).connect(this.mus);
+    notes.forEach((m,i)=>{
+      const v=ac.createGain(),p=ac.createStereoPanner();v.gain.value=i?.01:.016;p.pan.value=i?((i%2)*2-1)*.35:0;
+      v.connect(p).connect(g);Calmwell.audio.partials(ac,mf(m),PAD.map((a,h)=>[h,a]).slice(1),v,t,t+dur+.05,0);
+    });
+  },
+  drum(t,lvl){
+    const ac=this.ac,o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.setValueAtTime(78,t);o.frequency.exponentialRampToValueAtTime(44,t+.3);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.7);
+    o.connect(g).connect(this.mus);o.start(t);o.stop(t+.75);
+  },
+  /* one star voice; at most 24 sound at once, the oldest gives way */
+  voice(kind,midi,t,lvl,pan=0){
+    const ac=this.ac;if(!ac)return;
+    const rate=mf(midi)/this.f0[kind],src=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();
+    src.buffer=this.buf[kind];src.playbackRate.value=rate;g.gain.value=lvl;p.pan.value=clamp(pan,-.8,.8);
+    src.connect(g).connect(p);p.connect(this.dry);p.connect(this.send);if(kind<2)p.connect(this.dl);
+    src.start(t);const end=t+src.buffer.duration/rate;
+    const now=ac.currentTime;this.voices=this.voices.filter(v=>v.end>now);
+    this.voices.push({src,g,end,t});
+    while(this.voices.length>24){const v=this.voices.shift();v.g.gain.setTargetAtTime(0,Math.max(now,v.t),.04);try{v.src.stop(Math.max(now,v.t)+.25);}catch(e){}}
+  },
+  swell(midis,t,lvl=.018,dur=6){                                      // a warm swell of the motif's notes through an opening filter
+    const ac=this.ac;if(!ac)return;const g=ac.createGain(),f=ac.createBiquadFilter();
+    f.type='lowpass';f.Q.value=1.5;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(2000,t+dur*.35);f.frequency.exponentialRampToValueAtTime(420,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+dur*.3);g.gain.setValueAtTime(1,t+dur*.45);g.gain.linearRampToValueAtTime(0,t+dur);
+    g.connect(f);f.connect(this.dry);f.connect(this.send);
+    midis.forEach((m,i)=>{const v=ac.createGain(),p=ac.createStereoPanner();v.gain.value=lvl;p.pan.value=(i/(midis.length-1||1)-.5)*.9;
+      v.connect(p).connect(g);Calmwell.audio.partials(ac,mf(m),PAD.map((a,h)=>[h,a]).slice(1),v,t,t+dur+.05,0);});
+  },
+  sand(){                                                             // a thread falling apart: a soft hiss that sinks
+    const ac=this.ac;if(!ac)return;
+    const t=ac.currentTime+.01,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=this.noise;b.type='bandpass';b.Q.value=.9;b.frequency.setValueAtTime(2400,t);b.frequency.exponentialRampToValueAtTime(500,t+1.4);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.15);g.gain.exponentialRampToValueAtTime(.0001,t+1.5);
+    s.connect(b).connect(g);g.connect(this.dry);g.connect(this.send);s.start(t,Math.random()*1.2);s.stop(t+1.6);
+  }
+};
+const pitchOf=(st,t)=>{const p=Snd.chordAt(t).pool;return p[Math.min(p.length-1,st.g.base+st.rank)];};
+const harmOf=m=>{const f=m+7;return SCALE.has(((f%12)+12)%12)?f:m+5;};   // a fifth above; where that leaves the key, a fourth
+
+/* ---------- haptics: Vibration API; iOS Safari taps through a hidden switch ---------- */
+const Hap={on:true,lab:null,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p){if(!this.on)return;try{
+    if('vibrate' in navigator){navigator.vibrate(p);return;}
+    if(this.ios)this.tap();
+  }catch(e){}}
+};
+
+/* ---------- message line and points ---------- */
+let sayT;
+function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
+  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+
+
+/* ---------- travel: on rails, slow and steady, a few metres above the dunes; the view leans toward where you aim ---------- */
+const S={x:rail(0),y:0,z:0,yaw:0,lx:0,ly:0,tx:0,ty:0};S.y=ground(S.x,0)+8;
+const now=()=>performance.now()/1000;
+function step(dt,t){
+  const spd=7.2+.9*Math.sin(t*.061);
+  S.z+=spd*dt;S.x=rail(S.z);
+  S.yaw+=(Math.atan2(rail(S.z+40)-S.x,40)-S.yaw)*Math.min(1,dt*.8);
+  const ty=camAt(S.z)+1.2*Math.sin(t*.23);
+  S.y+=(ty-S.y)*Math.min(1,dt*(ty>S.y?.9:.45));
+  S.y=Math.max(S.y,ground(S.x,S.z)+3);
+  if(S.rest&&t>S.rest){S.tx=S.ty=0;S.rest=0;}                       // after a touch lifts, the view holds, then drifts back
+  const k=Math.min(1,dt*(S.tx||S.ty?.9:.5));S.lx+=((still?0:S.tx)-S.lx)*k;S.ly+=((still?0:S.ty)-S.ly)*k;
+}
+
+function camAt(z){let g=0;for(const a of[0,10,20,30,40,50])g=Math.max(g,ground(rail(z+a),z+a)-a*.06);return g+7;}
+
+/* ---------- drawing ---------- */
+const L=(()=>{const v=[-.82,.34,.22],l=Math.hypot(...v);return v.map(a=>a/l);})();
+const POLE=(()=>{const v=[.3,.4,.87],l=Math.hypot(...v);return v.map(a=>a/l);})();
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l];};
+const rotv=(v,k,a)=>{const c=Math.cos(a),s=Math.sin(a),x=cross(k,v),d=dot(k,v)*(1-c);return[v[0]*c+x[0]*s+k[0]*d,v[1]*c+x[1]*s+k[1]*d,v[2]*c+x[2]*s+k[2]*d];};
+function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=t/asp;m[5]=t;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m;}
+function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+const FOV=58;
+let VP=null,VPD=null,EYE=[0,0,0],BE=[0,0,0],BF=[0,0,1],BR=[1,0,0],TX=1,TY=1,sky={spin:0,trail:0,flash:0};
+/* screen position (CSS px) of a world point, or of a direction at infinity (w=0) */
+function proj(M,x,y,z,w=1){const X=M[0]*x+M[4]*y+M[8]*z+M[12]*w,Y=M[1]*x+M[5]*y+M[9]*z+M[13]*w,C=M[3]*x+M[7]*y+M[11]*z+M[15]*w;
+  if(C<=.05)return null;return[(X/C*.5+.5)*sw*D,(.5-Y/C*.5)*sh*D,C];}
+function render(t){
+  const asp=sw/sh,fy=FOV*Math.PI/180,ty=Math.tan(fy/2);TY=ty;TX=ty*asp;
+  /* the view leans toward where you aim by swinging round a point 16 m ahead, so near things shift against far ones */
+  const PIV=16,bp=.19,bf=[Math.sin(S.yaw)*Math.cos(bp),Math.sin(bp),Math.cos(S.yaw)*Math.cos(bp)];
+  const yaw=S.yaw-S.lx*.1,pitch=bp+S.ly*.05,cp=Math.cos(pitch);
+  const f=[Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp];
+  const r=norm(cross(f,[0,1,0])),u=cross(r,f);
+  const e=[S.x+bf[0]*PIV-f[0]*PIV,S.y+bf[1]*PIV-f[1]*PIV,S.z+bf[2]*PIV-f[2]*PIV];
+  e[1]=Math.max(e[1],ground(e[0],e[2])+2.5);EYE=e;BE=[S.x,S.y,S.z];BF=[Math.sin(S.yaw),0,Math.cos(S.yaw)];BR=[-Math.cos(S.yaw),0,Math.sin(S.yaw)];
+  const P=persp(fy,asp,.5,1500);VP=mul(P,look(e,r,u,f));VPD=mul(P,look([0,0,0],r,u,f));
+  const tt=still?0:t;
+  const skyU=pr=>{gl.uniform1f(pr.u.time,tt);gl.uniform1f(pr.u.spin,sky.spin);gl.uniform1f(pr.u.trail,sky.trail);gl.uniform3fv(pr.u.pole,POLE);};
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);
+  gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+  gl.bindVertexArray(null);gl.useProgram(SKY.p);skyU(SKY);
+  gl.uniform2f(SKY.u.sres,sw,sh);gl.uniform2f(SKY.u.tn,ty*asp,ty);gl.uniform3fv(SKY.u.cr,r);gl.uniform3fv(SKY.u.cu,u);gl.uniform3fv(SKY.u.cf,f);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.DEPTH_TEST);gl.useProgram(MESH.p);skyU(MESH);
+  gl.uniformMatrix4fv(MESH.u.vp,false,VP);gl.uniform3fv(MESH.u.eye,e);gl.uniform3fv(MESH.u.L,L);gl.uniform1f(MESH.u.flash,sky.flash);
+  for(const ch of chunks.values()){
+    gl.uniform1f(MESH.u.mat,0);gl.bindVertexArray(ch.t.v);gl.drawElements(gl.TRIANGLES,ch.t.n,gl.UNSIGNED_SHORT,0);
+    if(ch.r){gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(ch.r.v);gl.drawArrays(gl.TRIANGLES,0,ch.r.n);}
+  }
+  gl.depthMask(false);gl.useProgram(PT.p);
+  gl.uniformMatrix4fv(PT.u.vp,false,VP);gl.uniform3fv(PT.u.eye,e);gl.uniform1f(PT.u.time,tt);
+  gl.bindVertexArray(MOTES.v);gl.drawArrays(gl.POINTS,0,MOTES.n);
+  gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
+  const shown=!began?.62:still?1:.62+.38*Math.min((t-startT)/2.4,1);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
+  gl.uniform1f(CP.u.shown,shown);gl.uniform1f(CP.u.dim,began?1:.5);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+
+/* ---------- the sharp layer: star sprites drawn once per size, their halos dithered on the scene's coarse grid ---------- */
+const COL={cream:[232,220,192],glow:[237,168,92],rose:[201,123,107],plum:[138,79,110],ember:[204,79,33]};
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+let SPR=[];
+function sprite(R,fn){
+  const s=Math.ceil(R*2*DPR),c=document.createElement('canvas');c.width=c.height=s;
+  const g=c.getContext('2d'),im=g.createImageData(s,s),d=im.data,blk=Math.max(1,Math.round(D*DPR));
+  for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+    const rx=(x+.5)/DPR-R,ry=(y+.5)/DPR-R,r=Math.hypot(rx,ry),b=(BAY[((y/blk|0)&3)*4+((x/blk|0)&3)]+.5)/16;
+    const[ca,cc,ha,hc]=fn(rx,ry,r);
+    const hd=Math.max(ha*1.8>b?.4:0,ha*.28),a=ca+hd*(1-ca);
+    if(a<=.003)continue;const k=ca/a,i=(y*s+x)*4;
+    for(let j=0;j<3;j++)d[i+j]=hc[j]+(cc[j]-hc[j])*k;d[i+3]=Math.min(255,a*255);
+  }
+  g.putImageData(im,0,0);c.R=R;return c;
+}
+function makeSprites(){
+  const big=phone?1.6:1.35,ex=Math.exp;
+  SPR=[
+    sprite(22*big,(x,y,r)=>{r/=big;x/=big;y/=big;                     // harp: a small sharp core with a glint
+      const core=1-sm(2.3,3.6,r),gl_=Math.max(ex(-Math.abs(y)*1.7)*(1-sm(0,12,Math.abs(x))),ex(-Math.abs(x)*1.7)*(1-sm(0,12,Math.abs(y))))*.75;
+      return[Math.max(core,gl_),COL.cream,.5*ex(-((r/9)**2)),COL.glow];}),
+    sprite(22*big,(x,y,r)=>{r/=big;                                  // bowl: a ring
+      const ring=1-sm(.5,1.4,Math.abs(r-6.4)),c=1-sm(1,2,r);
+      return[Math.max(ring*.95,c*.75),COL.glow,.45*ex(-((r/11.5)**2)),COL.rose];}),
+    sprite(28*big,(x,y,r)=>{r/=big;                                  // pad: a soft wide halo
+      return[(1-sm(1.2,5.6,r))*.95,COL.cream,.55*ex(-((r/17)**2)),COL.plum];}),
+    sprite(30*big,(x,y,r)=>{r/=big;                                  // light: when a star sings
+      return[.85*ex(-((r/5.5)**2)),COL.cream,.6*ex(-((r/16)**2)),COL.glow];})];
+}
+const drawSpr=(i,x,y,a,sc=1)=>{const s=SPR[i];if(a<=.004)return;g2.globalAlpha=Math.min(1,a);const R=s.R*sc;g2.drawImage(s,x-R,y-R,R*2,R*2);};
+
+/* ---------- stars: groups of 3 to 7 that belong together, drawn from a few shape families ---------- */
+const SHAPES=['arc','zigzag','spiral','cross','crown'];
+function figure(kind,n,rng){
+  const P=[],j=()=>(rng()-.5)*.14;
+  if(kind==='arc'){const a0=3.6+rng()*.5,sp=2.0+rng()*.7;for(let i=0;i<n;i++){const a=a0+sp*i/(n-1);P.push([Math.cos(a)+j(),.15+Math.sin(a)*.75+.6+j()]);}}
+  else if(kind==='zigzag'){for(let i=0;i<n;i++)P.push([-1+2*i/(n-1)+j(),(i%2?.45:-.35)+(i/(n-1)-.5)*.5+j()]);}
+  else if(kind==='spiral'){const a0=rng()*6.28,dir=rng()<.5?1:-1;for(let i=0;i<n;i++){const f=i/(n-1),a=a0+dir*f*4.6,r=.2+.85*f;P.push([Math.cos(a)*r+j(),Math.sin(a)*r*.85+j()]);}}
+  else if(kind==='cross'){const arms=[[0,1],[1,0],[0,-1],[-1,0]];P.push([j(),j()]);
+    for(let i=1;i<n;i++){const a=arms[(i-1)%4],k=i<=4?.55:1;P.push([a[0]*k*.9+j(),a[1]*k*.8+j()]);}}
+  else{for(let i=0;i<n;i++){const x=-1+2*i/(n-1),pk=i%2===0;P.push([x+j(),(pk?.55-.35*Math.abs(x):-.4)+j()]);}}   // crown: points up, a base between
+  for(let it=0;it<60;it++)for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){       // keep stars apart so each can be aimed at
+    const dx=P[b][0]-P[a][0],dy=P[b][1]-P[a][1],d=Math.hypot(dx,dy)||1e-3;
+    if(d<.8){const k=(.8-d)/d*.5;P[a][0]-=dx*k;P[a][1]-=dy*k;P[b][0]+=dx*k;P[b][1]+=dy*k;}}
+  return P;
+}
+const groups=[];let gid=0;
+function spawnGroup(cb,at){
+  const rng=mul32(SEED+gid*977),phase=cb<12?0:cb<32?1:2;
+  const n=[3,4][rng()*2|0]+phase+(phase===2&&rng()<.5?1:0);
+  const shape=SHAPES[rng()*SHAPES.length|0],P=figure(shape,Math.min(7,n),rng);
+  /* the figure's place on screen: upper two thirds, away from groups already in the sky */
+  const slots=narrow()?[0]:[-.22,0,.22];          // one figure at a time, so its place can vary
+  let best=null,bs=-1;for(const fx of slots){const dd=Math.min(9,...groups.filter(g=>g.alive).map(g=>Math.abs(g.fx-fx)))+rng()*.15;if(dd>bs){bs=dd;best=fx;}}
+  /* height in the sky: the lowest star sits clearly above the horizon, the top stays below the bar */
+  const y0=Math.min(...P.map(p=>p[1])),y1=Math.max(...P.map(p=>p[1])),ppt=sw*D/2/TX;
+  const topT=Math.tan(.19+Math.atan(TY))-84/(sh*D/2)*TY,botT=.07;          // the bar at the top, the horizon below
+  let half=(phone?.32:.3)*Math.min(W,H);
+  const fit=(topT-botT)/((y1-y0)*half/ppt);if(fit<1)half*=fit;              // only a very short screen makes the figure smaller
+  const ht=half/ppt,lo=botT-ht*y0,el=lo+rng()*Math.max(0,topT-ht*y1-lo),fy=0;
+  const g={id:gid++,shape,fx:best,fy,el,born:now(),life:[22,19,16][phase],d0:95,d1:30,half,alive:true,hint:1,base:rng()*2|0,stars:[]};
+  const primary=rng()*3|0;
+  const ranks=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]);
+  P.forEach((p,i)=>g.stars.push({g,i,lx:p[0],ly:p[1],rank:ranks.indexOf(i),kind:primary,ph:rng()*6.28,
+    sx:-99,sy:-99,vis:0,lit:0,used:false}));
+  groups.push(g);
+  if(Snd.ac)Snd.voice(2,pitchOf(g.stars[ranks[0]],at)-12,at,.016,g.fx);   // a soft note as they bloom
+}
+function updateGroups(dt,t){
+  const ppt=sw*D/2/TX;                                                 // pixels per unit of tangent at the centre of the view
+  for(const g of groups){
+    if(!g.alive)continue;
+    if(stroke&&stroke.stars.some(s=>s.g===g))g.born+=dt;                // a group you are tracing waits for you
+    const age=t-g.born,end=g.life;
+    let d=g.d1+(g.d0-g.d1)*Math.exp(-age/4.2);
+    if(age>end-3)d-=(age-(end-3))*5;
+    const vis=sm(0,1.6,age)*(1-sm(end-3,end,age));
+    g.hint=1-sm(1.2,5,age);
+    const sc=g.half/ppt*d,cx=g.fx*TX*(g.d1+(d-g.d1)*.5),cy=g.el*d;   // one size on screen; it drifts in sideways, always at the same height in the sky
+    for(const s of g.stars){
+      const lx=s.lx+(still?0:.035*Math.sin(t*.4+s.ph)),ly=s.ly+(still?0:.03*Math.cos(t*.33+s.ph*1.3));
+      const wx=BE[0]+BF[0]*d+BR[0]*(cx+lx*sc),wy=BE[1]+(cy+ly*sc),wz=BE[2]+BF[2]*d+BR[2]*(cx+lx*sc);
+      const p=proj(VP,wx,wy,wz);
+      if(p){s.sx=p[0];s.sy=p[1];}else{s.sx=s.sy=-999;}
+      s.w=[wx,wy,wz];s.vis=vis;s.lit*=Math.exp(-dt*2.2);
+    }
+    if(age>end&&!(stroke&&stroke.stars.some(s=>s.g===g)))g.alive=false;
+  }
+  for(let i=groups.length-1;i>=0;i--)if(!groups[i].alive&&!threads.some(th=>th.stars.some(s=>s.g===groups[i])))groups.splice(i,1);
+}
+
+/* ---------- tracing: drag across stars; each chimes on the next sixteenth. Let go and a pulse plays the phrase back ---------- */
+let stroke=null,began=false,startT=0,soon=false;
+const threads=[],sand=[],skyFigs=[],seen={};
+const narrow=()=>W<600&&W<H;                           // a narrow portrait screen has room for one figure at a time
+const pickR=()=>phone?40:30;
+const once=(k,s)=>{if(!seen[k]){seen[k]=true;say(tr(s));}};
+const crosses=(a,b,c,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
+function wouldCross(s){                                                 // a new link may not cross the thread already drawn
+  const L=stroke.stars;if(L.length<2)return false;const a=[L[L.length-1].sx,L[L.length-1].sy],b=[s.sx,s.sy];
+  for(let i=0;i<L.length-2;i++)if(crosses(a,b,[L[i].sx,L[i].sy],[L[i+1].sx,L[i+1].sy]))return true;
+  return false;
+}
+function touchStar(s,t){
+  if(wouldCross(s))return;
+  s.lit=1;stroke.stars.push(s);stroke.lastT=t;
+  const tq=Snd.grid(4);
+  if(Snd.ac)Snd.voice(s.kind,pitchOf(s,tq),tq,LV[s.kind],(s.sx/W*2-1)*.6);
+  Hap.go(6);
+}
+function sweep(x0,y0,x1,y1,t){                                          // every star the path passes near, in the order the path meets them
+  const dx=x1-x0,dy=y1-y0,l2=dx*dx+dy*dy||1e-6,R=pickR(),hits=[];
+  for(const g of groups){if(!g.alive)continue;for(const s of g.stars){
+    if(s.vis<.35||g.complete||stroke.stars.includes(s))continue;
+    const u=clamp(((s.sx-x0)*dx+(s.sy-y0)*dy)/l2,0,1),ex=x0+dx*u-s.sx,ey=y0+dy*u-s.sy;
+    if(ex*ex+ey*ey<R*R)hits.push([u,s]);}}
+  hits.sort((a,b)=>a[0]-b[0]);for(const[,s]of hits)touchStar(s,t);
+}
+function release(st,broken){
+  const list=st.stars;if(!list.length)return;
+  const t0=Snd.grid(2),times=[t0],harm=[null];
+  const lens=list.slice(1).map((b,i)=>Math.hypot(b.sx-list[i].sx,b.sy-list[i].sy)),unit=Math.max(1,Math.min(...lens,1e9))/2;   // the shortest link is two sixteenths
+  for(let i=1;i<list.length;i++){
+    const a=list[i-1],b=list[i],dx=b.sx-a.sx,dy=a.sy-b.sy,len=Math.hypot(dx,dy);
+    times.push(times[i-1]+clamp(Math.round(len/unit),1,4)*BEAT/4);         // length shapes rhythm: 1 to 4 sixteenths
+    const ang=Math.atan2(dy,Math.abs(dx))*180/Math.PI;
+    harm.push(ang>22?'up':ang<-22?'down':null);                           // angle shapes harmony
+  }
+  /* constellations this stroke completed: every star of the group, in any order */
+  const done=[...new Set(list.map(s=>s.g))].filter(g=>g.alive&&g.stars.every(s=>list.includes(s)));
+  const extra=new Set(done.flatMap(g=>g.stars));
+  const midis=[];
+  list.forEach((s,i)=>{
+    const t=times[i],m=pitchOf(s,t),pan=(s.sx/W*2-1)*.6;midis.push(m);
+    if(Snd.ac){Snd.voice(s.kind,m,t,LV[s.kind],pan);
+      if(harm[i]==='up')Snd.voice(s.kind,harmOf(m),t,LV[s.kind]*.6,-pan);
+      if(harm[i]==='down')Snd.voice(s.kind,m-12,t,LV[s.kind]*.7,-pan);
+      if(extra.has(s))Snd.voice(2,m+12,t,.02,pan*.5);}                     // a completed figure sings with an extra voice
+  });
+  const tEnd=times[times.length-1];
+  if(done.length&&Snd.ac)Snd.swell([...new Set(midis)].sort((a,b)=>a-b).slice(0,5).map(m=>m-12),tEnd+BEAT,.016,7);
+  const th={stars:[...list],times,harm,broken,done,end:tEnd,fade:0,lit:new Set()};
+  threads.push(th);
+  if(broken){for(let i=1;i<list.length;i++)dissolve(list[i-1],list[i]);th.gone=true;Snd.sand();once('break','say.break');}
+  for(const g of done){g.complete=true;store.consts++;}
+  store.stars+=list.length;
+  if(done.length){soon=true;say(tr('say.complete'));Hap.go([8,40,8]);}
+  Calmwell.save('umbra',store);
+}
+function dissolve(a,b){                                                   // the thread falls apart into sand, drifting with the wind
+  const n=Math.max(4,Math.hypot(b.sx-a.sx,b.sy-a.sy)/5|0);
+  for(let i=0;i<=n;i++){const f=i/n;sand.push({x:a.sx+(b.sx-a.sx)*f,y:a.sy+(b.sy-a.sy)*f,vx:10+Math.random()*26,vy:-6+Math.random()*10,life:1.4+Math.random()*1.1,age:0,c:Math.random()<.6?'glow':'ember'});}
+}
+/* a completed constellation rises into the sky and stays there for the rest of the night */
+function rise(g,order,t){
+  const pts=order.map(s=>norm([s.w[0]-EYE[0],s.w[1]-EYE[1],s.w[2]-EYE[2]]));
+  const c=norm(pts.reduce((a,p)=>[a[0]+p[0],a[1]+p[1],a[2]+p[2]],[0,0,0]));
+  const az=Math.atan2(c[0],c[2]),el=Math.asin(c[1]),el2=clamp(el+.32,.34,.95);
+  const dirs=pts.map(p=>{const a=Math.atan2(p[0],p[2]),e=Math.asin(p[1]);
+    return rotv(sphere(az+(a-az)*.55,el2+(e-el)*.55),POLE,-sky.spin);});
+  skyFigs.push({dirs,from:order.map(s=>[s.sx,s.sy]),born:t,kinds:order.map(s=>s.kind)});
+  for(const s of g.stars)s.vis=0;g.alive=false;
+}
+const sphere=(a,e)=>[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)];
+
+/* ---------- the night's arc: hush, gathering, crescendo, finale, fade ---------- */
+const events=[];let cyc={n:0,finaleAt:-1,cpos:0};
+function onBar(ev){
+  const cb=ev.cb;
+  if(cb===0&&ev.bar>0){cyc.n++;store.cycles++;Calmwell.save('umbra',store);skyFigs.length=0;say(tr('say.night'));}
+  if(cb<48&&soon&&cb>=1&&groups.filter(g=>g.alive&&!g.complete).length<1){soon=false;spawnGroup(cb,ev.at);return;}
+  if(cb<48){
+    const every=cb<12?4:cb<32?3:2,first=cb<12?1:cb<32?12:32,maxLive=1;
+    if(cb>=first&&(cb-first)%every===0&&groups.filter(g=>g.alive).length<maxLive)spawnGroup(cb,ev.at);
+  }
+  if(cb===48){cyc.finaleAt=ev.at;say(tr('say.finale'));}
+  if(cyc.finaleAt>0&&cb>=48&&cb<56)sky.flash=Math.max(sky.flash,still?.35:1);   // light washes across the sand on each downbeat
+}
+function updateSky(dt,tc){
+  sky.flash*=Math.exp(-dt*(still?.8:1.6));
+  cyc.cpos=Snd.T0?((tc-Snd.T0)/BAR)%CYCLE:0;
+  if(cyc.finaleAt>0){
+    const f=clamp((tc-cyc.finaleAt)/(BAR*8),0,1),e=f*f*(3-2*f);
+    if(!still)sky.spin=cyc.spinBase+e*1.4;
+    sky.trail=Math.sin(Math.PI*f)*(still?.35:.6);
+    if(f>=1){cyc.finaleAt=-1;cyc.spinBase=sky.spin;sky.trail=0;}
+  }
+}
+cyc.spinBase=0;
+
+/* ---------- the sharp layer, drawn every frame ---------- */
+const rgba=(c,a)=>`rgba(${COL[c][0]},${COL[c][1]},${COL[c][2]},${a})`;
+function drawOverlay(t,tc,dt){
+  g2.setTransform(DPR,0,0,DPR,0,0);g2.clearRect(0,0,W,H);g2.globalAlpha=1;g2.lineCap='round';g2.lineJoin='round';
+  /* constellations already in the sky */
+  const fadeEnd=1-sm(60,64,cyc.cpos);
+  for(let i=skyFigs.length-1;i>=0;i--)if(t-skyFigs[i].born>8)skyFigs.splice(i,1);   // they rise, shine a few seconds, then go
+  for(const fg of skyFigs){
+    const age=t-fg.born,k=still?1:sm(0,1,age/3.2),pts=[];
+    for(let i=0;i<fg.dirs.length;i++){
+      const d=rotv(fg.dirs[i],POLE,sky.spin),p=proj(VPD,d[0],d[1],d[2],0);
+      if(!p){pts.push(null);continue;}
+      pts.push([fg.from[i][0]+(p[0]-fg.from[i][0])*k,fg.from[i][1]+(p[1]-fg.from[i][1])*k]);
+      if(sky.trail>.001)for(let j=1;j<=30;j++){const q=rotv(fg.dirs[i],POLE,sky.spin-sky.trail*j/30),pp=proj(VPD,q[0],q[1],q[2],0);
+        if(pp){g2.globalAlpha=.5*(1-j/30)*fadeEnd;g2.fillStyle=rgba('glow',1);g2.fillRect(pp[0]-1,pp[1]-1,2,2);}}
+    }
+    const a=fadeEnd*(still?1:sm(0,.6,age))*(1-sm(6,8,age));
+    g2.globalAlpha=.32*a;g2.strokeStyle=rgba('rose',1);g2.lineWidth=1;g2.beginPath();
+    pts.forEach((p,i)=>{if(!p)return;if(i&&pts[i-1])g2.lineTo(p[0],p[1]);else g2.moveTo(p[0],p[1]);});g2.stroke();
+    pts.forEach((p,i)=>{if(p)drawSpr(fg.kinds[i],p[0],p[1],a*(.9-.3*k),.62-.18*k);});
+  }
+  if(sky.trail>.001||cyc.finaleAt>0){const p=proj(VPD,POLE[0],POLE[1],POLE[2],0);if(p)drawSpr(0,p[0],p[1],Math.min(1,sky.trail/.6*.9+.1),1);}  // the pole star
+  /* threads: the one you are drawing, and the ones playing back */
+  const line=(pts,a,w=1)=>{if(pts.length<2)return;
+    g2.globalAlpha=.16*a;g2.strokeStyle=rgba('ember',1);g2.lineWidth=7*w;g2.beginPath();pts.forEach((p,i)=>i?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.stroke();
+    g2.globalAlpha=.85*a;g2.strokeStyle=rgba('glow',1);g2.lineWidth=1.8*w;g2.stroke();};
+  for(let i=threads.length-1;i>=0;i--){
+    const th=threads[i];
+    th.stars.forEach((s,j)=>{if(!th.lit.has(j)&&tc>=th.times[j]){th.lit.add(j);s.lit=1;}});
+    if(tc>th.end+.2){th.fade+=dt/1.4;
+      if(th.done.length&&!th.rose){th.rose=true;for(const g of th.done)rise(g,th.stars.filter(s=>s.g===g),t);}}
+    if(th.fade>=1){threads.splice(i,1);continue;}
+    if(!th.gone)line(th.stars.map(s=>[s.sx,s.sy]),(1-th.fade)*(th.done.length?1:.7));
+    if(!th.gone&&tc>=th.times[0]&&tc<=th.end+.15&&th.stars.length>1){     // the pulse races along the thread, on the beat
+      let j=0;while(j<th.times.length-2&&tc>=th.times[j+1])j++;
+      const f=clamp((tc-th.times[j])/(th.times[j+1]-th.times[j]),0,1),e=1-(1-f)*(1-f),a=th.stars[j],b=th.stars[j+1];
+      const x=a.sx+(b.sx-a.sx)*e,y=a.sy+(b.sy-a.sy)*e,fb=Math.max(0,e-.25),x0=a.sx+(b.sx-a.sx)*fb,y0=a.sy+(b.sy-a.sy)*fb;
+      g2.globalAlpha=.9;g2.strokeStyle=rgba('cream',1);g2.lineWidth=2.6;g2.beginPath();g2.moveTo(x0,y0);g2.lineTo(x,y);g2.stroke();
+      drawSpr(3,x,y,.95,.55);
+    }
+  }
+  if(stroke&&stroke.stars.length){
+    const pts=stroke.stars.map(s=>[s.sx,s.sy]);line(pts,1);
+    const l=stroke.stars[stroke.stars.length-1];
+    g2.globalAlpha=.4;g2.strokeStyle=rgba('glow',1);g2.lineWidth=1.2;g2.beginPath();g2.moveTo(l.sx,l.sy);g2.lineTo(stroke.x,stroke.y);g2.stroke();
+  }
+  /* sand from broken threads, square grains on the dither grid */
+  for(let i=sand.length-1;i>=0;i--){const p=sand[i];p.age+=dt;if(p.age>p.life){sand.splice(i,1);continue;}
+    p.vy+=14*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;g2.globalAlpha=.8*(1-p.age/p.life);g2.fillStyle=rgba(p.c,1);
+    g2.fillRect(Math.round(p.x/D)*D,Math.round(p.y/D)*D,D,D);}
+  /* the stars themselves */
+  for(const g of groups){if(!g.alive)continue;
+    for(const s of g.stars){if(s.vis<=.01)continue;
+      const inS=stroke&&stroke.stars.includes(s),bloom=1-sm(0,1.6,t-g.born);
+      if(bloom>0&&!still){g2.globalAlpha=.25*bloom;g2.strokeStyle=rgba('glow',1);g2.lineWidth=1;g2.beginPath();g2.arc(s.sx,s.sy,6+30*(1-bloom),0,6.283);g2.stroke();}
+      drawSpr(s.kind,s.sx,s.sy,s.vis);
+      drawSpr(3,s.sx,s.sy,Math.max(s.lit,inS?.45:0)*s.vis,.8+.4*s.lit);
+    }}
+  g2.globalAlpha=1;
+}
+
+/* ---------- input: drag anywhere to trace, let go to ignite. A short tap does nothing ---------- */
+cv.addEventListener('pointerdown',e=>{
+  if(!began)return;
+  if(stroke&&stroke.pid!==e.pointerId)return;
+  stroke={pid:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,stars:[],lastT:now()};
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  aim(e,true);
+});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'||(stroke&&e.pointerId===stroke.pid))aim(e,!!stroke);
+  if(!stroke||e.pointerId!==stroke.pid)return;
+  const x=e.clientX,y=e.clientY,px_=stroke.x,py_=stroke.y;stroke.x=x;stroke.y=y;
+  if(!stroke.moved&&Math.hypot(x-stroke.x0,y-stroke.y0)>8)stroke.moved=true;
+  if(stroke.moved)sweep(px_,py_,x,y,now());
+});
+const up=e=>{if(!stroke||e.pointerId!==stroke.pid)return;release(stroke,false);stroke=null;if(e.pointerType!=='mouse')aimRest();};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+function aim(e){S.rest=0;S.tx=clamp((e.clientX/W-.5)*2,-1,1);S.ty=clamp(-(e.clientY/H-.45)*2,-1,1);}
+function aimRest(){S.rest=now()+2.5;}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stroke){release(stroke,false);stroke=null;}});
+/* wandering off for more than about a beat ends the thread */
+function checkWander(t){
+  if(!stroke||!stroke.stars.length)return;
+  const l=stroke.stars[stroke.stars.length-1];
+  if(t-stroke.lastT>BEAT*1.3&&Math.hypot(stroke.x-l.sx,stroke.y-l.sy)>pickR()*2.2){
+    release(stroke,true);
+    stroke={pid:stroke.pid,x:stroke.x,y:stroke.y,x0:stroke.x,y0:stroke.y,moved:true,stars:[],lastT:t};
+  }
+}
+
+/* ---------- shared UI ---------- */
+Calmwell.menu($('#cog'),{app:'umbra',hap:Hap});
+Calmwell.homeTitle($('#brand'));
+Calmwell.panel($('#howB'),$('#how'));
+$('#go').onclick=()=>{
+  try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
+  if(!Snd.ac){Snd.T0=now()+.3;Snd.stepN=0;Snd.next=Snd.T0;}
+  began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');say(tr('say.start'));
+};
+/* without sound the night still keeps time */
+setInterval(()=>{if(began&&!Snd.ac){while(Snd.next<now()+.15){const s=Snd.stepN,e=s%16,bar=Math.floor(s/16);if(e===0)events.push({at:Snd.next,bar,cb:bar%CYCLE});Snd.stepN++;Snd.next=Snd.T0+Snd.stepN*BEAT/4;}}},25);
+
+let last=now();
+function frame(){
+  const t=now(),dt=Math.min(.05,t-last);last=t;
+  const tc=Snd.clock();
+  events.sort((a,b)=>a.at-b.at);while(events.length&&events[0].at<=tc)onBar(events.shift());
+  step(dt,t);ensureChunks(false);updateSky(dt,tc);render(t);
+  updateGroups(dt,t);checkWander(t);drawOverlay(t,tc,dt);
+  requestAnimationFrame(frame);
+}
+resize();addEventListener('resize',resize);ensureChunks(true);
+if(location.hash==='#debug')window.__umbra={S,groups,threads,skyFigs,sky,cyc,Snd,events,step,render,drawOverlay,updateGroups,updateSky,ensureChunks,onBar,spawnGroup,
+  begin:()=>$('#go').click(),get stroke(){return stroke;}};
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
