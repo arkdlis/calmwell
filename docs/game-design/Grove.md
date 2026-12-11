@@ -1,0 +1,75 @@
+# Grove
+
+**Kind: Thinking.** A calm, endless mix of tower defence and light incremental play, inspired by Eufloria but its own game. Swarms of glowing seeds fly between drifting islands, you grow trees on the ones you win, and the grove moves north row by row against a rival swarm. The land you hold plays its own music. There is no way to lose. (Polish name: Zagajnik.)
+
+## How to play
+
+- **Send:** drag from one of your islands to any other island. Holding first sends more, one seed per 0.1 s, up to all that orbit it. A ring and counter show the amount; dragging off the island locks it. Seeds can only leave islands you own, so seeds sent to free land are committed there.
+- **Fight:** opposing seeds clash one for one. Once a rival island has no defending seeds, yours dive into it until it falls and becomes free land.
+- **Plant:** gather enough seeds around a free island (it ripples and its counter shows progress), then tap it and choose a tree. Planting spends seeds and makes the island yours. Tap your own island to plant something else.
+- **Advance:** take every island in the next row. The last one offers only the Heart; planting it moves the grove north.
+- **Hint:** a HUD button; while it is on, tapping any island explains it and shows its range. The game keeps running.
+
+## Mechanics
+
+### The map
+
+The whole map fits on one screen, with no scrolling or zoom: the Heart's row and two rows ahead, usually three islands per row (sometimes four on wide screens). Islands drift on slow loops and come in three sizes. Size sets how many seeds an island supports, how hard it is to take and how fast it pulses. Each island holds one thing.
+
+A journey starts with the Heart, a small swarm and free land around it; rivals begin two rows up.
+
+### The Heart and moving north
+
+The Heart is your home island. It grows seeds, cannot be taken, wears down rival seeds that circle it, and is never targeted by the rival swarm's big attacks.
+
+The player doesn't pick its next home in advance: whichever island of the front row is the last one left gets a golden dotted ring, and the Heart is the only thing that can be planted there (if the whole row is already yours, any island in it will do). The Heart hops north as the visible sign of progress, the row behind disappears, and a new row appears ahead. Only 24 of your seeds make the crossing, so each row is a fresh, modest puzzle and nothing snowballs. Rivals hold off briefly after an advance.
+
+### Trees
+
+| Tree | Cost | What it does | Lifetime | Rivals first grow it |
+|---|---|---|---|---|
+| Seeder | 6 | Grows seeds. | Permanent | From the start |
+| Lure | 4 | Nearby enemy islands send most of their seeds at it. A single enemy seed takes it, leaving free land. | Withers after 70 s | Row 2 |
+| Bloom | 8 | Ripens, then bursts shortly after enemies come near (or on its own after about a minute) into 16 spores. Each spore can take two enemy seeds, lives about 5 s and passes through Bramble waves. | One burst | Row 3 |
+| Sun | 12 | Nearby growers (Seeders, Heart) of its side work 60% faster. Then it goes nova: a wave across most of the map that takes every tenth seed in sight, on both sides. | 75 s | Row 4 |
+| Brambles | 8 | Stores orbiting seeds as berries, which come out one by one to defend. Periodically sends a wave that strikes enemy seeds in range, harder the more it has stored. | Permanent | Row 5 |
+
+When a short-lived tree ends, the island stays with its owner, empty. Rivals replant theirs after a few seconds.
+
+Planets block line of sight: they cast gaps in Bramble waves and novas, so position matters.
+
+### Learning trees
+
+Every journey starts with only the Seeder. Rivals show off each new tree first, on exactly one island, and do not grow more of it until you know it. Take that island and plant on it to learn the tree. A message announces it when such an island is in the next row. Locked trees show in the plant menu with how to get them.
+
+### Rivals
+
+- They settle nearby free land and plant it themselves.
+- **Raids:** frequent small groups probe your weaker islands and free land.
+- **The tide:** every minute or so they visibly gather on one island (low rumble, "Rivals are gathering"), then launch the mass at one of your islands. The warning is the window to reinforce, or to strike while their other islands are thin.
+- **Difficulty rises** with distance: new rows hold more rival islands (from row 7 a whole row can be theirs), with bigger garrisons, faster growth and more frequent attacks.
+
+### Self-balancing
+
+Domination is checked by game rules rather than by handing the player more seeds, and growth is never exponential:
+
+- Each island a side holds beyond three slows all of that side's growth. The same applies to rivals.
+- Seeds orbiting a grower speed it up a little, so massing and spending is a real choice.
+- Each island caps how many seeds it supports; a swarm larger than your land can feed slowly fades.
+- When rivals hold twice your land, they raid less and put off expanding and the tide.
+- A fallen island lies fallow for a while: rivals can't resettle it, and a tree planted there stays dormant until it recovers.
+- When you are badly outnumbered, the Heart **rallies**: for 30 s it grows three times faster and strikes harder.
+
+### Saving
+
+Only the farthest row reached is kept (shown on the intro). A journey is not saved: leaving, or tapping the title, starts over, including learned trees.
+
+## Look and sound
+
+- **Planets** are dithered, lit spheres reflecting a slow warm fog. Yours are golden with glowing veins, rival ones plum, free ones dull rock. The Heart is brightest, with roots hugging it and a light in its crown.
+- **Trees** are drawn on the same pixel-dither grid as the planets so they belong to them; only their glow is soft. Each has a distinct silhouette.
+- **Seeds** are kept sharp and easy to tell apart: yours filled glowing squares, rivals' hollow rose ones, spores larger spinning stars.
+- **Warnings are readable on purpose**, since timing is the strategy: an arc fills before each Bramble wave, a ripe Bloom shows its trigger ring and swells before bursting, an old Sun flickers, and while aiming you see rival danger zones.
+- **Events are dramatic:** the Bramble wave is a dark thorned band with a burning edge, the nova a blinding dither wave with a screen flash; captures bloom outward and losses drain the colour from a planet.
+- **Music** is a slow cycle of four warm chords. Every owned island plays its part on its own loop (yours bright and chiming, rivals low and wooden), so the soundscape follows the map. Captures arpeggiate upward, losses fall, clashes tick like glass, flying swarms sound like wind.
+- **Feel:** a quiet message line at the bottom, haptics on phones, reduced-motion support, English and Polish. Wording says "seeds", chosen as an easy word for non-native speakers.

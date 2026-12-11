@@ -1,0 +1,81 @@
+# Soar
+
+*Arcade.* A first-person glide, as an eagle, over a desert canyon at dusk, threading old stone arches. It is an endless free flight with no timer, no fail state and no way to crash. The pleasure is in the movement, the low sun and a soundtrack that your flying joins in with. Points are a light layer on top. Polish title: Wzlot.
+
+## How to play
+
+| Action | Touch / mouse | Keyboard |
+| --- | --- | --- |
+| Steer: left, right, climb, dive | Drag anywhere (drag up to climb) | Arrows or WASD |
+| Beat your wings | Double-tap | Space |
+
+Dragging brings up a floating stick where the finger landed, and the stick follows a finger that travels past its edge. Double-tap was chosen as the wing beat because it can't be confused with steering: a drag never counts as a tap.
+
+Behind the intro screen the eagle flies itself, high over the canyon. **Begin** hands over control and starts the sound. A flight lasts until you leave; tapping the title returns to the intro and starts afresh. Every visit generates a new canyon.
+
+## Flight
+
+The guiding rule is that nothing snaps or bounces: turns, pitch, lift and speed are all eased, so flying stays calm even when you make mistakes.
+
+- **Speed is energy.** Cruise settles around 30 m/s, dives build up to 80, climbing spends it.
+- **You never stall.** Below 16 m/s the eagle flaps on its own, keeps a little speed and climbs gently.
+- **Wing beat.** A smooth push forward and up over most of a second, for regaining speed and height. It is deliberately weaker than dives and wind streams (it adds 7 m/s and never takes you past 42). You have three, shown as small bars at the bottom; one returns every 3.5 s.
+- **Terrain.** The eagle stays a few metres above ground and water, and starts climbing before it reaches a cliff.
+- **Direction.** You can turn about 70° either side of the way down the canyon, never back. Turning gets heavier near that limit.
+- **Bounds.** A soft ceiling at 320 m lets you climb high for long dives. Far out over the mesas, the wind eases you back toward the canyon.
+
+## The canyon
+
+One wide, meandering canyon with terraced walls rising to mesas roughly 100 m high. In places a central mesa splits it into two lanes. Wide rivers come and go along the floor and reflect the sky and sun. It is big and open on purpose: there is room to roam, climb and dive.
+
+## Things to fly through
+
+Arches, thermals and wind streams appear only over the canyon floor, never on mesas or walls. Free flight comes first: arches are occasional "thread the needle" moments, and thermals and streams fill the open stretches between them. The canyon is built in 190 m sections, and the chances below are per section.
+
+| Feature | What it does | How often |
+| --- | --- | --- |
+| **Arch row** | 2 to 4 arches in a line. Their heights follow the melody they play. | 39% |
+| **Single arch** | One arch, one note. | 30% |
+| **Thermal** | A column of rising motes that lifts you high. | Only in sections without arches: one, sometimes two |
+| **Wind stream** | A ribbon of motes along the canyon that carries you up to 58 m/s. | Nearly every open section, about half of those with arches |
+
+**Ruins** (pillars, colonnades, broken walls) are scenery. They and the arch stonework aren't solid: touching one is a soft brush that costs a little speed.
+
+## Points
+
+- Through an arch: **1**. Through its centre: **3**.
+- Every arch in a row: a **bonus equal to the number of arches** in it.
+- Missing an arch costs nothing.
+
+The top bar counts this flight's points. The only record shown is the best flight, on the intro screen.
+
+## Feedback to the player
+
+- Unflown arches glow faintly and breathe, so they can be spotted from afar; a flown one flares and fades.
+- Points rise and fade in the middle of the view.
+- A single message line gives the controls at the start, names the first thermal, wind stream and centre pass, and notes each completed row.
+- Phones vibrate on arch passes (twice for the centre), wing beats and brushes.
+
+## Look
+
+Low-resolution 3D with the Calmwell ordered dither, in a narrow sundown palette: night, ember, amber glow and cream for sky and stone, plum and rose for the ruins and wind streams. A vignette, faint grain, drifting dust motes and distance haze finish it.
+
+The sun is the centrepiece. It sits low and slightly right of the canyon's heading, so it is near the middle of the view without being dead centre: it hides behind the walls when you fly low and reappears as you climb. The land is lit from a higher angle further right than the visible sun, a deliberate cheat so that not everything is backlit. Long bands of cloud drift low over the horizon, fiery toward the sun and plum away from it, with a few stars above.
+
+The view banks into turns and widens with speed. With reduced motion turned on, there is no banking or widening, and sky and water hold still.
+
+## Sound
+
+Everything is meant to sound like one composition for a majestic flight at sundown: same key (G lydian), same tempo (72 bpm), same reverberant space.
+
+- **Music:** slow warm synth chords (Gmaj9, Bm11, Em9, D6/9) that fade in, joined by a soft frame drum and shaker, with an occasional high bell.
+- **Arches:** clean bells, pitched by the arch's height, so a row plays a short melody. A centre pass adds a second, higher bell; completing a row swells its notes into a chord.
+- **Thermals:** a warm synth swell on the current chord.
+- **Wind streams:** a wind swoop that crosses from left to right.
+- **Flight:** wind that rises with speed, soft wingbeats, a muted whoosh on a brush, and a canyon echo that grows near the walls and fades once you rise above them. The echo stays in time and in tune.
+
+Music and wind follow the Ambient volume; the sounds you trigger follow Effects.
+
+## Next step ideas (for review)
+
+- **Give a flight a goal**, such as a set flight length or a valley to reach, so that points lead somewhere.

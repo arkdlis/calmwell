@@ -1,0 +1,137 @@
+# Calmwell design system
+
+Calmwell is a collection of calm games and practices with a warm, retro look. These are the shared conventions: what most games do, not a rulebook. A game may depart from them when the idea needs it. The code is the source of truth, and each game's own design is in [`docs/game-design/`](../game-design/).
+
+| Shared code | What's in it |
+| --- | --- |
+| [`calmwell.css`](../../src/shared/calmwell.css) | Colour tokens, font, buttons, back link, sliders, settings menu. Every page loads it. |
+| [`room.css`](../../src/shared/room.css) | The game shell: full-screen canvas, top bar, intro, message line, How to play sheet. |
+| [`calmwell.js`](../../src/shared/calmwell.js) | Saves, settings, i18n, audio helpers, settings menu. The API is documented in its header. |
+
+## Games
+
+In launcher order.
+
+| Game | Kind | What it is |
+| --- | --- | --- |
+| Breath | Practice | Guided breathing at a steady pace, plus quiet timed sits. |
+| Loom | Making | Weave a song from five instruments around a fire. |
+| Soar | Arcade | Glide over a canyon at dusk and thread the old stone arches. |
+| Mandala | Making | A looping instrument: what you play comes back around and slowly fades. |
+| Ripples | Listening | A rhythm echo game. |
+| Duets | Listening | Drum along with a partner who listens. |
+| Resonance | Listening | Find a note by ear while the sand on a plate draws its pattern. |
+| Umbra | Listening | Draw stars into constellations over a desert and hear them sing. |
+| Grove | Thinking | Send swarms of seeds between drifting islands and win back the land. |
+| Nonogram | Thinking | Fill squares to reveal a picture, using the numbers as clues. |
+| Sweeper | Thinking | Minesweeper without the explosions. |
+| Chain | Thinking | Drag across touching orbs of one colour to clear them. |
+| Threads | Thinking | Connect pairs of lights and cover every square. |
+| Breakout | Arcade | An endless, unhurried brick breaker. |
+
+## Start a new game
+
+No build step: a game is one `src/<id>/index.html` with inline CSS and JS (split into local scripts if it grows large, as Loom does).
+
+1. **Copy the closest game.** [`sweeper`](../../src/sweeper/index.html) or [`threads`](../../src/threads/index.html) for a flat board, [`soar`](../../src/soar/index.html) or [`umbra`](../../src/umbra/index.html) for a 3D scene. Keep the shell: the font link, the three shared files, `<body data-game="<id>">`, `#hud`, `#intro`, `#line`, `#nogl`, and the `Hap` (haptics) object, which each page carries itself.
+2. **Wire the shared parts:** `Calmwell.i18n`, `Calmwell.load` / `save`, `Calmwell.menu(gear, {app: '<id>', hap: Hap})`, `Calmwell.homeTitle(brand)`, and `Calmwell.panel` if there is a How to play sheet. Begin adds `gone` to `#intro` and `on` to `#hud`.
+3. **Name it** in `COMMON` in `calmwell.js`: `game.<id>.name`, `.kind` and `.desc`, in English and Polish. Kinds so far: Practice, Making, Listening, Thinking, Arcade.
+4. **Add it to the launcher** (`src/index.html`): an entry in `GAMES` (`id`, preview number `m`, tile note `f`, `zoom` for scene-like previews, `path`), a tile icon in `GLYPH[m]`, and a preview shader `m<m>()` with its branch in `motif()`.
+5. **Write its design doc** in `docs/game-design/<Game>.md` and add it to the table above.
+
+Preview with `mise run serve`. Pushing to `main` deploys `src/` to GitHub Pages.
+
+## Feel
+
+- Quiet and unhurried, good to look at and listen to for a long time.
+- Sound and picture are the reward for each action.
+- Mistakes are gentle and play goes on. Rounds lead into the next one.
+- Where a genre relies on luck, prefer boards that logic can solve.
+- Atmosphere sits behind information: what the player needs stays readable.
+
+## Voice
+
+- Plain, short, second person. Use the real names of things: tile, brick, row, ball.
+- Copy makes sense to someone who knows nothing about the project's history.
+- Feedback says what happened ("Puzzle solved.", "New note."), not how the player feels.
+- Sentence case with periods; CSS sets titles and buttons in capitals.
+- All text goes through `Calmwell.i18n`, in English and Polish. Polish runs longer, so check narrow bars.
+
+## Look
+
+**Ordered dither is the core of the identity.** The scene is a WebGL2 shader drawn on a coarse pixel grid (2 to 4 CSS px) with a 4×4 Bayer matrix, about 28 levels per channel, faint grain and a vignette. Reveals and transitions dissolve through the same dither. The usual ground is a slow, warped fog of `night`, `ember` and `glow` over near-black. Dark only.
+
+Text and fine detail (clue numbers, notes, stars) may be drawn sharp on top, often on a second canvas.
+
+**3D scenes** (Soar, Umbra) render the world into the coarse grid and map its brightness through a palette ramp (night, plum or ember, glow, cream) with fewer, more visible dither steps. The shell around them is the same.
+
+The launcher logo is the mark: the same fog gathered into a round, slowly breathing field on a dark ground. It lives in the shader in `src/index.html`.
+
+### Colour
+
+CSS variables, from `calmwell.css`:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bg` | `#17120e` | Page ground; text on pressed buttons |
+| `--night` | `#1b0f18` | Dark plum of the fog. Not for text |
+| `--ember` | `#cc4f21` | Main hue of the fog. Not for body text |
+| `--glow` | `#eda85c` | Light in the fog, highlights |
+| `--ink` | `#d9ccb0` | Text, pressed buttons |
+| `--muted` | `#b8a888` | Secondary text |
+| `--rule` | `#8a795c` | Tertiary text, strong borders |
+| `--edge` | `#8a795c55` | Quiet borders: buttons, panels |
+| `--panel` | `#17120ef2` | Menus and sheets over the scene |
+
+Where a game needs several kinds of thing (orbs, threads, drums), it takes them from these hues, defined in the page's JS rather than as CSS variables: `ember`, `glow`, cream `#e8dcc0`, rose `#c97b6b`, plum `#8a4f6e`, olive `#857f45`. Duets and Loom lighten plum to `#a8627f` and olive to `#9a9350`. Warm white `#ffedc7` is the brightest highlight.
+
+Stay within this family. Tell kinds apart by texture, shape and lightness together, not hue alone, and don't let one stand out much brighter than the rest.
+
+### Type and controls
+
+IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and controls. Square corners, hairline borders, pressed buttons invert. One `.primary` button per screen (Begin, Enter, Another). Take sizes from the shared classes (`h1`, `.kind`, `.desc`, `.how`, `.count`, `.panel`) instead of restating them.
+
+## Screens
+
+- **Launcher:** logo intro, then a row of game tiles over a living preview, with kind, name, description and Enter.
+- **Game intro:** kind, name, description, Begin, and saved stats if there are any. Rules go in a How to play sheet; very short ones can sit inline.
+- **Top bar:** back to the launcher, game title (returns to the game's intro), counters, a few game buttons, settings. Back and settings show on the intro too.
+- **Settings menu** (shared): haptics, sound, effects and ambient volume, language, reset progress. Don't duplicate these in the bar.
+- **Play area** centred and fitted between the bar and a short message line at the bottom. Fit, don't scroll.
+
+Breath is a practice rather than a game and has its own layout, using only `calmwell.css`.
+
+## Sound
+
+- All synthesized: soft sines and gentle harmonics with a noise-built reverb, usually tuned to Gmaj9#11 (G B D F# A C#). Music-centred games have their own harmony.
+- A quiet bed of wind and hum (`audio.ambience`) sits well under the effects.
+- Rough levels: frequent notes .035 to .05, single actions .05 to .06, accents and taps .07.
+- Start audio from a tap. Create it with `audio.context()`, route through `audio.master()` and its `.ambient` and `.effects` buses, so mute and volumes work.
+
+**Keep it cheap.** Phones run out of audio processing time quickly, and an overrun sounds like a bit crusher.
+
+- Play harmonics through `audio.partials` (one wavetable oscillator), not a sine per partial.
+- Avoid large stacks of always-running oscillators.
+- Render rich notes that repeat into buffers once (`OfflineAudioContext`).
+- Drive slow LFOs at k-rate (`audio.krate`). One shared reverb, about 3 to 4 s.
+- Listen on a phone before calling it done.
+
+## Devices
+
+- **Tablets are the main target.** Phones (Android Chrome) must be playable and look good, but may leave out a mode that doesn't suit a small screen. Desktop should work well too.
+- Pointer Events for all input, comfortable touch targets, no hover-only features. Mouse and keys are extras.
+- Holding (about 360 ms) can be a second action, with a visible button as the alternative.
+- Respect safe areas, block browser gestures over the play area, cap device pixel ratio at 2.
+- Render the scene at the dither grid, not at full resolution.
+- Check tablets in both orientations, then narrow (360 px) and short (landscape) phone screens. Resize and rotation keep the player's state.
+- Pause and silence when the page is hidden.
+- Haptics are subtle and follow the shared setting.
+- Respect reduced motion.
+
+## Saves
+
+`Calmwell.load(id, defaults)` and `Calmwell.save(id, data)`, stored under `calmwell:<id>`. Keep records light. The menu's Reset progress clears only `calmwell:<id>`, so a game with more keys passes its own `reset` to `Calmwell.menu`.
+
+## Changing these conventions
+
+Feedback applies to the thing it was given about. It becomes a general convention here only if the owner says so.
