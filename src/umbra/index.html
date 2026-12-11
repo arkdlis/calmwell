@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: drift over a desert at nightfall, drawing stars into constellations that sing.
+/* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: drift over a desert at night,
+   linking stars of one kind; let go and they ring out and light up the dark. Fill the horizon with light to bring on the night's constellation.
    PICTURE: WebGL 3D drawn into a coarse grid, mapped through the palette with an ordered dither; stars and threads sharp on a 2D canvas above it. COLOUR: night, ember, glow, cream ink; plum and rose for the sky.
    TYPE: IBM Plex Sans light, spaced capitals. LAYOUT: thin HUD top, the message line at the bottom, the sky is the board.
    Add #debug to the URL for window.__umbra. */
@@ -19,6 +20,7 @@
 #intro{z-index:1}
 #intro::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse 46em 30em at 50% 50%,rgba(23,18,14,.88),rgba(23,18,14,.6) 55%,rgba(23,18,14,0) 100%)}
+#line{transition:opacity .6s}
 </style>
 </head>
 <body data-game="umbra">
@@ -39,7 +41,7 @@
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
-  <ul><li data-th="how.1"></li><li data-th="how.2"></li></ul>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li></ul>
   <button class="close" data-t="close"></button>
 </section>
 <p id="nogl" data-t="nogl"></p>
@@ -48,18 +50,23 @@
 (()=>{
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
-  'how.1':'<b>Drag</b> across the stars to link them. Each one sings as you touch it.',
-  'how.2':'<b>Let go</b> to play your phrase back. Link every star of a group in one stroke to complete a constellation.',
-  'say.start':'Drag across the stars.', 'say.complete':'Constellation complete.', 'say.break':'The thread fell to sand.',
-  'say.finale':'The stars turn.', 'say.night':'A new night.'
+  'how.1':'<b>Drag</b> across stars of one kind to link them. Each one sings as you touch it.',
+  'how.2':'<b>Let go</b> to light them. Link four or more: the longer the thread, the more light.',
+  'how.3':'A star of <b>another kind</b>, or crossing your own thread, snaps it. A <b>pulsar</b> links two kinds.',
+  'how.4':'Light up the horizon to bring on the night’s finale.',
+  'say.start':'Drag across stars of one kind.', 'say.short':'Link four or more.', 'say.kind':'Only stars of one kind link.',
+  'say.cross':'A thread can’t cross itself.', 'say.pulsar':'A pulsar links two kinds.', 'say.eclipse':'Eclipse: every star links.',
+  'say.night':'A new night.', 'say.great':'Trace the constellation.'
 },
  pl:{
-  'how.1':'<b>Przeciągnij</b> po gwiazdach, by je połączyć. Każda śpiewa, gdy jej dotkniesz.',
-  'how.2':'<b>Puść</b>, by usłyszeć swoją frazę. Połącz jednym ruchem wszystkie gwiazdy z grupy, by ukończyć gwiazdozbiór.',
-  'say.start':'Przeciągnij po gwiazdach.', 'say.complete':'Gwiazdozbiór ukończony.', 'say.break':'Nić rozsypała się w piasek.',
-  'say.finale':'Gwiazdy się obracają.', 'say.night':'Nowa noc.'
+  'how.1':'<b>Przeciągnij</b> po gwiazdach jednego rodzaju, by je połączyć. Każda zabrzmi, gdy jej dotkniesz.',
+  'how.2':'<b>Puść</b>, by je rozświetlić. Połącz co najmniej cztery: im dłuższa nić, tym więcej światła.',
+  'how.3':'Gwiazda <b>innego rodzaju</b> albo skrzyżowanie własnej nici ją zrywa. <b>Pulsar</b> łączy dwa rodzaje.',
+  'how.4':'Rozjaśnij horyzont, a noc rozbłyśnie finałem.',
+  'say.start':'Przeciągnij po gwiazdach jednego rodzaju.', 'say.short':'Połącz co najmniej cztery.', 'say.kind':'Łączą się tylko gwiazdy jednego rodzaju.',
+  'say.cross':'Nić nie może się skrzyżować.', 'say.pulsar':'Pulsar łączy dwa rodzaje.', 'say.eclipse':'Zaćmienie: łączą się wszystkie gwiazdy.',
+  'say.night':'Nowa noc.', 'say.great':'Prześledź gwiazdozbiór.'
 }});
-const store=Calmwell.load('umbra',{stars:0,consts:0,cycles:0});   // quiet counts for later; nothing is shown
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv=$('#gl'),ov=$('#ov'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
@@ -96,15 +103,23 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
 float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
 `;
-/* one brightness per pixel through two palette ramps: land (night, ember, glow, cream) and night sky and stone (night, plum, rose, cream) */
+/* one brightness per pixel through the palette ramps: land (night, ember, glow, cream), night sky and stone (night, plum, rose, cream),
+   and a cool silver one for starlight in the trails and the comet.
+   LT: up to eight lights from the stars, each a direction on the horizon (xy), a strength and a sharpness.
+   kin: the night's light so far, a glow along the whole horizon. Sky events: trl (star trails), aur (aurora), ecl (eclipse, toward ED),
+   com (a comet, head CH and tail end CT), day (a sun crossing the sky, at SD) */
 const COMMON=HEAD+`
-uniform float time,spin,trail;uniform vec3 pole;
+uniform float time,spin,trail,kin,aur,ecl,trl,com,day;uniform vec3 pole,ED,CH,CT,SD;uniform vec4 LT[8];
 const vec3 SUN=normalize(vec3(-.07,-.045,1.));     // just gone: below the horizon, a little right of ahead
 vec3 ramp(float v,float m){
   vec3 A[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
   vec3 B[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.54,.31,.43),vec3(.79,.48,.42),vec3(.90,.72,.55),vec3(.91,.86,.75));
   float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
   return mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),m);
+}
+vec3 rampS(float v){
+  vec3 C[6]=vec3[6](vec3(.055,.04,.045),vec3(.10,.09,.12),vec3(.29,.29,.35),vec3(.55,.56,.63),vec3(.79,.80,.86),vec3(.95,.95,.97));
+  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));return mix(C[i],C[i+1],s-float(i));
 }
 float az(vec3 d){return .5+.5*dot(normalize(d.xz+1e-5),normalize(SUN.xz));}
 float skyBase(vec3 d){float e=d.y,ah=az(d);
@@ -114,25 +129,59 @@ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 vec3 rot(vec3 v,vec3 k,float a){return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a));}
 float starAt(vec3 d){vec3 c=floor(d*230.);float h=hash(c.xy+c.z*7.13);
   return h>.9925?(.26+.6*pow(fract(h*731.),4.))*smoothstep(.02,.2,d.y):0.;}
-float stars(vec3 d){                                // the night's stars; in the finale they wheel round the pole and leave trails
+float stars(vec3 d){                                // the night's stars; in a star-trail event they wheel round the pole and leave trails
   vec3 q=rot(d,pole,-spin);float s=starAt(q);
   if(trail>.001){float j=bayer4(gl_FragCoord.xy);for(int i=0;i<30;i++){float f=(float(i)+j)/30.;s=max(s,starAt(rot(q,pole,trail*f))*(1.-f)*.85);}}
   return s;
 }
-vec2 skyV(vec3 d){
+float aurora(vec3 d){                               // curtains of light, wavering, with fine vertical rays
+  float e=d.y;if(aur<.002||e<.04)return 0.;
+  float a=atan(d.x,d.z),w=n2(vec2(a*4.+time*.06,time*.04)),low=.15+.11*w;
+  float c=smoothstep(low-.02,low+.03,e)*exp(-max(e-low,0.)*4.);
+  float fold=pow(.5+.5*sin(a*9.+w*5.+time*.18),2.),rays=.55+.45*n2(vec2(a*70.,time*.25));
+  return aur*c*(.3+.7*fold)*rays*.45;
+}
+/* the sky: brightness, which warm ramp (m), how silver (sv) */
+vec3 skyV(vec3 d){
   float e=d.y,ah=az(d);
   float line=exp(-max(e,0.)*60.)*smoothstep(-.025,0.,e)*pow(ah,9.);     // the last fire of the day, a thin line on the horizon
-  float v=skyBase(d)+.62*line,m=1.-smoothstep(.04,.3,line+.3*exp(-abs(e)*10.)*pow(ah,5.));
+  float v=skyBase(d)+.62*line,m=1.-smoothstep(.04,.3,line+.3*exp(-abs(e)*10.)*pow(ah,5.)),sv=0.;
   v+=.1*exp(-max(e,0.)*16.)*pow(ah,3.)*smoothstep(-.02,0.,e);       // a steady glow above the line, no clouds
-  float s=stars(d);if(s>0.){v=max(v,s);m=max(m,.7);}
-  return vec2(v,m);
+  v+=kin*.16*exp(-max(e,0.)*10.)*smoothstep(-.03,0.,e)*(.5+.5*pow(ah,2.));   // the light you have gathered, all along the horizon
+  vec2 hz=normalize(d.xz+1e-5);
+  for(int i=0;i<8;i++){vec4 l=LT[i];if(l.z<.003)continue;            // starlight low over the dunes, toward the star
+    v+=l.z*pow(max(dot(hz,l.xy),0.),l.w)*exp(-max(e,0.)*6.)*.16*smoothstep(-.04,0.,e);}
+  float s=stars(d);if(s>0.){v=max(v,s);m=max(m,.7);sv=trl*.9;}
+  float au=aurora(d);v+=au;m=max(m,min(au*5.,1.));
+  if(ecl>.002){                                     // the eclipse: the sky goes dark round a black disc in a huge burning corona
+    float a=acos(clamp(dot(d,ED),-1.,1.)),r=.11;
+    v*=1.-.6*ecl;
+    if(a<r){v=mix(v,0.,ecl);m=mix(m,0.,ecl);}
+    else{vec3 t1=normalize(cross(ED,vec3(0,1,0))),t2=cross(t1,ED);float an=atan(dot(d,t2),dot(d,t1)),x=a-r;
+      float fl=n2(vec2(an*5.,time*.4)),st=pow(n2(vec2(an*9.,time*.25-x*3.)),3.);
+      float ring=1.2*exp(-x*110.)+.6*exp(-x*11.)*(.45+.55*fl)+.7*st*exp(-x*3.5)+.22*exp(-x*2.);
+      v+=ecl*ring;}
+    v+=ecl*.2*exp(-max(e,0.)*5.)*smoothstep(-.05,0.,e);              // the horizon smoulders
+    m=mix(m,0.,ecl*.95);sv*=1.-ecl;
+  }
+  if(com>.002){                                     // a comet: a bright head and a widening silver tail
+    vec3 ax=CT-CH;float h=clamp(dot(d-CH,ax)/max(dot(ax,ax),1e-6),0.,1.),ds=length(d-CH-ax*h),dh=length(d-CH);
+    float head=exp(-dh*180.),tail=exp(-ds/(.004+.035*h))*pow(1.-h,1.1),glow=exp(-dh*14.)*.22;
+    float c=com*(head*1.4+tail*1.2+glow);v+=c;sv=max(sv,min(1.,c*4.));
+  }
+  if(day>.002){                                     // the sun crosses the sky: for a few seconds it is day
+    float sd=dot(d,SD),disc=smoothstep(.9986,.9993,sd),halo=.45*pow(max(sd,0.),60.)+.18*pow(max(sd,0.),6.);
+    float dv=.6+.12*exp(-max(e,0.)*3.)+halo;
+    v=mix(v,max(dv,disc*1.3),day);m=mix(m,0.,day);sv*=1.-day;
+  }
+  return vec3(v,m,sv);
 }
-vec3 dith(float v,float m,float bay){return ramp(floor(v*8.+bay)/8.,m);}
+vec3 dith(float v,float m,float sv,float bay){float q=floor(v*8.+bay)/8.;return mix(ramp(q,m),rampS(q),clamp(sv,0.,1.));}
 `;
 const FS_SKY=COMMON+`
 uniform vec2 sres,tn;uniform vec3 cr,cu,cf;out vec4 o;
 void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);
-  vec2 s=skyV(d);o=vec4(dith(s.x,s.y,bayer4(gl_FragCoord.xy)),1);}`;
+  vec3 s=skyV(d);o=vec4(dith(s.x,s.y,s.z,bayer4(gl_FragCoord.xy)),1);}`;
 const VS_MESH=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;
 uniform mat4 vp;out vec3 vP;out vec3 vN;
@@ -141,19 +190,43 @@ const FS_MESH=COMMON+`
 uniform vec3 eye,L;uniform float mat,flash;
 in vec3 vP;in vec3 vN;out vec4 o;
 void main(){
-  vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist,n=normalize(vN);float v,m;
+  vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist,n=normalize(vN);float v,m,sv=0.;
+  float near=1.-smoothstep(70.,650.,dist);
+  /* light on the sand: from each star toward it, the gathered night, the aurora */
+  vec2 hz=normalize(dv.xz+1e-5);float ls=0.;
+  for(int i=0;i<8;i++){vec4 l=LT[i];if(l.z<.003)continue;
+    ls+=l.z*pow(max(dot(hz,l.xy),0.),l.w)*(.25+.75*max(dot(n,normalize(vec3(l.x,.45,l.y))),0.));}
+  float lit=ls*.5*near+kin*.035*(n.y*.5+.5)+aur*.05*(.4+.6*n.y);
+  /* star trails: beams of silver light wheel slowly round you across the dunes, like the stars above */
+  float sl=0.;
+  if(trl>.002){float bm=0.;for(int i=0;i<3;i++){float a=spin*2.2+time*.35+float(i)*2.094;bm+=pow(max(dot(hz,vec2(sin(a),cos(a))),0.),28.);}
+    sl=trl*bm*(.35+.65*max(n.y,0.))*(.35+.65*n2(vP.xz*.025+time*.25))*near*smoothstep(15.,70.,dist)*.45;}
+  /* the comet's light sweeps over the sand beneath it */
+  float cl=0.;
+  if(com>.002)cl=com*pow(max(dot(hz,normalize(CH.xz+1e-5)),0.),24.)*(.3+.7*max(dot(n,normalize(vec3(CH.x,.6,CH.z))),0.))*near*.35;
   if(mat<.5){                                       // sand: crests catch the horizon's fire, far sides fall into night
     float dl=max(dot(n,L),0.);
     v=.025+.46*dl*dl+.14*dl+.05*(n.y*.5+.5);
     v+=.07*pow(max(dot(reflect(dir,n),SUN),0.),2.);   // a soft sheen toward the light
+    v+=lit;
     m=1.-smoothstep(.12,.34,v)*.9;
   }else{                                            // stone
-    v=.03+.36*max(dot(n,L),0.)+.08*max(dot(n,-dir),0.);m=1.;
+    v=.03+.36*max(dot(n,L),0.)+.08*max(dot(n,-dir),0.)+lit;m=1.;
+  }
+  m=mix(m,1.,aur*.5);
+  v+=sl+cl;sv=min(1.,(sl+cl)*3.5);
+  if(ecl>.002){                                     // the eclipse burns the land: deep ember on every face that turns to it
+    float ef=max(dot(n,ED),0.);
+    v=v*(1.-.45*ecl)+ecl*(.1+.6*pow(ef,1.4))*(.3+.7*near);m=mix(m,0.,ecl);sv*=1.-ecl;
+  }
+  if(day>.002){                                     // daylight: the whole desert lit by the sun
+    float dl=max(dot(n,SD),0.);
+    v=mix(v,.28+.52*dl+.12*n.y,day);m=mix(m,0.,day);sv*=1.-day;
   }
   v+=flash*.22*(.35+.65*max(n.y,0.))*(1.-smoothstep(80.,500.,dist));
   float fog=smoothstep(60.,720.,dist);
-  v=mix(v,skyBase(normalize(vec3(dir.x,.025,dir.z))),fog);m=mix(m,.85,fog);
-  o=vec4(dith(v,m,bayer4(gl_FragCoord.xy)),1);
+  v=mix(v,mix(skyBase(normalize(vec3(dir.x,.025,dir.z)))+kin*.1,.62,day),fog);m=mix(m,.85*(1.-day),fog);
+  o=vec4(dith(v,m,sv,bayer4(gl_FragCoord.xy)),1);
 }`;
 const VS_PT=`#version 300 es
 layout(location=0) in vec3 aA;
@@ -187,7 +260,7 @@ function program(vs,fs,names){
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SKYU=['time','spin','trail','pole'];
+const SKYU=['time','spin','trail','pole','kin','aur','ecl','trl','com','day','ED','CH','CT','SD','LT'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SKYU]);
 const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','flash',...SKYU]);
 const PT=program(VS_PT,FS_PT,['vp','eye','time']);
@@ -196,14 +269,14 @@ const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer
 gl.bindTexture(gl.TEXTURE_2D,tex);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-let W,H,D,px,sw,sh,DPR=1,phone=false;
+let W,H,D,px,sw,sh,DPR=1,phone=false,Z=1;   // Z: stars grow with big screens
 function resize(){                       // re-lay out only; never lose the player's state here
   W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);px=cv.width/W;
   ov.width=cv.width;ov.height=cv.height;
   D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
   sw=Math.ceil(W/D);sh=Math.ceil(H/D);
-  phone=Math.min(W,H)<520;
+  phone=Math.min(W,H)<520;Z=phone?1:clamp(Math.min(W,H)/620,1,1.7);
   gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,sw,sh);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
@@ -291,45 +364,55 @@ function ensureChunks(all){
 }
 const MOTES=(()=>{const a=[];for(let i=0;i<220;i++)a.push(Math.random(),Math.random(),Math.random());return vao(new Float32Array(a),[3]);})();
 
-/* ---------- sound: one dark piece in D aeolian at 76 bpm, on the audio clock. Stars are harp, singing bowl and warm pad,
-   rendered once into buffers and re-pitched; every note lands on the grid and in the chord ---------- */
-const BPM=76,BEAT=60/BPM,BAR=BEAT*4,CYCLE=64;
+/* ---------- sound: a quiet, starry night at 84 bpm on the audio clock. One chord at a time, four bars each: D, E over D, Bm, G.
+   Everything, the stars included, plays only the notes of the chord sounding at that moment, so it all stays one soundscape.
+   Each night moves to a new key. Stars are harp, singing bowl and celesta, rendered once into buffers and re-pitched.
+   The band grows with the night's light ---------- */
+const BPM=84,BEAT=60/BPM,BAR=BEAT*4,CB=4;                           // CB: bars per chord
 const mf=m=>440*Math.pow(2,(m-69)/12);
-const SCALE=new Set([2,4,5,7,9,10,0]);                              // D aeolian pitch classes
-const CHORDS=[                                                      // two bars each; pool: star pitches low to high, pad: voicing
-  {pool:[62,64,65,69,74,76,77,81],pad:[38,57,64,65,69]},            // Dm(add9)
-  {pool:[62,65,69,70,74,77,81,82],pad:[46,58,62,65,69]},            // B♭maj7
-  {pool:[62,65,67,69,70,74,77,79],pad:[43,58,62,65,69]},            // Gm9
-  {pool:[62,64,67,69,74,76,79,81],pad:[45,57,62,64,67]}];           // A7sus4
+const KEYS=[0,-2,3,-4,1];                                            // each night a new key, in semitones from D
+let KEY=0;
+const CHORDS=[                                                      // pool: star pitches low to high, chord notes only; pad: voicing; root: the bass
+  {root:38,pool:[57,62,66,69,74,78,81,86],pad:[38,50,57,62,66]},    // D
+  {root:38,pool:[59,64,68,71,76,80,83,88],pad:[38,52,59,64,68]},    // E over D: the bright, strange one
+  {root:35,pool:[59,62,66,71,74,78,83,86],pad:[35,47,54,62,66]},    // Bm
+  {root:43,pool:[59,62,67,71,74,79,83,86],pad:[43,50,59,62,67]}];   // G
 const PAD=[0,1,.34,.13,.06,.025,.01];
-const LV=[.032,.042,.034];                                           // harp, bowl, pad
+const LV=[.036,.036,.03];                                            // harp, bowl, celesta
+const fold=f=>{while(f<130)f*=2;return f;};
 const Snd={ac:null,T0:0,voices:[],
   init(){
     if(this.ac)return;
     const ac=this.ac=Calmwell.audio.context();
     const master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
-    const verb=Calmwell.audio.reverb(ac,4.2,2.1),wl=ac.createBiquadFilter(),wet=ac.createGain();   // one shared room, longer and darker than Soar's
-    wl.type='lowpass';wl.frequency.value=2300;wet.gain.value=.7;verb.connect(wl).connect(wet).connect(master);   // sends are already scaled by the ambient/effects volumes
-    this.dry=ac.createGain();this.dry.gain.value=.62;this.dry.connect(master.effects);
+    const verb=Calmwell.audio.reverb(ac,3.8,2.2),wl=ac.createBiquadFilter(),wet=ac.createGain();   // one shared room
+    wl.type='lowpass';wl.frequency.value=3000;wet.gain.value=.7;verb.connect(wl).connect(wet).connect(master);   // sends are already scaled by the ambient/effects volumes
+    this.dry=ac.createGain();this.dry.gain.value=.6;this.dry.connect(master.effects);
     this.send=Calmwell.audio.level(ac,'effects');this.send.connect(verb);
     /* a fixed dotted-eighth echo, in time and in tune */
     const dl=ac.createDelay(2),fb=ac.createGain(),lp=ac.createBiquadFilter(),eg=ac.createGain();
-    dl.delayTime.value=BEAT*.75;fb.gain.value=.3;lp.type='lowpass';lp.frequency.value=1500;eg.gain.value=.26;
+    dl.delayTime.value=BEAT*.75;fb.gain.value=.3;lp.type='lowpass';lp.frequency.value=2000;eg.gain.value=.22;
     dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(eg);eg.connect(master.effects);eg.connect(this.send);this.dl=dl;
-    Calmwell.audio.ambience(ac,master.ambient,{wind:.55,hum:[73.42,110],humLevel:.8});
+    this.hum=Calmwell.audio.ambience(ac,master.ambient,{wind:.4,hum:[mf(50+KEY),mf(57+KEY)],humLevel:.6});
     const sr=ac.sampleRate,nb=ac.createBuffer(1,sr*3,sr),nd=nb.getChannelData(0);let l=0;
     for(let i=0;i<nd.length;i++){l+=.25*((Math.random()*2-1)-l);nd[i]=l*1.6;}this.noise=nb;
+    const wb=ac.createBuffer(1,sr*3,sr),wd=wb.getChannelData(0);for(let i=0;i<wd.length;i++)wd[i]=Math.random()*2-1;this.white=wb;
     /* the music bus: ambient level, a warm low-pass, a share of the room */
     const mus=ac.createGain(),mlp=ac.createBiquadFilter(),msend=ac.createGain(),mlv=Calmwell.audio.level(ac,'ambient');
-    mus.gain.setValueAtTime(0,ac.currentTime);mus.gain.linearRampToValueAtTime(1,ac.currentTime+7);
-    mlp.type='lowpass';mlp.frequency.value=1200;mlp.Q.value=.3;msend.gain.value=1.7;   // .85 at the default ambient volume of .5
+    mus.gain.setValueAtTime(0,ac.currentTime);mus.gain.linearRampToValueAtTime(1,ac.currentTime+5);
+    mlp.type='lowpass';mlp.frequency.value=1500;mlp.Q.value=.3;msend.gain.value=1.6;
     mus.connect(mlp);mlp.connect(master.ambient);mlp.connect(msend);msend.connect(mlv).connect(verb);this.mus=mus;
-    /* a low drone on D, always there */
-    const dr=ac.createGain();dr.gain.value=.014;dr.connect(mus);
-    Calmwell.audio.partials(ac,mf(38),[[1,1],[2,.45],[3,.2],[4,.08]],dr,ac.currentTime,ac.currentTime+1e5,0);
+    /* a low drone on the key note, always there */
+    const dr=ac.createGain();dr.gain.value=.011;dr.connect(mus);
+    this.drone=Calmwell.audio.partials(ac,mf(38+KEY),[[1,1],[2,.45],[3,.2],[4,.08]],dr,ac.currentTime,ac.currentTime+1e5,0);
     this.render();
     this.T0=ac.currentTime+.3;this.stepN=0;this.next=this.T0;
     setInterval(()=>this.tick(),25);
+  },
+  retune(){                                                           // a new night, a new key
+    const t=this.ac.currentTime;
+    this.drone.forEach(o=>o.frequency.setTargetAtTime(mf(38+KEY),t,1.2));
+    this.hum.forEach((o,i)=>o.frequency.setTargetAtTime(fold(mf([50,57][i]+KEY)),t,1.2));
   },
   /* star voices: rendered once, re-pitched with playbackRate */
   render(){
@@ -341,79 +424,144 @@ const Snd={ac:null,T0:0,voices:[],
         for(let i=0;i<N;i++){l+=.3*((rnd()*2-1)-l);l2+=.3*(l-l2);ex[i]=l2;}                // a rounded pluck, not a buzz
         const pp=Math.round(N*.3);for(let i=0;i<N;i++)d[i]=ex[i]-(i>=pp?ex[i-pp]:0);
         for(let i=N;i<n;i++)d[i]=.4975*(d[i-N]+(d[i-N-1]||0));
-        let lp=0;for(let i=0;i<n;i++){lp+=.4*(d[i]-lp);d[i]=lp*Math.min(1,i/(sr*.003))*Math.min(1,(n-i)/(sr*.25));}}),
-      mk(6.5,(d,n)=>{const P=[[1,1,5.5],[2.76,.42,3.4],[5.40,.2,2],[8.93,.08,1.1]];   // singing bowl: inharmonic pairs that beat slowly
+        let lp=0;for(let i=0;i<n;i++){lp+=.45*(d[i]-lp);d[i]=lp*Math.min(1,i/(sr*.003))*Math.min(1,(n-i)/(sr*.25));}}),
+      mk(5.5,(d,n)=>{const P=[[1,1,4.5],[2.76,.42,3],[5.40,.2,1.8],[8.93,.08,1]];       // singing bowl: inharmonic pairs that beat slowly
         for(const[r,a,dec]of P){const f=293.66*r,w1=2*Math.PI*f/sr,w2=2*Math.PI*(f+.55*r)/sr;
           for(let i=0;i<n;i++){const t=i/sr;d[i]+=a*Math.exp(-t/dec)*(Math.sin(w1*i)+.7*Math.sin(w2*i));}}
-        for(let i=0;i<n;i++)d[i]*=(1-Math.exp(-i/(sr*.012)))*Math.min(1,(n-i)/(sr*.3));}),
-      mk(3.6,(d,n)=>{const P=[[1,1],[2,.32],[3,.12],[4,.05],[6,.02]];                     // warm pad: a soft swell
-        for(const[h,a]of P){const w=2*Math.PI*293.66*h/sr;for(let i=0;i<n;i++)d[i]+=a*Math.sin(w*i);}
-        for(let i=0;i<n;i++){const t=i/sr;d[i]*=(t<.4?Math.sin(t/.4*Math.PI/2):1)*(t<1.3?1:Math.exp(-(t-1.3)/.7));}})];
+        for(let i=0;i<n;i++)d[i]*=(1-Math.exp(-i/(sr*.008)))*Math.min(1,(n-i)/(sr*.3));}),
+      mk(3.2,(d,n)=>{const P=[[1,1,1.9],[2,.2,.6],[3,.08,.3],[4.07,.1,.22],[6.8,.04,.1]];  // celesta: a small struck bell, bright and short
+        for(const[r,a,dec]of P){const w=2*Math.PI*293.66*r/sr;for(let i=0;i<n;i++)d[i]+=a*Math.exp(-i/sr/dec)*Math.sin(w*i);}
+        for(let i=0;i<n;i++)d[i]*=Math.min(1,i/(sr*.002))*Math.min(1,(n-i)/(sr*.2));})];
   },
   clock(){return this.ac?this.ac.currentTime:performance.now()/1000;},
   grid(div,after=this.clock()+.02){const s=BEAT/div;return this.T0+Math.ceil((after-this.T0)/s)*s;},
-  chordAt(t){return CHORDS[Math.floor((t-this.T0)/(BAR*2)+1e-4)&3];},
+  chordAt(t){return CHORDS[Math.floor((t-this.T0)/(BAR*CB)+1e-4)&3];},
   tick(){                                                             // look-ahead scheduler on the audio clock
     const ac=this.ac;if(ac.state!=='running')return;
     while(this.next<ac.currentTime+.15){this.play(this.stepN,this.next);this.stepN++;this.next=this.T0+this.stepN*BEAT/4;}
   },
+  /* the band, by the night's light: pads, drone and a slow heartbeat from the start; a low bass from a quarter,
+     a slow celesta figure from a half, a high bowl now and then past three quarters. The finale has everything */
   play(s,t){                                                          // s counts sixteenths
-    const e=s%16,bar=Math.floor(s/16),cb=bar%CYCLE;
-    if(e===0){events.push({at:t,bar,cb});if(cb%2===0)this.pad(CHORDS[(cb/2)&3].pad,t,BAR*2+3.2,cb>=56?.6:1);}
-    if(bar>=2&&cb<60){                                                // a distant frame drum, very faint
-      if(e===0)this.drum(t,.034);
-      if(e===10&&cb>=32)this.drum(t,.016);
-    }
-    if(cb>=48&&cb<56&&e%4===0){                                       // finale: slow rising bells over the chord
-      const pool=this.chordAt(t).pool,i=(cb-48)*4+e/4,idx=Math.min(7,Math.floor(i/4));
-      this.voice(1,pool[idx]+(i%4===3?12:0),t,.028,((i%5)/4-.5)*.9);
+    const e=s%16,bar=Math.floor(s/16),ch=CHORDS[Math.floor(bar/CB)&3],k=KEY,lv=N.meter,fin=N.phase==='great'||N.phase==='sun',soft=N.phase==='fade';
+    if(e===0)events.push({at:t,bar});
+    if(e===0&&bar%CB===0)this.pad(ch.pad.map(m=>m+k),t,BAR*CB+3,soft?.55:1);
+    if(bar<1)return;
+    if(e===0)this.drum(t,soft?.014:.024);
+    if(soft)return;
+    if(e===8&&(lv>.4||fin))this.drum(t,.012);
+    if((lv>=.25||fin)&&e===0&&bar%2===0)this.bass(ch.root+k,t);
+    if((lv>=.5||fin)&&e%4===0){const b=e/4;this.voice(2,ch.pool[[1,3,2,4][b]]+k,t,.009,(b-1.5)*.35);}
+    if((lv>=.75||fin)&&e===8&&bar%2===1)this.voice(1,ch.pool[5+(bar>>1)%3]+k,t,.012,((bar>>1)%3-1)*.5);
+    if(N.phase==='sun'&&e%8===0){                                    // the sun: slow rising bells over the chord
+      if(N.finBar<0)N.finBar=bar;
+      const i=(bar-N.finBar)*2+e/8,idx=Math.min(7,Math.floor(i/2));
+      this.voice(1,ch.pool[idx]+k+(i%4===3?12:0),t,.022,((i%5)/4-.5)*.9);
     }
   },
   pad(notes,t,dur,lvl){
     const ac=this.ac,g=ac.createGain(),f=ac.createBiquadFilter();
-    f.type='lowpass';f.frequency.setValueAtTime(380,t);f.frequency.linearRampToValueAtTime(820,t+dur*.45);f.frequency.linearRampToValueAtTime(450,t+dur);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+3);g.gain.setValueAtTime(lvl,t+dur-3.2);g.gain.linearRampToValueAtTime(0,t+dur);
+    f.type='lowpass';f.frequency.setValueAtTime(450,t);f.frequency.linearRampToValueAtTime(1000,t+dur*.45);f.frequency.linearRampToValueAtTime(550,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+2.5);g.gain.setValueAtTime(lvl,t+dur-3);g.gain.linearRampToValueAtTime(0,t+dur);
     g.connect(f).connect(this.mus);
     notes.forEach((m,i)=>{
-      const v=ac.createGain(),p=ac.createStereoPanner();v.gain.value=i?.01:.016;p.pan.value=i?((i%2)*2-1)*.35:0;
+      const v=ac.createGain(),p=ac.createStereoPanner();v.gain.value=i?.01:.015;p.pan.value=i?((i%2)*2-1)*.35:0;
       v.connect(p).connect(g);Calmwell.audio.partials(ac,mf(m),PAD.map((a,h)=>[h,a]).slice(1),v,t,t+dur+.05,0);
     });
   },
-  drum(t,lvl){
+  drum(t,lvl){                                                        // a soft, round heartbeat
     const ac=this.ac,o=ac.createOscillator(),g=ac.createGain();
-    o.frequency.setValueAtTime(78,t);o.frequency.exponentialRampToValueAtTime(44,t+.3);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.7);
-    o.connect(g).connect(this.mus);o.start(t);o.stop(t+.75);
+    o.frequency.setValueAtTime(80,t);o.frequency.exponentialRampToValueAtTime(46,t+.2);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.5);
+    o.connect(g).connect(this.mus);o.start(t);o.stop(t+.55);
+  },
+  bass(m,t,lvl=.045,len=2.6){                                         // a low, soft, long note
+    const ac=this.ac,g=ac.createGain();
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.05);g.gain.exponentialRampToValueAtTime(.0008,t+len);
+    g.connect(this.mus);Calmwell.audio.partials(ac,mf(m),[[1,1],[2,.3],[3,.08]],g,t,t+len+.05,0);
   },
   /* one star voice; at most 24 sound at once, the oldest gives way */
   voice(kind,midi,t,lvl,pan=0){
     const ac=this.ac;if(!ac)return;
     const rate=mf(midi)/this.f0[kind],src=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();
     src.buffer=this.buf[kind];src.playbackRate.value=rate;g.gain.value=lvl;p.pan.value=clamp(pan,-.8,.8);
-    src.connect(g).connect(p);p.connect(this.dry);p.connect(this.send);if(kind<2)p.connect(this.dl);
+    src.connect(g).connect(p);p.connect(this.dry);p.connect(this.send);if(kind!==1)p.connect(this.dl);
     src.start(t);const end=t+src.buffer.duration/rate;
     const now=ac.currentTime;this.voices=this.voices.filter(v=>v.end>now);
     this.voices.push({src,g,end,t});
     while(this.voices.length>24){const v=this.voices.shift();v.g.gain.setTargetAtTime(0,Math.max(now,v.t),.04);try{v.src.stop(Math.max(now,v.t)+.25);}catch(e){}}
   },
-  swell(midis,t,lvl=.018,dur=6){                                      // a warm swell of the motif's notes through an opening filter
+  swell(midis,t,lvl=.016,dur=6,at=.3,open=2600){                     // a warm swell of notes through an opening filter
     const ac=this.ac;if(!ac)return;const g=ac.createGain(),f=ac.createBiquadFilter();
-    f.type='lowpass';f.Q.value=1.5;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(2000,t+dur*.35);f.frequency.exponentialRampToValueAtTime(420,t+dur);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+dur*.3);g.gain.setValueAtTime(1,t+dur*.45);g.gain.linearRampToValueAtTime(0,t+dur);
+    f.type='lowpass';f.Q.value=1.5;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(open,t+dur*Math.max(at,.2));f.frequency.exponentialRampToValueAtTime(600,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+dur*at);g.gain.setValueAtTime(1,t+dur*Math.max(.45,at+.1));g.gain.linearRampToValueAtTime(0,t+dur);
     g.connect(f);f.connect(this.dry);f.connect(this.send);
     midis.forEach((m,i)=>{const v=ac.createGain(),p=ac.createStereoPanner();v.gain.value=lvl;p.pan.value=(i/(midis.length-1||1)-.5)*.9;
       v.connect(p).connect(g);Calmwell.audio.partials(ac,mf(m),PAD.map((a,h)=>[h,a]).slice(1),v,t,t+dur+.05,0);});
   },
-  sand(){                                                             // a thread falling apart: a soft hiss that sinks
+  /* the reward when a thread calls a sky event: a low note, the chord opening wide over three octaves, a run up the celesta, a bowl on top */
+  bloom(t,big){
+    if(!this.ac)return;const ch=this.chordAt(t+.05),k=KEY,p=ch.pool;
+    this.bass(ch.root+k,t,.06,5);
+    this.swell([...ch.pad.slice(1),...ch.pad.slice(2).map(m=>m+12)].map(m=>m+k),t,big?.015:.012,big?8:6,.12,big?4200:3400);
+    for(let i=0;i<8;i++)this.voice(2,p[i]+k,t+i*BEAT/4,.018,(i/7-.5)*1.2);
+    this.voice(1,p[7]+k,t+2*BEAT,.024,0);if(big)this.voice(1,p[4]+k,t+2*BEAT,.02,0);
+  },
+  /* star trails: bells wheeling round you, left to right and back, over a faint high shimmer */
+  wheel(t,dur){
+    if(!this.ac)return;const n=Math.floor(dur/(BEAT/2));
+    for(let i=0;i<n;i++){const tt=t+i*BEAT/2,p=this.chordAt(tt).pool,env=Math.sin(Math.PI*(i+.5)/n);
+      this.voice(i%3?2:1,p[3+(i*3)%5]+KEY,tt,(i%3?.012:.016)*env,Math.sin(i*.55)*.8);}
+    const ch=this.chordAt(t+.05);this.swell(ch.pad.slice(2).map(m=>m+24+KEY),t,.006,dur,.3,3000);
+  },
+  /* the eclipse: a deep swell under everything, a dark roar and a low struck bowl, like a gong */
+  ominous(t,dur){
+    const ac=this.ac;if(!ac)return;const ch=this.chordAt(t+.05),r=ch.root+KEY;
+    const g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(160,t);f.frequency.linearRampToValueAtTime(700,t+dur*.45);f.frequency.linearRampToValueAtTime(200,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+dur*.35);g.gain.setValueAtTime(.09,t+dur*.6);g.gain.linearRampToValueAtTime(0,t+dur);
+    g.connect(f);f.connect(this.dry);f.connect(this.send);
+    Calmwell.audio.partials(ac,mf(r),[[1,1],[2,.5],[3,.25],[4,.12],[5,.06]],g,t,t+dur+.05,4);
+    Calmwell.audio.partials(ac,mf(r+7),[[1,.6],[2,.25],[3,.1]],g,t,t+dur+.05,4);
+    const s=ac.createBufferSource(),nf=ac.createBiquadFilter(),ng=ac.createGain();s.buffer=this.noise;s.loop=true;
+    nf.type='lowpass';nf.frequency.setValueAtTime(150,t);nf.frequency.linearRampToValueAtTime(900,t+dur*.4);nf.frequency.linearRampToValueAtTime(150,t+dur);
+    ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(.05,t+dur*.4);ng.gain.linearRampToValueAtTime(0,t+dur);
+    s.connect(nf).connect(ng);ng.connect(this.dry);ng.connect(this.send);s.start(t);s.stop(t+dur+.1);
+    this.voice(1,r+12,t,.06,0);this.voice(1,r+24,t+BAR,.03,0);
+  },
+  /* the comet: a rush of air across the ears, and a fall of bright notes in its wake */
+  whoosh(t,dur){
+    const ac=this.ac;if(!ac)return;
+    const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=this.white;
+    b.type='bandpass';b.Q.value=1.8;b.frequency.setValueAtTime(500,t);b.frequency.exponentialRampToValueAtTime(3800,t+dur*.4);b.frequency.exponentialRampToValueAtTime(700,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+dur*.35);g.gain.linearRampToValueAtTime(0,t+dur);
+    p.pan.setValueAtTime(-.8,t);p.pan.linearRampToValueAtTime(.8,t+dur);
+    s.connect(b).connect(g).connect(p);p.connect(this.dry);p.connect(this.send);s.start(t);s.stop(t+dur+.05);
+    const pl=this.chordAt(t+.05).pool;for(let i=0;i<6;i++)this.voice(2,pl[7-i]+KEY+12,t+dur*.25+i*BEAT/4,.012,-.6+i*.25);
+  },
+  /* the sun: the chord, bright and high, and a cascade of bowls */
+  sunrise(t,dur){
+    if(!this.ac)return;const ch=this.chordAt(t+.05);
+    this.swell([...ch.pad.slice(1).map(m=>m+12),...ch.pad.slice(2).map(m=>m+24)].map(m=>m+KEY),t,.012,dur,.25,4500);
+    for(let i=0;i<6;i++)this.voice(1,ch.pool[7-i]+KEY,t+BEAT+i*BEAT/2,.02,(i%2?.5:-.5));
+  },
+  sand(len=1.4,lvl=.03){                                              // a thread falling apart: a soft hiss that sinks
     const ac=this.ac;if(!ac)return;
     const t=ac.currentTime+.01,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();
-    s.buffer=this.noise;b.type='bandpass';b.Q.value=.9;b.frequency.setValueAtTime(2400,t);b.frequency.exponentialRampToValueAtTime(500,t+1.4);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.15);g.gain.exponentialRampToValueAtTime(.0001,t+1.5);
-    s.connect(b).connect(g);g.connect(this.dry);g.connect(this.send);s.start(t,Math.random()*1.2);s.stop(t+1.6);
+    s.buffer=this.noise;b.type='bandpass';b.Q.value=.9;b.frequency.setValueAtTime(2600,t);b.frequency.exponentialRampToValueAtTime(600,t+len);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+    s.connect(b).connect(g);g.connect(this.dry);g.connect(this.send);s.start(t,Math.random()*1.2);s.stop(t+len+.1);
+  },
+  crack(){                                                            // a snapped thread: a bright, dry crack, then sand
+    const ac=this.ac;if(!ac)return;
+    const t=ac.currentTime+.005,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=this.white;b.type='bandpass';b.frequency.value=3400;b.Q.value=1.4;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.14);
+    s.connect(b).connect(g);g.connect(this.dry);g.connect(this.send);s.start(t,Math.random()*.5);s.stop(t+.16);
+    this.sand(.55,.022);
   }
 };
-const pitchOf=(st,t)=>{const p=Snd.chordAt(t).pool;return p[Math.min(p.length-1,st.g.base+st.rank)];};
-const harmOf=m=>{const f=m+7;return SCALE.has(((f%12)+12)%12)?f:m+5;};   // a fifth above; where that leaves the key, a fourth
+const pitchOf=(s,t)=>{const p=Snd.chordAt(t).pool;return p[Math.min(p.length-1,Math.floor(clamp(s.v,0,.999)*p.length))]+KEY;};   // higher stars sing higher
+const harmOf=(m,t)=>{const p=Snd.chordAt(t).pool.map(x=>x+KEY),i=p.indexOf(m);return i>=0&&i+2<p.length?p[i+2]:m+12;};   // two chord notes up
 
 /* ---------- haptics: Vibration API; iOS Safari taps through a hidden switch ---------- */
 const Hap={on:true,lab:null,
@@ -428,26 +576,27 @@ const Hap={on:true,lab:null,
   }catch(e){}}
 };
 
-/* ---------- message line and points ---------- */
+/* ---------- the message line: shown for four seconds, dimmed for four, then gone. Each hint is said once ---------- */
 let sayT;
 function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
-  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;
+    sayT=setTimeout(()=>{lineEl.style.opacity=.45;sayT=setTimeout(()=>lineEl.style.opacity=0,4000);},4000);},300);}
+const seen={},once=k=>{if(!seen[k]){seen[k]=true;say(tr('say.'+k));}};
 
-
-/* ---------- travel: on rails, slow and steady, a few metres above the dunes; the view leans toward where you aim ---------- */
-const S={x:rail(0),y:0,z:0,yaw:0,lx:0,ly:0,tx:0,ty:0};S.y=ground(S.x,0)+8;
+/* ---------- travel: on rails, slow and steady, a few metres above the dunes. The view turns a little toward where you aim;
+   only the desert moves with it, the stars you play with stay put ---------- */
+const S={x:rail(0),y:0,z:0,yaw:0,lx:0,tx:0};S.y=ground(S.x,0)+8;
 const now=()=>performance.now()/1000;
 function step(dt,t){
   const spd=7.2+.9*Math.sin(t*.061);
   S.z+=spd*dt;S.x=rail(S.z);
   S.yaw+=(Math.atan2(rail(S.z+40)-S.x,40)-S.yaw)*Math.min(1,dt*.8);
-  const ty=camAt(S.z)+1.2*Math.sin(t*.23);
+  const ty=camAt(S.z);
   S.y+=(ty-S.y)*Math.min(1,dt*(ty>S.y?.9:.45));
   S.y=Math.max(S.y,ground(S.x,S.z)+3);
-  if(S.rest&&t>S.rest){S.tx=S.ty=0;S.rest=0;}                       // after a touch lifts, the view holds, then drifts back
-  const k=Math.min(1,dt*(S.tx||S.ty?.9:.5));S.lx+=((still?0:S.tx)-S.lx)*k;S.ly+=((still?0:S.ty)-S.ly)*k;
+  if(S.rest&&t>S.rest){S.tx=0;S.rest=0;}                            // after a touch lifts, the view holds, then drifts back
+  S.lx+=((still?0:S.tx)-S.lx)*Math.min(1,dt*(S.tx?.9:.5));
 }
-
 function camAt(z){let g=0;for(const a of[0,10,20,30,40,50])g=Math.max(g,ground(rail(z+a),z+a)-a*.06);return g+7;}
 
 /* ---------- drawing ---------- */
@@ -456,27 +605,30 @@ const POLE=(()=>{const v=[.3,.4,.87],l=Math.hypot(...v);return v.map(a=>a/l);})(
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l];};
-const rotv=(v,k,a)=>{const c=Math.cos(a),s=Math.sin(a),x=cross(k,v),d=dot(k,v)*(1-c);return[v[0]*c+x[0]*s+k[0]*d,v[1]*c+x[1]*s+k[1]*d,v[2]*c+x[2]*s+k[2]*d];};
 function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=t/asp;m[5]=t;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m;}
 function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
-const FOV=58;
-let VP=null,VPD=null,EYE=[0,0,0],BE=[0,0,0],BF=[0,0,1],BR=[1,0,0],TX=1,TY=1,sky={spin:0,trail:0,flash:0};
-/* screen position (CSS px) of a world point, or of a direction at infinity (w=0) */
-function proj(M,x,y,z,w=1){const X=M[0]*x+M[4]*y+M[8]*z+M[12]*w,Y=M[1]*x+M[5]*y+M[9]*z+M[13]*w,C=M[3]*x+M[7]*y+M[11]*z+M[15]*w;
-  if(C<=.05)return null;return[(X/C*.5+.5)*sw*D,(.5-Y/C*.5)*sh*D,C];}
+const FOV=58,PITCH=.19;
+let CF=[0,0,1],CR=[1,0,0],TX=1,TY=Math.tan(FOV*Math.PI/360);
+const sky={spin:0,trail:0,flash:0,kin:0,aur:0,ecl:0,trl:0,com:0,day:0,ED:[0,.4,.9],CH:[0,1,0],CT:[0,1,0],SD:[0,1,0]};
+const LTA=new Float32Array(32),lights=[];
 function render(t){
   const asp=sw/sh,fy=FOV*Math.PI/180,ty=Math.tan(fy/2);TY=ty;TX=ty*asp;
-  /* the view leans toward where you aim by swinging round a point 16 m ahead, so near things shift against far ones */
-  const PIV=16,bp=.19,bf=[Math.sin(S.yaw)*Math.cos(bp),Math.sin(bp),Math.cos(S.yaw)*Math.cos(bp)];
-  const yaw=S.yaw-S.lx*.1,pitch=bp+S.ly*.05,cp=Math.cos(pitch);
-  const f=[Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp];
+  /* the view leans toward where you aim by swinging round a point 16 m ahead, so near things shift against far ones. Never up or down */
+  const PIV=16,bf=[Math.sin(S.yaw)*Math.cos(PITCH),Math.sin(PITCH),Math.cos(S.yaw)*Math.cos(PITCH)];
+  const yaw=S.yaw-S.lx*.08,cp=Math.cos(PITCH);
+  const f=[Math.sin(yaw)*cp,Math.sin(PITCH),Math.cos(yaw)*cp];
   const r=norm(cross(f,[0,1,0])),u=cross(r,f);
   const e=[S.x+bf[0]*PIV-f[0]*PIV,S.y+bf[1]*PIV-f[1]*PIV,S.z+bf[2]*PIV-f[2]*PIV];
-  e[1]=Math.max(e[1],ground(e[0],e[2])+2.5);EYE=e;BE=[S.x,S.y,S.z];BF=[Math.sin(S.yaw),0,Math.cos(S.yaw)];BR=[-Math.cos(S.yaw),0,Math.sin(S.yaw)];
-  const P=persp(fy,asp,.5,1500);VP=mul(P,look(e,r,u,f));VPD=mul(P,look([0,0,0],r,u,f));
+  e[1]=Math.max(e[1],ground(e[0],e[2])+2.5);CF=f;CR=r;
+  const P=persp(fy,asp,.5,1500),VP=mul(P,look(e,r,u,f));
   const tt=still?0:t;
-  const skyU=pr=>{gl.uniform1f(pr.u.time,tt);gl.uniform1f(pr.u.spin,sky.spin);gl.uniform1f(pr.u.trail,sky.trail);gl.uniform3fv(pr.u.pole,POLE);};
+  /* the lights from the stars: the strongest eight */
+  lights.sort((a,b)=>b.s-a.s);LTA.fill(0);
+  for(let i=0;i<Math.min(8,lights.length);i++){const l=lights[i];LTA.set([l.x,l.z,l.s*(still?.6:1),l.k],i*4);}
+  const skyU=pr=>{gl.uniform1f(pr.u.time,tt);gl.uniform1f(pr.u.spin,sky.spin);gl.uniform1f(pr.u.trail,sky.trail);gl.uniform3fv(pr.u.pole,POLE);
+    gl.uniform1f(pr.u.kin,sky.kin);gl.uniform1f(pr.u.aur,sky.aur);gl.uniform1f(pr.u.ecl,sky.ecl);gl.uniform3fv(pr.u.ED,sky.ED);gl.uniform4fv(pr.u.LT,LTA);
+    gl.uniform1f(pr.u.trl,sky.trl);gl.uniform1f(pr.u.com,sky.com);gl.uniform1f(pr.u.day,sky.day);gl.uniform3fv(pr.u.CH,sky.CH);gl.uniform3fv(pr.u.CT,sky.CT);gl.uniform3fv(pr.u.SD,sky.SD);};
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);
   gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
   gl.bindVertexArray(null);gl.useProgram(SKY.p);skyU(SKY);
@@ -499,9 +651,15 @@ function render(t){
   gl.uniform1f(CP.u.shown,shown);gl.uniform1f(CP.u.dim,began?1:.5);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
+/* a light on the horizon toward a point on screen: strength s, sharpness k (higher is narrower), fading at dec per second */
+function light(sx,s,k,dec){
+  const nx=sx/W*2-1,x=CF[0]+nx*TX*CR[0],z=CF[2]+nx*TX*CR[2],l=Math.hypot(x,z)||1;
+  lights.push({x:x/l,z:z/l,s,k,dec});
+}
 
 /* ---------- the sharp layer: star sprites drawn once per size, their halos dithered on the scene's coarse grid ---------- */
-const COL={cream:[232,220,192],glow:[237,168,92],rose:[201,123,107],plum:[138,79,110],ember:[204,79,33]};
+const COL={cream:[232,220,192],glow:[237,168,92],rose:[201,123,107],plum:[138,79,110],ember:[204,79,33],white:[255,237,199],gold:[244,198,104]};
+const KCOL=['cream','glow','gold','cream'];                         // a thread takes the colour of its kind
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 let SPR=[];
 function sprite(R,fn){
@@ -516,274 +674,372 @@ function sprite(R,fn){
   }
   g.putImageData(im,0,0);c.R=R;return c;
 }
+/* three kinds, told apart by shape, colour and lightness together: a cream spark with a long cross of light (harp),
+   an amber ring (singing bowl), a gold eight-pointed star (celesta) */
 function makeSprites(){
-  const big=phone?1.6:1.35,ex=Math.exp;
+  const big=(phone?1.75:1.6)*Z,ex=Math.exp;
   SPR=[
-    sprite(22*big,(x,y,r)=>{r/=big;x/=big;y/=big;                     // harp: a small sharp core with a glint
-      const core=1-sm(2.3,3.6,r),gl_=Math.max(ex(-Math.abs(y)*1.7)*(1-sm(0,12,Math.abs(x))),ex(-Math.abs(x)*1.7)*(1-sm(0,12,Math.abs(y))))*.75;
-      return[Math.max(core,gl_),COL.cream,.5*ex(-((r/9)**2)),COL.glow];}),
-    sprite(22*big,(x,y,r)=>{r/=big;                                  // bowl: a ring
-      const ring=1-sm(.5,1.4,Math.abs(r-6.4)),c=1-sm(1,2,r);
-      return[Math.max(ring*.95,c*.75),COL.glow,.45*ex(-((r/11.5)**2)),COL.rose];}),
-    sprite(28*big,(x,y,r)=>{r/=big;                                  // pad: a soft wide halo
-      return[(1-sm(1.2,5.6,r))*.95,COL.cream,.55*ex(-((r/17)**2)),COL.plum];}),
+    sprite(26*big,(x,y,r)=>{r/=big;x/=big;y/=big;
+      const core=1-sm(2.4,3.8,r),gl_=Math.max(ex(-Math.abs(y)*1.5)*(1-sm(0,15,Math.abs(x))),ex(-Math.abs(x)*1.5)*(1-sm(0,15,Math.abs(y))))*.85;
+      return[Math.max(core,gl_),r<2.2?COL.white:COL.cream,.5*ex(-((r/10)**2)),COL.glow];}),
+    sprite(26*big,(x,y,r)=>{r/=big;
+      const ring=1-sm(.6,1.6,Math.abs(r-6.6)),c=1-sm(1.1,2.1,r);
+      return[Math.max(ring*.95,c*.8),COL.glow,.45*ex(-((r/12)**2)),COL.rose];}),
+    sprite(26*big,(x,y,r)=>{x/=big;y/=big;r/=big;
+      const a=Math.atan2(y,x),rl=2.6+6.8*Math.pow(Math.abs(Math.cos(2*a)),10)+3.8*Math.pow(Math.abs(Math.sin(2*a)),10);   // four long points, four short
+      return[(1-sm(rl-1.2,rl+.3,r))*.95,r<2?COL.white:COL.gold,.5*ex(-((r/12)**2)),COL.ember];}),
     sprite(30*big,(x,y,r)=>{r/=big;                                  // light: when a star sings
       return[.85*ex(-((r/5.5)**2)),COL.cream,.6*ex(-((r/16)**2)),COL.glow];})];
 }
 const drawSpr=(i,x,y,a,sc=1)=>{const s=SPR[i];if(a<=.004)return;g2.globalAlpha=Math.min(1,a);const R=s.R*sc;g2.drawImage(s,x-R,y-R,R*2,R*2);};
+const rgba=(c,a)=>`rgba(${COL[c][0]},${COL[c][1]},${COL[c][2]},${a})`;
 
-/* ---------- stars: groups of 3 to 7 that belong together, drawn from a few shape families ---------- */
-const SHAPES=['arc','zigzag','spiral','cross','crown'];
-function figure(kind,n,rng){
-  const P=[],j=()=>(rng()-.5)*.14;
-  if(kind==='arc'){const a0=3.6+rng()*.5,sp=2.0+rng()*.7;for(let i=0;i<n;i++){const a=a0+sp*i/(n-1);P.push([Math.cos(a)+j(),.15+Math.sin(a)*.75+.6+j()]);}}
-  else if(kind==='zigzag'){for(let i=0;i<n;i++)P.push([-1+2*i/(n-1)+j(),(i%2?.45:-.35)+(i/(n-1)-.5)*.5+j()]);}
-  else if(kind==='spiral'){const a0=rng()*6.28,dir=rng()<.5?1:-1;for(let i=0;i<n;i++){const f=i/(n-1),a=a0+dir*f*4.6,r=.2+.85*f;P.push([Math.cos(a)*r+j(),Math.sin(a)*r*.85+j()]);}}
-  else if(kind==='cross'){const arms=[[0,1],[1,0],[0,-1],[-1,0]];P.push([j(),j()]);
-    for(let i=1;i<n;i++){const a=arms[(i-1)%4],k=i<=4?.55:1;P.push([a[0]*k*.9+j(),a[1]*k*.8+j()]);}}
-  else{for(let i=0;i<n;i++){const x=-1+2*i/(n-1),pk=i%2===0;P.push([x+j(),(pk?.55-.35*Math.abs(x):-.4)+j()]);}}   // crown: points up, a base between
-  for(let it=0;it<60;it++)for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){       // keep stars apart so each can be aimed at
-    const dx=P[b][0]-P[a][0],dy=P[b][1]-P[a][1],d=Math.hypot(dx,dy)||1e-3;
-    if(d<.8){const k=(.8-d)/d*.5;P[a][0]-=dx*k;P[a][1]-=dy*k;P[b][0]+=dx*k;P[b][1]+=dy*k;}}
-  return P;
+/* ---------- the night: light gathered toward a goal; at the goal, the finale; then a new night in a new key.
+   The night waits for you: nothing runs out and nothing is lost ---------- */
+const GOAL=140;
+const N={n:0,meter:0,phase:'play',gMade:false,finBar:0,fadeT:0,combo:0,comboUntil:0,half:false,evKind:0,evCool:0};
+const phaseOf=()=>N.meter<.3?0:N.meter<.65?1:2;                     // hush, gathering, crescendo
+
+/* ---------- the field: stars rise slowly from the horizon in loose clusters of one kind, with strays of the others mixed in,
+   and fade out overhead. They live in sky coordinates (u across, v up from the horizon), so the lean never moves them ---------- */
+const field=[];let nextSpawn=0,fieldMul=1;
+const pickR=()=>(phone?42:38)*Z, sepPx=()=>(phone?78:84)*Z;
+function band(){
+  const hz=H*(.5+Math.tan(PITCH)/TY*.5),top=hud.getBoundingClientRect().bottom+pickR()*.5,lo=Math.max(top+80,hz-(phone?40:56));
+  const mx=Math.max(pickR(),W*.04),w=Math.min(W-2*mx,Math.max(360,(lo-top)*1.5,H*.62));   // on wide screens, a column in the middle
+  return{x0:(W-w)/2,w,lo,top,h:lo-top};
 }
-const groups=[];let gid=0;
-function spawnGroup(cb,at){
-  const rng=mul32(SEED+gid*977),phase=cb<12?0:cb<32?1:2;
-  const n=[3,4][rng()*2|0]+phase+(phase===2&&rng()<.5?1:0);
-  const shape=SHAPES[rng()*SHAPES.length|0],P=figure(shape,Math.min(7,n),rng);
-  /* the figure's place on screen: upper two thirds, away from groups already in the sky */
-  const slots=narrow()?[0]:[-.22,0,.22];          // one figure at a time, so its place can vary
-  let best=null,bs=-1;for(const fx of slots){const dd=Math.min(9,...groups.filter(g=>g.alive).map(g=>Math.abs(g.fx-fx)))+rng()*.15;if(dd>bs){bs=dd;best=fx;}}
-  /* height in the sky: the lowest star sits clearly above the horizon, the top stays below the bar */
-  const y0=Math.min(...P.map(p=>p[1])),y1=Math.max(...P.map(p=>p[1])),ppt=sw*D/2/TX;
-  const topT=Math.tan(.19+Math.atan(TY))-84/(sh*D/2)*TY,botT=.07;          // the bar at the top, the horizon below
-  let half=(phone?.32:.3)*Math.min(W,H);
-  const fit=(topT-botT)/((y1-y0)*half/ppt);if(fit<1)half*=fit;              // only a very short screen makes the figure smaller
-  const ht=half/ppt,lo=botT-ht*y0,el=lo+rng()*Math.max(0,topT-ht*y1-lo),fy=0;
-  const g={id:gid++,shape,fx:best,fy,el,born:now(),life:[22,19,16][phase],d0:95,d1:30,half,alive:true,hint:1,base:rng()*2|0,stars:[]};
-  const primary=rng()*3|0;
-  const ranks=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]);
-  P.forEach((p,i)=>g.stars.push({g,i,lx:p[0],ly:p[1],rank:ranks.indexOf(i),kind:primary,ph:rng()*6.28,
-    sx:-99,sy:-99,vis:0,lit:0,used:false}));
-  groups.push(g);
-  if(Snd.ac)Snd.voice(2,pitchOf(g.stars[ranks[0]],at)-12,at,.016,g.fx);   // a soft note as they bloom
-}
-function updateGroups(dt,t){
-  const ppt=sw*D/2/TX;                                                 // pixels per unit of tangent at the centre of the view
-  for(const g of groups){
-    if(!g.alive)continue;
-    if(stroke&&stroke.stars.some(s=>s.g===g))g.born+=dt;                // a group you are tracing waits for you
-    const age=t-g.born,end=g.life;
-    let d=g.d1+(g.d0-g.d1)*Math.exp(-age/4.2);
-    if(age>end-3)d-=(age-(end-3))*5;
-    const vis=sm(0,1.6,age)*(1-sm(end-3,end,age));
-    g.hint=1-sm(1.2,5,age);
-    const sc=g.half/ppt*d,cx=g.fx*TX*(g.d1+(d-g.d1)*.5),cy=g.el*d;   // one size on screen; it drifts in sideways, always at the same height in the sky
-    for(const s of g.stars){
-      const lx=s.lx+(still?0:.035*Math.sin(t*.4+s.ph)),ly=s.ly+(still?0:.03*Math.cos(t*.33+s.ph*1.3));
-      const wx=BE[0]+BF[0]*d+BR[0]*(cx+lx*sc),wy=BE[1]+(cy+ly*sc),wz=BE[2]+BF[2]*d+BR[2]*(cx+lx*sc);
-      const p=proj(VP,wx,wy,wz);
-      if(p){s.sx=p[0];s.sy=p[1];}else{s.sx=s.sy=-999;}
-      s.w=[wx,wy,wz];s.vis=vis;s.lit*=Math.exp(-dt*2.2);
-    }
-    if(age>end&&!(stroke&&stroke.stars.some(s=>s.g===g)))g.alive=false;
+const toScreen=(s,B)=>[B.x0+s.u*B.w,B.lo-s.v*B.h];
+function addStar(u,v,kind,t){const s={u,v,kind,sp:.9+Math.random()*.2,ph:Math.random()*6.28,born:t,lit:0,state:'free',vis:0,sx:-999,sy:-999,shake:-9};field.push(s);return s;}
+function spawnCluster(t,v0){
+  const B=band(),ph=phaseOf(),sep=sepPx(),early=N.n===0&&N.meter<.15;
+  const kinds=early?[0,1]:[0,1,2];
+  const cnt=k=>field.filter(s=>s.kind===k&&s.state==='free').length;
+  const kind=kinds.map(k=>[k,cnt(k)+Math.random()*2.5]).sort((a,b)=>a[1]-b[1])[0][0];
+  const ok=(u,v)=>{if(u<.02||u>.98||v<0||v>.95)return false;const x=B.x0+u*B.w,y=B.lo-v*B.h;
+    return field.every(s=>{const p=toScreen(s,B);return Math.hypot(p[0]-x,p[1]-y)>sep*.95;});};
+  /* a vein: each star a step from the last, so the cluster reads as a path */
+  const size=[3,3,4][ph]+(Math.random()*(ph?3:2)|0),made=[];
+  let u,v,tries=0;
+  for(let i=0;i<8&&!(i&&ok(u,v));i++){u=.06+Math.random()*.88;v=v0??Math.random()*.06;}
+  if(!ok(u,v))return;
+  made.push(addStar(u,v,kind,t));
+  while(made.length<size&&tries++<40){
+    const from=made[Math.random()*made.length|0],a=Math.random()*6.283,d=sep*(1.05+Math.random()*.5);
+    const nu=from.u+Math.cos(a)*d/B.w,nv=from.v+Math.sin(a)*d/B.h*.7;
+    if(ok(nu,nv))made.push(addStar(nu,nv,kind,t+made.length*.12));
   }
-  for(let i=groups.length-1;i>=0;i--)if(!groups[i].alive&&!threads.some(th=>th.stars.some(s=>s.g===groups[i])))groups.splice(i,1);
+  /* strays of another kind, and now and then a pulsar, at the edge of the vein */
+  const near=k=>{for(let i=0;i<14;i++){const from=made[Math.random()*made.length|0],a=Math.random()*6.283,d=sep*(1.05+Math.random()*.4);
+    const nu=from.u+Math.cos(a)*d/B.w,nv=from.v+Math.sin(a)*d/B.h*.7;if(ok(nu,nv))return addStar(nu,nv,k,t+.3);}return null;};
+  const others=kinds.filter(k=>k!==kind);
+  if(Math.random()<[.5,.7,.85][ph])near(others[Math.random()*others.length|0]);
+  if(ph&&Math.random()<.4)near(others[Math.random()*others.length|0]);
+  if(!(N.n===0&&N.meter<.2)&&Math.random()<[.144,.252,.36][ph]){const p=near(3);if(p&&!seen.pulsar)setTimeout(()=>once('pulsar'),1500);}
+}
+/* the Great Constellation: the sky empties, then a figure of 12 to 20 stars appears, one shape per night. Any star links with any */
+function greatBegin(t){
+  for(const s of field)if(s.state==='free'&&!s.leave)s.leave=t;
+  const B=band(),sep=sepPx(),fig=N.n%3,cx=B.x0+B.w/2,cy=B.lo-B.h/2,R=Math.min(B.w,B.h*.95)/2*.92,P=[];
+  for(let i=0;i<=300;i++){const f=i/300;
+    if(fig===0)P.push([B.x0+B.w*(.05+.9*f),cy+B.h*.3*Math.sin(f*Math.PI*3.5)]);                         // a wave
+    else if(fig===1){const a=f*Math.PI*3.8,r=R*(.1+.9*f);P.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}  // a spiral
+    else{const k=f*6,j=Math.min(5,Math.floor(k)),q=k-j,Y=[.1,.9,.2,.85,.15,.9,.1];                       // a lightning W
+      P.push([B.x0+B.w*(.06+.88*(j+q)/6),B.lo-B.h*(Y[j]+(Y[j+1]-Y[j])*q)]);}
+  }
+  const d=[0];for(let i=1;i<P.length;i++)d.push(d[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+  const n=clamp(Math.round(d[d.length-1]/(sep*1.1))+1,12,20);
+  for(let k=0,i=0;k<n;k++){const L=d[d.length-1]*k/(n-1);while(i<P.length-2&&d[i+1]<L)i++;
+    const x=clamp(P[i][0],B.x0+B.w*.03,B.x0+B.w*.97),y=clamp(P[i][1],B.top+8,B.lo-4);
+    const s=addStar((x-B.x0)/B.w,(B.lo-y)/B.h,k%3,t+1.3+k*.12);s.con=true;}
+  N.gMade=true;
+}
+function updateField(dt,t){
+  const B=band(),ph=phaseOf(),sep=sepPx();
+  fieldMul+=((stroke&&stroke.stars.length?.75:1)-fieldMul)*Math.min(1,dt*3);   // the sky holds its breath while you draw
+  const rise=[1.3/38,1.3/33,1.3/28][ph]*fieldMul;
+  for(const s of field){
+    if(s.state==='free'&&!s.con){s.v+=rise*s.sp*dt;if(!still)s.u+=Math.sin(t*.09+s.ph)*.004*dt*fieldMul;}
+    const p=toScreen(s,B);s.sx=p[0];s.sy=p[1];
+  }
+  /* free stars ease apart, so each one can always be aimed at */
+  for(let i=0;i<field.length;i++)for(let j=i+1;j<field.length;j++){
+    const a=field[i],b=field[j];if((a.state!=='free'&&b.state!=='free')||a.con||b.con)continue;
+    const dx=b.sx-a.sx,dy=b.sy-a.sy,d=Math.hypot(dx,dy)||1;if(d>=sep)continue;
+    const k=(sep-d)/d*Math.min(1,dt*1.5)*.5,fa=a.state==='free'?1:0,fb=b.state==='free'?1:0,sh=fa+fb;
+    a.u-=dx*k*fa/sh*2/B.w;a.v+=dy*k*fa/sh*2/B.h;b.u+=dx*k*fb/sh*2/B.w;b.v-=dy*k*fb/sh*2/B.h;
+  }
+  for(let i=field.length-1;i>=0;i--){const s=field[i];
+    s.vis=sm(0,1.4,t-s.born)*(1-sm(.93,1,s.v))*(t<s.born?0:1)*(s.leave?1-sm(0,1.1,t-s.leave):1);s.lit*=Math.exp(-dt*2.2);
+    s.u=clamp(s.u,.01,.99);s.v=Math.max(s.v,0);if(s.state==='free'&&(s.v>1||(s.leave&&t-s.leave>1.2)))field.splice(i,1);}
+  /* more stars as the night builds; none while it fades */
+  if(N.phase!=='play'||!began)return;
+  const area=clamp(B.w*B.h/(900*420)/(Z*Z),.45,1.4),target=Math.round([9,13,17][ph]*area)+2;
+  if(t>nextSpawn&&field.filter(s=>s.state==='free').length<target){spawnCluster(t);nextSpawn=t+[3.4,2.6,2][ph]*(.7+.6*Math.random());}
 }
 
-/* ---------- tracing: drag across stars; each chimes on the next sixteenth. Let go and a pulse plays the phrase back ---------- */
-let stroke=null,began=false,startT=0,soon=false;
-const threads=[],sand=[],skyFigs=[],seen={};
-const narrow=()=>W<600&&W<H;                           // a narrow portrait screen has room for one figure at a time
-const pickR=()=>phone?40:30;
-const once=(k,s)=>{if(!seen[k]){seen[k]=true;say(tr(s));}};
+/* ---------- tracing: drag across stars of one kind. A pulsar lets the thread change kind. A wrong star, or crossing
+   your own thread, snaps it; the stars stay and you can go on at once. Let go with four or more to light them ---------- */
+let stroke=null,began=false,startT=0,linkAll=false;
+const threads=[],grains=[],snaps=[];
 const crosses=(a,b,c,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
   return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
-function wouldCross(s){                                                 // a new link may not cross the thread already drawn
-  const L=stroke.stars;if(L.length<2)return false;const a=[L[L.length-1].sx,L[L.length-1].sy],b=[s.sx,s.sy];
-  for(let i=0;i<L.length-2;i++)if(crosses(a,b,[L[i].sx,L[i].sy],[L[i+1].sx,L[i+1].sy]))return true;
+const fits=s=>linkAll||s.kind===3||stroke.kind<0||s.kind===stroke.kind;
+function crossesThread(a,b,skipLast){                                  // does a–b cross a link already drawn?
+  const L=stroke.stars,n=L.length-1-(skipLast?1:0);
+  for(let i=0;i<n;i++)if(crosses(a,b,[L[i].sx,L[i].sy],[L[i+1].sx,L[i+1].sy]))return true;
   return false;
 }
-function touchStar(s,t){
-  if(wouldCross(s))return;
-  s.lit=1;stroke.stars.push(s);stroke.lastT=t;
-  const tq=Snd.grid(4);
-  if(Snd.ac)Snd.voice(s.kind,pitchOf(s,tq),tq,LV[s.kind],(s.sx/W*2-1)*.6);
+const segDist=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,u=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1e-6),0,1);return Math.hypot(ax+dx*u-px,ay+dy*u-py);};
+function wrongNear(ax,ay,bx,by,k,skip){                                 // a star of another kind close to the line a–b
+  if(k<0)return null;
+  for(const o of field){if(o===skip||o.state!=='free'||o.vis<.4||o.kind===3||o.kind===k)continue;
+    if(stroke.ignore&&stroke.ignore.has(o))continue;
+    if(segDist(o.sx,o.sy,ax,ay,bx,by)<pickR()*.5)return o;}
+  return null;
+}
+function link(s,t){
+  const L=stroke.stars;
+  if(L.length>1){const l=L[L.length-1];if(crossesThread([l.sx,l.sy],[s.sx,s.sy],true))return snap('cross',null,t);}
+  if(L.length&&!linkAll){                                               // the new link may not pass over a star of another kind
+    const l=L[L.length-1],o=wrongNear(l.sx,l.sy,s.sx,s.sy,s.kind===3?stroke.kind:s.kind,s);
+    if(o)return snap('kind',o,t);
+  }
+  s.state='linked';s.lit=1;L.push(s);
+  stroke.kind=s.kind===3?-1:(linkAll&&stroke.kind>=0?stroke.kind:s.kind);   // after a pulsar the next star chooses the kind
+  const tq=Snd.grid(2);
+  if(Snd.ac){if(s.kind<3)Snd.voice(s.kind,pitchOf(s,tq),tq,LV[s.kind],(s.sx/W*2-1)*.6);
+    else{Snd.voice(0,pitchOf(s,tq),tq,LV[0]*.8,-.3);Snd.voice(2,pitchOf(s,tq)+12,tq,LV[2]*.7,.3);}}
+  light(s.sx,.2,30,2.2);
   Hap.go(6);
+  return true;
+}
+function snap(why,bad,t){
+  const L=stroke.stars;
+  if(L.length){snaps.push({pts:L.map(s=>[s.sx,s.sy]),t0:t,kind:stroke.kind});
+    for(let i=1;i<L.length;i++)scatter(L[i-1],L[i],true);}
+  for(const s of L){s.state='free';s.lit=0;}
+  if(bad)bad.shake=t;
+  stroke.ignore=new Set([...L,bad].filter(Boolean));
+  stroke.stars=[];stroke.kind=-1;stroke.cool=t+.25;
+  if(Snd.ac)Snd.crack();Hap.go(18);once(why);
+  return false;
 }
 function sweep(x0,y0,x1,y1,t){                                          // every star the path passes near, in the order the path meets them
+  if(t<stroke.cool)return;
   const dx=x1-x0,dy=y1-y0,l2=dx*dx+dy*dy||1e-6,R=pickR(),hits=[];
-  for(const g of groups){if(!g.alive)continue;for(const s of g.stars){
-    if(s.vis<.35||g.complete||stroke.stars.includes(s))continue;
+  for(const s of field){
+    if(s.state!=='free'||s.vis<.4)continue;
+    if(stroke.ignore&&stroke.ignore.has(s)){if(Math.hypot(x1-s.sx,y1-s.sy)>R*1.2)stroke.ignore.delete(s);continue;}
+    const r=fits(s)?R:R*.42;                                            // a wrong star counts only if you clearly hit it
     const u=clamp(((s.sx-x0)*dx+(s.sy-y0)*dy)/l2,0,1),ex=x0+dx*u-s.sx,ey=y0+dy*u-s.sy;
-    if(ex*ex+ey*ey<R*R)hits.push([u,s]);}}
-  hits.sort((a,b)=>a[0]-b[0]);for(const[,s]of hits)touchStar(s,t);
+    if(ex*ex+ey*ey<r*r)hits.push([u,s]);}
+  hits.sort((a,b)=>a[0]-b[0]);
+  for(const[,s]of hits){if(!fits(s)){snap('kind',s,t);return;}if(!link(s,t))return;}
+  /* the line to the finger may not touch a star of another kind either */
+  if(stroke.stars.length&&!linkAll){const l=stroke.stars[stroke.stars.length-1],o=wrongNear(l.sx,l.sy,x1,y1,stroke.kind,null);if(o){snap('kind',o,t);return;}}
+  /* the finger itself crossing an earlier link snaps the thread */
+  if(stroke.stars.length>2&&crossesThread([x0,y0],[x1,y1],true))snap('cross',null,t);
 }
-function release(st,broken){
+function release(st){
   const list=st.stars;if(!list.length)return;
-  const t0=Snd.grid(2),times=[t0],harm=[null];
-  const lens=list.slice(1).map((b,i)=>Math.hypot(b.sx-list[i].sx,b.sy-list[i].sy)),unit=Math.max(1,Math.min(...lens,1e9))/2;   // the shortest link is two sixteenths
-  for(let i=1;i<list.length;i++){
+  const need=N.phase==='great'?Math.min(4,field.filter(s=>s.con&&s.state!=='lit').length):4;   // the last few stars of the figure may go in fewer
+  if(list.length<need){                                                  // too short: it simply lets go
+    snaps.push({pts:list.map(s=>[s.sx,s.sy]),t0:now(),kind:st.kind,soft:true});
+    for(const s of list){s.state='free';}
+    if(Snd.ac)Snd.sand(.9,.018);once('short');return;
+  }
+  ignite(list);
+}
+/* the phrase: the pulse runs the thread and each star rings out as it passes. Longer links leave longer gaps;
+   a climbing link adds a fifth above, a falling one the octave below. A pulsar sounds both kinds around it */
+function ignite(list){
+  const tc=Snd.clock(),n=list.length,pul=list.some(s=>s.kind===3);
+  N.combo=tc<N.comboUntil?N.combo+1:1;                                // keep the sky singing: light again before the last phrase has died away
+  const cm=1+.25*Math.min(N.combo-1,4);
+  /* light gathered: grows with the square of the length, more for a run of phrases, a little more with a pulsar.
+     Eight or more, every fourth phrase in a run, or half the night calls a sky event; eleven or more, or a run of eight, calls the eclipse */
+  let ev=n>=8||(N.combo>=4&&N.combo%4===0),epic=n>=11||N.combo===8;
+  if(N.phase==='play'){
+    N.meter=Math.min(1,N.meter+n*n/4*cm*(pul?1.25:1)/GOAL);
+    if(!N.half&&N.meter>=.5){N.half=true;ev=true;}
+  }else ev=epic=false;
+  const big=ev||epic,t0=Snd.grid(big?4:2),times=[t0],harm=[null];
+  /* rhythm in eighths, the shortest link one eighth; a thread that calls a sky event races through in sixteenths */
+  const lens=list.slice(1).map((b,i)=>Math.hypot(b.sx-list[i].sx,b.sy-list[i].sy)),unit=Math.max(1,Math.min(...lens));
+  for(let i=1;i<n;i++){
     const a=list[i-1],b=list[i],dx=b.sx-a.sx,dy=a.sy-b.sy,len=Math.hypot(dx,dy);
-    times.push(times[i-1]+clamp(Math.round(len/unit),1,4)*BEAT/4);         // length shapes rhythm: 1 to 4 sixteenths
+    times.push(times[i-1]+(big?BEAT/4:clamp(Math.round(len/unit),1,3)*BEAT/2));
     const ang=Math.atan2(dy,Math.abs(dx))*180/Math.PI;
-    harm.push(ang>22?'up':ang<-22?'down':null);                           // angle shapes harmony
+    harm.push(ang>22?'up':ang<-22?'down':null);
   }
-  /* constellations this stroke completed: every star of the group, in any order */
-  const done=[...new Set(list.map(s=>s.g))].filter(g=>g.alive&&g.stars.every(s=>list.includes(s)));
-  const extra=new Set(done.flatMap(g=>g.stars));
-  if(done.length)broken=false;                                          // wandering off after a finished figure just lets go
-  const midis=[];
+  const kindAt=(i,dir)=>{for(let j=i;j>=0&&j<list.length;j+=dir)if(list[j].kind<3)return list[j].kind;return -1;};
   list.forEach((s,i)=>{
-    const t=times[i],m=pitchOf(s,t),pan=(s.sx/W*2-1)*.6;midis.push(m);
-    if(Snd.ac){Snd.voice(s.kind,m,t,LV[s.kind],pan);
-      if(harm[i]==='up')Snd.voice(s.kind,harmOf(m),t,LV[s.kind]*.6,-pan);
-      if(harm[i]==='down')Snd.voice(s.kind,m-12,t,LV[s.kind]*.7,-pan);
-      if(extra.has(s))Snd.voice(2,m+12,t,.02,pan*.5);}                     // a completed figure sings with an extra voice
+    s.state='lit';
+    if(!Snd.ac)return;
+    const t=times[i],m=pitchOf(s,t),pan=(s.sx/W*2-1)*.6;
+    const ks=s.kind<3?[s.kind]:[...new Set([kindAt(i,-1),kindAt(i,1)].filter(k=>k>=0))];
+    if(!ks.length)ks.push(0);
+    ks.forEach((k,j)=>{
+      Snd.voice(k,m+(j?12:0),t,LV[k]*(j?.7:1),pan);
+      if(harm[i]==='up')Snd.voice(k,harmOf(m,t),t,LV[k]*.55,-pan);
+      if(harm[i]==='down')Snd.voice(k,m-12,t,LV[k]*.6,-pan);
+    });
   });
-  const tEnd=times[times.length-1];
-  if(done.length&&Snd.ac)Snd.swell([...new Set(midis)].sort((a,b)=>a-b).slice(0,5).map(m=>m-12),tEnd+BEAT,.016,7);
-  const th={stars:[...list],times,harm,broken,done,end:tEnd,fade:0,lit:new Set()};
-  threads.push(th);
-  if(broken){for(let i=1;i<list.length;i++)dissolve(list[i-1],list[i]);th.gone=true;Snd.sand();once('break','say.break');}
-  for(const g of done){g.complete=true;store.consts++;}
-  store.stars+=list.length;
-  if(done.length){soon=true;say(tr('say.complete'));Hap.go([8,40,8]);}
-  Calmwell.save('umbra',store);
-}
-function dissolve(a,b){                                                   // the thread falls apart into sand, drifting with the wind
-  const n=Math.max(4,Math.hypot(b.sx-a.sx,b.sy-a.sy)/5|0);
-  for(let i=0;i<=n;i++){const f=i/n;sand.push({x:a.sx+(b.sx-a.sx)*f,y:a.sy+(b.sy-a.sy)*f,vx:10+Math.random()*26,vy:-6+Math.random()*10,life:1.4+Math.random()*1.1,age:0,c:Math.random()<.6?'glow':'ember'});}
-}
-/* a completed constellation rises into the sky and stays there for the rest of the night */
-function rise(g,order,t){
-  const pts=order.map(s=>norm([s.w[0]-EYE[0],s.w[1]-EYE[1],s.w[2]-EYE[2]]));
-  const c=norm(pts.reduce((a,p)=>[a[0]+p[0],a[1]+p[1],a[2]+p[2]],[0,0,0]));
-  const az=Math.atan2(c[0],c[2]),el=Math.asin(c[1]),el2=clamp(el+.32,.34,.95);
-  const dirs=pts.map(p=>{const a=Math.atan2(p[0],p[2]),e=Math.asin(p[1]);
-    return rotv(sphere(az+(a-az)*.55,el2+(e-el)*.55),POLE,-sky.spin);});
-  skyFigs.push({dirs,from:order.map(s=>[s.sx,s.sy]),born:t,kinds:order.map(s=>s.kind)});
-  for(const s of g.stars)s.vis=0;g.alive=false;
-}
-const sphere=(a,e)=>[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)];
-
-/* ---------- the night's arc: hush, gathering, crescendo, finale, fade ---------- */
-const events=[];let cyc={n:0,finaleAt:-1,cpos:0};
-function onBar(ev){
-  const cb=ev.cb;
-  if(cb===0&&ev.bar>0){cyc.n++;store.cycles++;Calmwell.save('umbra',store);skyFigs.length=0;say(tr('say.night'));}
-  if(cb<48&&soon&&cb>=1&&groups.filter(g=>g.alive&&!g.complete).length<1){soon=false;spawnGroup(cb,ev.at);return;}
-  if(cb<48){
-    const every=cb<12?4:cb<32?3:2,first=cb<12?1:cb<32?12:32,maxLive=1;
-    if(cb>=first&&(cb-first)%every===0&&groups.filter(g=>g.alive).length<maxLive)spawnGroup(cb,ev.at);
+  const tEnd=times[n-1];
+  if(Snd.ac){
+    if(N.combo>1)Snd.voice(2,pitchOf(list[n-1],tEnd)+12,tEnd+BEAT/2,.014,0);   // a chime on top when the phrases follow each other
+    if(big)Snd.bloom(t0,epic);
+    else if(n>=6){const ch=Snd.chordAt(tEnd);Snd.swell(ch.pad.slice(1).map(m=>m+KEY),tEnd+BEAT/2,.016,5,.2,3200);}
   }
-  if(cb===48){cyc.finaleAt=ev.at;say(tr('say.finale'));}
-  if(cyc.finaleAt>0&&cb>=48&&cb<56)sky.flash=Math.max(sky.flash,still?.35:1);   // light washes across the sand on each downbeat
+  N.comboUntil=tEnd+BAR*1.5;
+  if(big){skyEvent(false,epic,true);sky.flash=Math.max(sky.flash,still?.3:.7);}   // the sky answers at once, while the phrase plays
+  threads.push({stars:[...list],pts:list.map(s=>[s.sx,s.sy]),times,end:tEnd,fade:0,lit:new Set(),n,combo:N.combo,kind:list.find(s=>s.kind<3)?.kind??3});
+  Hap.go([8,40,8]);
+}
+function burst(s,th){                                                   // a star rings out: sparks, and its light on the sand
+  s.lit=1;const c=['cream','glow','gold','cream'][s.kind];
+  for(let i=0;i<14;i++){const a=i/14*6.283+Math.random()*.3,v=40+Math.random()*80;
+    grains.push({x:s.sx,y:s.sy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:10,drag:2.2,life:.7+Math.random()*.6,age:0,c});}
+  light(s.sx,.55*(1+.1*Math.min(th.combo-1,4)),22,1.4);
+  const i=field.indexOf(s);if(i>=0)field.splice(i,1);
+}
+function finish(th){                                                    // the end of the phrase: a stronger flash, wider for a longer thread
+  const cx=th.pts.reduce((a,p)=>a+p[0],0)/th.n,n=th.n,cm=1+.15*Math.min(th.combo-1,4);
+  light(cx,Math.min(1.2,(.3+.08*n)*cm),Math.max(5,30-n*3.2),.9);
+  if(n>=6)sky.flash=Math.max(sky.flash,still?.25:.4+.06*(n-6));        // six or more light the dunes all around
+}
+function scatter(a,b,fast){                                             // a thread falls apart into sand, drifting with the wind
+  const ax=a.sx??a[0],ay=a.sy??a[1],bx=b.sx??b[0],by=b.sy??b[1],n=Math.max(4,Math.hypot(bx-ax,by-ay)/5|0);
+  for(let i=0;i<=n;i++){const f=i/n;grains.push({x:ax+(bx-ax)*f,y:ay+(by-ay)*f,vx:(fast?-30:10)+Math.random()*(fast?60:26),vy:(fast?-20:-6)+Math.random()*(fast?40:10),
+    g:fast?60:14,drag:0,life:fast?.45+Math.random()*.35:1.4+Math.random()*1.1,age:0,c:Math.random()<.6?'glow':'ember'});}
+}
+
+/* ---------- sky events: star trails, aurora and comet, in turn, for a thread of eight or more, every fourth phrase in a run
+   and half way through the night; the eclipse, for eleven or more or a run of eight. The night's finale is the Great
+   Constellation and then the sun. During an eclipse every star links ---------- */
+let ev=null;
+const sph=(y,e)=>[Math.sin(y)*Math.cos(e),Math.sin(e),Math.cos(y)*Math.cos(e)];
+function skyEvent(big,epic,earned){                                    // big: the finale's sun. epic: the eclipse. earned: called by a thread, so no rest needed
+  const tc=Snd.clock();
+  if(!big&&!epic&&(ev||N.phase!=='play'||(!earned&&tc<N.evCool)))return;   // one at a time; the eclipse may cut in
+  const kind=epic?2:big?4:[0,1,3][(N.evKind++)%3];
+  const dur=big?BAR*4:BAR*2;
+  ev={kind,t0:tc,dur,big,spin0:sky.spin,yaw:S.yaw,side:Math.random()<.5?-1:1};N.evCool=tc+dur+5;
+  if(kind===2){sky.ED=sph(S.yaw-.2,.42);once('eclipse');}
+  if(!Snd.ac)return;
+  const t=Snd.grid(2),ch=Snd.chordAt(t+.05);
+  if(kind===0)Snd.wheel(t,dur);
+  else if(kind===1)Snd.swell(ch.pad.slice(1).map(m=>m+12+KEY),t,big?.014:.011,Math.min(dur,big?14:8));
+  else if(kind===2)Snd.ominous(t,dur);
+  else if(kind===3)Snd.whoosh(t,dur*.85);
+  else Snd.sunrise(t,dur);
 }
 function updateSky(dt,tc){
   sky.flash*=Math.exp(-dt*(still?.8:1.6));
-  cyc.cpos=Snd.T0?((tc-Snd.T0)/BAR)%CYCLE:0;
-  if(cyc.finaleAt>0){
-    const f=clamp((tc-cyc.finaleAt)/(BAR*8),0,1),e=f*f*(3-2*f);
-    if(!still)sky.spin=cyc.spinBase+e*1.4;
-    sky.trail=Math.sin(Math.PI*f)*(still?.35:.6);
-    if(f>=1){cyc.finaleAt=-1;cyc.spinBase=sky.spin;sky.trail=0;}
+  for(let i=lights.length-1;i>=0;i--){const l=lights[i];l.s*=Math.exp(-dt*l.dec);if(l.s<.01)lights.splice(i,1);}
+  sky.kin+=(N.meter-sky.kin)*Math.min(1,dt*1.2);
+  let aur=0,ecl=0,trail=0,trl=0,com=0,day=0;
+  if(ev){
+    const a=tc-ev.t0,f=clamp(a/ev.dur,0,1),env=sm(0,1.6,a)*(1-sm(ev.dur-2.4,ev.dur,a));
+    if(ev.kind===0){const e=f*f*(3-2*f);if(!still)sky.spin=ev.spin0+e*(ev.big?1.4:.6);trail=Math.sin(Math.PI*f)*(still?.3:ev.big?.6:.4);trl=env;}
+    else if(ev.kind===1)aur=env*(ev.big?1:.75);
+    else if(ev.kind===2)ecl=env;
+    else if(ev.kind===3){                                               // the comet crosses high to low, its tail behind it
+      const at=p=>{p=clamp(p,0,1);return sph(ev.yaw+ev.side*(.95-1.8*p),.52-.38*p);},p=a/(ev.dur*.85);
+      sky.CH=at(p);sky.CT=at(p-.24);com=sm(0,.5,a)*(1-sm(ev.dur-1.2,ev.dur,a));}
+    else{                                                               // the sun rises on one side, arcs over and sets on the other
+      sky.SD=sph(ev.yaw+ev.side*(1.15-2.3*f),-.05+.62*Math.sin(Math.PI*f));day=sm(0,1.5,a)*(1-sm(ev.dur-1.5,ev.dur,a));}
+    if(a>ev.dur)ev=null;
   }
+  sky.aur=aur;sky.ecl=ecl;sky.trail=trail;sky.trl=trl;sky.com=com;sky.day=day;linkAll=ecl>.4||N.phase==='great';
 }
-cyc.spinBase=0;
+function onBar(e){
+  if(N.phase==='play'&&N.meter>=1&&!(stroke&&stroke.stars.length)){N.phase='great';N.gMade=false;ev=null;greatBegin(now());say(tr('say.great'));}
+  else if(N.phase==='fade'&&e.at>=N.fadeT+BAR*2){                       // a new night, in a new key
+    N.n++;N.meter=0;N.phase='play';N.half=false;N.combo=0;KEY=KEYS[N.n%KEYS.length];if(Snd.ac)Snd.retune();say(tr('say.night'));}
+  if(N.phase==='sun')sky.flash=Math.max(sky.flash,still?.3:.8);        // light washes over the sand on each downbeat
+}
 
 /* ---------- the sharp layer, drawn every frame ---------- */
-const rgba=(c,a)=>`rgba(${COL[c][0]},${COL[c][1]},${COL[c][2]},${a})`;
 function drawOverlay(t,tc,dt){
   g2.setTransform(DPR,0,0,DPR,0,0);g2.clearRect(0,0,W,H);g2.globalAlpha=1;g2.lineCap='round';g2.lineJoin='round';
-  /* constellations already in the sky */
-  const fadeEnd=1-sm(60,64,cyc.cpos);
-  for(let i=skyFigs.length-1;i>=0;i--)if(t-skyFigs[i].born>8)skyFigs.splice(i,1);   // they rise, shine a few seconds, then go
-  for(const fg of skyFigs){
-    const age=t-fg.born,k=still?1:sm(0,1,age/3.2),pts=[];
-    for(let i=0;i<fg.dirs.length;i++){
-      const d=rotv(fg.dirs[i],POLE,sky.spin),p=proj(VPD,d[0],d[1],d[2],0);
-      if(!p){pts.push(null);continue;}
-      pts.push([fg.from[i][0]+(p[0]-fg.from[i][0])*k,fg.from[i][1]+(p[1]-fg.from[i][1])*k]);
-      if(sky.trail>.001)for(let j=1;j<=30;j++){const q=rotv(fg.dirs[i],POLE,sky.spin-sky.trail*j/30),pp=proj(VPD,q[0],q[1],q[2],0);
-        if(pp){g2.globalAlpha=.5*(1-j/30)*fadeEnd;g2.fillStyle=rgba('glow',1);g2.fillRect(pp[0]-1,pp[1]-1,2,2);}}
-    }
-    const a=fadeEnd*(still?1:sm(0,.6,age))*(1-sm(6,8,age));
-    g2.globalAlpha=.32*a;g2.strokeStyle=rgba('rose',1);g2.lineWidth=1;g2.beginPath();
-    pts.forEach((p,i)=>{if(!p)return;if(i&&pts[i-1])g2.lineTo(p[0],p[1]);else g2.moveTo(p[0],p[1]);});g2.stroke();
-    pts.forEach((p,i)=>{if(p)drawSpr(fg.kinds[i],p[0],p[1],a*(.9-.3*k),.62-.18*k);});
-  }
-  if(sky.trail>.001||cyc.finaleAt>0){const p=proj(VPD,POLE[0],POLE[1],POLE[2],0);if(p)drawSpr(0,p[0],p[1],Math.min(1,sky.trail/.6*.9+.1),1);}  // the pole star
-  /* threads: the one you are drawing, and the ones playing back */
-  const line=(pts,a,w=1)=>{if(pts.length<2)return;
+  const line=(pts,a,c='glow',w=1)=>{if(pts.length<2)return;
     g2.globalAlpha=.16*a;g2.strokeStyle=rgba('ember',1);g2.lineWidth=7*w;g2.beginPath();pts.forEach((p,i)=>i?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.stroke();
-    g2.globalAlpha=.85*a;g2.strokeStyle=rgba('glow',1);g2.lineWidth=1.8*w;g2.stroke();};
+    g2.globalAlpha=.85*a;g2.strokeStyle=rgba(c,1);g2.lineWidth=1.8*w;g2.stroke();};
+  /* threads lit and playing: the pulse races along, each star rings out as it passes */
   for(let i=threads.length-1;i>=0;i--){
     const th=threads[i];
-    th.stars.forEach((s,j)=>{if(!th.lit.has(j)&&tc>=th.times[j]){th.lit.add(j);s.lit=1;}});
-    if(tc>th.end+.2){th.fade+=dt/1.4;
-      if(th.done.length&&!th.rose){th.rose=true;for(const g of th.done)rise(g,th.stars.filter(s=>s.g===g),t);}}
+    th.stars.forEach((s,j)=>{if(!th.lit.has(j)&&tc>=th.times[j]){th.lit.add(j);burst(s,th);}});
+    if(tc>th.end+.1&&!th.done){th.done=true;finish(th);}
+    if(tc>th.end+.2)th.fade+=dt/.9;
     if(th.fade>=1){threads.splice(i,1);continue;}
-    if(!th.gone)line(th.stars.map(s=>[s.sx,s.sy]),(1-th.fade)*(th.done.length?1:.7));
-    if(!th.gone&&tc>=th.times[0]&&tc<=th.end+.15&&th.stars.length>1){     // the pulse races along the thread, on the beat
+    line(th.pts,1-th.fade,KCOL[th.kind],1+.15*Math.min(th.combo-1,4));
+    if(tc>=th.times[0]&&tc<=th.end+.15){
       let j=0;while(j<th.times.length-2&&tc>=th.times[j+1])j++;
-      const f=clamp((tc-th.times[j])/(th.times[j+1]-th.times[j]),0,1),e=1-(1-f)*(1-f),a=th.stars[j],b=th.stars[j+1];
-      const x=a.sx+(b.sx-a.sx)*e,y=a.sy+(b.sy-a.sy)*e,fb=Math.max(0,e-.25),x0=a.sx+(b.sx-a.sx)*fb,y0=a.sy+(b.sy-a.sy)*fb;
-      g2.globalAlpha=.9;g2.strokeStyle=rgba('cream',1);g2.lineWidth=2.6;g2.beginPath();g2.moveTo(x0,y0);g2.lineTo(x,y);g2.stroke();
+      const f=clamp((tc-th.times[j])/(th.times[j+1]-th.times[j]),0,1),e=1-(1-f)*(1-f),a=th.pts[j],b=th.pts[j+1];
+      const x=a[0]+(b[0]-a[0])*e,y=a[1]+(b[1]-a[1])*e,fb=Math.max(0,e-.25),x0=a[0]+(b[0]-a[0])*fb,y0=a[1]+(b[1]-a[1])*fb;
+      g2.globalAlpha=.9;g2.strokeStyle=rgba('white',1);g2.lineWidth=2.6;g2.beginPath();g2.moveTo(x0,y0);g2.lineTo(x,y);g2.stroke();
       drawSpr(3,x,y,.95,.55);
     }
   }
+  /* snapped threads flash white and are gone; short ones that were let go just fade */
+  for(let i=snaps.length-1;i>=0;i--){const sn=snaps[i],a=(t-sn.t0)/(sn.soft?.6:.25);if(a>=1){snaps.splice(i,1);continue;}
+    if(sn.soft)line(sn.pts,(1-a)*.7,KCOL[Math.max(0,sn.kind)]);
+    else{g2.globalAlpha=1-a;g2.strokeStyle=rgba('white',1);g2.lineWidth=3*(1-a)+1;g2.beginPath();sn.pts.forEach((p,j)=>j?g2.lineTo(p[0],p[1]):g2.moveTo(p[0],p[1]));g2.stroke();}}
+  /* the thread you are drawing, and the line to your finger */
   if(stroke&&stroke.stars.length){
-    const pts=stroke.stars.map(s=>[s.sx,s.sy]);line(pts,1);
+    const c=KCOL[Math.max(0,stroke.kind)];line(stroke.stars.map(s=>[s.sx,s.sy]),1,c);
     const l=stroke.stars[stroke.stars.length-1];
-    g2.globalAlpha=.4;g2.strokeStyle=rgba('glow',1);g2.lineWidth=1.2;g2.beginPath();g2.moveTo(l.sx,l.sy);g2.lineTo(stroke.x,stroke.y);g2.stroke();
+    g2.globalAlpha=.4;g2.strokeStyle=rgba(c,1);g2.lineWidth=1.2;g2.beginPath();g2.moveTo(l.sx,l.sy);g2.lineTo(stroke.x,stroke.y);g2.stroke();
   }
-  /* sand from broken threads, square grains on the dither grid */
-  for(let i=sand.length-1;i>=0;i--){const p=sand[i];p.age+=dt;if(p.age>p.life){sand.splice(i,1);continue;}
-    p.vy+=14*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;g2.globalAlpha=.8*(1-p.age/p.life);g2.fillStyle=rgba(p.c,1);
-    g2.fillRect(Math.round(p.x/D)*D,Math.round(p.y/D)*D,D,D);}
-  /* the stars themselves */
-  for(const g of groups){if(!g.alive)continue;
-    for(const s of g.stars){if(s.vis<=.01)continue;
-      const inS=stroke&&stroke.stars.includes(s),bloom=1-sm(0,1.6,t-g.born);
-      if(bloom>0&&!still){g2.globalAlpha=.25*bloom;g2.strokeStyle=rgba('glow',1);g2.lineWidth=1;g2.beginPath();g2.arc(s.sx,s.sy,6+30*(1-bloom),0,6.283);g2.stroke();}
-      drawSpr(s.kind,s.sx,s.sy,s.vis);
-      drawSpr(3,s.sx,s.sy,Math.max(s.lit,inS?.45:0)*s.vis,.8+.4*s.lit);
-    }}
+  /* sand and sparks, square grains on the dither grid */
+  for(let i=grains.length-1;i>=0;i--){const p=grains[i];p.age+=dt;if(p.age>p.life){grains.splice(i,1);continue;}
+    const dr=Math.exp(-p.drag*dt);p.vx*=dr;p.vy=p.vy*dr+p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    g2.globalAlpha=.85*(1-p.age/p.life);g2.fillStyle=rgba(p.c,1);g2.fillRect(Math.round(p.x/D)*D,Math.round(p.y/D)*D,D,D);}
+  /* the stars. While you draw, the kinds that wouldn't fit dim a little */
+  const tracing=stroke&&stroke.stars.length&&stroke.kind>=0&&!linkAll;
+  for(const s of field){if(s.vis<=.01)continue;
+    let x=s.sx,y=s.sy;
+    if(!still){x+=Math.sin(t*.5+s.ph)*1.5;y+=Math.cos(t*.4+s.ph*1.3)*1.2;}
+    const sk=t-s.shake;if(sk<.35)x+=Math.sin(sk*70)*5*(1-sk/.35);
+    const a=s.vis*(tracing&&s.state==='free'&&s.kind!==3&&s.kind!==stroke.kind?.5:1);
+    const bloom=1-sm(0,1.4,t-s.born);
+    if(bloom>0&&bloom<1&&!still){g2.globalAlpha=.25*bloom;g2.strokeStyle=rgba('glow',1);g2.lineWidth=1;g2.beginPath();g2.arc(x,y,8+34*(1-bloom),0,6.283);g2.stroke();}
+    if(s.kind<3)drawSpr(s.kind,x,y,a);
+    else{                                                                // a pulsar: turns through the three kinds inside a beating ring
+      const p=(t*.6+s.ph)%3,k=Math.floor(p),f=sm(.55,1,p-k);
+      drawSpr(k,x,y,a*(1-f)*.9);drawSpr((k+1)%3,x,y,a*f*.9);
+      const R=(phone?17:15)*Z+(still?0:3*Math.sin(t*3+s.ph));
+      g2.globalAlpha=.6*a;g2.strokeStyle=rgba('white',1);g2.lineWidth=1.3;g2.beginPath();g2.arc(x,y,R,0,6.283);g2.stroke();
+      g2.globalAlpha=.25*a;g2.beginPath();g2.arc(x,y,R*1.6,0,6.283);g2.stroke();
+    }
+    drawSpr(3,x,y,Math.max(s.lit,s.state!=='free'?.5:0)*s.vis,.8+.4*s.lit);
+    if(sk<.35){g2.globalAlpha=1-sk/.35;g2.strokeStyle=rgba('white',1);g2.lineWidth=2;g2.beginPath();g2.arc(x,y,12+20*sk,0,6.283);g2.stroke();}
+  }
   g2.globalAlpha=1;
 }
 
-/* ---------- input: drag anywhere to trace, let go to ignite. A short tap does nothing ---------- */
+/* ---------- input: drag anywhere to trace, let go to light. A short tap does nothing ---------- */
 cv.addEventListener('pointerdown',e=>{
   if(!began)return;
   if(stroke&&stroke.pid!==e.pointerId)return;
-  stroke={pid:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,stars:[],lastT:now()};
+  stroke={pid:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,stars:[],kind:-1,cool:0};
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
-  aim(e,true);
+  aim(e);
 });
 cv.addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse'||(stroke&&e.pointerId===stroke.pid))aim(e,!!stroke);
+  if(e.pointerType==='mouse'||(stroke&&e.pointerId===stroke.pid))aim(e);
   if(!stroke||e.pointerId!==stroke.pid)return;
   const x=e.clientX,y=e.clientY,px_=stroke.x,py_=stroke.y;stroke.x=x;stroke.y=y;
-  if(!stroke.moved&&Math.hypot(x-stroke.x0,y-stroke.y0)>8)stroke.moved=true;
+  if(!stroke.moved&&Math.hypot(x-stroke.x0,y-stroke.y0)>8){stroke.moved=true;sweep(stroke.x0,stroke.y0,x,y,now());return;}
   if(stroke.moved)sweep(px_,py_,x,y,now());
 });
-const up=e=>{if(!stroke||e.pointerId!==stroke.pid)return;release(stroke,false);stroke=null;if(e.pointerType!=='mouse')aimRest();};
+const up=e=>{if(!stroke||e.pointerId!==stroke.pid)return;release(stroke);stroke=null;if(e.pointerType!=='mouse')S.rest=now()+2.5;};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-function aim(e){S.rest=0;S.tx=clamp((e.clientX/W-.5)*2,-1,1);S.ty=clamp(-(e.clientY/H-.45)*2,-1,1);}
-function aimRest(){S.rest=now()+2.5;}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&stroke){release(stroke,false);stroke=null;}});
-/* wandering off for more than about a beat ends the thread */
-function checkWander(t){
-  if(!stroke||!stroke.stars.length)return;
-  const l=stroke.stars[stroke.stars.length-1];
-  if(t-stroke.lastT>BEAT*1.3&&Math.hypot(stroke.x-l.sx,stroke.y-l.sy)>pickR()*2.2){
-    release(stroke,true);
-    stroke={pid:stroke.pid,x:stroke.x,y:stroke.y,x0:stroke.x,y0:stroke.y,moved:true,stars:[],lastT:t};
-  }
-}
+function aim(e){S.rest=0;S.tx=clamp((e.clientX/W-.5)*2,-1,1);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stroke){release(stroke);stroke=null;}});
 
 /* ---------- shared UI ---------- */
 Calmwell.menu($('#cog'),{app:'umbra',hap:Hap});
@@ -793,22 +1049,26 @@ $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
   if(!Snd.ac){Snd.T0=now()+.3;Snd.stepN=0;Snd.next=Snd.T0;}
   began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');say(tr('say.start'));
+  const t=now();for(const v of[.45,.18])spawnCluster(t,v);nextSpawn=t+2;   // a few stars already up
 };
 /* without sound the night still keeps time */
-setInterval(()=>{if(began&&!Snd.ac){while(Snd.next<now()+.15){const s=Snd.stepN,e=s%16,bar=Math.floor(s/16);if(e===0)events.push({at:Snd.next,bar,cb:bar%CYCLE});Snd.stepN++;Snd.next=Snd.T0+Snd.stepN*BEAT/4;}}},25);
+setInterval(()=>{if(began&&!Snd.ac){while(Snd.next<now()+.15){const s=Snd.stepN;if(s%16===0)events.push({at:Snd.next,bar:Math.floor(s/16)});Snd.stepN++;Snd.next=Snd.T0+Snd.stepN*BEAT/4;}}},25);
 
+const events=[];
 let last=now();
 function frame(){
   const t=now(),dt=Math.min(.05,t-last);last=t;
   const tc=Snd.clock();
   events.sort((a,b)=>a.at-b.at);while(events.length&&events[0].at<=tc)onBar(events.shift());
+  if(N.phase==='great'&&N.gMade&&!field.some(s=>s.con)){N.phase='sun';N.finBar=-1;skyEvent(true);}   // the figure is complete: the sun
+  else if(N.phase==='sun'&&!ev){N.phase='fade';N.fadeT=tc;}
   step(dt,t);ensureChunks(false);updateSky(dt,tc);render(t);
-  updateGroups(dt,t);checkWander(t);drawOverlay(t,tc,dt);
+  updateField(dt,t);drawOverlay(t,tc,dt);
   requestAnimationFrame(frame);
 }
 resize();addEventListener('resize',resize);ensureChunks(true);
-if(location.hash==='#debug')window.__umbra={S,groups,threads,skyFigs,sky,cyc,Snd,events,step,render,drawOverlay,updateGroups,updateSky,ensureChunks,onBar,spawnGroup,
-  begin:()=>$('#go').click(),get stroke(){return stroke;}};
+if(location.hash==='#debug')window.__umbra={S,N,field,threads,sky,lights,Snd,events,spawnCluster,skyEvent,addStar,band,
+  begin:()=>$('#go').click(),get stroke(){return stroke;},get ev(){return ev;},fill:v=>{N.meter=v;}};
 requestAnimationFrame(frame);
 })();
 </script>

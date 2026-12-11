@@ -14,6 +14,7 @@ General notes
 
 --- 
 
+## My impressions
 
 Best so far - I'd pick them as the curated, distuinguished games at the top of selection
 - Breath - guided meditation companion
@@ -39,6 +40,7 @@ Experimental - interesting idea, but can be very confusing for user
 
 --- 
 
+## Improvement ideas, per game
 
 Breath
 - needs more user testing with actually doing full practice along the app guidance
@@ -79,18 +81,7 @@ Grove
 - progression tracking - just internal info how far player went, to skip onboarding levels on a replay. No rowcounter in UI. 
 
 Umbra
-- stars design is boring compared to illustration on launch screen - I guess we can just make them bigger
-- make no camera movement up and down
-- Camera movement with touch control is weird. It jaws left/right depending where on screen we'll tap. Makes stars selection inprecise, because view moves on the moment of touching screen. Instead maybe move on drag based on movement delta? Bring to center on release. Can we even distuinguish between mouse and touch? Or alternatively, keep stars static on screen. Camera movement only moves background and 3D desert
-- game is boring - you connect dots and it plays random notes, one pattern after another
-  - add some puzzle - ie figure out how to connect based on some rules, stars of different types and you clear them? Fantavision inspiration? 
-  - add some means of creative expression (generative system, mandala style) - again, fantavision?
-  - clear gameplay rhythm, we have good bones in form of special effects, but it feels random
-- idea: inspired by fantavision
-  - Player can only connect stars of the same shape/color/type. 
-  - Player needs to be careful. Connecting star of incompatible type fails the chain. Quick effect (current one is slow). Player can 
-- 3D is not adding anything aside of being cool backdrop. Idea: add more lighting effects. Let player interactions of selecting stars faintly light up the desert at the corresponding angle. Completed selection triggers stronger light flash effect.
-- sound is too dark and slow. Try another scale. Maintain jazzy mood of the night. Lighter magical feel, less melancholic. Increase bpm a bit.
+- playtest and record more feedback
 
 Mandala
 - only thing that frustrates me is that, in order to hold or swipe, to make other kind of sound, I need to also tap, which plays the single bell sound. Any ideas how to overcome

@@ -21,7 +21,7 @@ In launcher order.
 | Ripples | Listening | A rhythm echo game. |
 | Duets | Listening | Drum along with a partner who listens. |
 | Resonance | Listening | Find a note by ear while the sand on a plate draws its pattern. |
-| Umbra | Listening | Draw stars into constellations over a desert and hear them sing. |
+| Umbra | Listening | Link stars of one kind over a night desert to light it up. |
 | Grove | Thinking | Send swarms of seeds between drifting islands and win back the land. |
 | Nonogram | Thinking | Fill squares to reveal a picture, using the numbers as clues. |
 | Sweeper | Thinking | Minesweeper without the explosions. |
