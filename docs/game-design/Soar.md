@@ -19,7 +19,7 @@ The guiding rule is that nothing snaps or bounces: turns, pitch, lift and speed 
 
 - **Speed is energy.** Cruise settles around 30 m/s, dives build up to 80, climbing spends it.
 - **You never stall.** Below 16 m/s the eagle flaps on its own, keeps a little speed and climbs gently.
-- **Wing beat.** A smooth push forward and up over most of a second, for regaining speed and height. It is deliberately weaker than dives and wind streams (it adds 7 m/s and never takes you past 42). You have three, shown as small bars at the bottom; one returns every 3.5 s.
+- **Wing beat.** A smooth push forward and up over most of a second, for regaining speed and height. It is deliberately weaker than dives and wind streams (it adds 7 m/s and never takes you past 42). You have three, shown as small bars at the bottom; one returns every 3.5 s. A new beat can't start until the last one has finished (0.8 s).
 - **Terrain.** The eagle stays a few metres above ground and water, and starts climbing before it reaches a cliff.
 - **Direction.** You can turn about 70° either side of the way down the canyon, never back. Turning gets heavier near that limit.
 - **Bounds.** A soft ceiling at 320 m lets you climb high for long dives. Far out over the mesas, the wind eases you back toward the canyon.

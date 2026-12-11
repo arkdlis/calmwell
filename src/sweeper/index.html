@@ -53,7 +53,7 @@ const tx=Calmwell.i18n({en:{
   how:'Stuknij kafelek, by go odsłonić. Liczba pokazuje, ile min się z nim styka.<br>Przytrzymaj (albo przełącz na Flagę), by oznaczyć minę. Stuknij liczbę, której wszystkie miny są oznaczone, by odsłonić pola wokół niej.<br>Trafienie w minę nie kończy rundy. Każdą planszę da się rozwiązać bez zgadywania.',
   mine:['Trafiona mina. Gramy dalej.','To była mina. Runda trwa.','Trafiona mina. Nic się nie stało.'],
   clear:['Plansza czysta.','Wszystko czyste.','Plansza oczyszczona.'], perfect:'Plansza czysta. Bez trafionych min.',
-  next:['Nowa plansza.','Nowa plansza. Bez pośpiechu.'], start:'Stuknij kafelek, by zacząć.', left:'zostało',
+  next:['Nowa plansza.','Nowa plansza. Bez pośpiechu.'], start:'Stuknij kafelek, by zacząć.', left:'czysto',
   stats:'Oczyszczone plansze {a} · bez trafionych min {b}'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
@@ -70,7 +70,7 @@ const FS=`#version 300 es
 precision highp float;
 uniform vec2 res,org,dims,hover;
 uniform vec3 press;
-uniform float px,time,D,C,gap,shown,calm,clearT,hasInk;
+uniform float px,time,ftime,D,C,gap,shown,calm,clearT,hasInk;
 uniform vec4 rip[4];
 uniform highp sampler2D st;
 uniform sampler2D ink;
@@ -85,7 +85,7 @@ float near(float a,float b){return 1.-step(.5,abs(a-b));}
 
 vec3 fog(vec2 p,vec2 bc,float R,float turb,out float rw){
   vec2 q=(p-bc)/R;
-  float t=time*.22;
+  float t=ftime*.22;
   rw=0.;
   for(int i=0;i<4;i++){
     vec4 r=rip[i];float age=time-r.z;
@@ -156,7 +156,7 @@ void main(){
       cell=mix(hidden,NIGHT*.32,dot_);
       cell+=GLOW*.6*exp(-pow((d-.235)*22.,2.))*fi;
     }else if(near(state,3.)>0.){
-      vec3 vd=NIGHT*.42+EMBER*(.32+.12*sin(time*1.4+ci.x))*exp(-pow((d-.3)*9.,2.))+EMBER*.6*exp(-max(age,0.)*1.4);
+      vec3 vd=NIGHT*.42+EMBER*(.32+.12*sin(ftime*1.4+ci.x))*exp(-pow((d-.3)*9.,2.))+EMBER*.6*exp(-max(age,0.)*1.4);
       cell=mix(hidden,vd,settle);
     }else if(near(state,4.)>0.){
       float fi=step(bay+.001,clamp((time-t1)*2.,0.,1.));
@@ -173,7 +173,7 @@ void main(){
   if(ca>0.)col+=GLOW*.28*exp(-pow((rr-ca*1.1)*3.,2.))*exp(-ca*.6);
 
   col=floor(col*28.+bay)/28.;
-  col+=(hash(dc+fract(time))-.5)*.025;
+  col+=(hash(dc+fract(ftime))-.5)*.025;
   col*=1.-.45*pow(length(frag/res-.5)*1.25,2.);
   if(inside&&hasInk>.5&&near(state,1.)>0.){
     vec4 k=texture(ink,frag/res);
@@ -194,7 +194,7 @@ let prog;const U={};
     gl.attachShader(prog,s);
   }
   gl.linkProgram(prog);gl.useProgram(prog);
-  for(const n of ['res','org','dims','hover','press','px','time','D','C','gap','shown','calm','clearT','hasInk','rip','st','ink'])U[n]=gl.getUniformLocation(prog,n);
+  for(const n of ['res','org','dims','hover','press','px','time','ftime','D','C','gap','shown','calm','clearT','hasInk','rip','st','ink'])U[n]=gl.getUniformLocation(prog,n);
   gl.uniform1i(U.st,0);gl.uniform1i(U.ink,1);
 }
 const mkTex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -223,7 +223,7 @@ const cellCenter=i=>{const [sx,sy]=toS(i);return[ox+(sx+.5)*C,oy+(sy+.5)*C];};
 let mine,num,st,tR,tF,generated=false,total=0,mines=0,opened=0,disturb=0,done=true,field=1,began=false;
 let clearT=-99,calm=0,shownFrom=0,shownTo=0,shownT0=0,shownDur=1.8;
 const rip=new Float32Array(16).fill(-99);let ripI=0;
-function addRipple(x,y,s){rip.set([x,y,now(),s],ripI*4);ripI=(ripI+1)%4;}
+function addRipple(x,y,s){if(still)return;rip.set([x,y,now(),s],ripI*4);ripI=(ripI+1)%4;}
 function nb(i,fn){const x=i%cols,y=(i/cols)|0;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;
     const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<cols&&b<rows)fn(b*cols+a);}}
@@ -275,12 +275,13 @@ function generate(first){
   let want=Math.min(mines,pool.length-1);
   const t=performance.now();
   for(let at=0;;at++){
-    if(at&&at%80===0)want=Math.max(1,want-1);
+    if(performance.now()-t>900)want=Math.max(1,Math.floor(want*.9));   // out of time: thin much faster
+    else if(at&&at%80===0)want=Math.max(1,want-1);
     const m=new Uint8Array(total);
     for(let j=pool.length-1,c=0;c<want;j--,c++){const r=(Math.random()*(j+1))|0;[pool[j],pool[r]]=[pool[r],pool[j]];m[pool[j]]=1;}
     const nm=new Uint8Array(total);
     for(let i=0;i<total;i++)if(!m[i]){let c=0;nb(i,j=>c+=m[j]);nm[i]=c;}
-    if(solvable(m,nm,first)||performance.now()-t>900){mine=m;num=nm;mines=want;break;}
+    if(solvable(m,nm,first)){mine=m;num=nm;mines=want;break;}
   }
   generated=true;
 }
@@ -290,7 +291,7 @@ function flood(start){
   const q=[[start,0]],seen=new Set([start]);let count=0;const t=now();
   while(q.length){const [i,dep]=q.shift();
     if(st[i]!==0||mine[i])continue;
-    st[i]=1;tR[i]=t+Math.min(dep,24)*.04;opened++;count++;
+    st[i]=1;tR[i]=still?t:t+Math.min(dep,24)*.04;opened++;count++;
     if(!num[i])nb(i,j=>{if(!seen.has(j)&&st[j]===0){seen.add(j);q.push([j,dep+1]);}});}
   return count;
 }
@@ -317,8 +318,8 @@ function toggleFlag(i){
 }
 function finish(){
   done=true;const t=now();
-  for(let i=0;i<total;i++)if(mine[i]&&st[i]!==3){st[i]=4;tF[i]=t+.3+Math.random()*.8;}
-  clearT=t;calm=1;upload();hudCount();
+  for(let i=0;i<total;i++)if(mine[i]&&st[i]!==3){st[i]=4;tF[i]=still?t:t+.3+Math.random()*.8;}
+  if(!still)clearT=t;calm=1;upload();hudCount();
   Snd.clear();Hap.go([12,110,12,110,24]);
   store.fields++;if(!disturb)store.still++;save();
   say(disturb?pick(tx.list('clear')):tx('perfect'));
@@ -364,7 +365,7 @@ function resize(){
   if(!st||!generated)newBoard();
   else{fit();upload();sizeInk();}
 }
-function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=dur;}
+function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=still?.35:dur;}
 function shownNow(){const x=Math.min(Math.max((now()-shownT0)/shownDur,0),1),e=x*x*(3-2*x);return shownFrom+(shownTo-shownFrom)*e;}
 
 /* ---------- input ---------- */
@@ -378,7 +379,11 @@ function tap(i){
   if(st[i]===0)reveal([i]);else if(st[i]===1)chord(i);else Snd.tick(.4);
 }
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+function release(lifted){clearTimeout(pd.timer);
+  const p=pd;pd=null;press=[-1,-1,-1];
+  if(lifted&&!p.fired&&canPlay())tap(p.c.i);}
 cv.addEventListener('pointerdown',e=>{
+  if(pd)release(true);   // a second finger landed: the first one's tap counts now
   if(!canPlay())return;const c=cellAt(e.clientX,e.clientY);if(!c)return;
   if(e.button===2){if(st[c.i]===1)chord(c.i);else if(generated)toggleFlag(c.i);return;}
   if(e.button!==0)return;
@@ -395,9 +400,7 @@ cv.addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse'){const c=cellAt(e.clientX,e.clientY);hover=c?[c.sx,c.sy]:[-1,-1];}
   if(pd&&pd.id===e.pointerId&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>14){clearTimeout(pd.timer);pd=null;press=[-1,-1,-1];}
 });
-const end=e=>{if(!pd||pd.id!==e.pointerId)return;clearTimeout(pd.timer);
-  const p=pd;pd=null;press=[-1,-1,-1];
-  if(e.type==='pointerup'&&!p.fired&&canPlay())tap(p.c.i);};
+const end=e=>{if(pd&&pd.id===e.pointerId)release(e.type==='pointerup');};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 cv.addEventListener('pointerleave',()=>hover=[-1,-1]);
 $('#flag').onclick=()=>{flagMode=!flagMode;$('#flag').setAttribute('aria-pressed',flagMode);};
@@ -485,7 +488,7 @@ function frame(){
   const target=generated?opened/Math.max(1,total-mines):0;
   calm+=(Math.max(target,done&&generated?1:0)-calm)*.03;
   gl.uniform2f(U.res,cv.width,cv.height);gl.uniform1f(U.px,px);
-  gl.uniform1f(U.time,t);gl.uniform1f(U.D,D);gl.uniform1f(U.C,C);
+  gl.uniform1f(U.time,t);gl.uniform1f(U.ftime,still?12:t);gl.uniform1f(U.D,D);gl.uniform1f(U.C,C);
   gl.uniform1f(U.gap,Math.max(D*.5,C*.035));
   gl.uniform2f(U.org,ox,oy);gl.uniform2f(U.dims,GW,GH);
   gl.uniform2f(U.hover,hover[0],hover[1]);gl.uniform3f(U.press,press[0],press[1],press[2]);

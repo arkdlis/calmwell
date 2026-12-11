@@ -13,7 +13,7 @@ The pond is a clock: one turn of the hand around the rim is one bar of four beat
 
 A word in the middle of the pond says whose turn it is (Listen, Echo, Play along, Keep going, Your part, Breathe). In the last two beats before the turn changes it counts down ("Echo in 2"), with a click leading into your turn.
 
-The beat never stops between turns. **Pause** is in the top bar, and **Leave** appears while paused. Tapping the title also returns to the intro. Opening the settings or Timing, or hiding the tab, pauses too; resuming starts with a "Ready" bar.
+The beat never stops between turns. **Pause** is in the top bar, and **Leave** appears while paused. Tapping the title also returns to the intro. Opening the settings or Timing, or hiding the tab, pauses too; resuming starts with a "Ready" bar, and an interrupted Keep going or Weave round starts over.
 
 ## Rounds
 

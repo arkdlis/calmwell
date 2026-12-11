@@ -80,7 +80,7 @@ const tr=Calmwell.i18n({en:{
   'i.site':' It is the last island of the row: plant the Heart here to move north.',
   'i.heart':'Grows seeds, faster with more seeds orbiting it. It can\'t be taken and wears down rival seeds that circle it. It moves north each time you take a row.',
   'i.seed':'Grows a seed every few pulses, faster with more seeds orbiting it, until the island holds {cap}.',
-  'i.bramble':'Stores up to {cap} seeds as berries (now {n}). About every {s} s it sends a wave that strikes up to {p} seeds of the other side. Planets block the wave. Stored seeds come out to defend. The arc around it fills before each wave.',
+  'i.bramble':'Stores up to {cap} seeds as berries (now {n}). About every {s} s it sends a wave that strikes up to {p} seeds of the other side. Planets block the wave. Stored seeds come out to defend, or when you send more than are orbiting. The arc around it fills before each wave.',
   'i.bloom':'Ripens, then bursts into {n} spores a moment after enemy seeds enter the dotted ring. Each spore can take two enemy seeds; they fight for about {s} s and pass through Bramble waves. One burst, then the island is empty.',
   'i.sun':'Seeders and the Heart inside the dotted ring grow 60% faster. In about {s} s it goes nova and takes every tenth seed its wave reaches in sight, on both sides.',
   'i.lure':'Draws enemy seeds from islands inside the dotted ring. One enemy seed takes it, and then it is free land. It withers in about {s} s.',
@@ -113,7 +113,7 @@ const tr=Calmwell.i18n({en:{
   'i.site':' To ostatnia wyspa w rzędzie: posadź tu Serce, by ruszyć na północ.',
   'i.heart':'Rodzi nasiona, szybciej, gdy więcej ich wokół krąży. Nie da się go zdobyć, a obce nasiona wokół niego słabną. Przenosi się na północ z każdym zdobytym rzędem.',
   'i.seed':'Rodzi nasiono co kilka pulsów, szybciej, gdy więcej ich wokół krąży, aż wyspa pomieści {cap}.',
-  'i.bramble':'Przechowuje do {cap} nasion jako owoce (teraz {n}). Mniej więcej co {s} s wysyła falę, która razi do {p} nasion drugiej strony. Planety zasłaniają falę. Przechowane nasiona wychodzą bronić wyspy. Łuk wokół wypełnia się przed każdą falą.',
+  'i.bramble':'Przechowuje do {cap} nasion jako owoce (teraz {n}). Mniej więcej co {s} s wysyła falę, która razi do {p} nasion drugiej strony. Planety zasłaniają falę. Przechowane nasiona wychodzą bronić wyspy albo gdy wysyłasz więcej, niż ją okrąża. Łuk wokół wypełnia się przed każdą falą.',
   'i.bloom':'Dojrzewa, a potem wybucha {n} zarodnikami chwilę po tym, jak wrogie nasiona wejdą w kropkowany krąg. Każdy zarodnik może zabrać dwa wrogie nasiona; walczą przez około {s} s i przechodzą przez fale Jeżyn. Jeden wybuch, potem wyspa jest pusta.',
   'i.sun':'Siewcy i Serce w kropkowanym kręgu rosną o 60% szybciej. Za około {s} s wybucha i zabiera co dziesiąte nasiono, do którego dotrze jego fala, po obu stronach.',
   'i.lure':'Przyciąga wrogie nasiona z wysp w kropkowanym kręgu. Jedno wrogie nasiono ją zdobywa i staje się wolną ziemią. Więdnie za około {s} s.',
@@ -996,8 +996,9 @@ cv.addEventListener('pointermove',e=>{
   if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)>12)drag.moved=true;
   if(!drag.frozen&&Math.hypot(drag.x-drag.I.cx,drag.y-drag.I.cy)>irad(drag.I)*1.9)drag.frozen=true;   // leaving the island sets the amount
 });
-const canSend=I=>I.alive&&I.owner===1&&I.np>0;          // seeds leave only from your own islands
-const sendCount=d=>Math.max(1,Math.min(d.I.np,d.n));
+const sendable=I=>I.np+(I.plant==='bramble'?I.store:0);  // a Bramble's berries can be sent too
+const canSend=I=>I.alive&&I.owner===1&&sendable(I)>0;   // seeds leave only from your own islands
+const sendCount=d=>Math.max(1,Math.min(sendable(d.I),d.n));
 cv.addEventListener('pointerup',e=>{
   if(!drag||e.pointerId!==drag.id)return;
   const d=drag;drag=null;const t=clock();
@@ -1385,7 +1386,7 @@ function update(dt,t){
   parts=parts.filter(p=>t-p.t0<p.life);
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*2.2;p.vy*=1-dt*2.2;}
   zaps=zaps.filter(z=>t-z.t<.5);hops=hops.filter(h=>t-h.t0<h.dur+.2);
-  if(drag&&!drag.frozen&&canSend(drag.I)){const n=Math.min(drag.I.np,1+Math.floor((performance.now()-drag.t0)/1000/T.holdPer));if(n>drag.n&&n%5===0)Hap.go(4);drag.n=n;if(n>=drag.I.np&&!drag.full){drag.full=true;Hap.go(10);}}
+  if(drag&&!drag.frozen&&canSend(drag.I)){const n=Math.min(sendable(drag.I),1+Math.floor((performance.now()-drag.t0)/1000/T.holdPer));if(n>drag.n&&n%5===0)Hap.go(4);drag.n=n;if(n>=sendable(drag.I)&&!drag.full){drag.full=true;Hap.go(10);}}
   if(t>=tIsl){islandTick(t);tIsl=t+.4;}
   if(t>=tTrim){trimTick(t);tTrim=t+T.trim;}
   if(t>=tSec){rivalTick(t);rallyTick(t);advanceTick(t);tSec=t+1;}
@@ -1403,10 +1404,11 @@ tr.on(()=>{showStats();showRow();if(pickI)renderPick();if(infoI)showInfo(infoI);
 let startT=0;
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
+  store.unl={};                                   // every journey learns its trees again (before setup, which places them)
   const t=clock();setup(t);
   stepN=0;stepT=t+.25;lastT=t;tIsl=t+1;tTrim=t+2;tSec=t+1;startT=performance.now()/1000;
   began=true;intro.classList.add('gone');hud.classList.add('on');
-  store.games++;store.unl={};Calmwell.save('grove',store);showRow();   // every journey learns its trees again
+  store.games++;Calmwell.save('grove',store);showRow();
   say(tr('say.start'));
 };
 

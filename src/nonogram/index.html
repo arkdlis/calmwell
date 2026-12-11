@@ -522,8 +522,11 @@ const sameClue=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 const rowCells=y=>Array.from({length:N},(_,x)=>st[y*N+x]===1?1:0);
 const colCells=x=>Array.from({length:N},(_,y)=>st[y*N+x]===1?1:0);
 
-function loadPuzzle(n,lv,seed,cells){
-  N=n;LV=lv;pz=makePuzzle(N,seed,LV);
+function loadPuzzle(n,lv,seed,cells,sol){
+  N=n;LV=lv;
+  // the saved picture wins: generation has a time cutoff, so the same seed can give another one
+  if(sol&&sol.length===N*N){const p=Uint8Array.from(sol,Number);pz={seed,sol:p,...cluesFor(N,p)};}
+  else pz=makePuzzle(N,seed,LV);
   st=new Uint8Array(N*N);tc=new Float32Array(N*N).fill(-99);th=new Float32Array(N*N).fill(-99);pv=new Uint8Array(N*N);
   if(cells&&cells.length===N*N)for(let i=0;i<N*N;i++)st[i]=+cells[i]||0;
   undoS=[];redoS=[];done=false;solvedT=-99;clueFade=0;cross=[-9,-9,-99];drag=null;
@@ -599,9 +602,10 @@ function start(n,lv){
   let cur=store.cur[key(n,lv)];
   if(!cur){cur=store.cur[key(n,lv)]={seed:newSeed(),cells:''};}
   store.size=n;store.level=lv;save();
-  loadPuzzle(n,lv,cur.seed,cur.cells);
+  loadPuzzle(n,lv,cur.seed,cur.cells,cur.sol);
+  persist();
 }
-function persist(){if(done)return;store.cur[key(N,LV)]={seed:pz.seed,cells:Array.from(st).join('')};save();}
+function persist(){if(done)return;store.cur[key(N,LV)]={seed:pz.seed,sol:pz.sol.join(''),cells:Array.from(st).join('')};save();}
 function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=still?.35:dur;}
 function shownNow(){const x=Math.min(Math.max((now()-shownT0)/shownDur,0),1),e=x*x*(3-2*x);return shownFrom+(shownTo-shownFrom)*e;}
 
@@ -782,7 +786,7 @@ function next(n,lv=LV){
 function pickRows(){
   for(const id of ['intro','hud','after']){
     const sizes=$('#'+id+'Sizes'),levels=$('#'+id+'Levels');
-    const curN=id==='intro'?+store.size:N,curL=id==='intro'?+store.level:LV;
+    const curN=id==='hud'?N:+store.size,curL=id==='hud'?LV:+store.level;   // intro and after a solve show the pending choice
     sizes.textContent='';levels.textContent='';let locked=false;
     for(const n of SIZES){
       const b=document.createElement('button');b.textContent=n+' × '+n;

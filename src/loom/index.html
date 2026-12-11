@@ -391,7 +391,6 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
 (()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const tr=Calmwell.i18n({en:{
-  'game.loom.name':'Loom','game.loom.kind':'Making','kind.making':'Making',
   'game.loom.desc':'Five instruments around a turning wheel. Kindle a song, play over it, keep what you like, and switch patterns to build it up.',
   'how.1':'<b>The wheel</b> goes round once a bar; the top is the one. Its rings are the bars of the instrument you play, the chords sit on the rim, and the progression is written in the middle.',
   'how.2':'Press play, then <b>play</b> the pads of the instrument you tapped; the rings show what you played. Liked it? <b>Keep</b> puts it in the slot and plays it at once, from the bar you are in. <b>Fresh</b> forgets it. <b>Bars</b> sets how long the slot is. Hold <b>Clear</b> to empty it.',
@@ -427,10 +426,10 @@ const tr=Calmwell.i18n({en:{
   'u.density':'Density','u.wander':'Wander','u.mood':'the mood','u.metre':'the metre','u.tempo':'the tempo','u.kindle':'Kindle',
   kindled:'A new start: {mood}, {metre}, {bpm} a minute.',empty:'An empty loom. Play the pads and keep, or grow one in Steps.',
   welcome:'Welcome back. Press play.',
-  'how.6':'<b>Mix</b> plays the song: tap a name to mute it, hold it for solo, and turn the strips into Level, Tone or FX. On FX, pick an effect and hold a strip: higher is more. <b>Jam</b> scrolls what is coming, so you can play along on a real instrument; <b>I\'ll play it</b> silences that part. Played something good on its keys? <b>Keep</b> adds it to the part; with I\'ll play it on, it replaces the part.',
+  'how.6':'<b>Mix</b> plays the song: tap a name to mute it, hold it for solo, and turn the strips into Level, Tone or FX. On FX, pick an effect and hold a strip: higher is more, except for Muffle, where lower is more. <b>Jam</b> scrolls what is coming, so you can play along on a real instrument; <b>I\'ll play it</b> silences that part. Played something good on its keys? <b>Keep</b> adds it to the part; with I\'ll play it on, it replaces the part.',
   vCreate:'Create',vMix:'Mix',vJam:'Jam',metro:'Metronome',metroOn:'Metronome on.',metroOff:'Metronome off.',
   tone:'Tone',fx:'FX','fx.muffle':'Muffle','fx.echo':'Echo','fx.space':'Space','fx.stutter':'Stutter',echo:'Echo',tilt:'Tilt',
-  mMuted:'{t} muted.',mBack:'{t} back on.',soloOn:'Solo: {t}.',soloOff:'Solo off.',fxHint:'Hold a strip: higher is more.',
+  mMuted:'{t} muted.',mBack:'{t} back on.',soloOn:'Solo: {t}.',soloOff:'Solo off.',fxHint:'Hold a strip: higher is more (Muffle: lower).',
   'fxSay.muffle':'Muffle: hold a strip to close it in.','fxSay.echo':'Echo: hold a strip to throw it into the echo.','fxSay.space':'Space: hold a strip to send it far away.','fxSay.stutter':'Stutter: hold a strip; higher chops faster.','fxSay.mixed':'Hold a strip to punch in its effect.',
   part:'Part',iplay:'I\'ll play it',iplayOn:'{t} is silent: the part is yours.',iplayOff:'{t} plays again.',patterns:'Patterns',
   key:'Key',myInst:'My instrument',easyKey:'Easy key',keyCap:'{t} {m} · {a}',noAcc:'no \u266f or \u266d',keySet:'Key: {k}.',nextC:'next {c}',jHow:'How',
@@ -479,10 +478,10 @@ const tr=Calmwell.i18n({en:{
   'u.density':'gęstość','u.wander':'wędrówka','u.mood':'nastrój','u.metre':'metrum','u.tempo':'tempo','u.kindle':'rozpalenie',
   kindled:'Nowy początek: {mood}, {metre}, {bpm} na minutę.',empty:'Puste krosno. Zagraj na padach i zachowaj albo wyhoduj wzór w Krokach.',
   welcome:'Witaj z powrotem. Wciśnij Graj.',
-  'how.6':'<b>Miks</b> to granie piosenki: stuknij nazwę, by wyciszyć instrument, przytrzymaj, by grał solo, a paski przełączaj między Głośnością, Barwą i Efektami. W Efektach wybierz efekt i przytrzymaj pasek: wyżej znaczy mocniej. <b>Dżem</b> przewija to, co nadchodzi, żebyś mógł grać razem na prawdziwym instrumencie; <b>Zagram to</b> wycisza tę partię. Zagrało się coś dobrego na klawiszach? <b>Zachowaj</b> dokłada to do partii, a przy włączonym Zagram to zastępuje nią partię.',
+  'how.6':'<b>Miks</b> to granie piosenki: stuknij nazwę, by wyciszyć instrument, przytrzymaj, by grał solo, a paski przełączaj między Głośnością, Barwą i Efektami. W Efektach wybierz efekt i przytrzymaj pasek: wyżej znaczy mocniej, tylko przy Stłum mocniej jest niżej. <b>Dżem</b> przewija to, co nadchodzi, żebyś mógł grać razem na prawdziwym instrumencie; <b>Zagram to</b> wycisza tę partię. Zagrało się coś dobrego na klawiszach? <b>Zachowaj</b> dokłada to do partii, a przy włączonym Zagram to zastępuje nią partię.',
   vCreate:'Stwórz',vMix:'Miks',vJam:'Dżem',metro:'Metronom',metroOn:'Metronom włączony.',metroOff:'Metronom wyłączony.',
   tone:'Barwa',fx:'Efekty','fx.muffle':'Stłum','fx.echo':'Echo','fx.space':'Głębia','fx.stutter':'Szatkuj',echo:'Echo',tilt:'Jasność',
-  mMuted:'{t}: wyciszone.',mBack:'{t}: znowu gra.',soloOn:'Solo: {t}.',soloOff:'Koniec solo.',fxHint:'Przytrzymaj pasek: wyżej znaczy mocniej.',
+  mMuted:'{t}: wyciszone.',mBack:'{t}: znowu gra.',soloOn:'Solo: {t}.',soloOff:'Koniec solo.',fxHint:'Przytrzymaj pasek: wyżej znaczy mocniej (Stłum: niżej).',
   'fxSay.muffle':'Stłum: przytrzymaj pasek, by go przygasić.','fxSay.echo':'Echo: przytrzymaj pasek, by rzucić go w echo.','fxSay.space':'Głębia: przytrzymaj pasek, by odesłać go daleko.','fxSay.stutter':'Szatkuj: przytrzymaj pasek; wyżej tnie szybciej.','fxSay.mixed':'Przytrzymaj pasek, by włączyć jego efekt.',
   part:'Partia',iplay:'Zagram to',iplayOn:'{t} milknie: ta partia jest twoja.',iplayOff:'{t} znowu gra.',patterns:'Wzory',
   key:'Tonacja',myInst:'Mój instrument',easyKey:'Łatwa tonacja',keyCap:'{t} {m} · {a}',noAcc:'bez znaków',keySet:'Tonacja: {k}.',nextC:'potem {c}',jHow:'Jak',
@@ -732,7 +731,8 @@ function flush(c){
 
 /* ---------- start ---------- */
 const openHow=Calmwell.panel($('#howB'),$('#how'));
-Calmwell.menu($('#cog'),{app:'loom',hap:Hap});
+Calmwell.menu($('#cog'),{app:'loom',hap:Hap,
+  reset:()=>['loom','loom-prefs','loom-ui',...[1,2,3,4,5,6,7,8].map(n=>'loom:'+n)].forEach(Calmwell.reset)});   // songs too
 Calmwell.homeTitle($('#brand'),()=>{try{sessionStorage.setItem('calmwell:loom-intro','1');}catch(e){}});   // the title shows the intro, not the song
 const isEmpty=()=>E.song.tracks.every(t=>t.slots.every(p=>!p));
 function showRoom(){intro.classList.add('gone');hud.classList.add('on');room.classList.add('on');room.removeAttribute('aria-hidden');document.body.classList.add('inroom');}

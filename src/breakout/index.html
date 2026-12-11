@@ -47,7 +47,7 @@ const tr=Calmwell.i18n({en:{
   'how.1':'<b>Slide</b> anywhere to move the paddle. <b>Tap</b> to launch the ball. A missed ball just comes back.',
   'how.2':'<b>Streak</b> counts bricks broken since you last lost the ball. The longer it runs, the faster the ball.',
   'how.3':'<b>Special bricks:</b> tough bricks take two hits, TNT blasts the bricks around it, and crystal bricks pass a hit on to the crystals next to them.',
-  'how.4':'<b>Pickups</b> fall from broken bricks. Catch them with the paddle: three dots add balls, a dot with rays makes hits blast nearby bricks, a ring lets the ball pass through bricks, and waves slow the ball down. The last three last for a short time.',
+  'how.4':'<b>Pickups</b> fall from broken bricks. Catch them with the paddle: three dots add balls, a dot with rays makes hits blast nearby bricks, and a ring lets the ball pass through bricks for one trip up and back. The rays last a short time.',
   'how.5':'New patterns keep arriving, so there is no end.',
   streak:'streak {n}',
   'say.round':['New pattern.','Keep it going.','New pattern. Take your time.','Nice run.','New pattern.'],
@@ -353,6 +353,7 @@ function safe(){const s=getComputedStyle(probe);return{t:parseFloat(s.paddingTop
 function chooseCols(w){let c=Math.round(w/66);c=clamp(c,10,14);while(c>10&&w/c<28)c--;return c;}
 function geometry(){
   const s=safe(),top=s.t+60,bot=s.b+42,side=10,aw=W-s.l-s.r-side*2,ah=H-top-bot;
+  const oldBH=BH,oldVy=FH?vanishY():0;
   fw=Math.min(aw,ah*1.2);
   if(!cols)cols=chooseCols(fw);
   /* everything on the dither grid: cell size, row height and field origin are whole multiples of D */
@@ -361,6 +362,17 @@ function geometry(){
   const nFH=ah/u;
   if(FH&&Math.abs(nFH-FH)>1e-6){const k=nFH/FH;for(const b of balls)b.y*=k;for(const d of drops)d.y*=k;}
   FH=nFH;rB=clamp(u*.16,5,9)/u;
+  if(oldVy>0)refitRows(oldBH,oldVy);
+}
+/* a new field size keeps the lowest brick at the same share of the way to the dissolve line,
+   so rotating never dissolves bricks at once; rows pushed off the top scroll back in */
+function refitRows(oldBH,oldVy){
+  let i=rows.length-1;
+  while(i>=0&&(rows[i].gone||!rows[i].t.some((t,c)=>t&&rows[i].h[c]>0)))i--;
+  if(i<0)return;
+  const low=rows[i].y+oldBH,to=low>0?low*vanishY()/oldVy:low;
+  gt=to-(i+1)*BH;
+  rows.forEach((row,r)=>row.y=gt+r*BH);
 }
 function setCols(nc){
   if(nc===cols)return;const k=nc/cols;
@@ -385,7 +397,10 @@ let balls=[],drops=[],mods=new Map(),events=[],simT=0,acc=0,crowd=0,waiting=fals
 const pad={x:5,flash:-99};
 const rings=new Float32Array(24).fill(-99),rip=new Float32Array(16).fill(-99);let ringI=0,ripI=0;
 let store=Calmwell.load('breakout',{bestCalm:0,bestMove:0},'calmwell-breakout');
-let saveT=0;const save=()=>{Calmwell.save('breakout',store);};
+let saveT=0,unsaved=false;const save=()=>{unsaved=false;Calmwell.save('breakout',store);};
+/* best-streak saves are throttled, so write any leftover when the page is left or hidden */
+const flush=()=>{if(unsaved)save();};
+addEventListener('pagehide',flush);
 const later=(d,fn)=>{events.push({t:simT+d,fn});events.sort((a,b)=>a.t-b.t);};
 const base=()=>FH/2.1;
 /* bricks dissolve, unscored, once they come within ~30% of the screen of the paddle */
@@ -594,7 +609,7 @@ function damage(row,c,amt,src,depth=0){
 function kill(row,c,src,depth=0){
   if(row.h[c]>0)row.h[c]=0;row.d[c]=now();alive--;dirty=true;
   streak++;hudCalm();
-  if(streak>store.bestCalm){store.bestCalm=streak;if(now()-saveT>2){saveT=now();save();}}
+  if(streak>store.bestCalm){store.bestCalm=streak;unsaved=true;if(now()-saveT>2){saveT=now();save();}}
   const [x,y]=centre(row,c);
   if(src==='hit'||src==='glow')Snd.hit(rowN(y),panX(x));
   else if(src==='pulse')Snd.chain(depth,panX(x));
@@ -763,7 +778,7 @@ addEventListener('keydown',e=>{
   else if((e.key===' '||e.key==='ArrowUp')&&began){e.preventDefault();tap();}
 });
 addEventListener('keyup',e=>{if((e.key==='ArrowLeft'||e.key==='a')&&keyDir<0)keyDir=0;if((e.key==='ArrowRight'||e.key==='d')&&keyDir>0)keyDir=0;});
-document.addEventListener('visibilitychange',()=>{paused=document.hidden||menuOpen;});
+document.addEventListener('visibilitychange',()=>{paused=document.hidden||menuOpen;if(document.hidden)flush();});
 
 /* ---------- sound ---------- */
 const Snd={muted:false,ac:null,ci:0,last:3,sl:new Map(),hums:[],

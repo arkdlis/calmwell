@@ -48,7 +48,7 @@ With sound muted, the outline is always shown, so the game can still be played b
 ## Progress
 
 - Three dots in the top bar track the round; a round number sits beside them (hidden on narrow screens). Rounds count from 1 on each visit.
-- Holding any note in tune for the first time "discovers" its pattern, with a small flash. Discovered notes are meant to leave a marker on the pitch strip, building a map of the plate; at present the markers do not show up.
+- Holding any note in tune for the first time "discovers" its pattern, with a small flash. Discovered notes leave a marker on the pitch strip, building a map of the plate.
 - The intro shows notes found, patterns discovered out of 14, and the best round reached.
 - The shared gear menu has haptics, sound, volumes, language (English / Polish) and Reset progress. Tapping the game title returns to the intro.
 

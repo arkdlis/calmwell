@@ -31,7 +31,7 @@ Touch and mouse work the same way; there are no keyboard controls. A tap does no
 ### Threads
 
 - A thread may not cross itself: a star that would require a crossing is simply not picked up.
-- **Breaking:** if about a second passes without reaching a new star and your finger has wandered away from the last one, the thread dissolves into drifting sand with a soft sinking hiss. What you had linked still plays, and you can start a new thread without lifting.
+- **Breaking:** if about a second passes without reaching a new star and your finger has wandered away from the last one, the thread dissolves into drifting sand with a soft sinking hiss. What you had linked still plays, and you can start a new thread without lifting. A thread that has already completed a figure doesn't break: wandering off simply lets it go.
 
 ### The phrase
 

@@ -375,7 +375,9 @@ function say(s){
       clearTimeout(dimT);dimT=setTimeout(()=>lineEl.style.opacity=.55,(shownHold+4)*1000);},500);
   },wait*1000);}
 function addRipple(x,y,s){if(still)return;ripples.set([x,y,now(),s],ripI*4);ripI=(ripI+1)%4;}
-const later=(d,fn)=>setTimeout(()=>{if(!paused)fn();},d*1000);
+/* a step that comes due while the tab is hidden waits, and gets its delay again on return */
+let waiting=[];
+const later=(d,fn)=>setTimeout(()=>{if(paused)waiting.push([d,fn]);else fn();},d*1000);
 
 /* ---------- calls: one note at a time, three notes make a movement ---------- */
 /* Stages, by notes found: 0 sound and picture together; 1 sound first, picture only after a wait;
@@ -388,6 +390,7 @@ function newCall(){
   const pool=Math.min(NK,5+Math.floor(found/2));
   let k;do{k=(Math.random()*pool)|0;}while(k===lastNote&&pool>1);lastNote=k;
   call={notes:[k],i:0,at:now(),replayAt:now()+12,ghost:0,showUntil:0,hintDelay:st===0?0:st===1?14:1e9};
+  lockT.fill(0);   // time held before this note was asked for doesn't count
   phase='call';later(.5,()=>playPhrase());
   if(st!==stage){stage=st;say(st?tr('stage.'+st):'');}
   else if(found===0)say(tr('say.first'));
@@ -541,11 +544,12 @@ addEventListener('keydown',e=>{
   else if(e.key==='ArrowRight'||e.key==='d')keyDir=1;
   else if((e.key==='h'||e.key==='H')&&began)playPhrase();
 });
-addEventListener('keyup',e=>{keyHeldFast=e.shiftKey;if((e.key==='ArrowLeft'||e.key==='a')&&keyDir<0)keyDir=0;if((e.key==='ArrowRight'||e.key==='d')&&keyDir>0)keyDir=0;});
+addEventListener('keyup',e=>{keyHeldFast=e.shiftKey;const k=e.key.length===1?e.key.toLowerCase():e.key;   // Shift may have gone down since the letter did
+  if((k==='ArrowLeft'||k==='a')&&keyDir<0)keyDir=0;if((k==='ArrowRight'||k==='d')&&keyDir>0)keyDir=0;});
 $('#hear').onclick=()=>playPhrase();
 const openHow=Calmwell.panel($('#howB'),$('#how'));
 $('#show').onclick=()=>{if(phase==='call')call.showUntil=now()+9;};
-document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
+document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(!paused)waiting.splice(0).forEach(([d,fn])=>later(d,fn));});
 
 /* ---------- start ---------- */
 const nDisc=()=>disc.reduce((n,v)=>n+(v>=0?1:0),0);
@@ -574,7 +578,7 @@ function frame(){
 
 /* ---------- crisp interface: cue row and pitch slider are plain DOM over the canvas ---------- */
 const cueEl=$('#cue'),sliderEl=$('#slider'),thumbEl=sliderEl.querySelector('.thumb'),dotEls=[...document.querySelectorAll('.dot')],
-  tickEls=[...sliderEl.querySelectorAll('.tick')],hearEl=$('#hear'),showEl=$('#show');
+  tickEls=sliderEl.querySelector('.ticks').children,hearEl=$('#hear'),showEl=$('#show');
 let uiMarks=-1;
 function updateUI(t){
   const on=began&&phase!=='intro';
@@ -588,7 +592,7 @@ function updateUI(t){
     d.classList.toggle('done',done);d.classList.toggle('cur',cur);
     d.style.setProperty('--p',cur?prog.toFixed(3):0);
     d.style.transform=cur&&t-dotFlash<.5?'scale('+(1+.35*Math.exp(-(t-dotFlash)*7))+')':(done&&i===mvNotes.length-1&&t-sealT<.9?'scale('+(1+.6*Math.exp(-(t-sealT)*4))+')':'');});
-  tickEls.forEach((e,k)=>e.classList.toggle('on',disc[k]>=0));
+  for(let k=0;k<tickEls.length;k++)tickEls[k].classList.toggle('on',disc[k]>=0);
   hearEl.classList.toggle('nudge',phase==='call'&&found<3&&now()-call.at>5);
   showEl.setAttribute('aria-pressed',phase==='call'&&now()<call.showUntil?'true':'false');
 }

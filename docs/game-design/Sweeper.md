@@ -14,6 +14,7 @@ Clear every tile that isn't a mine. A number shows how many of the eight surroun
 | Toggle Mark mode | **Mark** button | **Mark** button | M or F |
 
 - Holding takes about a third of a second, and the tile fills with light while you wait. Dragging away cancels, so a slip does nothing.
+- Touching a second tile before lifting the first finger counts the first tap right away.
 - Clearing around a number works once the flags (and mines already hit) next to it add up to the number. A wrong flag can therefore lead you onto a mine.
 - A tap that can't do anything answers with a soft tick.
 
@@ -47,6 +48,8 @@ The whole screen is one dithered, grainy picture in the Calmwell night, ember, g
 - **Flags** are a dark dot ringed in light. **Hit mines** are dark pits with a slowly pulsing ember ring.
 - **The fog calms as you progress**, becoming less turbulent as more of the board is cleared.
 - A mine hit sends a ripple through the fog, as does a large opening (more faintly). Clearing the board sends out a ring of light.
+
+With reduced motion turned on, the fog holds still, there are no ripples or ring of light, tiles in a cascade clear all at once, and board transitions are shorter.
 
 Text is IBM Plex Sans light, with a thin bar at the top and the message line at the bottom, leaving the rest to the board.
 

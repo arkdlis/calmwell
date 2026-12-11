@@ -408,7 +408,7 @@ function moveTo(x,y){
     if(target===drag.anchor)return;
     const i=P.indexOf(drag.anchor);
     if(i<0){drag.anchor=-1;return;}
-    if(i<P.length-1){P.length=i+1;recomputeOthers();Snd.drag(c,P.length,x,true);}
+    if(i<P.length-1){P.length=i+1;recomputeOthers();commit();Snd.drag(c,P.length,x,true);}
     drag.anchor=-1;
   }
   let head=P[P.length-1];if(target===head)return;

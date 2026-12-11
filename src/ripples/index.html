@@ -553,7 +553,7 @@ function startMovement(){
   let line=null;
   if(L>hintL){line=L?tr('hint.'+L):'';}
   hintL=L;
-  if(type==='echo'){mv.goal=4;mv.P=echoPhrase(d);line=line||(store.move===0?tr('say.first'):mv.grow?tr('say.grow'):pick(tr.list('say.echo')));}
+  if(type==='echo'){mv.goal=4;mv.P=echoPhrase(d);line=line||(store.move===0?tr('say.first'):pick(tr.list('say.echo')));}
   if(type==='keep'){mv.P=keepPhrase(d);mv.goal=L>=2?5:4;line=line||tr('say.keep');}
   if(type==='weave'){mv.goal=6;mv.both=wvPref()==='both';mv.ratios=[pick(WEAVE_R.slice(0,2+Math.min(4,store.move))),pick(WEAVE_R)];
     line=line||tr(mv.both?'say.weave.both':'say.weave.one');}
@@ -574,7 +574,8 @@ function refill(){
       if(r.ok){M.done++;M.marks.push(1);M.tries=0;store.total++;store.echoed++;save();
         success(b.end,r.perfect,M.P);
         if(M.done>=M.goal){endMovement();return refill();}
-        M.P=M.grow?grow(M.P,M.d):vary(M.P,M.d);
+        const len=M.P.length;M.P=M.grow?grow(M.P,M.d):vary(M.P,M.d);
+        if(M.grow&&M.P.length>len)say(tr('say.grow'),audioDelayMs(b.end)+1600);   // after the praise
       }else{M.tries++;disturb(b.end);
         if(M.tries>=3){M.marks.push(2);M.done++;M.tries=0;say(tr('say.skip'),audioDelayMs(b.end));
           if(M.done>=M.goal){endMovement();return refill();}
@@ -627,6 +628,7 @@ function planBar(){
   const s=Q.shift(),dur=240/s.bpm,t0=nextBarT,T=k=>t0+k/TPB*dur;nextBarT+=dur;
   const bar=Object.assign({},s,{t0,dur,end:t0+dur,strays:0,evald:false,res:null,notes:[]});s.bar=bar;
   const g=STY[s.style||0],quiet=s.role==='breath'||s.role==='count';
+  if(s.role==='count')refill();                // queue what follows Ready now, so the countdown can name it
   // groove: frame drum, rim and seeds, never stopping
   for(const [k,l] of g.doum)if(!quiet||k===0)ev(T(k),w=>Snd.doum(w,l));
   if(!quiet)for(const [k,l] of g.tek)ev(T(k),w=>Snd.tek(w,l,.2));
@@ -634,7 +636,7 @@ function planBar(){
   if(s.role==='count')for(let b=0;b<4;b++)ev(T(b*12),w=>Snd.tek(w,b?.022:.03,0));
   // the chant: vowel tells whose turn it is, breathing on each half bar
   // whose turn comes next? (an answer is always followed by Calmwell)
-  const nxt=Q[0]?Q[0].role:'call',turnChange=ownerOf(nxt)!==ownerOf(s.role)||s.role==='count';
+  const nxt=Q[0]?Q[0].role:mv&&mv.type!=='echo'?'breath':'call',turnChange=ownerOf(nxt)!==ownerOf(s.role)||s.role==='count';
   const prevBar=bars[bars.length-1];
   bar.next=nxt;bar.change=turnChange;
   if(turnChange){ev(T(42),w=>Snd.vowel(ROLE_VOWEL[nxt]||'u',w,.07));            // the chant turns one note early
@@ -655,6 +657,11 @@ function score(b,force){
   for(const n of ex){if(n.q>=2){s+=1;good++;if(n.q===3)pf++;}else if(n.q===1)s+=.6;else if(n.q<0&&force)s+=.5;}
   s=s/ex.length-.12*Math.max(0,b.strays-1);
   return{s,ok:s>=.7,perfect:good===ex.length&&b.strays===0&&pf>=ex.length*.5};
+}
+/* will this answer finish an echo round? notes still to come are assumed hit */
+function endsEcho(b){
+  if(!mv||!mv.last||mv.last.bar!==b||mv.done<mv.goal-1)return false;
+  return mv.tries>=2||score({strays:b.strays,notes:b.notes.map(n=>n.q<0?{...n,q:2}:n)}).ok;
 }
 function settle(){
   const h=hNow(),off=store.off/1000;
@@ -722,7 +729,8 @@ addEventListener('keydown',e=>{
 function setRest(r,quiet){
   resting=r;$('#rest').setAttribute('aria-pressed',r);$('#rest').textContent=tr(r?'resume':'pause');$('#leave').hidden=!r;
   if(r){evQ=evQ.filter(e=>e.t<Snd.ac.currentTime+.02);expQ=[];Q=[];
-    bars=bars.filter(b=>b.t0<hNow());if(mv){mv.last=null;mv.stage=0;mv.line=null;}
+    bars=bars.filter(b=>b.t0<hNow());if(mv){mv.last=null;mv.stage=0;mv.line=null;
+      if(mv.type!=='echo'){mv.marks=[];drawDots();}}          // these rounds start over, so their dots do too
     Snd.breathe(Snd.ac.currentTime,.0,1);if(!quiet)say(tr('say.pause'));}
   else{nextBarT=Snd.ac.currentTime+.35;Q=[{role:'count',bpm:mv?mv.bpm:84,style:0,notes:[]}];}
 }
@@ -741,13 +749,14 @@ $('#pad').addEventListener('keydown',e=>{if(!calibrating&&(e.key==='Enter'||e.ke
 function startCal(){
   if(!Snd.ac)return;calibrating=true;const ac=Snd.ac,t0=ac.currentTime+.6,bt=60/90,beats=[];
   for(let i=0;i<12;i++){const t=t0+i*bt;if(i<4)Snd.tek(t,.03,0);else{Snd.tongue(293.66,t,.08,0);beats.push(t);}}
-  cal={beats,taps:[]};$('#pad').textContent=tr('pad.go');
+  const me=cal={beats,taps:[]};$('#pad').textContent=tr('pad.go');
   setTimeout(()=>{
+    if(cal!==me)return;                                  // closed part way
     const errs=[];for(const h of cal.taps){let b=null,e=1;for(const t of beats){if(Math.abs(h-t)<Math.abs(e)){e=h-t;b=t;}}if(Math.abs(e)<.3)errs.push(e);}
     calibrating=false;const p=$('#pad');
     if(errs.length>=4){errs.sort((a,b)=>a-b);const m=errs[errs.length>>1];store.off=Math.round(clamp(m*1000,-200,200)/5)*5;drift=0;save();showOff();
       p.textContent=tr('pad.set');}else p.textContent=tr('pad.few');
-    cal=null;},(t0-ac.currentTime+bt*8+.5)*1000);
+    cal=null;},(t0-ac.currentTime+bt*12+.5)*1000);
 }
 const openHow=()=>{if(began){wasResting=resting;if(!resting)setRest(true);}$('#howLeave').hidden=!began;$('#how').hidden=false;$('#howDone').focus({preventScroll:true});$('#how').scrollTop=0;};
 $('#howIntro').onclick=openHow;
@@ -821,7 +830,7 @@ function frame(){
   let cdOn=0,cdTxt='',nx=null;
   if(cur&&!resting&&cur.change){
     const bi=Math.floor((t-cur.t0)/cur.dur*4);
-    nx=bars.find(b=>b.t0>=cur.end-.01)||Q[0]||{role:'call'};
+    nx=bars.find(b=>b.t0>=cur.end-.01)||Q[0]||{role:endsEcho(cur)?'breath':cur.next};
     if(bi>=2){cdOn=1;cdTxt=tr('countdown',{word:wordOf(nx),n:4-bi});}
   }
   if(cdTxt!==lastCd){lastCd=cdTxt;nextEl.textContent=cdTxt;nextEl.classList.toggle('on',!!cdTxt);nextEl.classList.toggle('you',!!nx&&ownerOf(nx.role)==='you');}

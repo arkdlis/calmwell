@@ -226,6 +226,7 @@ function resize(){
   const s=safe(),top=s.t+58,bot=s.b+44;
   cx=W/2;cy=(top+H-bot)/2;
   Rc=Math.min(W/2-s.l-14,(H-top-bot)/2)*.96;Rm=Rc*.9;Rmax=Math.hypot(W,H)*.6;
+  for(const e of events){e.x=cx+e.u*Rm;e.y=cy+e.v*Rm;}      // looped notes keep their place in the mandala
   drop(scn);drop(trA);drop(trB);
   scn=target(Math.ceil(W/D),Math.ceil(H/D),false);
   trA=target(320,96,true,HF);trB=target(320,96,true,HF);
@@ -252,19 +253,26 @@ const Snd={muted:false,ac:null,baked:new Map(),
     const nb=this.nb=ac.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
     Calmwell.audio.ambience(ac,master.ambient,{hum:null,wind:.45});   // quieter bed for the listening games
     // the chant: harmonics through vowel formants, G2 with a D3 above, slow vibrato. Each vowel is one wavetable, and
-    // moving between vowels crossfades them (the same as moving every harmonic's level): 8 oscillators, not 42
+    // moving between vowels crossfades them (the same as moving every harmonic's level): 8 oscillators, not 42.
+    // The oscillators are shared; each sung note mixes them through its own gains (see sing)
     this.ch=[[98,26,1,-.25],[146.83,16,.55,.25]].map(([f0,nh,lv,pn])=>{
-      const vg=ac.createGain(),p=ac.createStereoPanner();vg.gain.value=0;p.pan.value=pn;vg.connect(p);p.connect(this.dry);p.connect(verb);
+      const p=ac.createStereoPanner();p.pan.value=pn;p.connect(this.dry);p.connect(verb);
       const vib=ac.createOscillator(),vb=ac.createGain();vib.frequency.value=4.4+Math.random()*.7;vb.gain.value=7;vib.connect(vb);vib.start();
-      const vs={};for(const v in VOW){const o=ac.createOscillator(),g=ac.createGain();o.setPeriodicWave(Calmwell.audio.wave(ac,formant(f0,nh,v)));
-        o.frequency.value=f0;Calmwell.audio.krate(o.detune);vb.connect(o.detune);g.gain.value=0;o.connect(g).connect(vg);o.start();vs[v]=g;}
-      return{vg,vs,lv};});
-    this.vowel('u',ac.currentTime,.5);
+      const os={};for(const v in VOW){const o=ac.createOscillator();o.setPeriodicWave(Calmwell.audio.wave(ac,formant(f0,nh,v)));
+        o.frequency.value=f0;Calmwell.audio.krate(o.detune);vb.connect(o.detune);o.start();os[v]=o;}
+      return{p,os,lv};});
     TONG.forEach(f=>this.bake('t',f));CHIM.forEach(f=>this.bake('c',f));   // every pitch ready before the loop fills
     addEventListener('pointerup',()=>{if(ac.state!=='running'&&!document.hidden)ac.resume();});
   },
-  vowel(v,when,tc=.18){if(!this.ac)return;for(const c of this.ch)for(const k in c.vs)c.vs[k].gain.setTargetAtTime(k===v?1:0,when,tc);},
-  breathe(when,lvl,hold){if(!this.ac)return;for(const c of this.ch){c.vg.gain.setTargetAtTime(lvl*c.lv,when,.12);c.vg.gain.setTargetAtTime(0,when+hold,.45);}},
+  /* one sung note, gliding from the last vowel sung to v. Returns release(when), so overlapping notes don't cut each other off */
+  lastVowel:'u',
+  sing(v,when,lvl){if(!this.ac)return()=>{};const ac=this.ac,from=this.lastVowel,nodes=[];this.lastVowel=v;
+    const envs=this.ch.map(c=>{const vg=ac.createGain();vg.gain.value=0;vg.gain.setTargetAtTime(lvl*c.lv,when,.12);vg.connect(c.p);
+      for(const k in c.os){const g=ac.createGain();g.gain.value=k===from?1:0;g.gain.setTargetAtTime(k===v?1:0,when,.15);
+        c.os[k].connect(g).connect(vg);nodes.push([c.os[k],g]);}
+      return vg;});
+    return end=>{for(const vg of envs)vg.gain.setTargetAtTime(0,end,.45);
+      setTimeout(()=>{for(const [o,g] of nodes){o.disconnect(g);g.disconnect();}for(const vg of envs)vg.disconnect();},(end-ac.currentTime+4)*1000);};},
   noise(when,lvl,freq,Q,dur,dest,type='bandpass',att=.002){const ac=this.ac,src=ac.createBufferSource();src.buffer=this.nb;
     const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=Q;const g=ac.createGain();
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+att);g.gain.exponentialRampToValueAtTime(.0001,when+att+dur);
@@ -350,11 +358,11 @@ const deposits=[];      // light waiting for its note to be heard
 function voice(e,w,lvl){
   if(e.type==='t'){Snd.tongue(pickT(e.r),w,.11*lvl,e.pan);bloom(0,e.x,e.y,lvl,toPerf(w));}
   else if(e.type==='c'){Snd.chime(pickC(e.r),w,.045*lvl,e.pan);bloom(1,e.x,e.y,lvl,toPerf(w));}
-  else if(e.type==='h'){Snd.vowel(VOWELS[clamp(Math.floor(e.r*4),0,3)],w,.15);Snd.breathe(w,.05*lvl,e.len*SD);
+  else if(e.type==='h'){Snd.sing(VOWELS[clamp(Math.floor(e.r*4),0,3)],w,.05*lvl)(w+e.len*SD);
     holds.push({x:e.x,y:e.y,t0:toPerf(w),t1:toPerf(w+e.len*SD),lvl});}
 }
 function record(e,w){
-  const s=Math.round(stepAt(w));e.step=((s%STEPS)+STEPS)%STEPS;e.next=s+STEPS;e.rep=0;e.layer=layerId;events.push(e);
+  const s=Math.round(stepAt(w));e.step=((s%STEPS)+STEPS)%STEPS;e.next=s+STEPS;e.rep=0;e.layer=layerId;e.u=(e.x-cx)/Rm;e.v=(e.y-cy)/Rm;events.push(e);
   if(events.length>120)events.splice(0,events.length-120);
 }
 function schedule(){
@@ -417,7 +425,7 @@ cv.addEventListener('pointermove',e=>{
   }
 });
 function endHold(P){const w=audioNow();const len=clamp(Math.round((w-P.hw)/SD),2,16);
-  Snd.breathe(w,0,0);const h=P.hold;h.t1=now();
+  P.release(w);const h=P.hold;h.t1=now();
   const ev={type:'h',x:P.x0,y:P.y0,r:place(P.x0,P.y0),pan:panX(P.x0),len};record(ev,P.hw);}
 const end=e=>{const P=ptrs.get(e.pointerId);if(!P)return;ptrs.delete(e.pointerId);if(P.mode==='hold')endHold(P);};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
@@ -425,7 +433,7 @@ function inputTick(){
   const t=now();
   for(const P of ptrs.values()){
     if(P.mode==='tap'&&t-P.t0>.36){P.mode='hold';P.hw=audioNow();
-      Snd.vowel(VOWELS[clamp(Math.floor(place(P.x0,P.y0)*4),0,3)],P.hw,.15);Snd.breathe(P.hw,.05,30);
+      P.release=Snd.sing(VOWELS[clamp(Math.floor(place(P.x0,P.y0)*4),0,3)],P.hw,.05);
       P.hold={x:P.x0,y:P.y0,t0:t,t1:1e9,lvl:1};holds.push(P.hold);Hap.go(8);}
     if(P.mode==='slide'&&Snd.ac){
       // one chime per sixteenth while sliding, held back to the next grid step so it lands on the beat

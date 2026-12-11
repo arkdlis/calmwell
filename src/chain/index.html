@@ -130,7 +130,7 @@ Orb getOrb(ivec2 cc){
 // Pass 1: the whole scene, once per dither cell (D CSS px), quantised to 28 levels.
 const FS_SCENE=COMMON+`
 uniform vec2 sres,hov;
-uniform float D,gap,ftime,shown,calm,chainLen,breathT,hintA,ringT,ringV,ringPrev;
+uniform float D,gap,ftime,shown,calm,chainLen,breathT,hintA,ringT,ringV;
 uniform vec3 chainCol,ringCol;
 uniform vec4 tail,rip[4],ringO;
 uniform vec3 pal[6];
@@ -274,7 +274,7 @@ void main(){
           float m=(.5+.5*sin(time*2.2-float(ob.idx)*1.1))*hintA;
           c=mix(c,peak(c*1.5+GLOW*.2),step(bay+.001,m*.75));
         }
-        if(ringPrev>0.&&float(ob.code)==ringPrev&&!sel){
+        if((ob.bits&4096)!=0){                                              // a closed loop: what release will take
           float m=.5+.5*sin(time*3.2*mot);c=mix(c,peak(c*1.4),step(bay+.001,m*.55));
         }
         if(ob.fr>0)c*=.62;
@@ -379,7 +379,7 @@ function program(fs,names){
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
 const BASEU=['st','st2','org','dims','C','time','mot'];
-const SC=program(FS_SCENE,[...BASEU,'sres','hov','D','gap','ftime','shown','calm','chainLen','breathT','hintA','ringT','ringV','ringPrev','chainCol','ringCol','tail','rip','ringO','pal']);
+const SC=program(FS_SCENE,[...BASEU,'sres','hov','D','gap','ftime','shown','calm','chainLen','breathT','hintA','ringT','ringV','chainCol','ringCol','tail','rip','ringO','pal']);
 const CP=program(FS_COMP,[...BASEU,'res','sres','bc','px','D','R','shown','gfill','numOn','gbar','numR','scene','num']);
 gl.useProgram(SC.p);gl.uniform1i(SC.u.st,0);gl.uniform1i(SC.u.st2,1);
 gl.uniform3fv(SC.u.pal,new Float32Array(PAL.flatMap(rgb)));
@@ -475,6 +475,13 @@ function newBoard(dims){
 
 /* ---------- resolving a chain ---------- */
 const stats={freed:0};
+// the cells of a loop and every cell touching them
+function around(cells){
+  const s=new Set();
+  cells.forEach(c=>{const x=c%cols,y=(c/cols)|0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<cols&&ny<rows)s.add(ny*cols+nx);}});
+  return s;
+}
 function resolve(cells,ringCell){
   const t=now(),col=chainC;
   const clear=new Map();                 // cell -> dissolve start
@@ -490,10 +497,7 @@ function resolve(cells,ringCell){
     ringV=still?far/1.2:Math.max(far/2.6,C*2.4);
     ringT=t+.15;ringO=[rc[0],rc[1],far,0];ringColI=col;
     // the wave clears every orb touching the loop, diagonals included
-    const ring8=new Set();
-    cells.forEach(c=>{const x=c%cols,y=(c/cols)|0;
-      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<cols&&ny<rows)ring8.add(ny*cols+nx);}});
-    ring8.forEach(i=>{const o=G[i];if(!o||clear.has(i))return;
+    around(cells).forEach(i=>{const o=G[i];if(!o||clear.has(i))return;
       const at=ringT+Math.hypot(centre(i)[0]-rc[0],centre(i)[1]-rc[1])/ringV;
       if(o.f)crack(i,at);else clear.set(i,at);});
   }
@@ -569,6 +573,7 @@ function upload(t){
   for(let i=0;i<L;i++){stA[i*4+3]=-99;stB[i*4]=-99;stB[i*4+1]=-99;stB[i*4+2]=-99;}
   const ci=new Map();chain.forEach((c,i)=>ci.set(c,i));
   const hi=new Map();if(hint)hint.forEach((c,i)=>hi.set(c,i));
+  const blast=ring>=0?around(chain):null;
   const put=(o,cell)=>{
     if(t<o.showT)return;
     const r=Math.round(o.y);if(o.y<-.5||r>=rows)return;
@@ -583,6 +588,7 @@ function upload(t){
       if(ring>=0&&cell===ring)bits|=link(chain[chain.length-1]);
       code|=64|(bits<<8)|(k<<14);
     }else if(cell>=0&&hi.has(cell)){code|=128|(hi.get(cell)<<14);}
+    else if(blast&&blast.has(cell)){code|=4096;}
     stA[j*4]=code;stA[j*4+1]=o.y-row;stA[j*4+2]=o.land;stA[j*4+3]=o.die;
     stB[j*4]=o.flash;stB[j*4+1]=o.sel;stB[j*4+2]=o.shuf;stB[j*4+3]=o.ph;
   };
@@ -770,7 +776,7 @@ function stepTo(n,x){
     Snd.undo(chainC,chain.length,x);return true;
   }
   if(chain.includes(n)){
-    if(n===chain[0]&&chain.length>=4&&chainC>=0){ring=n;Snd.ringClose(chainC,x);Hap.go(4,true);return false;}
+    if(n===chain[0]&&chain.length>=4&&chainC>=0){ring=n;dirty=true;Snd.ringClose(chainC,x);Hap.go(4,true);return false;}
     return false;
   }
   const o=G[n];if(!playable(o)||!fits(chainC,o))return false;
@@ -953,7 +959,6 @@ function frame(){
   gl.uniform1f(u.hintA,hint?Math.min(1,(t-hintT)/1.2):0);
   gl.uniform1f(u.ringT,ringT);gl.uniform1f(u.ringV,ringV);gl.uniform4f(u.ringO,...ringO);
   gl.uniform3fv(u.ringCol,ringColI>=0?rgb(PAL[ringColI]):[1,.93,.78]);
-  gl.uniform1f(u.ringPrev,ring>=0&&chainC>=0?chainC+1:0);
   gl.uniform3fv(u.chainCol,ccol);
   if(head>=0&&ptr&&ring<0){const [hx,hy]=centre(head);gl.uniform4f(u.tail,hx,hy,pxy[0],pxy[1]);}else gl.uniform4f(u.tail,0,0,-1e5,0);
   gl.uniform4fv(u.rip,rip);

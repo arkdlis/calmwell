@@ -4,7 +4,7 @@
 
 ## How to play
 
-- **Send:** drag from one of your islands to any other island. Holding first sends more, one seed per 0.1 s, up to all that orbit it. A ring and counter show the amount; dragging off the island locks it. Seeds can only leave islands you own, so seeds sent to free land are committed there.
+- **Send:** drag from one of your islands to any other island. Holding first sends more, one seed per 0.1 s, up to all that orbit it (Brambles also give up their stored berries, after the orbiting seeds). A ring and counter show the amount; dragging off the island locks it. Seeds can only leave islands you own, so seeds sent to free land are committed there.
 - **Fight:** opposing seeds clash one for one. Once a rival island has no defending seeds, yours dive into it until it falls and becomes free land.
 - **Plant:** gather enough seeds around a free island (it ripples and its counter shows progress), then tap it and choose a tree. Planting spends seeds and makes the island yours. Tap your own island to plant something else.
 - **Advance:** take every island in the next row. The last one offers only the Heart; planting it moves the grove north.
@@ -32,7 +32,7 @@ The player doesn't pick its next home in advance: whichever island of the front 
 | Lure | 4 | Nearby enemy islands send most of their seeds at it. A single enemy seed takes it, leaving free land. | Withers after 70 s | Row 2 |
 | Bloom | 8 | Ripens, then bursts shortly after enemies come near (or on its own after about a minute) into 16 spores. Each spore can take two enemy seeds, lives about 5 s and passes through Bramble waves. | One burst | Row 3 |
 | Sun | 12 | Nearby growers (Seeders, Heart) of its side work 60% faster. Then it goes nova: a wave across most of the map that takes every tenth seed in sight, on both sides. | 75 s | Row 4 |
-| Brambles | 8 | Stores orbiting seeds as berries, which come out one by one to defend. Periodically sends a wave that strikes enemy seeds in range, harder the more it has stored. | Permanent | Row 5 |
+| Brambles | 8 | Stores orbiting seeds as berries, which come out one by one to defend, or when you send them. Periodically sends a wave that strikes enemy seeds in range, harder the more it has stored. | Permanent | Row 5 |
 
 When a short-lived tree ends, the island stays with its owner, empty. Rivals replant theirs after a few seconds.
 

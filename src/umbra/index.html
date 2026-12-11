@@ -309,20 +309,21 @@ const Snd={ac:null,T0:0,voices:[],
     const ac=this.ac=Calmwell.audio.context();
     const master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
     const verb=Calmwell.audio.reverb(ac,4.2,2.1),wl=ac.createBiquadFilter(),wet=ac.createGain();   // one shared room, longer and darker than Soar's
-    wl.type='lowpass';wl.frequency.value=2300;wet.gain.value=.7;verb.connect(wl).connect(wet).connect(master.effects);
-    this.dry=ac.createGain();this.dry.gain.value=.62;this.dry.connect(master.effects);this.send=verb;
+    wl.type='lowpass';wl.frequency.value=2300;wet.gain.value=.7;verb.connect(wl).connect(wet).connect(master);   // sends are already scaled by the ambient/effects volumes
+    this.dry=ac.createGain();this.dry.gain.value=.62;this.dry.connect(master.effects);
+    this.send=Calmwell.audio.level(ac,'effects');this.send.connect(verb);
     /* a fixed dotted-eighth echo, in time and in tune */
     const dl=ac.createDelay(2),fb=ac.createGain(),lp=ac.createBiquadFilter(),eg=ac.createGain();
     dl.delayTime.value=BEAT*.75;fb.gain.value=.3;lp.type='lowpass';lp.frequency.value=1500;eg.gain.value=.26;
-    dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(eg);eg.connect(master.effects);eg.connect(verb);this.dl=dl;
+    dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(eg);eg.connect(master.effects);eg.connect(this.send);this.dl=dl;
     Calmwell.audio.ambience(ac,master.ambient,{wind:.55,hum:[73.42,110],humLevel:.8});
     const sr=ac.sampleRate,nb=ac.createBuffer(1,sr*3,sr),nd=nb.getChannelData(0);let l=0;
     for(let i=0;i<nd.length;i++){l+=.25*((Math.random()*2-1)-l);nd[i]=l*1.6;}this.noise=nb;
     /* the music bus: ambient level, a warm low-pass, a share of the room */
-    const mus=ac.createGain(),mlp=ac.createBiquadFilter(),msend=ac.createGain();
+    const mus=ac.createGain(),mlp=ac.createBiquadFilter(),msend=ac.createGain(),mlv=Calmwell.audio.level(ac,'ambient');
     mus.gain.setValueAtTime(0,ac.currentTime);mus.gain.linearRampToValueAtTime(1,ac.currentTime+7);
-    mlp.type='lowpass';mlp.frequency.value=1200;mlp.Q.value=.3;msend.gain.value=.85;
-    mus.connect(mlp);mlp.connect(master.ambient);mlp.connect(msend);msend.connect(verb);this.mus=mus;
+    mlp.type='lowpass';mlp.frequency.value=1200;mlp.Q.value=.3;msend.gain.value=1.7;   // .85 at the default ambient volume of .5
+    mus.connect(mlp);mlp.connect(master.ambient);mlp.connect(msend);msend.connect(mlv).connect(verb);this.mus=mus;
     /* a low drone on D, always there */
     const dr=ac.createGain();dr.gain.value=.014;dr.connect(mus);
     Calmwell.audio.partials(ac,mf(38),[[1,1],[2,.45],[3,.2],[4,.08]],dr,ac.currentTime,ac.currentTime+1e5,0);
@@ -632,6 +633,7 @@ function release(st,broken){
   /* constellations this stroke completed: every star of the group, in any order */
   const done=[...new Set(list.map(s=>s.g))].filter(g=>g.alive&&g.stars.every(s=>list.includes(s)));
   const extra=new Set(done.flatMap(g=>g.stars));
+  if(done.length)broken=false;                                          // wandering off after a finished figure just lets go
   const midis=[];
   list.forEach((s,i)=>{
     const t=times[i],m=pitchOf(s,t),pan=(s.sx/W*2-1)*.6;midis.push(m);
