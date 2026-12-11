@@ -26,7 +26,8 @@ Touch and mouse work the same way; there are no keyboard controls. A tap does no
 ### The sky
 
 - Stars rise from just above the horizon, in a column in the middle of the screen (the full width on portrait screens), take about 23 seconds to cross the sky, and fade out just under the top bar.
-- They come in **veins**: a short path of one kind, with a stray or two of other kinds at the edges. Reading the clutter and finding a route is the puzzle.
+- They come in a mix: **veins** (a path of one kind, from a pair to six, with a stray or two of other kinds at the edges) and **loose singles** of any kind scattered across the sky. Reading the clutter and finding a route is the puzzle.
+- **Pulsars follow need.** When no chain of four is left among the stars in the sky, a pulsar rises between two groups of different kinds, so the way forward is to bridge them (a long run, a pulsar, another run). Otherwise they appear only rarely, and never while one is already up.
 - Free stars gently push each other apart so each can always be aimed at.
 - Stars sit in screen space: the view's lean moves the desert and the background sky, never the stars you play with.
 - While you trace, the sky slows to about three quarters of its speed. Linked stars hold still.
@@ -46,6 +47,7 @@ The first night starts with sparks and rings only. Gold stars arrive soon after,
 
 - A matching star is caught within a generous radius; a wrong one only if you pass right over it. This keeps accidental snaps rare, even on a phone.
 - While you trace, stars of other kinds dim a little, so the matching ones stand out.
+- Free stars are alive: each flickers on slow, out-of-step beats, and a faint halo drifts in and out (all of it off under reduced motion).
 - A link, and the line from your last star to your finger, may not pass near a star of another kind; touching one snaps the whole thread.
 - On large screens stars are drawn bigger and spaced wider, so fewer are up at once.
 - After a pulsar, the next star you link sets the kind again.
@@ -97,8 +99,8 @@ Trails, aurora and comet take turns as the short events, and the eclipse is the 
 
 When the horizon is full, the next bar starts the **finale**, in two parts.
 
-1. **The Great Constellation.** Every star in the sky fades out. Then 12 to 20 stars appear in one big figure across the sky: a wave, a spiral or a lightning W, a different one each night. Any star links with any other, so you trace the figure in as many strokes as you like. There is no time limit; the night waits. The last few stars may be linked in fewer than four.
-2. **The sun.** When the last star has rung out, the sun crosses the sky for about four bars with slow rising bells and light washing over the sand on each downbeat. No stars appear while it lasts. Then "A new night." begins in a new key with the horizon dark again.
+1. **The Great Constellation.** Every star in the sky fades out. Then 12 to 20 stars appear in one big figure across the sky: a wave, a spiral or a lightning W, a different one each night. All its stars are of one kind (a different one each night), so it is clear they link; any star links with any other, so you trace the figure in as many strokes as you like. The first thread you complete ends the figure: any stars it missed vanish. There is no time limit; the night waits. The last few stars may be linked in fewer than four.
+2. **The sun.** When the last star has rung out, the whole figure plays back at once in quick sixteenths, stroke after stroke, as the sun crosses the sky for about four bars with slow rising bells and light washing over the sand on each downbeat. No stars appear while it lasts. Then "A new night." begins in a new key with the horizon dark again.
 
 ## World and look
 

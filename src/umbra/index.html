@@ -702,7 +702,7 @@ const phaseOf=()=>N.meter<.3?0:N.meter<.65?1:2;                     // hush, gat
 
 /* ---------- the field: stars rise slowly from the horizon in loose clusters of one kind, with strays of the others mixed in,
    and fade out overhead. They live in sky coordinates (u across, v up from the horizon), so the lean never moves them ---------- */
-const field=[];let nextSpawn=0,fieldMul=1;
+const field=[];let nextSpawn=0,fieldMul=1,pulsarAt=0;
 const pickR=()=>(phone?42:38)*Z, sepPx=()=>(phone?78:84)*Z;
 function band(){
   const hz=H*(.5+Math.tan(PITCH)/TY*.5),top=hud.getBoundingClientRect().bottom+pickR()*.5,lo=Math.max(top+80,hz-(phone?40:56));
@@ -711,6 +711,29 @@ function band(){
 }
 const toScreen=(s,B)=>[B.x0+s.u*B.w,B.lo-s.v*B.h];
 function addStar(u,v,kind,t){const s={u,v,kind,sp:.9+Math.random()*.2,ph:Math.random()*6.28,born:t,lit:0,state:'free',vis:0,sx:-999,sy:-999,shake:-9};field.push(s);return s;}
+/* the biggest chain of one kind that could be threaded among the free stars (neighbours within reach of each other) */
+function bestChain(B){
+  const live=field.filter(s=>s.state==='free'&&!s.con&&s.kind<3&&s.v<.9&&s.vis>.2),reach=sepPx()*2.2;let best=0,groups=[];
+  for(let k=0;k<3;k++){const pts=live.filter(s=>s.kind===k),seen=new Set();
+    for(const p0 of pts){if(seen.has(p0))continue;const g=[p0];seen.add(p0);
+      for(let i=0;i<g.length;i++)for(const q of pts)if(!seen.has(q)&&Math.hypot(q.sx-g[i].sx,q.sy-g[i].sy)<reach){seen.add(q);g.push(q);}
+      groups.push(g);best=Math.max(best,g.length);}}
+  return{best,groups};
+}
+/* a pulsar placed between two groups of different kinds, so it is the bridge that makes a longer thread */
+function spawnPulsar(t,ok,B){
+  const{groups}=bestChain(B),gs=groups.slice().sort((a,b)=>b.length-a.length);
+  const A=gs[0],C=gs.find(g=>A&&g[0].kind!==A[0].kind);
+  if(A&&C){let bd=1e9,pa,pc;
+    for(const a of A)for(const c of C){const d=Math.hypot(a.sx-c.sx,a.sy-c.sy);if(d<bd){bd=d;pa=a;pc=c;}}
+    const mu=((pa.sx+pc.sx)/2-B.x0)/B.w,mv=(B.lo-(pa.sy+pc.sy)/2)/B.h,sep=sepPx();
+    for(let i=0;i<16;i++){const r=i?sep*(.4+Math.random()*.5):0,a=Math.random()*6.283,
+      nu=mu+Math.cos(a)*r/B.w,nv=mv+Math.sin(a)*r/B.h;
+      if(ok(nu,nv))return addStar(nu,nv,3,t);}
+  }
+  for(let i=0;i<20;i++){const u=.08+Math.random()*.84,v=Math.random()*.15;if(ok(u,v))return addStar(u,v,3,t);}
+  return null;
+}
 function spawnCluster(t,v0){
   const B=band(),ph=phaseOf(),sep=sepPx(),early=N.n===0&&N.meter<.15;
   const kinds=early?[0,1]:[0,1,2];
@@ -718,8 +741,20 @@ function spawnCluster(t,v0){
   const kind=kinds.map(k=>[k,cnt(k)+Math.random()*2.5]).sort((a,b)=>a[1]-b[1])[0][0];
   const ok=(u,v)=>{if(u<.02||u>.98||v<0||v>.95)return false;const x=B.x0+u*B.w,y=B.lo-v*B.h;
     return field.every(s=>{const p=toScreen(s,B);return Math.hypot(p[0]-x,p[1]-y)>sep*.95;});};
-  /* a vein: each star a step from the last, so the cluster reads as a path */
-  const size=[3,3,4][ph]+(Math.random()*(ph?3:2)|0),made=[];
+  const pulsarOn=!(N.n===0&&N.meter<.2),freePulsars=field.filter(s=>s.kind===3&&s.state==='free').length;
+  /* the rule: when no chain of four is left in the sky, a pulsar comes to bridge two groups */
+  if(pulsarOn&&!freePulsars&&v0==null&&t>pulsarAt&&bestChain(B).best<4){
+    const p=spawnPulsar(t,ok,B);if(p){pulsarAt=t+7;if(!seen.pulsar)setTimeout(()=>once('pulsar'),1500);return;}
+  }
+  /* about half the time: loose singles scattered across the sky, of any kind */
+  if(v0==null&&Math.random()<.45){
+    const n=1+(Math.random()*(ph?3:2)|0);
+    for(let c=0;c<n;c++){const k=c?kinds[Math.random()*kinds.length|0]:kind;
+      for(let i=0;i<10;i++){const u=.05+Math.random()*.9,v=Math.random()*.1;if(ok(u,v)){addStar(u,v,k,t+c*.4);break;}}}
+    return;
+  }
+  /* otherwise a vein: each star a step from the last, in sizes from a pair to a long run */
+  const size=[2,3,3,4,4,5,6][Math.random()*(ph?7:6)|0]+(ph===2&&Math.random()<.3?1:0),made=[];
   let u,v,tries=0;
   for(let i=0;i<8&&!(i&&ok(u,v));i++){u=.06+Math.random()*.88;v=v0??Math.random()*.06;}
   if(!ok(u,v))return;
@@ -729,13 +764,13 @@ function spawnCluster(t,v0){
     const nu=from.u+Math.cos(a)*d/B.w,nv=from.v+Math.sin(a)*d/B.h*.7;
     if(ok(nu,nv))made.push(addStar(nu,nv,kind,t+made.length*.12));
   }
-  /* strays of another kind, and now and then a pulsar, at the edge of the vein */
+  /* strays of another kind at the edge of the vein, and now and then a pulsar */
   const near=k=>{for(let i=0;i<14;i++){const from=made[Math.random()*made.length|0],a=Math.random()*6.283,d=sep*(1.05+Math.random()*.4);
     const nu=from.u+Math.cos(a)*d/B.w,nv=from.v+Math.sin(a)*d/B.h*.7;if(ok(nu,nv))return addStar(nu,nv,k,t+.3);}return null;};
   const others=kinds.filter(k=>k!==kind);
   if(Math.random()<[.5,.7,.85][ph])near(others[Math.random()*others.length|0]);
   if(ph&&Math.random()<.4)near(others[Math.random()*others.length|0]);
-  if(!(N.n===0&&N.meter<.2)&&Math.random()<[.144,.252,.36][ph]){const p=near(3);if(p&&!seen.pulsar)setTimeout(()=>once('pulsar'),1500);}
+  if(pulsarOn&&!freePulsars&&Math.random()<[.05,.09,.12][ph]){const p=near(3);if(p&&!seen.pulsar)setTimeout(()=>once('pulsar'),1500);}
 }
 /* the Great Constellation: the sky empties, then a figure of 12 to 20 stars appears, one shape per night. Any star links with any */
 function greatBegin(t){
@@ -751,8 +786,8 @@ function greatBegin(t){
   const n=clamp(Math.round(d[d.length-1]/(sep*1.1))+1,12,20);
   for(let k=0,i=0;k<n;k++){const L=d[d.length-1]*k/(n-1);while(i<P.length-2&&d[i+1]<L)i++;
     const x=clamp(P[i][0],B.x0+B.w*.03,B.x0+B.w*.97),y=clamp(P[i][1],B.top+8,B.lo-4);
-    const s=addStar((x-B.x0)/B.w,(B.lo-y)/B.h,k%3,t+1.3+k*.12);s.con=true;}
-  N.gMade=true;
+    const s=addStar((x-B.x0)/B.w,(B.lo-y)/B.h,N.n%3,t+1.3+k*.12);s.con=true;}
+  N.gMade=true;N.fig=[];N.figT=t+3;
 }
 function updateField(dt,t){
   const B=band(),ph=phaseOf(),sep=sepPx();
@@ -775,7 +810,8 @@ function updateField(dt,t){
   /* more stars as the night builds; none while it fades */
   if(N.phase!=='play'||!began)return;
   const area=clamp(B.w*B.h/(900*420)/(Z*Z),.45,1.4),target=Math.round([9,13,17][ph]*area)+2;
-  if(t>nextSpawn&&field.filter(s=>s.state==='free').length<target){spawnCluster(t);nextSpawn=t+[3.4,2.6,2][ph]*(.7+.6*Math.random());}
+  const nFree=field.filter(s=>s.state==='free').length;
+  if(t>nextSpawn&&(nFree<target||(nFree<target+3&&t>pulsarAt&&!field.some(s=>s.kind===3&&s.state==='free')&&bestChain(B).best<4))){spawnCluster(t);nextSpawn=t+[3.4,2.6,2][ph]*(.7+.6*Math.random());}
 }
 
 /* ---------- tracing: drag across stars of one kind. A pulsar lets the thread change kind. A wrong star, or crossing
@@ -855,6 +891,7 @@ function release(st){
    a climbing link adds a fifth above, a falling one the octave below. A pulsar sounds both kinds around it */
 function ignite(list){
   const tc=Snd.clock(),n=list.length,pul=list.some(s=>s.kind===3);
+  if(N.phase==='great'&&N.fig){N.fig.push([...list]);for(const s of field)if(s.con&&s.state==='free')s.leave=s.leave||now();}   // the first completed thread ends the figure; stars it missed vanish
   N.combo=tc<N.comboUntil?N.combo+1:1;                                // keep the sky singing: light again before the last phrase has died away
   const cm=1+.25*Math.min(N.combo-1,4);
   /* light gathered: grows with the square of the length, more for a run of phrases, a little more with a pulsar.
@@ -869,7 +906,7 @@ function ignite(list){
   const lens=list.slice(1).map((b,i)=>Math.hypot(b.sx-list[i].sx,b.sy-list[i].sy)),unit=Math.max(1,Math.min(...lens));
   for(let i=1;i<n;i++){
     const a=list[i-1],b=list[i],dx=b.sx-a.sx,dy=a.sy-b.sy,len=Math.hypot(dx,dy);
-    times.push(times[i-1]+(big?BEAT/4:clamp(Math.round(len/unit),1,3)*BEAT/2));
+    times.push(times[i-1]+(big||N.phase==='great'?BEAT/4:clamp(Math.round(len/unit),1,3)*BEAT/2));
     const ang=Math.atan2(dy,Math.abs(dx))*180/Math.PI;
     harm.push(ang>22?'up':ang<-22?'down':null);
   }
@@ -896,6 +933,16 @@ function ignite(list){
   if(big){skyEvent(false,epic,true);sky.flash=Math.max(sky.flash,still?.3:.7);}   // the sky answers at once, while the phrase plays
   threads.push({stars:[...list],pts:list.map(s=>[s.sx,s.sy]),times,end:tEnd,fade:0,lit:new Set(),n,combo:N.combo,kind:list.find(s=>s.kind<3)?.kind??3});
   Hap.go([8,40,8]);
+}
+/* the finished figure plays back at once in quick sixteenths, stroke after stroke, as the sun rises */
+function replayFigure(){
+  let at=Snd.grid(2)+BEAT/2;
+  for(const list of N.fig||[]){
+    const times=list.map((_,i)=>at+i*BEAT/4);at=times[times.length-1]+BEAT/4;
+    if(Snd.ac)list.forEach((s,i)=>{const t=times[i],m=pitchOf(s,t),k=s.kind<3?s.kind:0;Snd.voice(k,m+12,t,LV[k]*.8,(s.sx/W*2-1)*.6);});
+    threads.push({stars:[...list],pts:list.map(s=>[s.sx,s.sy]),times,end:times[times.length-1],fade:0,lit:new Set(),n:list.length,combo:1,kind:list[0].kind<3?list[0].kind:0});
+  }
+  N.fig=[];
 }
 function burst(s,th){                                                   // a star rings out: sparks, and its light on the sand
   s.lit=1;const c=['cream','glow','gold','cream'][s.kind];
@@ -975,7 +1022,7 @@ function drawOverlay(t,tc,dt){
     if(tc>th.end+.2)th.fade+=dt/.9;
     if(th.fade>=1){threads.splice(i,1);continue;}
     line(th.pts,1-th.fade,KCOL[th.kind],1+.15*Math.min(th.combo-1,4));
-    if(tc>=th.times[0]&&tc<=th.end+.15){
+    if(th.times.length>1&&tc>=th.times[0]&&tc<=th.end+.15){
       let j=0;while(j<th.times.length-2&&tc>=th.times[j+1])j++;
       const f=clamp((tc-th.times[j])/(th.times[j+1]-th.times[j]),0,1),e=1-(1-f)*(1-f),a=th.pts[j],b=th.pts[j+1];
       const x=a[0]+(b[0]-a[0])*e,y=a[1]+(b[1]-a[1])*e,fb=Math.max(0,e-.25),x0=a[0]+(b[0]-a[0])*fb,y0=a[1]+(b[1]-a[1])*fb;
@@ -1006,7 +1053,12 @@ function drawOverlay(t,tc,dt){
     const a=s.vis*(tracing&&s.state==='free'&&s.kind!==3&&s.kind!==stroke.kind?.5:1);
     const bloom=1-sm(0,1.4,t-s.born);
     if(bloom>0&&bloom<1&&!still){g2.globalAlpha=.25*bloom;g2.strokeStyle=rgba('glow',1);g2.lineWidth=1;g2.beginPath();g2.arc(x,y,8+34*(1-bloom),0,6.283);g2.stroke();}
-    if(s.kind<3)drawSpr(s.kind,x,y,a);
+    /* a living shimmer: slow beats make each star flicker, and a faint halo drifts in and out */
+    const tw=still?1:.8+.2*Math.sin(t*2.3+s.ph*3)*Math.sin(t*.9+s.ph)+.1*Math.sin(t*5.1+s.ph*7);
+    if(s.kind<3){
+      drawSpr(s.kind,x,y,a*tw);
+      if(!still)drawSpr(3,x,y,a*.22*(.5+.5*Math.sin(t*.8+s.ph*5)),1.1+.25*Math.sin(t*.6+s.ph*4));
+    }
     else{                                                                // a pulsar: turns through the three kinds inside a beating ring
       const p=(t*.6+s.ph)%3,k=Math.floor(p),f=sm(.55,1,p-k);
       drawSpr(k,x,y,a*(1-f)*.9);drawSpr((k+1)%3,x,y,a*f*.9);
@@ -1060,7 +1112,7 @@ function frame(){
   const t=now(),dt=Math.min(.05,t-last);last=t;
   const tc=Snd.clock();
   events.sort((a,b)=>a.at-b.at);while(events.length&&events[0].at<=tc)onBar(events.shift());
-  if(N.phase==='great'&&N.gMade&&!field.some(s=>s.con)){N.phase='sun';N.finBar=-1;skyEvent(true);}   // the figure is complete: the sun
+  if(N.phase==='great'&&N.gMade&&!field.some(s=>s.con)){N.phase='sun';N.finBar=-1;skyEvent(true);replayFigure();}   // the figure is complete: the sun
   else if(N.phase==='sun'&&!ev){N.phase='fade';N.fadeT=tc;}
   step(dt,t);ensureChunks(false);updateSky(dt,tc);render(t);
   updateField(dt,t);drawOverlay(t,tc,dt);
