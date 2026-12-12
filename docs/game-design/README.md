@@ -19,4 +19,6 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Threads | Thinking | [Threads.md](Threads.md) |
 | Breakout | Arcade | [Breakout.md](Breakout.md) |
 
+In design, not built yet: [Shore.md](Shore.md).
+
 Ideas for new games: [_ideas.md](_ideas.md).

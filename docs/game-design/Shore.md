@@ -1,0 +1,131 @@
+# Shore
+
+**Status: design, not built yet.**
+
+*A first-person walk on a barren island at sunset.* Only ruins remain. Five glyphs are hidden on the island, and you find them mostly by ear as gusts of wind sound them. Each gives one line of a tanka and lowers the sun a step. The pleasure is in exploring, and in soaking up the view and the mood.
+
+## Pillars
+
+- **The island is the reward.** Looking good and feeling good to walk come first.
+- **The wind leads.** Glyphs are found by ear, with visual aids as backup. It can be finished muted.
+- **Lonely, quiet, mysterious, tender** (in the spirit of Ico). You are alone; the poem is the only other voice.
+- **Nothing to fail.** No timer, score, map or compass.
+- **Each island stands alone** and has a recognisable character.
+
+## How to play
+
+| Action | Touch | Mouse and keys |
+| --- | --- | --- |
+| Walk | Left side: a floating stick appears where the finger lands, as in Soar | WASD or arrows |
+| Look | Right side: drag like a trackpad | Drag |
+| Collect | Walk into a glyph | The same |
+
+Looking follows the finger one to one, with slight acceleration: slow drags aim precisely, quick flicks turn 90 or 180 degrees.
+
+## An island's arc
+
+You land on a beach at golden hour. Each glyph moves the sunset one step, with a smooth transition:
+
+| Glyphs found | Sky |
+| --- | --- |
+| 0 | Golden hour |
+| 1 | Low sun, long light |
+| 2 | Red dusk |
+| 3 | Blue twilight |
+| 4 | Stars |
+| 5 | Aurora: the island is complete |
+
+With the fifth glyph the whole tanka appears and the island plays in full. A dissolve then takes you to a new island.
+
+## Glyphs
+
+A glyph is a sign drawn in light: a few strokes hanging at chest height, like calligraphy in the air. Each of the five on an island has its own shape.
+
+- **Waiting:** dim and slowly turning. It flares and sounds when a gust reaches it.
+- **Found:** the strokes unfold and a line of the poem appears. A quieter light stays behind as that glyph's voice.
+
+There are two kinds:
+
+- **Open:** the usual one. It can be seen and heard, unless the land hides it.
+- **Shy** (rare): not visible from afar. It shows when you are very close or standing still.
+
+### Counter
+
+Five small icons in a corner of the screen, one for each glyph's shape, dim until found. They are drawn sharp at full resolution, not dithered.
+
+### The poem
+
+A tanka, five lines, shown as static text on the screen (not in the world). Lines appear in reading order, whichever glyph you find first. A single line fades after a few seconds; the full poem stays longer. Poems are written for the game, in English and Polish separately, not translated.
+
+## Finding by ear
+
+A gust crosses the island about every 8 seconds, and its front shows in the haze and dust. A glyph answers when the gust reaches it:
+
+- louder when you are closer,
+- muffled when land or rock is in the way,
+- brighter when you face it, since left and right panning alone is weak on a phone.
+
+Found glyphs keep answering, so the music grows with your progress, and height and place shape it: high spots ring high, hollows low.
+
+## Standing still
+
+After a few seconds without moving:
+
+- the text and controls fade,
+- the sea, wind and haze swell at a breathing pace, borrowed from Breath,
+- dust drifts toward the nearest unfound glyph,
+- a shy glyph nearby shows itself.
+
+The camera stays still.
+
+## Islands
+
+About 250 m across at a brisk walk of 4 m/s: a minute from shore to shore, and 6 to 10 minutes to finish.
+
+Every island is generated around the walk:
+
+- a landing beach, five glyph spots and one tall landmark visible from almost anywhere,
+- gentle paths joining them, with loops so you rarely backtrack,
+- land raised around the paths, with steep slopes and cliffs where you can't go,
+- ruins and props scattered last.
+
+Every glyph is reachable. Paths aren't drawn: they are just where the ground lets you walk.
+
+## Archetypes
+
+| Archetype | Land | Tint | Air |
+| --- | --- | --- | --- |
+| **Stones** | Flat-topped sandstone mesas in terraces, worn by water and wind, joined by ramps | Ember and rose | Warm dust rising slowly around you |
+| **Mills** | Long tilted wedges rising gently to a cliff, with a beach below; gullies between them lead up. A row of windmills, a few small ones, a river and a watermill | Olive and ochre | Long wind-blown clouds, and distant streaks of wind like the streams in Soar |
+| **Drowned court** | Low and flat: colonnades and still pools that mirror the view | Plum and rose | Low mist, with near-motionless motes around you |
+| **Dry grove** | Gullies and dead trees, with dunes along one side | Amber and cream | Blowing sand |
+
+The sunset step decides how bright it is and what is in the sky; the archetype decides tint and haze. Each archetype will also have its own instruments and music.
+
+## Look and sound
+
+- The Calmwell ordered dither over low-resolution 3D, with smooth untextured surfaces.
+- The sea is a centrepiece: the low sun reflected on it, gentle waves done in the shader with flat geometry.
+- Still pools sit at one shared height, so a single mirrored pass can reflect the view in all of them.
+- Sea and wind stay well under the glyph voices.
+
+## Devices and saves
+
+Tablets first; phones must be playable. Haptics, volumes, language and reduced motion follow the [design system](../design-system/README.md). Nothing is saved.
+
+## Build order
+
+1. **Land:** the Stones generator with sea, sunset light and walking, and a tap to regenerate so many islands can be judged quickly. Check that it looks good, feels good to walk, and doesn't shimmer when turning.
+2. **Play:** gusts, sound, glyphs, the counter, the poem and the sunset steps. Check that finding by ear is fun.
+3. **More archetypes**, one at a time.
+
+## Next step ideas (for review)
+
+- A small bird seen at a distance, as a silhouette that sometimes lands ahead of you.
+- High ground as a lookout: watch a gust cross the island and see where it catches.
+
+## Open questions
+
+- How often is a glyph shy? A starting point: at most one per island, on about one island in three.
+- Should the move to a new island wait for a tap, so you can stay and look around?
+- Polish title: "Brzeg"?

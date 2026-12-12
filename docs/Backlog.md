@@ -8,7 +8,7 @@ The plan for the playtest notes in [Feedback.md](Feedback.md). Feedback.md stays
 - **Solo:** its own run and its own commit(s). New mechanics, shared code, or anything that needs your eye before it stays.
 - **Prototype:** try variants on a branch or a scratch page, pick one, then build it as Solo.
 - Sizes: S (a few lines), M (one feature in one file), L (design and several iterations).
-- An item with an open question (**Q**) isn't started until the question is answered in [Decisions](#decisions).
+- **Q** numbers point to [Decisions](#decisions). All are answered.
 - Every run updates the game's design doc (and the design system if conventions change).
 - Run items that touch `src/shared/` or `src/index.html` one at a time.
 - Pushing to `main` deploys, so push a Solo item after trying it on a tablet or phone.
@@ -17,7 +17,6 @@ The plan for the playtest notes in [Feedback.md](Feedback.md). Feedback.md stays
 
 | Step | What | Why here |
 | --- | --- | --- |
-| 0 | Answer [Decisions](#decisions) for steps 1–3 | Unblocks everything early |
 | 1 | Quick wins (batches A, B) | Low risk, clears much of the list |
 | 2 | Shared behaviour: menus, message line | Later work builds on it |
 | 3 | Polish the six curated games (batches C, D) | Most visible quality gain |
@@ -60,6 +59,7 @@ Shared to all: no stats left on the intro, and no "Reset progress" in the menu w
 - [ ] **Loom: Pads/Steps switch stays under the finger** (S–M): reproduce first, then fix.
 - [ ] **Loom: mute button under each volume slider** in Create (S).
 - [ ] **Loom: sounds** (S): softer lead synth, choir clearly different from warm pad, quieter slap in soft kit. **Q3**
+- [ ] **Ripples: remove records** (S): "in time" in the top bar, and phrases echoed and longest streak on the intro. The round number and saved difficulty stay. **Q9**
 - [ ] **Ripples:** fix the missing count-in after "Breathe" from [bugs.md](bugs.md) (S).
 
 ### Batch D: sound, tuned by ear (Solo per game, expect 2–3 rounds)
@@ -71,7 +71,7 @@ Shared to all: no stats left on the intro, and no "Reset progress" in the menu w
 ## Step 4: launcher (Prototype, then Solo)
 
 - [ ] **Room to grow the library** (L). **Q5**
-  - Proposed: the top bar holds the six curated games plus an "All games" button. It opens a sheet with one row per category, using the same icons.
+  - The top bar holds the six curated games plus an "All games" button. It opens a sheet with one row per category, using the same icons.
   - Swipe and arrows cycle the six only. A game picked from the sheet shows as a temporary seventh, so you can still read about it and press Enter.
   - Categories after Umbra moves: Practice 1, Making 2, Listening 3, Thinking 6, Arcade 2. They hold up; revisit if Thinking keeps growing.
   - Done when: it works on a tablet both ways up and at 360 px wide, with keys and swipe.
@@ -85,11 +85,11 @@ In suggested order. Each starts with a short written spec you approve.
 3. - [ ] **Loom: smarter Kindle** (M): sounds chosen to fit the mood; Rekindle starts from the current song's mood, metre and pace.
 4. - [ ] **Loom: scenes** (L): one A–D switch for all instruments, in every view. **Q7**
 5. - [ ] **Soar: combos** (L): replace points with a combo from dives, thermals, streams and arches; save only the best combo. **Q8**
-6. - [ ] **Ripples: modes and progression** (L), as three commits: (a) levels and progression, with Start over or Continue, and the current stats removed; (b) Weave as its own mode, with left / right / both / swapped, more polyrhythms and endless playalong; (c) Phases, a Steve Reich style mode. **Q9**
+6. - [ ] **Ripples: modes and progression** (L), as three commits: (a) a mode choice with Continue or Start over, each mode saving its own progression with today's difficulty ramp; (b) Weave as its own mode, with left / right / both / swapped, more polyrhythms and endless playalong; (c) Phases, a Steve Reich style mode. **Q9**
 7. - [ ] **Grove** (L), in this order, playtesting between each: **Q10**
    - [ ] New goal: take the third row and clear every rival; the middle row is a buffer.
    - [ ] Onboarding levels that unlock trees, remembered so a replay can skip them; no row counter.
-   - [ ] Balance: a fair start on each new stage; optional "Heart warm up" help.
+   - [ ] Balance: a fair start on each new stage; "Heart warm up", offered as a button, which evolves Rally and replaces it.
    - [ ] Tree usefulness and synergies, so each rival layout reads as a puzzle.
    - [ ] Check that seed counts stay bounded on a level left running (the design says island caps and fading do this).
 
@@ -111,19 +111,16 @@ In suggested order. Each starts with a short written spec you approve.
 
 ## Decisions
 
-Each has a proposed answer. Write yours after the arrow, or "ok".
-
-- **Q1. What does "no storage" cover?** Proposed: no progress, records or unfinished rounds; shared settings (sound, language, haptics) stay. For Resonance this also resets discovered patterns and the difficulty ramp on every visit. →
-- **Q2. Breakout.** "Row or streak count" means the round number and streak? "Gap by two bricks" means two brick heights of extra space between rows? For the full-row reward: do TNT and chain blasts count, or only the ball? Proposed: yes; yes; anything the ball set off counts. →
-- **Q3. Which "soft drums" slap?** Proposed: the Soft kit in Loom. →
-- **Q4. Groove C.** Is "B with flipped pads" a mirror of the pads (low ↔ high), and which note moves to the beat? Proposed: the agent offers two or three patterns to play, you pick. →
-- **Q5. Launcher.** Are the six (Breath, Loom, Ripples, Soar, Grove, Umbra) on top, in that order, with the sheet as above? Proposed: prototype it, plus an expanding-row variant if the sheet feels heavy. →
-- **Q6. Mandala.** Proposed: the drum sounds when a tap is released, so movement or holding can choose another voice first. This delays taps slightly; if it feels sluggish, the fallback is an instrument switch in the top bar. →
-- **Q7. Loom scenes.** Proposed: the switch waits for the longest playing pattern to finish, then changes all; an instrument with an empty slot goes silent; single slots can still be changed on their own. This revises the "no scenes" principle in [Loom.md](game-design/Loom.md). →
-- **Q8. Soar.** Proposed: combos, no air targets yet. A combo ends after 3 s without an event; a dive counts only past a minimum height lost and speed gained; flying a whole arch row pays extra; speed multiplies. The formula comes in the spec. →
-- **Q9. Ripples.** What is a "level"? Today phrases get harder with a lifetime total and there are no levels. Proposed: a level is a numbered round with fixed difficulty, saved per mode (Echo, Weave, Phases); the current stage fading becomes part of the level curve. Where does Keep going live? Proposed: inside Echo. →
-- **Q10. Grove.**
-  - After winning, does the old third row become the new home row? Proposed: yes, every match starts from the same clean shape.
-  - There is no way to lose today, and a 30 s **Rally** already helps when you're badly outnumbered. Should Heart warm up replace it? Proposed: yes, offered as a button, never automatic.
-  - Do unlocked trees stay unlocked on a replay? Today every journey relearns them. Proposed: they stay, with an option to replay the onboarding.
-  - →
+- **Q1. No storage:** no game progression, scores, records or unfinished rounds. Shared settings (sound, language, haptics) stay. Resonance's discovered patterns and difficulty ramp restart on every visit.
+- **Q2. Breakout:** remove the round number and streak; add two brick heights of space between rows; a full-row clear counts anything the ball set off, blasts included.
+- **Q3. Soft drums:** the slap in Loom's Soft kit.
+- **Q4. Groove C:** the agent proposes a few patterns, you test them, and we iterate.
+- **Q5. Launcher:** the six curated games on top, in the order Breath, Loom, Ripples, Soar, Grove, Umbra, with the rest in the sheet.
+- **Q6. Mandala:** try the drum sounding on release, and judge by feel. The fallback is an instrument switch in the top bar.
+- **Q7. Loom scenes:** wanted again. The switch waits for the longest playing pattern to finish, then changes all; an empty slot goes silent; single slots can still be changed on their own.
+- **Q8. Soar:** combos, no air targets yet. A combo ends after 3 s without an event; a dive counts only past a minimum height lost and speed gained; a whole arch row pays extra; speed multiplies. The formula comes in the spec.
+- **Q9. Ripples:** keep today's progression as it is. It already saves passes (which drive difficulty and how much is shown) and rounds played. New modes each keep their own. Keep going stays with Echo.
+- **Q10. Grove:**
+  - After a win, the third row becomes the new home row, so every match starts from the same shape.
+  - "Heart warm up" replaces Rally, as an offered button, never automatic.
+  - Tree learning is onboarding only: unlocked trees stay unlocked on a replay, with an option to replay the onboarding.
