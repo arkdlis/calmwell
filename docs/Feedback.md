@@ -10,6 +10,7 @@ General notes
   - Are the current categories ok?
 - be judicious about text messages - short text sentences, usually shown at the bottom or top of screen. They usually prompt user to do something, or inform about event that just happened. Currently they linger for too long and seem out of context. Maybe we could just show it in three phases: fully visible (up to 4 sec), dimmed (up to 4 sec), hidden. We already dim it after some time in many instances. Requires review of how we use such text messages. Perhaps some might be dropped completely to declutter the screen, if they don't add significant value.
 - content and translations review - review descriptions, how to's and UI labels. Check polish translations, in some instances they are too literally translated and so sound unnatural, vague.
+- default background sound at 30% volume
 
 
 --- 
@@ -22,9 +23,7 @@ Best so far - I'd pick them as the curated, distuinguished games at the top of s
 - Ripples - perfect in simplicity. Easy to pickup. Satisfying to play.
 - Soar - simple, fun, infinite play. Minimal stylized graphics create interesting mood. Flying physics have enough depth. Feels good.
 - Grove - a variation on memory of playing the Dyson/Eufloria years ago. Simple real time strategy/sim game. Simple economy. Room for planning and strategizing. Relaxing audiovisual garden.
-
-Promising - needs more meat
-- Umbra
+- Umbra - relaxing puzzle and music toy with athmosphering audioreactive 3D background.
 
 Fun, but not original - adaptations of popular games
 - Nonograms
@@ -54,6 +53,11 @@ Loom
 - needs scenes - one click to switch patterns across all instruments - can be simple ABCD switch propagating to other instruments. Available in all modes. Question: how to handle patterns change? Finish the longest one, then change all? 
 - "Create" mode needs "Copy pattern" option. On empty steps, next to "Grow new pattern" add "copy from" selector?
 - When switching patterns or patterns length, always start 4 bar pattern at 1st bar timer, 2 bar at 1st and 3rd, so patterns are in sync, not overlapping.
+- In create view, add little mute button under the volume slider (make slider shorter)
+- Some new sounds timbre could be tweaked - lead synth is too piercing, choir sounds almost the same like warm pad, slap in soft drums is too loud
+- In create mode, top bar od instrument pane should be on fixed position. When switching between Pads/Steps tabs, should stay right under users pointer/finger. Sometimes it stays fixes, sometimes it don't, so logic might be already there, just buggy
+- Kindle could also pick other instruments, rather than always defaults. Let instruments fit the selected mood. 
+- When I'm on a existing song, and I click "rekindle" it could carry over kindle parameters of current songs (mood, tempo, etc)
 
 Ripples
 - Weave (polyrhythms) is second separate mode. Setting to play left/right/both/swapped. Add more polyrhythms. Creative beats built on polyrythms. Endless playalong to practice specific polyrythm.
@@ -66,6 +70,7 @@ Soar
 - or introduce combos - fit better the infinite play. Game is then about seeking opportunity to score highest combo, and beat the record. Only highest combo record is stored.
 - Combos are calculated based on chains of dives (be careful to not count any little nose down moves as dive, could be abused for maintaining the combo), thermals, drafts, and arches (arches get higher score for flying through the entire cluster). Figure out the formula. Goal is to do long streaks. You can also take into consideration the speed momentum when adding points to combo score. Maybe reset the combo after 2-3 seconds of none of the events above?
 - put some targets in the air - think what would fit the mood - orbs, circles? Or drafts and thermals are enough?
+- remove bird from launch screen animation, keep on icon
 
 Grove
 - mostly needs playtesting and adjusting the balance
@@ -81,12 +86,23 @@ Grove
 - progression tracking - just internal info how far player went, to skip onboarding levels on a replay. No rowcounter in UI. 
 
 Umbra
-- playtest and record more feedback
+- change game label to "thinking"
+- stars in the climax sequence always follow one of three patterns - one of them looks like tripple W and has two close stars at each vertices - it makes it harder to connect on touch screens because finger control can connect to stars in wrong order, connection crosses existing line, and it breaks. Just make it less dense, remember about having some distance between stars. Some climax patterns can be completely randomized - just throw some stars of same kind on the screen for user to connect for satisfying finale.
+
+Duets
+- partner percussion beats should be less muffled, especially in practice mode its hard to hear
+- partner's melodic notes should be quieter, consider not playing them in practice mode at all
+- consider some changes to grooves
+  - grooves should feel like parts of same composition
+  - groove C is like B but with flipped pads, and second note falling on even beat, instead of off beat
+  - remember that basic grooves should not be too hard, in order to encourage to add new notes and improvise
+- maybe add more tone/resonance to drum sounds, or reverb. It sounds bit dry 
+
 
 Mandala
 - only thing that frustrates me is that, in order to hold or swipe, to make other kind of sound, I need to also tap, which plays the single bell sound. Any ideas how to overcome
-- make the instrument playing on swipe quieter. It's high frequency sound breaks through the mix too much, dominating the song.
-- A "hold" option that prevents pattern from fading out. You can't add new notes when this is on.
+- make the instrument played on swipe quieter. Its high frequency sound breaks through the mix too much, dominating the song.
+- A "hold" toggle in top bar that prevents pattern from fading out. You can't add new notes when this is on.
 
 
 Nonograms
@@ -103,7 +119,7 @@ Chain
 - no game state storage
 
 Threads
-- some orbs colors are too close to each other (I had three pairs of orange-ish orbs at once), and different patterns do not help, because the shifting reflection makes it harder to recognize, everything blends
+- some orbs colors are too similar to each other (I had three pairs of orange-ish orbs at once), and different patterns do not help, because the shifting reflection makes it harder to recognize, everything blends
 
 Breakout
 - no row or streak count, no storage
@@ -112,12 +128,3 @@ Breakout
 
 Resonance
 - no storage, it's pitch hearing training, player always starts from beginning
-
-Duets
-- partner percussion beats should be less muffled, especially in practice mode its hard to hear
-- partner's melodic notes should be quieter, consider not playing them in practice mode at all
-- consider some changes to grooves
-  - grooves should feel like parts of same composition
-  - groove C is like B but with flipped pads, and second note falling on even beat, instead of off beat
-  - remember that basic grooves should not be too hard, in order to encourage to add new notes and improvise
-- maybe add more tone/resonance to drum sounds, or reverb. It sounds bit dry 
