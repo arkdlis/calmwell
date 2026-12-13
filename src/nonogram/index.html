@@ -67,7 +67,6 @@
   <p class="desc" data-g="desc"></p>
   <div id="introWrap"><div class="sizes" id="introSizes"></div><div class="sizes lv" id="introLevels"></div><p class="note" id="introNote"></p></div>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
-  <p id="stats"></p>
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
@@ -247,7 +246,6 @@ const tr=Calmwell.i18n({en:{
   'how.3':'<b>Hint</b> fills one square. <b>Tidy</b> clears the squares that are wrong. Gentle, Steady and Deep set the difficulty.',
   'how.4':'Every puzzle can be solved without guessing.',
   'need.big':'Larger sizes need a larger screen.',
-  solved:'Solved · {list}'
 },
  pl:{
   'size.title':'Rozmiar i poziom', 'reset.btn':'Wyczyść', 'reset.title':'Wyczyść planszę', 'reset.ask':'Wyczyścić wszystko?', tool:'Narzędzie',
@@ -260,7 +258,6 @@ const tr=Calmwell.i18n({en:{
   'how.3':'<b>Podpowiedź</b> wypełnia jedno pole. <b>Porządki</b> czyszczą błędne pola. Poziomy Łagodny, Równy i Głęboki ustalają trudność.',
   'how.4':'Każdą łamigłówkę da się rozwiązać bez zgadywania.',
   'need.big':'Większe rozmiary wymagają większego ekranu.',
-  solved:'Rozwiązane · {list}'
 }});
 const cv=$('#gl'),probe=$('#probe'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
@@ -471,14 +468,13 @@ const fbo=gl.createFramebuffer();
 const inkC=document.createElement('canvas'),ix=inkC.getContext('2d');
 
 /* ---------- store ---------- */
-let store={v:2,size:10,level:0,cur:{},solved:{}};
+let store={v:2,size:10,level:0,cur:{}};
 {const old=Calmwell.load('nonogram',{},'calmwell-nonogram');
-  if(old.v!==2){                       // first version: sizes only, older generator. Keep settings and fold the counts into Gentle.
-    const n=Object.values(old.solved||{}).reduce((a,b)=>a+(+b||0),0);
-    store=Object.assign(store,{size:[5,10,15].includes(+old.size)?+old.size:10,solved:n?{0:n}:{}});
+  if(old.v!==2){                       // first version: sizes only, older generator. Keep the size.
+    store.size=[5,10,15].includes(+old.size)?+old.size:10;
   }else store=Object.assign(store,old);
 }
-store.cur=store.cur||{};store.solved=store.solved||{};
+store.cur=store.cur||{};delete store.solved;   // older saves counted solved puzzles
 const save=()=>{Calmwell.save('nonogram',store);};
 const newSeed=()=>(Math.random()*2147483647)|0;
 
@@ -768,7 +764,7 @@ function finish(){
   const [cx,cy]=[ox+BW/2,oy+BW/2];
   for(let k=0;k<4;k++)addRipple(cx,cy,.75-k*.12,k*.55);
   Snd.solved();Hap.go([12,110,12,110,24]);
-  store.solved[LV]=(store.solved[LV]||0)+1;delete store.cur[key(N,LV)];save();
+  delete store.cur[key(N,LV)];save();
   afterT=setTimeout(()=>{store.size=N;store.level=LV;pickRows();$('#after').classList.add('on');},still?1500:4400);
   $('#tools').classList.remove('on');
 }
@@ -804,8 +800,6 @@ function pickRows(){
     });
     const note=$('#'+id+'Note');if(note)note.textContent=locked?tr('need.big'):'';
   }
-  const parts=[0,1,2].filter(l=>store.solved[l]).map(l=>`${LVN(l)} ${store.solved[l]}`);
-  $('#stats').textContent=parts.length?tr('solved',{list:parts.join(' · ')}):'';
 }
 function choose(id,n,lv){
   if(id==='intro'){store.size=n;store.level=lv;save();pickRows();return;}

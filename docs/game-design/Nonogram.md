@@ -47,7 +47,7 @@ On a solve the clues and grid dissolve, the squares merge into one luminous shap
 
 - The size button in the top bar changes size or level mid-puzzle.
 - Each of the nine size and level combinations keeps its own puzzle in progress, so switching loses nothing. Undo history is not kept.
-- The only record is a count of solved puzzles per level, shown on the intro.
+- No records or counts are kept: only the last size and level, and the puzzles in progress.
 - Tapping the title returns to the intro.
 
 The shared gear menu adds haptics, mute, effects and ambient volume, language (English / Polish) and Reset progress.
