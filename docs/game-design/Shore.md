@@ -17,10 +17,10 @@
 | Action | Touch | Mouse and keys |
 | --- | --- | --- |
 | Walk | Left side: a floating stick appears where the finger lands, as in Soar | WASD or arrows |
-| Look | Right side: drag like a trackpad | Drag |
+| Look | Right side: drag like a trackpad | Mouse, as in first-person games: a click on the island captures the pointer; Esc or a right click frees it |
 | Collect | Walk into a glyph | The same |
 
-Looking follows the finger one to one, with slight acceleration: slow drags aim precisely, quick flicks turn 90 or 180 degrees.
+Looking follows the finger one to one, with slight acceleration: slow drags aim precisely, quick flicks turn 90 or 180 degrees. The mouse turns at a steady rate, with no extra acceleration. Begin captures the pointer straight away, so a mouse player is looking around from the first moment.
 
 ## An island's arc
 

@@ -125,7 +125,7 @@ IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and control
 ## Screens
 
 - **Launcher:** logo intro, then a line of categories (Featured, then one per kind) and the tile row of the current one, over a living preview, with kind, name, description and Enter. Browsing runs through all categories as one loop; from Featured the kind links to the game's own category. It remembers the last game and category.
-- **Game intro:** kind, name, description, Begin, and saved stats if there are any. Rules go in a How to play sheet; very short ones can sit inline.
+- **Game intro:** kind, name, description, Begin, and saved stats if there are any. Rules go in a How to play sheet; very short ones can sit inline. Over a busy scene, darken the scene behind the text so it reads.
 - **Top bar:** back to the launcher, game title (returns to the game's intro), counters, a few game buttons, settings. Back and settings show on the intro too.
 - **Settings menu** (shared): haptics, sound, effects and ambient volume, language, reset progress. Don't duplicate these in the bar.
 - **Play area** centred and fitted between the bar and a short message line at the bottom. Fit, don't scroll.
@@ -152,7 +152,7 @@ Breath is a practice rather than a game and has its own layout, using only `calm
 ## Devices
 
 - **Tablets are the main target.** Phones (Android Chrome) must be playable and look good, but may leave out a mode that doesn't suit a small screen. Desktop should work well too.
-- Pointer Events for all input, comfortable touch targets, no hover-only features. Mouse and keys are extras.
+- Pointer Events for all input, comfortable touch targets, no hover-only features. Mouse and keys are extras. A first-person game captures the mouse pointer on a click, and Esc or a right click frees it.
 - Holding (about 360 ms) can be a second action, with a visible button as the alternative.
 - No page zooms: pinch and double tap are off everywhere (shared CSS and JS), so text and targets must be big enough as they are.
 - Respect safe areas, block browser gestures over the play area, cap device pixel ratio at 2.

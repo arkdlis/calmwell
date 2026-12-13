@@ -49,19 +49,21 @@ body.walk #stick{opacity:.4}body.walk #nub{opacity:.75}
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   how:'How to play', new:'New island',
-  'how.1':'<b>Walk</b>: drag on the left side of the screen, or use WASD or the arrow keys. <b>Look</b>: drag on the right side, or drag with the mouse.',
+  'how.1':'<b>Walk</b>: drag on the left side of the screen, or use WASD or the arrow keys. <b>Look</b>: drag on the right side. With a mouse, click the island to look around; Esc or a right click frees the pointer.',
   'how.2':'A quick drag turns you further, so a flick turns you right round. Steep slopes and cliffs stop you.',
   'how.3':'An early version: the island only, no glyphs yet. <b>New island</b> makes another.',
   'say.touch':'Drag on the left to walk, on the right to look.',
-  'say.keys':'WASD to walk. Drag to look.'
+  'say.keys':'WASD to walk, the mouse to look. Esc frees the pointer.',
+  'say.lock':'Click the island to look around.'
 },
  pl:{
   how:'Jak grać', new:'Nowa wyspa',
-  'how.1':'<b>Chodzenie</b>: przeciągnij po lewej stronie ekranu albo użyj WASD lub strzałek. <b>Rozglądanie</b>: przeciągnij po prawej stronie albo myszą.',
+  'how.1':'<b>Chodzenie</b>: przeciągnij po lewej stronie ekranu albo użyj WASD lub strzałek. <b>Rozglądanie</b>: przeciągnij po prawej stronie. Myszą: kliknij wyspę, by się rozglądać; Esc albo prawy przycisk uwalnia kursor.',
   'how.2':'Szybkie przeciągnięcie obraca dalej, więc jednym ruchem odwrócisz się w miejscu. Strome zbocza i klify zatrzymują.',
   'how.3':'Wczesna wersja: na razie tylko wyspa, bez znaków. <b>Nowa wyspa</b> tworzy kolejną.',
   'say.touch':'Przeciągnij po lewej, by iść, po prawej, by się rozglądać.',
-  'say.keys':'WASD, by iść. Przeciągnij myszą, by się rozglądać.'
+  'say.keys':'WASD: chodzenie, mysz: rozglądanie. Esc uwalnia kursor.',
+  'say.lock':'Kliknij wyspę, by się rozglądać.'
 }});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const debug=location.hash==='#debug';
@@ -401,7 +403,7 @@ const FS_PT=HEAD+`
 in float vA;flat in float vK;out vec4 o;
 void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(vK>.5?1.:.82,vK>.5?0.:.2,0,1);}`;
 const FS_COMP=HEAD+`
-uniform vec2 res,sres;uniform float px,D,shown,dim,time;uniform sampler2D scene;out vec4 o;
+uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform sampler2D scene;out vec4 o;
 vec3 ramp(float v,float m){
   vec3 A[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
   vec3 B[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.54,.31,.43),vec3(.79,.48,.42),vec3(.90,.72,.55),vec3(.91,.86,.75));
@@ -412,6 +414,8 @@ void main(){
   vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
   vec2 s=texture(scene,(vec2(dc.x,sres.y-1.-dc.y)+.5)/sres).rg;          // the average of four scene pixels
   float bay=bayer4(dc);
+  vec2 q=(frag-res*.5)/vec2(min(res.x,res.y*1.5)*.5,res.y*.36);
+  s.x*=1.-veil*.6*exp(-dot(q,q)*1.4);                                    // a dark oval behind the intro text, in the palette
   vec3 col=ramp(floor(s.x*9.+bay)/9.,s.y);
   float rr=length(frag-res*.5)/(min(res.x,res.y)*.62);
   col*=dim*(1.-.42*pow(length(frag/res-.5)*1.25,2.));                    // vignette
@@ -433,7 +437,7 @@ const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf','time','sun']);
 const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','time','sun']);
 const SEA=program(VS_MESH,FS_SEA,['vp','eye','time','sun','hw','hmap']);
 const PT=program(VS_PT,FS_PT,['vp','eye','time','psz']);
-const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','time','scene']);
+const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene']);
 const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges when you turn
 const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
 gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -536,7 +540,7 @@ const Hap={on:true,lab:null,
 /* ---------- walking: 4 m/s at full stick, eased; steep ground, deep water and ruins stop you, and you slide along them ---------- */
 const EYE=1.6,SPEED=4;
 const S={x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0};
-let began=false,startT=0,turnTo=null,stride=0,foot=1,shownV=0,regen=false;
+let veilV=1,began=false,startT=0,turnTo=null,stride=0,foot=1,shownV=0,regen=false;
 const now=()=>performance.now()/1000;
 const say=Calmwell.line(lineEl);
 function free(x0,z0,x1,z1){
@@ -553,6 +557,7 @@ function step(dt,t){
   /* a new island: fade out, build it, fade back in */
   if(regen){shownV=Math.max(0,shownV-dt*2.2);if(shownV===0){show(build((Math.random()*1e9)|0));regen=false;if(began)turnTo=null;}}
   else shownV=Math.min(1,shownV+dt*(began?.9:.5));
+  veilV=began?Math.max(0,veilV-dt/1.4):1;                             // lifts with the intro text
   if(!I)return;
   let mx=0,my=0;
   if(!began){S.yaw=I.seaYaw+(still?0:.4*Math.sin(t*.06));}           // behind the intro: looking out to the sun, slowly around
@@ -618,12 +623,13 @@ function render(t){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
-  gl.uniform1f(CP.u.shown,still&&!regen?Math.ceil(shownV):shownV);gl.uniform1f(CP.u.dim,began?1:.6);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
+  gl.uniform1f(CP.u.shown,still&&!regen?Math.ceil(shownV):shownV);gl.uniform1f(CP.u.dim,.6+.4*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 
 /* ---------- input. Touch: the left half walks with a floating stick, the right half looks like a trackpad.
-   Mouse: drag anywhere to look; WASD or arrows walk. Looking follows the finger one to one, faster drags turn further ---------- */
+   Mouse: a click locks the pointer and the mouse looks, as in first-person games; Esc or a right click frees it (drag still looks if the lock is refused).
+   WASD or arrows walk. Looking follows the finger one to one, faster drags turn further ---------- */
 const stick=$('#stick'),nub=$('#nub');
 const stickR=()=>Math.min(70,Math.min(W,H_)*.13);
 let pidW=null,pidL=null,ax0=0,ay0=0,lx=0,ly=0,lt=0,lspd=0;
@@ -642,8 +648,29 @@ function lookBy(e){
   const k=fovH/W*(1+5*sm(500,3200,lspd));                             // one to one when slow; a flick turns you round
   S.yaw-=dx*k;S.pitch=clamp(S.pitch-dy*k*.85,-1.2,1.2);turnTo=null;
 }
+const locked=()=>document.pointerLockElement===cv;
+function lock(){
+  if(locked()||!cv.requestPointerLock)return;
+  try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}   // refused right after Esc, or in some frames: drag still works
+}
+let lockT=0;
+document.addEventListener('pointerlockchange',()=>{
+  lockT=performance.now();
+  if(!locked()&&began&&!regen)say(tr('say.lock'));
+});
+document.addEventListener('mousemove',e=>{
+  if(!locked()||performance.now()-lockT<150)return;                   // browsers can send a jump as the lock starts
+  const dx=e.movementX,dy=e.movementY;if(Math.abs(dx)>300||Math.abs(dy)>300)return;
+  const k=.0022*Math.min(1.6,fovH);                                   // steady, like a first-person game; the OS adds its own acceleration
+  S.yaw-=dx*k;S.pitch=clamp(S.pitch-dy*k,-1.2,1.2);turnTo=null;
+});
 cv.addEventListener('pointerdown',e=>{
   if(!began)return;
+  if(e.pointerType==='mouse'){
+    if(e.button===2){if(locked())document.exitPointerLock();return;}
+    if(locked())return;
+    lock();
+  }
   if(e.pointerType!=='mouse'&&e.clientX<W/2){
     if(pidW!==null)return;
     pidW=e.pointerId;ax0=e.clientX;ay0=e.clientY;moveStick(e);document.body.classList.add('walk');
@@ -655,7 +682,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{
   if(e.pointerId===pidW)moveStick(e);
-  else if(e.pointerId===pidL)for(const c of e.getCoalescedEvents?.()||[e])lookBy(c);
+  else if(e.pointerId===pidL&&!locked())for(const c of e.getCoalescedEvents?.()||[e])lookBy(c);
 });
 const release=e=>{
   if(e.pointerId===pidW){pidW=null;inX=inY=0;document.body.classList.remove('walk');}
@@ -673,9 +700,10 @@ Calmwell.menu($('#cog'),{hap:Hap});                                  // nothing 
 Calmwell.panel($('#howB'),$('#how'));
 Calmwell.homeTitle($('#brand'));
 const touch=matchMedia('(pointer:coarse)').matches;
-$('#go').onclick=()=>{
+$('#go').onclick=e=>{
   try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
   began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');
+  if(e.pointerType==='mouse'||(!touch&&!e.pointerType))lock();          // a mouse goes straight into looking
   turnTo=I.yaw0;S.pitch=-.04;say(tr(touch?'say.touch':'say.keys'));
 };
 $('#newB').onclick=()=>{if(!regen)regen=true;};
