@@ -20,8 +20,6 @@
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Breakout</b></a>
-  <span id="moveNo" class="count no"></span>
-  <span id="calm" class="count" aria-live="polite"></span>
   <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
@@ -30,7 +28,6 @@
   <h1 data-g="name"></h1>
   <p class="desc" data-g="desc"></p>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
-  <p id="stats"></p>
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
@@ -45,26 +42,22 @@ const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   how:'How to play',
   'how.1':'<b>Slide</b> anywhere to move the paddle. <b>Tap</b> to launch the ball. A missed ball just comes back.',
-  'how.2':'<b>Streak</b> counts bricks broken since you last lost the ball. The longer it runs, the faster the ball.',
+  'how.2':'<b>Clear a whole row</b> of bricks for a flash of light. The longer you keep the ball in play, the faster it gets.',
   'how.3':'<b>Special bricks:</b> tough bricks take two hits, TNT blasts the bricks around it, and crystal bricks pass a hit on to the crystals next to them.',
   'how.4':'<b>Pickups</b> fall from broken bricks. Catch them with the paddle: three dots add balls, a dot with rays makes hits blast nearby bricks, and a ring lets the ball pass through bricks for one trip up and back. The rays last a short time.',
   'how.5':'New patterns keep arriving, so there is no end.',
-  streak:'streak {n}',
   'say.round':['New pattern.','Keep it going.','New pattern. Take your time.','Nice run.','New pattern.'],
-  'say.lost':'Ball lost. Launch another.', 'say.start':'Slide to move the paddle. Tap to launch.',
-  stats:'Best streak {a} · best round {b}'
+  'say.lost':'Ball lost. Launch another.', 'say.start':'Slide to move the paddle. Tap to launch.'
 },
  pl:{
   how:'Jak grać',
   'how.1':'<b>Przesuń</b> palec w dowolnym miejscu, by ruszać paletką. <b>Stuknij</b>, by wystrzelić piłkę. Zgubiona piłka po prostu wraca.',
-  'how.2':'<b>Seria</b> liczy cegły zbite od ostatniej straty piłki. Im dłuższa, tym szybsza piłka.',
+  'how.2':'<b>Zbij cały rząd</b> cegieł, a rozbłyśnie światłem. Im dłużej utrzymujesz piłkę w grze, tym szybsza się robi.',
   'how.3':'<b>Specjalne cegły:</b> twarde wytrzymują dwa uderzenia, TNT wysadza sąsiednie cegły, a kryształowe przekazują uderzenie sąsiednim kryształom.',
   'how.4':'<b>Bonusy</b> spadają ze zbitych cegieł. Złap je paletką: trzy kropki dodają piłki, kropka z promieniami sprawia, że uderzenia niszczą pobliskie cegły, a pierścień pozwala piłce przenikać przez cegły przez jeden lot w górę i z powrotem. Promienie działają krótko.',
   'how.5':'Wciąż pojawiają się nowe wzory, więc gra nie ma końca.',
-  streak:'seria {n}',
   'say.round':['Nowy wzór.','Tak trzymaj.','Nowy wzór. Bez pośpiechu.','Świetna seria.','Nowy wzór.'],
-  'say.lost':'Piłka stracona. Wystrzel kolejną.', 'say.start':'Przesuń, by ruszać paletką. Stuknij, by wystrzelić.',
-  stats:'Najlepsza seria {a} · najlepsza runda {b}'
+  'say.lost':'Piłka stracona. Wystrzel kolejną.', 'say.start':'Przesuń, by ruszać paletką. Stuknij, by wystrzelić.'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
@@ -91,7 +84,7 @@ precision highp float;
 uniform vec2 sres,view,gdim;
 uniform float D,time,ftime,turb,shown,fogOn,liney,clearT,warn,gap,still;
 uniform vec4 fld,grid,pad,padFx,aim;
-uniform vec4 balls[6],ballB[6],rings[6],rip[4],drops[8],mods[3];
+uniform vec4 balls[6],ballB[6],rings[6],rip[4],drops[8],mods[3],sweeps[3];
 uniform int nb,nd,nm;
 uniform highp sampler2D bricks;
 uniform sampler2D trail;
@@ -206,6 +199,15 @@ void main(){
     float fl=exp(-pow(d/(R0*.75),2.))*exp(-age*8.);
     col+=(GLOW*.7*step(bay+.001,band)+(GLOW*.7+EMBER*.25)*fl)*on;}
 
+  /* a cleared row: light runs out from the middle to both rails, then spreads and fades, with a few sparks */
+  for(int i=0;i<3;i++){vec4 q=sweeps[i];float age=time-q.y;if(age<0.||age>1.8)continue;
+    float half_=fld.z*.5,dx=abs(p.x-fld.x-half_),reach=still>.5?1.:1.-exp(-age*7.);
+    if(dx>half_*reach)continue;
+    float dy=p.y-q.x,h=q.z*(still>.5?1.:1.+age*1.6),f=exp(-age*2.2);
+    col+=WGOLD*.8*step(bay+.001,exp(-pow(dy/(q.z*.7),2.))*f*1.3)*on;
+    col+=GLOW*.55*exp(-pow(dy/(h*1.7),2.))*f*on;
+    if(still<.5)col+=WGOLD*step(.985,hash(dc+floor(age*14.)*7.))*step(abs(dy),h*3.)*f*on;}
+
   /* drops: small voids with a glow ring; the glyph is composited crisp */
   for(int i=0;i<8;i++){if(i>=nd)break;vec4 q=drops[i];float d=length(p-q.xy),rad=q.z;
     float v=step(bay+.001,q.w)*on,br=.85+.15*sin(time*3.+float(i));
@@ -307,7 +309,7 @@ function program(fs,names){
   const U={};for(const n of names)U[n]=gl.getUniformLocation(p,n);return{p,U};
 }
 const PS=program(SCENE,['sres','view','gdim','D','time','ftime','turb','shown','fogOn','liney','clearT','warn','gap','still',
-  'fld','grid','pad','padFx','aim','balls','ballB','rings','rip','drops','mods','nb','nd','nm','bricks','trail']);
+  'fld','grid','pad','padFx','aim','balls','ballB','rings','rip','sweeps','drops','mods','nb','nd','nm','bricks','trail']);
 const PC=program(COMP,['scene','atlas','res','sres','px','D','NT','gly','ga','ng']);
 const PT=program(TRAIL,['prev','tres','view','decay','seg','sk','ns']);
 gl.useProgram(PS.p);gl.uniform1i(PS.U.bricks,0);gl.uniform1i(PS.U.trail,1);
@@ -392,15 +394,11 @@ const NORM=1,TOUGH=2,TNT=3,CRY=4;
 const MULTI=0,EMBERM=1,GLOWM=2,MAXMODS=3,MAXDROPS=8;
 /* the ghost ball lasts one trip to the top and back, no more */
 const durOf=t=>t===GLOWM?2*padTop()/Math.max(curSpeed,1e-3)+.3:12;
-let rows=[],queue=[],nextM=1,alive=0,dirty=true,move=0,phase='intro',clearT=-99,gt=0,scrollV=0,kindShift=(Math.random()*5)|0;
+let rows=[],queue=[],nextM=1,alive=0,dirty=true,phase='intro',clearT=-99,gt=0,scrollV=0,kindShift=(Math.random()*5)|0;
 let balls=[],drops=[],mods=new Map(),events=[],simT=0,acc=0,crowd=0,waiting=false,streak=0,curSpeed=0,calm=0,warn=0,began=false,paused=false;
 const pad={x:5,flash:-99};
 const rings=new Float32Array(24).fill(-99),rip=new Float32Array(16).fill(-99);let ringI=0,ripI=0;
-let store=Calmwell.load('breakout',{bestCalm:0,bestMove:0},'calmwell-breakout');
-let saveT=0,unsaved=false;const save=()=>{unsaved=false;Calmwell.save('breakout',store);};
-/* best-streak saves are throttled, so write any leftover when the page is left or hidden */
-const flush=()=>{if(unsaved)save();};
-addEventListener('pagehide',flush);
+const sweeps=new Float32Array(12).fill(-99);let sweepI=0;
 const later=(d,fn)=>{events.push({t:simT+d,fn});events.sort((a,b)=>a.t-b.t);};
 const base=()=>FH/2.1;
 /* bricks dissolve, unscored, once they come within ~30% of the screen of the paddle */
@@ -465,16 +463,14 @@ function planSpecials(out,band,m){
   const nbrs=(r,c)=>{let n=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&rr<R&&cc>=0&&cc<C&&out[rr].t[cc])n++;}return n;};
   pick(cells((r,c)=>plain(r,c)&&nbrs(r,c)>=3),m<=1?1:Math.min(7,1+Math.floor(m*.75)),TNT,1);
 }
-/* rows enter at the top: queue holds a block bottom row first, then two quiet rows */
+/* rows enter at the top: queue holds a block bottom row first, then four quiet rows */
 function spawnRow(y){
-  if(queue.length<3){const blk=genBlock(nextM);blk[blk.length-1].start=nextM;nextM++;queue.push(...blk.reverse(),newRow(),newRow());}
+  if(queue.length<3){const blk=genBlock(nextM);blk[blk.length-1].start=nextM;nextM++;queue.push(...blk.reverse(),newRow(),newRow(),newRow(),newRow());}
   const row=queue.shift();row.y=y;rows.unshift(row);
   for(let c=0;c<cols;c++)if(row.t[c])alive++;
   dirty=true;
 }
 function beginMovement(m){
-  move=m;$('#moveNo').textContent=tr('round',{n:String(m).padStart(2,'0')});
-  if(m>(store.bestMove||0)){store.bestMove=m;save();}
   if(m>1){Snd.setChord((m-1)%2);clearT=now();if(m%2===0)say(tr.list('say.round')[(m/2-1)%tr.list('say.round').length]);}
 }
 function startStream(){
@@ -608,8 +604,7 @@ function damage(row,c,amt,src,depth=0){
 }
 function kill(row,c,src,depth=0){
   if(row.h[c]>0)row.h[c]=0;row.d[c]=now();alive--;dirty=true;
-  streak++;hudCalm();
-  if(streak>store.bestCalm){store.bestCalm=streak;unsaved=true;if(now()-saveT>2){saveT=now();save();}}
+  streak++;
   const [x,y]=centre(row,c);
   if(src==='hit'||src==='glow')Snd.hit(rowN(y),panX(x));
   else if(src==='pulse')Snd.chain(depth,panX(x));
@@ -617,6 +612,16 @@ function kill(row,c,src,depth=0){
   if(src==='hit'||src==='glow')maybeDrop(x,y);
   if(row.t[c]===TNT)later(.12,()=>explode(row,c));
   if(row.t[c]===CRY)later(.09,()=>pulse(row,c,depth+1));
+  if(rowCleared(row))sweep(row);
+}
+/* every brick of a row broken by the ball and what it set off. A row that reaches the dissolve line loses all it has
+   left at once, so it can't end here. Rows of one to three bricks (the tips of a shape) are too easy to count. */
+const rowCleared=row=>{let n=0;for(let c=0;c<cols;c++){if(live(row,c))return false;if(row.t[c])n++;}return n>=4;};
+function sweep(row){
+  const r=rows.indexOf(row);if(r<0)return;
+  const y=gt+(r+.5)*BH;
+  sweeps.set([Y(y),now(),BH*u*.5,0],sweepI*4);sweepI=(sweepI+1)%3;
+  addRipple(cols/2,y,1.2);later(.1,()=>Snd.row());Hap.go([12,60,12,60,24]);
 }
 function explode(row,c){
   const r=rows.indexOf(row);if(r<0)return;
@@ -640,7 +645,6 @@ function pulse(row,c,depth){
   for(let rr=Math.max(0,r-1);rr<=Math.min(rows.length-1,r+1);rr++){const R=rows[rr];
     for(let cc=Math.max(0,c-1);cc<=Math.min(cols-1,c+1);cc++)if(R.t[cc]===CRY&&R.h[cc]>0)damage(R,cc,1,'pulse',depth);}
 }
-function mistake(){if(streak>0){streak=0;hudCalm();save();}}
 
 /* ---------- drops and modifiers ---------- */
 /* director, part two: whether a brick drops something is decided at the moment it breaks.
@@ -713,7 +717,7 @@ function step(h){
   for(const b of balls)moveBall(b,h);
   if(balls.some(b=>b.lost))balls=balls.filter(b=>!b.lost);
   if(!balls.length&&!waiting&&began){
-    waiting=true;mistake();Snd.lost();Hap.go(14);say(tr('say.lost'));
+    waiting=true;streak=0;Snd.lost();Hap.go(14);say(tr('say.lost'));
     later(1.5,()=>{spawnHeld();waiting=false;});
   }
   updateDrops(h);
@@ -727,7 +731,6 @@ const pick=a=>a[(Math.random()*a.length)|0];
 let sayT;
 function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
   sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
-function hudCalm(){$('#calm').textContent=tr('streak',{n:streak});}
 
 /* ---------- textures ---------- */
 function upload(){
@@ -778,7 +781,7 @@ addEventListener('keydown',e=>{
   else if((e.key===' '||e.key==='ArrowUp')&&began){e.preventDefault();tap();}
 });
 addEventListener('keyup',e=>{if((e.key==='ArrowLeft'||e.key==='a')&&keyDir<0)keyDir=0;if((e.key==='ArrowRight'||e.key==='d')&&keyDir>0)keyDir=0;});
-document.addEventListener('visibilitychange',()=>{paused=document.hidden||menuOpen;if(document.hidden)flush();});
+document.addEventListener('visibilitychange',()=>{paused=document.hidden||menuOpen;});
 
 /* ---------- sound ---------- */
 const Snd={muted:false,ac:null,ci:0,last:3,sl:new Map(),hums:[],
@@ -812,6 +815,8 @@ const Snd={muted:false,ac:null,ci:0,last:3,sl:new Map(),hums:[],
   chain(depth,pan){if(!this.ac)return;const S=this.S,i=Math.min(S.length-1,2+depth),w=this.q();if(this.slot(w,S[i]))this.tone(S[i],w,.05,pan*.7,2.6);},
   run(n,pan){if(!this.ac)return;const S=this.S;n=clamp(n,2,6);const i=clamp(this.last,0,S.length-n),w=this.q();
     for(let k=0;k<n;k++)this.tone(S[i+k],w+k*.085,.06-k*.005,pan*.4-.4+.8*k/(n-1),3.4);this.last=i+n-1;},
+  row(){if(!this.ac)return;const S=this.S,t=this.ac.currentTime+.01;
+    for(let k=0;k<5;k++)this.tone(S[S.length-5+k]*(k>2?2:1),t+k*.06,.05-k*.004,-.6+.3*k,3.6);},
   pad(pan){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.005,r=this.CH[this.ci].root;
     const o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=clamp(pan*.5,-1,1);
     o.frequency.setValueAtTime(r*4,t);o.frequency.exponentialRampToValueAtTime(r*2,t+.06);
@@ -858,14 +863,11 @@ const Hap={on:true,lab:null,last:0,busy:0,
     }catch(e){}}
 };
 let menuOpen=false;
-Calmwell.menu($('#cog'),{app:'breakout',hap:Hap,onMute:m=>Snd.muted=m,onToggle:v=>{menuOpen=v;paused=v;keyDir=0;}});
+Calmwell.menu($('#cog'),{hap:Hap,onMute:m=>Snd.muted=m,onToggle:v=>{menuOpen=v;paused=v;keyDir=0;}});
 Calmwell.panel($('#howB'),$('#how'));
-Calmwell.homeTitle($('#brand'),()=>{try{save()}catch(e){}});
+Calmwell.homeTitle($('#brand'));
 
 /* ---------- start ---------- */
-hudCalm();
-const showStats=()=>{if(store.bestCalm||store.bestMove)$('#stats').textContent=tr('stats',{a:store.bestCalm,b:store.bestMove});};
-showStats();tr.on(()=>{showStats();if(began){hudCalm();$('#moveNo').textContent=tr('round',{n:String(move).padStart(2,'0')});}});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');
@@ -931,7 +933,7 @@ function render(t,dt){
   gl.uniform4f(U.padFx,pad.flash,0,phase==='intro'?0:1,0);
   gl.uniform4f(U.aim,...aim);
   gl.uniform4fv(U.balls,A.balls);gl.uniform4fv(U.ballB,A.ballB);gl.uniform1i(U.nb,nb);
-  gl.uniform4fv(U.rings,rings);gl.uniform4fv(U.rip,rip);
+  gl.uniform4fv(U.rings,rings);gl.uniform4fv(U.rip,rip);gl.uniform4fv(U.sweeps,sweeps);
   gl.uniform4fv(U.drops,A.drops);gl.uniform1i(U.nd,nd);
   gl.uniform4fv(U.mods,A.mods);gl.uniform1i(U.nm,nm);
   gl.drawArrays(gl.TRIANGLES,0,3);

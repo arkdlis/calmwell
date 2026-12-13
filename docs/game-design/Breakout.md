@@ -15,7 +15,7 @@ On touch the paddle moves relative to your finger, a little further than the fin
 
 ## The stream
 
-Each **round** is one mirrored pattern, followed by a small gap and then the next. Five pattern families take turns (waves, rings, diamonds, spirals, clusters), randomly shaped each time. The field is 10 to 14 bricks wide, depending on the screen.
+Each **round** is one mirrored pattern, followed by a gap of four brick rows and then the next. Five pattern families take turns (waves, rings, diamonds, spirals, clusters), randomly shaped each time. The field is 10 to 14 bricks wide, depending on the screen.
 
 The scroll speed looks after the player:
 
@@ -50,12 +50,15 @@ Active timed effects show as countdown rings at the top of the field.
 
 Drops are paced rather than purely random. They are rare while a lot is already going on, become more likely during a quiet spell until one is certain, and a packed field favours the ghost ball to cut it open. The aim is that a lull ends in a satisfying wipe, without a steady rain of pickups.
 
-## Streak and records
+## Whole rows
 
-- **Streak** counts bricks broken since you last lost the ball. Blasts and cascades count.
-- A longer streak makes the ball faster, up to about 1.5 times its starting speed, and visibly settles the fog.
-- Losing one of several balls costs nothing. Losing the last one resets the streak, and a new ball appears on the paddle after a moment.
-- The top bar shows the round number (hidden on narrow screens) and the streak. The intro keeps the best streak and the furthest round.
+Breaking every brick in a row sends a band of light out to both sides, with a bright run of notes and a haptic flourish. Anything the ball set off counts, blasts and cascades included. A row that reaches the dissolve line loses all its remaining bricks and can no longer be cleared. Rows of fewer than four bricks, mostly the tips of a shape, don't count.
+
+## Speed, and nothing saved
+
+The longer the ball is kept in play, the faster it gets, up to about 1.5 times its starting speed, and the fog visibly settles. Losing the last ball resets this, and a new ball appears on the paddle after a moment; losing one of several costs nothing.
+
+There are no counters, records or saves: nothing to keep up, only the game in front of you.
 
 ## Words
 
