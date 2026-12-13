@@ -643,6 +643,7 @@ function measure(){
      so the controls stay by it (and in portrait the wheel gets the rest). One height for Pads and Steps and every
      instrument, so nothing above it moves: with the pads, it also takes the place of the steps' bars */
   const sf=$('#surf'),gap=phone?6:8,pg=$('#pages'),extra=28+parseFloat(getComputedStyle($('#bench')).rowGap||0);
+  pg.style.marginBottom='';   // the last layout's margin must not eat into this one's room
   sf.style.flex='0 1 auto';sf.style.height='9999px';SF=rect(sf);
   if(mode!=='kindle'){
     const base=SF.h-(pg.hidden?extra:0),c8=SF.w/base>3?8:4,r8=8/c8,w8=(SF.w-gap*(c8-1))/c8;
@@ -650,7 +651,7 @@ function measure(){
     const h=Math.floor(Math.min(base,Math.max(padsNeed,stepsNeed)));
     /* in Steps the bars sit right under the grid; what the grid leaves goes below them */
     const gh=pg.hidden?h+extra:Math.floor(padCount(E.focus)*Math.min(h/padCount(E.focus),phone?46:72));
-    pg.style.marginBottom=pg.hidden?'':(h-gh)+'px';
+    if(!pg.hidden)pg.style.marginBottom=(h-gh)+'px';
     sf.style.flex='none';sf.style.height=gh+'px';SF=rect(sf);}
   const n=padCount(E.focus);
   const cols=n===16?(SF.w/SF.h>1.5?8:4):(SF.w/SF.h>3?8:4),rows=n/cols;
