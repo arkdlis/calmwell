@@ -17,7 +17,7 @@ The beat never stops between turns. **Pause** is in the top bar, and **Leave** a
 
 ## Modes
 
-The intro offers the modes as cards, each with a one-line description and how far you got (the next round number, or New). The chosen mode's own options sit under the cards. With saved progress the main button reads **Continue · no. 07**, next to **Start over** (a second tap confirms and begins from round 1). Each mode keeps its own progress; the timing offset and options are shared.
+The intro offers the modes as cards, each with a one-line description and how far you got (the next round number, or New). The chosen mode's own options sit under the cards. Space for every mode's options is always kept, so switching modes or hands never moves the page. On phones (and short screens) the cards shrink to a row of three, with the chosen mode's description once underneath. With saved progress the main button reads **Continue · no. 07**, next to **Start over** (a second tap confirms and begins from round 1). Each mode keeps its own progress; the timing offset and options are shared.
 
 | Mode | Rounds |
 | --- | --- |
