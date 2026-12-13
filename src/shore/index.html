@@ -231,7 +231,7 @@ const ARCH={
     A:[.05,.05,.04, .11,.10,.06, .37,.29,.13, .78,.55,.19, .93,.78,.43, .93,.90,.77],
     B:[.05,.05,.04, .10,.10,.07, .43,.44,.26, .60,.60,.33, .80,.78,.52, .93,.90,.77],
     cloud:1.4,air:[.1,1.4,.75,1.6],far:140,shy:r=>1+(r()<.5?1:0),
-    mist:[.8,6,70,1.8],                                                     // valley mist: thickness, from and to how far, how it thins upward
+    mist:[1,4,55,2.6],                                                     // valley mist: thickness, from and to how far, how it thins upward
     notes:[293.66,329.63,369.99,440,493.88,587.33,659.25,739.99],          // D major pentatonic, over D and A
     hum:[73.42,110],
     tone:[[[1,1,1.4],[3.93,.32,.4],[9.2,.07,.12]],[[1,1,2.6],[2,.18,1.4],[3.93,.22,.5],[9.2,.04,.15]]]},  // hollow wood, like a bamboo chime
@@ -242,7 +242,7 @@ const ARCH={
       const th=Math.atan2(z,x),d=Math.hypot(x,z)/P.rc(th);
       const F=vn(x*.021+P.ox,z*.021)+.25*vn(x*.07,z*.07+P.ox)-.12*(1-d);
       let h=1.95+.25*vn(x*.05+P.ox,z*.05)+.55*sm(.66,.69,vn(x*.013,z*.013+P.ox));
-      h-=1.45*sm(.47,.4,F)*sm(.9,.72,d);                                      // the pools
+      h-=1.45*sm(.535,.465,F)*sm(.92,.74,d);                                      // the pools
       h+=(6.8+.3*vn(x*.05,z*.05)-h)*sm(32,17,Math.hypot(x-P.terr.x,z-P.terr.z));   // the terrace, with gentle slopes up
       return h*sm(1.1,.97,d)-8.5*sm(.97,1.2,d);                               // a low sea wall, then the seabed
     };},
@@ -250,7 +250,7 @@ const ARCH={
     A:[.05,.04,.05, .12,.06,.10, .40,.18,.26, .78,.40,.37, .92,.70,.58, .92,.87,.80],
     B:[.05,.04,.06, .11,.06,.12, .47,.28,.44, .66,.42,.52, .82,.66,.68, .92,.87,.80],
     cloud:.5,air:[.02,.3,.7,0],far:80,shy:r=>2+(r()<.5?1:0),sunInland:true,
-    mist:[.38,12,140,1.3],
+    mist:[.62,8,105,1.8],
     notes:[329.63,392,440,493.88,587.33,659.25,783.99,880],                // E minor pentatonic, over E and B
     hum:[82.41,123.47],
     tone:[[[1,1,5],[2.71,.2,2.6],[5.15,.05,1]],[[1,1,6.5],[2.01,.15,4],[2.71,.14,2.5],[5.15,.04,1]]]},  // glass bowls over water
@@ -275,7 +275,7 @@ const ARCH={
     /* light: amber; shade: cream */
     A:[.055,.045,.035, .12,.08,.05, .42,.24,.10, .86,.52,.18, .96,.78,.46, .95,.91,.80],
     B:[.055,.045,.04, .12,.09,.08, .50,.38,.30, .72,.58,.44, .88,.80,.66, .95,.91,.80],
-    cloud:.3,air:[.05,.6,.75,3.5],far:110,shy:r=>1+(r()<.5?1:0),storm:true,
+    cloud:.3,air:[.05,.6,.75,3.5],far:110,shy:r=>2+(r()<.5?1:0),storm:true,
     notes:[220,261.63,293.66,329.63,392,440,523.25,587.33],               // A minor pentatonic, over A and E
     hum:[110,164.81],
     tone:[[[1,1,1.8],[5.95,.2,.3],[2,.12,.8]],[[1,1,3],[2,.2,1.6],[5.95,.12,.3]]]}  // a plucked tine
@@ -612,8 +612,12 @@ function tryBuild(seed,kind){
     const oa=P.oasis;
     for(let k=0,tries=0;k<6&&tries<60;tries++){const a=rng()*TAU,r=4+rng()*15,x=oa.x+Math.cos(a)*r,z=oa.z+Math.sin(a)*r;
       if(pathDist(x,z)<3.5||placed.some(p=>dist(p,{x,z})<6))continue;tree(x,z,6+rng()*5);placed.push({x,z});k++;}
-    {const a0=rng()*TAU,wx=oa.x+Math.cos(a0)*5,wz=oa.z+Math.sin(a0)*5;      // the old well: a ring of stones
-      if(pathDist(wx,wz)>4){for(let k=0;k<9;k++){const a=k/9*TAU;if(rng()<.2)continue;box(wx+Math.cos(a)*1.5,minH(wx,wz,1.5)+.25,wz+Math.sin(a)*1.5,1,.9,.6,0,-a);}placed.push({x:wx,z:wz});}}
+    {const a0=rng()*TAU,wx=oa.x+Math.cos(a0)*5,wz=oa.z+Math.sin(a0)*5;      // the old well: two courses of small stones laid in a ring, a few of the top ones fallen
+      if(pathDist(wx,wz)>4){const g=minH(wx,wz,1.6)-.1;
+        for(let c=0;c<3;c++)for(let k=0;k<14;k++){const a=(k+.5*(c&1))/14*TAU;
+          if(c===2&&rng()<.45){if(rng()<.4){const r=2+rng()*1.2;box(wx+Math.cos(a)*r,g+.15,wz+Math.sin(a)*r,.66,.3,.4,J(.3),rng()*TAU);}continue;}
+          box(wx+Math.cos(a)*1.3,g+.17+c*.34,wz+Math.sin(a)*1.3,.4,.32,.62,0,-a+J(.06));}
+        placed.push({x:wx,z:wz});}}
     scatter(2,{flat:2.6,pd:[6,30,70],gap:30},(x,z)=>tree(x,z,5+rng()*4));
     scatter(9,{flat:2,pd:[5,25,70]},(x,z,ry)=>{const k=rng();if(k<.35)stele(x,z,ry);else if(k<.55)pillar(x,z,1.5+rng()*2.5,ry);else{block(x,z);if(rng()<.5)block(x+J(4),z+J(4));}});
   }
@@ -627,6 +631,7 @@ function tryBuild(seed,kind){
   for(let k=0;k<SH.length;k++)maxH=Math.max(maxH,SH[k]);
   const sunAz=A.sunInland?P.beachA+Math.PI+(rng()-.5)*.6:P.beachA+(rng()-.5)*1.1,lAz=sunAz+(rng()<.5?-1:1)*(.45+rng()*.3);
   const SUN=[Math.cos(sunAz)*Math.cos(.115),Math.sin(.115),Math.sin(sunAz)*Math.cos(.115)];
+  const cloudA=kind==='mills'?sunAz+((seed&1)?1:-1)*Math.PI/4:kind==='court'?sunAz+((seed*.618034)%1-.5)*.6:0;   // the cloud bands: on the Mills at 45° to the sun, on the court toward it
   const Ld=[Math.cos(lAz)*Math.cos(.38),Math.sin(.38),Math.sin(lAz)*Math.cos(.38)];
   const lit=(x,y,z,t0)=>{let res=1;
     for(let t=t0;t<260;){const px=x+Ld[0]*t,py=y+Ld[1]*t,pz=z+Ld[2]*t;if(py>maxH+.5)break;
@@ -655,10 +660,12 @@ function tryBuild(seed,kind){
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=1e9,b=-1e9;for(let k=-r;k<=r;k++){const m=clamp(j+k,0,N-1)*N+i;a=Math.min(a,t1[m]);b=Math.max(b,t2[m]);}mn[j*N+i]=a;mx[j*N+i]=b;}
     for(let k=0;k<N*N;k++){const dd=mx[k]-mn[k];t1[k]=mn[k]+.5*dd-6*(1-sm(3,8,dd));}
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=0;for(let k=-4;k<=4;k++)a+=t1[j*N+clamp(i+k,0,N-1)];t2[j*N+i]=a/9;}
-    for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=0;for(let k=-4;k<=4;k++)a+=t2[clamp(j+k,0,N-1)*N+i];MC[j*N+i]=a/9;}}
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=0;for(let k=-4;k<=4;k++)a+=t2[clamp(j+k,0,N-1)*N+i];MC[j*N+i]=a/9;}
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const sd=P.d(-HALF+i*STEP,-HALF+j*STEP),k=j*N+i;            // and a low bank along the shore
+      MC[k]=Math.max(MC[k],-12+15.2*sm(.62,.84,sd)*sm(1.55,1.3,sd));}}
   const HM=new Float32Array(N*N*2);for(let k=0;k<N*N;k++){HM[k*2]=H[k];HM[k*2+1]=MC[k];}
   const yaw0=Math.atan2(-beach.x,-beach.z);                             // facing inland
-  return{seed,kind,P,H,HM,MC,V,RV,WV:new Float32Array(WV),SPV:new Float32Array(SPV),pool,nodes,spots,lm,beach,blockers,SUN,sunAz,L:Ld,yaw0,seaYaw:Math.atan2(SUN[0],SUN[2]),windA,torches};
+  return{seed,kind,P,H,HM,MC,V,RV,WV:new Float32Array(WV),SPV:new Float32Array(SPV),pool,nodes,spots,lm,beach,blockers,SUN,sunAz,L:Ld,yaw0,seaYaw:Math.atan2(SUN[0],SUN[2]),windA,torches,cloudA};
 }
 
 /* ---------- picture: 3D drawn at twice the grid, averaged down, mapped through two palette ramps with an ordered dither ---------- */
@@ -677,7 +684,7 @@ float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
    how it thins upward), its ceiling in the height map's second channel. The fourth number, alpha, is 1 only for the glyphs'
    own light, which keeps to the ember ramp on every island */
 const SKYF=HEAD+`
-uniform float time,hw;uniform vec3 sun;uniform vec4 day,day2,gust,look,mist;uniform sampler2D hmap;
+uniform float time,hw;uniform vec3 sun;uniform vec2 cdir;uniform vec4 day,day2,gust,look,mist;uniform sampler2D hmap;
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 vec3 skyBase(vec3 d){                                   // a warm band along the horizon, brightest under the sun; blue creeps down from above
@@ -690,7 +697,7 @@ vec3 skyBase(vec3 d){                                   // a warm band along the
 }
 float clouds(vec3 d,out float lit){                     // long bands of cloud low over the horizon
   lit=0.;if(d.y<.012)return 0.;
-  vec2 uv=d.xz/(d.y+.08)*1.1+vec2(time*(.003+.004*look.x),0.);
+  vec2 uv=vec2(dot(d.xz,cdir),dot(d.xz,vec2(-cdir.y,cdir.x)))/(d.y+.08)*1.1+vec2(time*(.003+.004*look.x),0.);
   float n=n2(uv*vec2(1.,5.+4.*look.x))*.55+n2(uv*vec2(2.3,11.+8.*look.x)+3.1)*.3+n2(uv*vec2(5.,23.)+7.)*.15;   // windier islands: longer, more streaked
   n+=.045*look.x-.03;
   float band=smoothstep(.012,.05,d.y)*(1.-smoothstep(.16+.08*look.x,.32+.2*look.x,d.y));
@@ -789,9 +796,9 @@ uniform vec3 eye;in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
 void main(){
   vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist;vec2 p=vP.xz,fl=vN.xz;float run=length(fl);
   vec2 q=p-fl*time*1.4,g=(vec2(n2(q*vec2(.9,.9)+vec2(0.,time*.05)),n2(q*.9+5.3))-.5)*(.03+.07*run)*(1.-smoothstep(8.,70.,dist));
-  vec3 n=normalize(vec3(g.x,1.,g.y)),r=reflect(dir,n);r.y=abs(r.y);
-  float fr=.3+.7*pow(1.-max(dot(-dir,n),0.),4.);vec3 s=sky(r);
-  float v=mix(.05+.17*run,s.x*.92,fr),m=mix(.5*(1.-.6*day.y),s.y,fr),c=mix(day.y*.9,s.z,fr);   // the river is shallow: its bed shows
+  vec3 n=normalize(vec3(g.x,1.,g.y)),r=reflect(dir,n);float st=1.-min(run*4.,1.);r.y=abs(r.y)*(1.-.6*st);r=normalize(r);   // still pools show the bright sky low down, not the dark sky overhead
+  float fr=mix(.3,.6,st)+.4*pow(1.-max(dot(-dir,n),0.),4.);vec3 s=sky(r);   // still pools are mirrors even looked down on
+  float v=mix(.12+.1*run+.2*st*day.w,max(s.x*.92,.38*day.w*st),fr),m=mix(.5*(1.-.6*day.y),s.y,fr)*(1.-.35*st*day.w),c=mix(day.y*.9,s.z,fr);   // the river is shallow: its bed shows
   float sp=dot(r,sun);v+=(pow(max(sp,0.),600.)*1.5+.15*pow(max(sp,0.),50.))*day.x;
   float fog=smoothstep(25.,700.,dist)*.8*(1.+.5*day2.w);
   o=vec4(veil(vec3(v,m,c),vP,dist,dir,fog,gustAt(p)*smoothstep(4.,40.,dist)),0);
@@ -831,7 +838,7 @@ void main(){
   float foam=(1.-smoothstep(.0,.25+.45*lap,depth))*(.55+.45*n2(p*.9+vec2(t*.3,0.)));
   v=mix(v,.9*lt,foam*.75);m*=1.-foam*.7;
   float fog=smoothstep(60.,1500.,dist)*.7*(1.+.5*day2.w);
-  o=vec4(veil(vec3(v,m,c),vec3(vP.x,99.,vP.z),dist,dir,fog,gustAt(p)*smoothstep(4.,40.,dist)),0);   // no mist out at sea
+  o=vec4(veil(vec3(v,m,c),vec3(vP.x,abs(look.z-1.)<.5?0.:99.,vP.z),dist,dir,fog,gustAt(p)*smoothstep(4.,40.,dist)),0);   // mist at sea only by the Mills' shore
 }`;
 const VS_PT=`#version 300 es
 layout(location=0) in vec4 aA;
@@ -896,19 +903,28 @@ const FS_HALOM=HEAD+`
 in float vA;out vec4 o;
 void main(){vec2 q=gl_PointCoord*2.-1.;float r=4.*dot(q,q),a=vA*exp(-r*3.5)*max(1.-r,0.);
   if(a<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.9,0,0,1);}`;
-/* the braziers' fire: a violet flame, flickering; its alpha and full blue mark it for the fire ramp */
+/* the braziers' fire: a violet flame, flickering, the same by day and night; at night a glow around it.
+   Upright cards turned to face you (layer 0 the flame, 1 the glow); alpha and full blue mark them for the fire ramp */
 const VS_FL=`#version 300 es
-layout(location=0) in float aI;
-uniform mat4 vp;uniform vec4 TCH[6];uniform vec3 eye;uniform float psz;
-out float vA;flat out int vI;
-void main(){int i=int(aI+.5);vec3 p=TCH[i].xyz+vec3(0,.6,0);vA=TCH[i].w;vI=i;
-  gl_Position=vp*vec4(p,1);gl_PointSize=clamp(psz/max(length(p-eye),1.),2.,160.);}`;
+layout(location=0) in vec3 aF;                            // brazier, corner, layer
+uniform mat4 vp;uniform vec4 TCH[6];uniform vec3 eye;
+out vec2 vQ;out float vA;flat out int vI;flat out float vL;
+void main(){int i=int(aF.x+.5),k=int(aF.y+.5);vI=i;vL=aF.z;
+  vec2 C[6]=vec2[6](vec2(-1,-1),vec2(1,-1),vec2(1,1),vec2(-1,-1),vec2(1,1),vec2(-1,1));vQ=C[k];
+  vec3 p=TCH[i].xyz,f=p-eye;f.y=0.;f=normalize(f+vec3(1e-4,0,0));vec3 r=vec3(-f.z,0,f.x);
+  if(vL<.5){p+=r*vQ.x*.6+vec3(0,(vQ.y+1.)*1.05-.5,0);vA=step(.001,TCH[i].w);}       // the flame: 1.2 m wide, 2.1 m tall
+  else{p+=r*vQ.x*3.6+vec3(0,.9+vQ.y*3.6,0)-f*.8;vA=clamp(TCH[i].w*2.-1.,0.,1.);}      // the glow, a little in front
+  gl_Position=vp*vec4(p,1);}`;
 const FS_FL=HEAD+`
-uniform float time;in float vA;flat in int vI;out vec4 o;
-void main(){vec2 q=gl_PointCoord*2.-1.;q.y=-q.y;float ph=float(vI)*1.9,up=.5+.5*q.y;
-  float x=(q.x-.18*up*sin(time*6.+ph+q.y*3.))/(.5*(1.-.75*up)+.05);
-  float a=vA*smoothstep(0.,.45,1.-length(vec2(x,(q.y+.35)*.8)))*(.8+.2*sin(time*11.+ph));
-  if(vA<=0.||a<.3)discard;o=vec4(.3+.45*a,0.,1.,1);}`;                       // solid, so its own colour holds
+uniform float time;in vec2 vQ;in float vA;flat in int vI;flat in float vL;out vec4 o;
+void main(){if(vA<=0.)discard;float ph=float(vI)*1.9;
+  if(vL>.5){float r=dot(vQ,vQ),a=vA*.75*exp(-r*3.4)*smoothstep(1.,.6,r);if(a<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.6-.2*r,0.,1.,1);return;}
+  float y=(.5+.5*vQ.y)/(.86+.14*sin(time*7.3+ph)*sin(time*4.1+ph*2.));            // 0 at the base, 1 at the tip; it leaps a little
+  float x=vQ.x-.3*y*sin(time*6.+ph-y*5.)-.12*y*y*sin(time*13.+ph);                // and sways, more at the top
+  float w=.92*sqrt(max(1.-y,0.))*sqrt(clamp(y*3.5+.1,0.,1.))*(1.+.28*y*sin(y*9.-time*8.+ph));   // round at the base, tongues licking up
+  float a=1.-abs(x)/max(w,1e-3);
+  if(a<.04)discard;
+  o=vec4(.56+.17*step(.38,a)+.22*step(.66,a)*step(y,.55),0.,1.,1);}`;    // a violet edge, a paler body, a white core low down; solid, so its own colour holds
 /* wind streams over the dunes: sand carried in long winding bands along the wind, one over each glyph still waiting; plain in a storm */
 const VS_ST=`#version 300 es
 layout(location=0) in vec3 aS;                            // stream, seed, place in its streak
@@ -986,7 +1002,7 @@ function program(vs,fs,names){
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SK=['time','sun','day','day2','gust','look','mist','hmap','hw'];
+const SK=['time','sun','cdir','day','day2','gust','look','mist','hmap','hw'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
 const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','GLW','TCH',...SK]);
 const SPIN=program(VS_SPIN,FS_MESH,['vp','eye','L','mat','GLW','TCH','spinT',...SK]);
@@ -998,7 +1014,7 @@ const HALO=program(VS_HALO,FS_HALO,['vp','G0','G2','G3','eye']);
 const CST=program(VS_CS,FS_CS,['vp','eye','CS','psz','time']);
 const GLM=program(VS_GLM,FS_GLM,['vp','G0','G1','G3','pool','cool','hw','time','eye','hmap']);
 const HALOM=program(VS_HALOM,FS_HALOM,['vp','G0','G2','GM','eye','pool','hw','hmap']);
-const FLM=program(VS_FL,FS_FL,['vp','TCH','eye','psz','time']);
+const FLM=program(VS_FL,FS_FL,['vp','TCH','eye','time']);
 const STR=program(VS_ST,FS_ST,['vp','eye','SR','wind','time','psz','hw','hmap']);
 const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','pv','RA','RB']);
 const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges when you turn
@@ -1036,7 +1052,7 @@ const GRID_I=(()=>{const I=new Uint16Array((N-1)*(N-1)*6);let o=0;
 const SEA_V=(()=>{const E=30000;return vao(new Float32Array([-E,0,-E,0,1,0,1,1, E,0,-E,0,1,0,1,1, E,0,E,0,1,0,1,1, -E,0,-E,0,1,0,1,1, E,0,E,0,1,0,1,1, -E,0,E,0,1,0,1,1]),[3,3,2]);})();
 const DUST=(()=>{const a=[];for(let i=0;i<340;i++)a.push(Math.random()*36,Math.random()*36,Math.random()*36,Math.random());return vao(new Float32Array(a),[4]);})();
 const HV=vao(new Float32Array([0,1,2,3,4]),[1]);
-const TV=vao(new Float32Array([0,1,2,3,4,5]),[1]);
+const TV=(()=>{const a=[];for(const l of[1,0])for(let i=0;i<6;i++)for(let k=0;k<6;k++)a.push(i,k,l);return vao(new Float32Array(a),[3]);})();   // glows first, then flames
 const STV=(()=>{const a=[];for(let i=0;i<5;i++)for(let k=0;k<140;k++){const r=Math.random();for(let j=0;j<6;j++)a.push(i,r,j);}return vao(new Float32Array(a),[3]);})();
 function glyphMesh(G){                    // ribbons, tapered at the ends; each vertex knows how far along the glyph it is drawn
   const a=[];
@@ -1056,13 +1072,13 @@ function starMesh(G){                     // a few stars along each stroke, brig
   return new Float32Array(a);
 }
 let I=null,GT=null,GR=null,GG=null,GS=null,GW=null,GP=null;
-const LOOK=new Float32Array(4),AIR=new Float32Array(4),MIST=new Float32Array(4),TCH=new Float32Array(24),SR=new Float32Array(20),GM=new Float32Array(20),WIND=new Float32Array(2),RA=new Float32Array(18),RB=new Float32Array(18);
+const CDIR=new Float32Array(2),LOOK=new Float32Array(4),AIR=new Float32Array(4),MIST=new Float32Array(4),TCH=new Float32Array(24),SR=new Float32Array(20),GM=new Float32Array(20),WIND=new Float32Array(2),RA=new Float32Array(18),RB=new Float32Array(18);
 function show(island){
   freeVao(GT);freeVao(GR);freeVao(GG);freeVao(GS);freeVao(GW);freeVao(GP);I=island;
   GT=vao(I.V,[3,3,2],GRID_I);GR=I.RV.length?vao(I.RV,[3,3,2]):null;GG=vao(glyphMesh(I.glyphs),[4,2]);GS=vao(starMesh(I.glyphs),[4]);
   GW=I.WV.length?vao(I.WV,[3,3,2]):null;GP=I.SPV.length?vao(I.SPV,[3,3,4,2]):null;
   const A=ARCH[I.kind];LOOK.set([A.cloud,0,A.id,A.pool||-9]);AIR.set(A.air);MIST.set(A.mist||[0,1,2,1]);RA.set(A.A);RB.set(A.B);Snd.tune();
-  TCH.fill(0);I.torches.slice(0,6).forEach((c,i)=>TCH.set([c.x,c.y,c.z,0],i*4));WIND.set([Math.cos(I.windA),Math.sin(I.windA)]);
+  TCH.fill(0);I.torches.slice(0,6).forEach((c,i)=>TCH.set([c.x,c.y,c.z,0],i*4));WIND.set([Math.cos(I.windA),Math.sin(I.windA)]);CDIR.set([Math.cos(I.cloudA),Math.sin(I.cloudA)]);
   St.v=0;St.on=false;St.next=now()+45+Math.random()*25;
   found=0;complete=0;duskV=duskT=0;restT=0;drift.fill(0);
   Gu.on=false;Gu.front=-999;Gu.next=now()+2;
@@ -1345,7 +1361,7 @@ function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
 let fovH=0;
 const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform3fv(P.u.sun,SUNv);gl.uniform4fv(P.u.day,DAY);gl.uniform4fv(P.u.day2,DAY2);gl.uniform4fv(P.u.gust,GUST);gl.uniform4fv(P.u.look,LOOK);
-  gl.uniform4fv(P.u.mist,MIST);gl.uniform1i(P.u.hmap,0);gl.uniform1f(P.u.hw,HALF+STEP/2);};
+  gl.uniform4fv(P.u.mist,MIST);gl.uniform2fv(P.u.cdir,CDIR);gl.uniform1i(P.u.hmap,0);gl.uniform1f(P.u.hw,HALF+STEP/2);};
 function render(t){
   const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(40*Math.PI/180)/asp),50*Math.PI/180,85*Math.PI/180),ty=Math.tan(fy/2);
   fovH=2*Math.atan(ty*asp);fovV=fy;
@@ -1386,7 +1402,7 @@ function render(t){
   if(ARCH[I.kind].storm){gl.useProgram(STR.p);gl.uniformMatrix4fv(STR.u.vp,false,VP);gl.uniform3fv(STR.u.eye,e);gl.uniform4fv(STR.u.SR,SR);gl.uniform2fv(STR.u.wind,WIND);
     gl.uniform1f(STR.u.time,tt);gl.uniform1f(STR.u.psz,sh*SS/270);gl.uniform1f(STR.u.hw,HALF+STEP/2);gl.uniform1i(STR.u.hmap,0);gl.bindVertexArray(STV.v);gl.drawArrays(gl.POINTS,0,STV.n);}
   if(I.torches.length){gl.useProgram(FLM.p);gl.uniformMatrix4fv(FLM.u.vp,false,VP);gl.uniform4fv(FLM.u.TCH,TCH);gl.uniform3fv(FLM.u.eye,e);
-    gl.uniform1f(FLM.u.psz,sh*SS/(2*ty)*2.2);gl.uniform1f(FLM.u.time,tt);gl.bindVertexArray(TV.v);gl.drawArrays(gl.POINTS,0,6);}
+    gl.uniform1f(FLM.u.time,tt);gl.bindVertexArray(TV.v);gl.drawArrays(gl.TRIANGLES,0,72);}
   for(let i=0;i<5;i++)G2[i*4+1]=sh*SS/(2*ty)*2.6;                     // the halo's size: about 2.6 m across
   gl.useProgram(HALO.p);gl.uniformMatrix4fv(HALO.u.vp,false,VP);gl.uniform4fv(HALO.u.G0,G0);gl.uniform4fv(HALO.u.G2,G2);gl.uniform4fv(HALO.u.G3,G3);gl.uniform3fv(HALO.u.eye,e);
   gl.bindVertexArray(HV.v);gl.drawArrays(gl.POINTS,0,5);

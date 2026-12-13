@@ -51,7 +51,7 @@ The two read apart at a glance (ember is still to find, silver is found), and mo
 There are two kinds:
 
 - **Open:** the usual one. It can be seen and heard, unless the land hides it.
-- **Shy:** not visible from afar. It shows when you are close, or anywhere in clear view once you stand still for a few seconds. It can still be heard. If it is the last one left and the search has gone on for a while, the dark slowly gives it away. It is meant to stay a little harder: it rewards stopping to look, not running about. How many depends on the archetype: on the Stones one on about one island in three; one or two on Mills and Dunes; two or three on the Drowned court, where they keep beside the pools and show in full in the water.
+- **Shy:** not visible from afar. It shows when you are close, or anywhere in clear view once you stand still for a few seconds. It can still be heard. If it is the last one left and the search has gone on for a while, the dark slowly gives it away. It is meant to stay a little harder: it rewards stopping to look, not running about. How many depends on the archetype: on the Stones one on about one island in three; one or two on Mills; two or three on Dunes, where the wind streams make up for it, and on the Drowned court, where they keep beside the pools and show in full in the water.
 
 ### Counter
 
@@ -123,14 +123,14 @@ On the open archetypes (Mills, Drowned court, Dunes) glyph spots are mostly plac
 | Archetype | Land | Landmark | Tint | Air |
 | --- | --- | --- | --- | --- |
 | **Stones** | Flat-topped sandstone mesas in terraces, worn by water and wind, joined by ramps; colonnades, walls, arches | A stepped tower, broken at the top | Ember and rose | Warm dust rising slowly around you |
-| **Mills** | Long wedges tilted up from the beach to a cliff over the sea, with deep valleys between them leading up. A row of whitewashed windmills along the crests, a few small ones, old field walls. A river runs down a valley to the sea, with a watermill on its bank | The great mill on the highest ground | Ochre and olive | Long wind-blown clouds; dust carried along by the wind; mist lying in the valleys |
-| **Drowned court** | Low and flat: paved courts, and still pools between them, all at one height, with colonnades standing in the water. You walk the causeways between the pools. To one side, away from the landing and the sun, a raised terrace | A tall portico on the terrace, with braziers of violet fire around it | Rose and plum | Low mist, with near-motionless motes around you |
-| **Dunes** | Big dunes across the wind, each with a long gentle back and a steep face downwind, and long swells along the wind. A dry hollow where an oasis was, with the last dead trees and an old well; a few old stones | A ship's skeleton, stranded on the sand where the sea once was | Amber and cream | Blowing sand, low over the ground; wind streams; now and then a sand storm |
+| **Mills** | Long wedges tilted up from the beach to a cliff over the sea, with deep valleys between them leading up. A row of whitewashed windmills along the crests, a few small ones, old field walls. A river runs down a valley to the sea, with a watermill on its bank | The great mill on the highest ground | Ochre and olive | Long wind-blown clouds at 45° to the sun; dust carried along by the wind; mist lying in the valleys and a low bank along the shore |
+| **Drowned court** | Low and flat: paved courts, and still pools between them, all at one height, with colonnades standing in the water. You walk the causeways between the pools. To one side, away from the landing and the sun, a raised terrace | A tall portico on the terrace, with braziers of violet fire around it | Rose and plum | Cloud bands running toward the sun; low mist, with near-motionless motes around you |
+| **Dunes** | Big dunes across the wind, each with a long gentle back and a steep face downwind, and long swells along the wind. A dry hollow where an oasis was, with the last dead trees and an old well, a low ring of small stones; a few old stones | A ship's skeleton, stranded on the sand where the sea once was | Amber and cream | Blowing sand, low over the ground; wind streams; now and then a sand storm |
 
 Each has its own twist:
 
-- **Mills: valley mist.** Mist fills the valleys up to about half their depth, and the crests with the mills stand above it in clear air. A glyph down in a valley is hidden in the mist from afar and shows as you walk in.
-- **Drowned court: reflections.** The sun sets over the pools, so you start the walk facing the light and the pools mirror it at their best. Glyphs show in the pools too; a shy glyph, hidden in the air, shows in full in the water, which teaches you to look down at them. The braziers on the terrace burn violet, brighter as it gets dark, and light the ground around them.
+- **Mills: valley mist.** Mist fills the valleys up to about half their depth, and the crests with the mills stand above it in clear air. A low bank of it lies along the shore too. A glyph down in a valley is hidden in the mist from afar and shows as you walk in.
+- **Drowned court: reflections.** The sun sets over the pools, so you start the walk facing the light and the pools mirror it at their best. Glyphs show in the pools too; a shy glyph, hidden in the air, shows in full in the water, which teaches you to look down at them. The braziers on the terrace burn with a violet flame that looks the same all day; after dark they glow and light the ground around them.
 - **Dunes: sand storms and wind streams.** Every minute or two, never near dusk so the night sky stays clear, the wind rises for about half a minute: blown sand closes the view to a few dozen metres and hides the far glyphs and the sky, then it clears. Wind streams, long winding bands of blown sand along the wind as in Soar, run over each glyph still waiting: faint in calm air, plain in a storm, so in a storm you can follow the wind. They fade once the glyph is found.
 
 The sunset step decides how bright it is and what is in the sky; the archetype decides the land, tint, air and the glyphs' voice. Glyphs stay ember everywhere, so they read the same on every island. Windmill sails and the water wheel turn.
@@ -142,7 +142,7 @@ You can wade the river, but not the pools.
 - The Calmwell ordered dither over low-resolution 3D, with smooth untextured surfaces.
 - The sea is a centrepiece: the low sun reflected on it, gentle waves done in the shader with flat geometry.
 - The scene is drawn at twice the dither grid and averaged before dithering, so edges hold still when you turn.
-- Still pools sit at one shared height and mirror the sky, the low sun, the stars and the glyphs.
+- Still pools sit at one shared height and mirror the sky, the low sun, the stars and the glyphs. They favour the bright sky low down, so they never read as dark puddles.
 - The violet of the braziers is a fire ramp of its own, like the glyphs' ember: it reads the same at any hour.
 - Sea and wind stay well under the glyph voices.
 
