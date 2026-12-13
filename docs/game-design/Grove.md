@@ -26,28 +26,30 @@ A match is won when every island of the far row is yours and no rival island is 
 
 ### Trees
 
-| Tree | Cost | What it does | Lifetime | Rivals first grow it |
+| Tree | Cost | What it does | Lifetime | Taught in match |
 |---|---|---|---|---|
-| Seeder | 6 | Grows seeds. | Permanent | From the start |
-| Lure | 4 | Nearby enemy islands send most of their seeds at it. A single enemy seed takes it, leaving free land. | Withers after 70 s | Row 2 |
-| Bloom | 8 | Ripens, then bursts shortly after enemies come near (or on its own after about a minute) into 16 spores. Each spore can take two enemy seeds, lives about 5 s and passes through Bramble waves. | One burst | Row 3 |
-| Sun | 12 | Nearby growers (Seeders, Heart) of its side work 60% faster. Then it goes nova: a wave across most of the map that takes every tenth seed in sight, on both sides. | 75 s | Row 4 |
-| Brambles | 8 | Stores orbiting seeds as berries, which come out one by one to defend, or when you send them. Periodically sends a wave that strikes enemy seeds in range, harder the more it has stored. | Permanent | Row 5 |
+| Seeder | 6 | Grows seeds. | Permanent | 1 |
+| Lure | 4 | Nearby enemy islands send most of their seeds at it. A single enemy seed takes it, leaving free land. | Withers after 70 s | 2 |
+| Bloom | 8 | Ripens, then bursts shortly after enemies come near (or on its own after about a minute) into 16 spores. Each spore can take two enemy seeds, lives about 5 s and passes through Bramble waves. | One burst | 3 |
+| Sun | 12 | Nearby growers (Seeders, Heart) of its side work 60% faster. Then it goes nova: a wave across most of the map that takes every tenth seed in sight, on both sides. | 75 s | 4 |
+| Brambles | 8 | Stores orbiting seeds as berries, which come out one by one to defend, or when you send them. Periodically sends a wave that strikes enemy seeds in range, harder the more it has stored. | Permanent | 5 |
 
 When a short-lived tree ends, the island stays with its owner, empty. Rivals replant theirs after a few seconds.
 
 Planets block line of sight: they cast gaps in Bramble waves and novas, so position matters.
 
-### Learning trees
+### Onboarding and learning trees
 
-Every journey starts with only the Seeder. Rivals show off each new tree first, on exactly one island, and do not grow more of it until you know it. Take that island and plant on it to learn the tree. A message announces it when such an island is in the next row. Locked trees show in the plant menu with how to get them.
+The first five matches are lessons. Match 1 has only Seeders and a small, slow rival row. Each of matches 2–5 introduces one tree (Lure, Bloom, Sun, Brambles): rivals grow it on exactly one island, and taking that island and planting on it teaches it to you (winning the lesson teaches it too). Rivals never grow a tree you haven't learned. Locked trees show in the plant menu with how to get them.
+
+Learned trees are saved, so a new journey starts at the first lesson not yet done; once every tree is known, it starts straight at the steady matches. **Restart** on the intro forgets them and plays the lessons again. There is no row or match counter anywhere.
 
 ### Rivals
 
 - They settle nearby free land and plant it themselves.
 - **Raids:** frequent small groups probe your weaker islands and free land.
 - **The tide:** every minute or so they visibly gather on one island (low rumble, "Rivals are gathering"), then launch the mass at one of your islands. The warning is the window to reinforce, or to strike while their other islands are thin.
-- **Difficulty rises** with distance: new rows hold more rival islands (from row 7 a whole row can be theirs), with bigger garrisons, faster growth and more frequent attacks.
+- **Difficulty** rises through the lessons (rivals keep one island of their row free), then stays steady: after onboarding each match draws a random difficulty within a fixed band, which sets garrisons, growth and how often they attack, and rivals hold their whole row.
 
 ### Self-balancing
 
@@ -62,7 +64,7 @@ Domination is checked by game rules rather than by handing the player more seeds
 
 ### Saving
 
-Only the farthest row reached is kept (shown on the intro). A journey is not saved: leaving, or tapping the title, starts over, including learned trees.
+Only the learned trees are kept (and that the first lesson is done), to skip the onboarding on a replay. A journey is not saved: leaving, or tapping the title, starts over from the first match not yet learned.
 
 ## Look and sound
 

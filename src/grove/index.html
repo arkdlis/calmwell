@@ -41,7 +41,6 @@
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name"></b></a>
-  <span id="rowNo" class="count"></span>
   <button id="hintB" type="button" data-t="hint" data-t-title="hintTitle" aria-pressed="false"></button>
   <button id="cog" class="gear"></button>
 </header>
@@ -50,8 +49,7 @@
   <p class="kind" data-g="kind"></p>
   <h1 data-g="name"></h1>
   <p class="desc" data-g="desc"></p>
-  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
-  <p id="stats"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="again" data-t="restart" hidden></button><button id="howB" data-t="how"></button></div>
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
@@ -70,10 +68,10 @@ const tr=Calmwell.i18n({en:{
   'how.3':'Seeders grow seeds. Brambles store seeds and send a slow wave at rivals in sight. Blooms burst into short-lived spores. Suns speed up nearby Seeders, then go nova. Lures draw rival seeds away. Tap <b>Hint</b>, then any island, to learn more.',
   'how.4':'Rivals grow each new plant first: take their island to learn it. To move north, take <b>every island in the far row</b> and clear every rival island. The Heart then moves there with a modest swarm. You can\'t lose: a struggling grove recovers.',
   hint:'Hint',hintTitle:'Explain an island',
-  row:'row {n}',stats:'Farthest row {n}',
+  restart:'Restart',
   'p.seed':'Seeder','p.bramble':'Brambles','p.bloom':'Bloom','p.sun':'Sun','p.lure':'Lure','p.heart':'Heart','p.free':'Free island','p.empty':'Empty island',
   'pd.seed':'Grows seeds','pd.bramble':'Stores seeds; its wave strikes rivals in sight','pd.bloom':'Bursts once into fighting spores','pd.sun':'Speeds nearby Seeders, then goes nova','pd.lure':'Draws enemy seeds from nearby islands',
-  pick:'Plant',regrow:'Regrow',now:'Growing here',cost:['{n} seed','{n} seeds'],locked:'From row {n}',learn:'Take a rival {p} to learn it',need:'Needs {n} of your seeds orbiting this island.',
+  pick:'Plant',regrow:'Regrow',now:'Growing here',cost:['{n} seed','{n} seeds'],learn:'Take a rival {p} to learn it',need:'Needs {n} of your seeds orbiting this island.',
   'i.free':'Bring seeds here. When enough of them orbit it, tap the island to plant. It holds up to {cap} seeds.',
   'i.empty':'Its tree has ended. Tap it to plant again.',
   'i.heart':'Grows seeds, faster with more seeds orbiting it. It can\'t be taken and wears down rival seeds that circle it. It moves north when you win the far row.',
@@ -91,7 +89,7 @@ const tr=Calmwell.i18n({en:{
   'say.push':'The rival swarm is coming.',
   'say.rally':'The Heart warms.',
   'say.lost':'An island was lost.',
-  'say.row':'Row {n}. The Heart moves north.',
+  'say.north':'The Heart moves north.',
   'say.crossing':'{n} seeds make the crossing.',
   'say.unlock':'New plant: {p}.',
   'say.intro':'New rival plant ahead: {p}. Take its island to learn it.'
@@ -101,10 +99,10 @@ const tr=Calmwell.i18n({en:{
   'how.3':'Siewca rodzi nasiona. Jeżyny przechowują nasiona i wysyłają powolną falę w obcych w zasięgu wzroku. Pąk wybucha krótko żyjącymi zarodnikami. Słońce przyspiesza pobliskich Siewców, potem wybucha. Wabik odciąga obce nasiona. Stuknij <b>Podpowiedź</b>, a potem dowolną wyspę, by dowiedzieć się więcej.',
   'how.4':'Obcy pierwsi hodują każdą nową roślinę: zdobądź ich wyspę, by ją poznać. Aby ruszyć na północ, zajmij <b>każdą wyspę w dalekim rzędzie</b> i pozbądź się wszystkich obcych wysp. Serce przeniesie się tam ze skromnym rojem. Nie da się przegrać: słabnący gaj odzyskuje siły.',
   hint:'Podpowiedź',hintTitle:'Wyjaśnij wyspę',
-  row:'rząd {n}',stats:'Najdalszy rząd {n}',
+  restart:'Od nowa',
   'p.seed':'Siewca','p.bramble':'Jeżyny','p.bloom':'Pąk','p.sun':'Słońce','p.lure':'Wabik','p.heart':'Serce','p.free':'Wolna wyspa','p.empty':'Pusta wyspa',
   'pd.seed':'Rodzi nasiona','pd.bramble':'Przechowuje nasiona; jej fala razi obcych w zasięgu wzroku','pd.bloom':'Wybucha raz zarodnikami do walki','pd.sun':'Przyspiesza pobliskich Siewców, potem wybucha','pd.lure':'Odciąga wrogie nasiona z pobliskich wysp',
-  pick:'Posadź',regrow:'Zmień',now:'Rośnie tutaj',cost:['{n} nasiono','{n} nasiona','{n} nasion'],locked:'Od rzędu {n}',learn:'Zdobądź wyspę obcych z tą rośliną, by ją poznać',need:'Potrzeba {n} twoich nasion wokół tej wyspy.',
+  pick:'Posadź',regrow:'Zmień',now:'Rośnie tutaj',cost:['{n} nasiono','{n} nasiona','{n} nasion'],learn:'Zdobądź wyspę obcych z tą rośliną, by ją poznać',need:'Potrzeba {n} twoich nasion wokół tej wyspy.',
   'i.free':'Sprowadź tu nasiona. Gdy dość ich krąży, stuknij wyspę, by coś posadzić. Mieści do {cap} nasion.',
   'i.empty':'Jej roślina przeminęła. Stuknij, by posadzić znowu.',
   'i.heart':'Rodzi nasiona, szybciej, gdy więcej ich wokół krąży. Nie da się go zdobyć, a obce nasiona wokół niego słabną. Przenosi się na północ, gdy zdobędziesz daleki rząd.',
@@ -122,13 +120,14 @@ const tr=Calmwell.i18n({en:{
   'say.push':'Nadciąga obcy rój.',
   'say.rally':'Serce się rozgrzewa.',
   'say.lost':'Utracono wyspę.',
-  'say.row':'Rząd {n}. Serce przenosi się na północ.',
+  'say.north':'Serce przenosi się na północ.',
   'say.crossing':'Dalej rusza {n} nasion.',
   'say.unlock':'Nowa roślina: {p}.',
   'say.intro':'Obcy hodują przed tobą nową roślinę: {p}. Zdobądź jej wyspę, by ją poznać.'
 }});
-const store=Calmwell.load('grove',{best:0,games:0,unl:{}});
+const store=Calmwell.load('grove',{unl:{},basics:false});   // only how far the onboarding went: the trees learned
 if(!store.unl||typeof store.unl!=='object')store.unl={};
+delete store.best;delete store.games;
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ctx=null;
 const cv=$('#gl'),fx=$('#fx'),fctx=fx.getContext('2d'),pcv=document.createElement('canvas'),pctx=pcv.getContext('2d',{willReadFrequently:true}),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line'),probe=$('#probe');
@@ -153,7 +152,12 @@ const T={
   lure:{life:70,reach:1.5,pull:.7},
   firstTide:75,tide:[55,80],gather:9,raid:[16,28]
 };
-const INTRO={lure:2,bloom:3,sun:4,bramble:5};   // the match where rivals first grow each tree, on one island; taking it teaches it to you
+/* onboarding: the first match teaches Seeders, each next one a new tree, grown by rivals on one island; taking it teaches it to you.
+   A journey starts at the first match not yet done; once every tree is known, matches stay at a steady, random difficulty. */
+const ONB=['seed','lure','bloom','sun','bramble'];
+const stageDone=i=>i===0?!!store.basics:!!store.unl[ONB[i]];
+const firstStage=()=>{const i=ONB.findIndex((p,i)=>!stageDone(i));return i;};   // -1: onboarding done
+const matchFor=(n,onb)=>({n,onb,d:onb>=0?onb*.1:rnd(.45,.75)});
 const PLANTS=['seed','lure','bloom','sun','bramble'];
 
 /* ---------- palette: Calmwell tokens and game kinds only ---------- */
@@ -432,7 +436,7 @@ let base=0,baseF=0,adv=null,nextId=1,began=false;
 let stepN=0,stepT=0,lastT=0,tIsl=0,tTrim=0,tSec=0;
 let rallyUntil=-99,rallyNext=0,lostAt=-99,clashStep=-9;
 let RV={raidAt:0,tideAt:0,stage:null,gathering:false};
-let match={n:1,d:0};                             // a match: the Heart's row, a free buffer row, a rival row; d sets how hard the rivals are
+let match={n:1,onb:0,d:0};                             // a match: the Heart's row, a free buffer row, a rival row; d sets how hard the rivals are
 const seen={};
 let skew=0;                                      // debug only: time run ahead by __gr.fast
 const clock=()=>(Snd.ac?Snd.ac.currentTime:performance.now()/1000)+skew;
@@ -459,19 +463,16 @@ function makeRow(r,t,rival){
   return row;
 }
 function fillRivals(row,t){
-  const most=match.n>=3?row.length:row.length-1;   // the first matches keep one island free
+  const most=match.onb===0?2:match.onb>0?Math.max(2,row.length-1):row.length;   // onboarding keeps an island free
   const order=[...row].sort(()=>Math.random()-.5);
   for(let i=0;i<most;i++)claimRival(order[i],t);
-  for(const p in INTRO){                         // a new tree arrives on exactly one rival island
-    if(match.n!==INTRO[p]||store.unl[p]||islands.some(I=>I.alive&&I.intro===p))continue;
-    const I=row.find(J=>J.owner===2&&!J.intro);
-    if(I){I.intro=p;plantTree(I,p,t,true);I.hp=holdOf(I);}
-  }
+  const p=ONB[match.onb];                         // a new tree arrives on exactly one rival island
+  if(match.onb>0&&!store.unl[p]){const I=row.find(J=>J.owner===2);if(I){I.intro=p;plantTree(I,p,t,true);I.hp=holdOf(I);}}
 }
 /* rivals grow only what they know; a tree you haven't learned grows on its one intro island */
 function rivalPlant(){
   const pool=['seed','seed','seed'];
-  for(const p in INTRO)if(match.n>=INTRO[p]&&store.unl[p])pool.push(p);
+  for(const p of PLANTS)if(p!=='seed'&&store.unl[p])pool.push(p);
   return pool[Math.floor(Math.random()*pool.length)];
 }
 function plantTree(I,p,t,grown){
@@ -488,13 +489,14 @@ function setup(t){
   layoutReady=false;
   const h=addIsland(0,.5,.05,2,t);h.owner=1;h.heart=true;h.plant='heart';h.plantedAt=t-30;h.rs=2.6;h.anc=.75;
   addIsland(0,.14,.14,0,t);addIsland(0,.86,-.08,1,t);
-  match={n:1,d:0};
+  match=matchFor(1,firstStage());
   for(const [x,s] of [[.18,1],[.5,0],[.82,1]])addIsland(1,x,(Math.random()-.5)*.24,s,t);
   makeRow(2,t,true);
   layout(t,0);
   for(let i=0;i<15;i++)spawn(1,h,t);
   rallyUntil=-99;rallyNext=t+40;lostAt=-99;
-  RV={raidAt:t+T.firstTide*.6,tideAt:t+T.firstTide,stage:null,gathering:false};
+  const first=T.firstTide*(match.onb===0?1.5:1);
+  RV={raidAt:t+first*.6,tideAt:t+first,stage:null,gathering:false};
   chord=CHORDS[0];
   for(const k in seen)delete seen[k];
 }
@@ -893,12 +895,13 @@ function advanceTick(t){
   [0,1,2,3,4,5].forEach((k,i)=>Snd.play('tine',ch.t[k]*2,t+.3+i*T.step*2,.04,0,true));
   Snd.play('bell',ch.t[0]*4,t+2.6,.04,0,true);Snd.play('pad',ch.b*2,t+2.4,.025,0,true);
   RV.gathering=false;RV.stage=null;Snd.level(Snd.rumble,0);
-  if(base>store.best){store.best=base;Calmwell.save('grove',store);}
-  showRow();say(tr('say.row',{n:base})+(cut?' '+tr('say.crossing',{n:T.entry}):''));
+  if(match.onb===0)store.basics=true;else if(match.onb>0)store.unl[ONB[match.onb]]=true;   // winning a lesson always teaches its tree
+  Calmwell.save('grove',store);
+  say(tr('say.north')+(cut?' '+tr('say.crossing',{n:T.entry}):''));
 }
 /* once the grove has moved: a new free buffer row and a new rival row fade in ahead */
 function newMatch(t){
-  match={n:match.n+1,d:Math.min(.8,match.n*.12)};
+  match=matchFor(match.n+1,firstStage());
   makeRow(base+1,t,false);makeRow(base+2,t,true);
   RV.tideAt=t+35;RV.raidAt=t+15;
   const nx=islands.find(I=>I.alive&&I.intro&&!store.unl[I.intro]);
@@ -1383,23 +1386,24 @@ function update(dt,t){
 }
 
 /* ---------- shared UI ---------- */
-const showStats=()=>{$('#stats').textContent=store.best?tr('stats',{n:store.best}):'';};
-const showRow=()=>{$('#rowNo').textContent=tr('row',{n:base});};
+const showAgain=()=>{$('#again').hidden=!(store.basics||Object.keys(store.unl).length);};
 Calmwell.menu($('#cog'),{app:'grove',hap:Hap});
 Calmwell.panel($('#howB'),$('#how'));
 Calmwell.homeTitle($('#brand'));
-showStats();showRow();
-tr.on(()=>{showStats();showRow();if(pickI)renderPick();if(infoI)showInfo(infoI);});
+showAgain();
+tr.on(()=>{if(pickI)renderPick();if(infoI)showInfo(infoI);});
 let startT=0;
-$('#go').onclick=()=>{
+function start(){
   try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
-  store.unl={};                                   // every journey learns its trees again (before setup, which places them)
   const t=clock();setup(t);
   stepN=0;stepT=t+.25;lastT=t;tIsl=t+1;tTrim=t+2;tSec=t+1;startT=performance.now()/1000;
   began=true;intro.classList.add('gone');hud.classList.add('on');
-  store.games++;Calmwell.save('grove',store);showRow();
   say(tr('say.start'));
-};
+  const nx=islands.find(I=>I.alive&&I.intro);
+  if(nx)setTimeout(()=>say(tr('say.intro',{p:tr('p.'+nx.intro)})),6000);
+}
+$('#go').onclick=start;
+$('#again').onclick=()=>{store.unl={};store.basics=false;Calmwell.save('grove',store);start();};   // the onboarding from the first match
 
 /* the grove drifts behind the intro */
 resize();setup(performance.now()/1000);
