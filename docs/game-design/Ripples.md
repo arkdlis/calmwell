@@ -23,6 +23,7 @@ The intro offers the modes as cards, each with a one-line description and how fa
 | --- | --- |
 | Echo | Echo and Keep going: Echo, Echo, Keep going, then a mix with Echo the most frequent |
 | Weave | A ladder of levels, one pairing of rhythms each, plus Play along (below) |
+| Phases | A ladder of patterns that slide out of phase and back (below) |
 
 ## Rounds
 
@@ -48,6 +49,14 @@ Two rhythms run at once: a low part (tongue drum low notes, outer ring) and a hi
 **Levels:** 2:3, 3:2, 3:4, a 2:3 figure, 4:3, a 3:4 figure, a 4:6 figure, 2:5, 3:5, a 3:5 figure, 4:5; after that a mix of the later ones at a quicker tempo. A figure keeps the two pulse grids but leaves notes out or adds a pickup, so the pairing sounds like a groove. Three good bars of four open the next level; otherwise the same level comes again, 4 bpm slower each time (up to 12). Tempo is 74–84 bpm by level.
 
 **Play along** (intro, Weave only) opens a sheet with every pairing reached so far and a tempo (slow, medium, fast). It loops that pairing with no end: no dots, no levels, no progress. Pause and Leave stop it.
+
+## Phases
+
+Steve Reich style phasing. The bar has 12 even pulses (the clock shows 12 dots instead of eighths; about 300 ms apart, 62–68 bpm), and a seed shaker ticks each pulse. You and the drum play the same pattern: yours as circles on the outer ring, the drum's as squares on the inner one. Tap anywhere.
+
+A level opens with one bar of the drum alone, then runs in sections of two bars. In the first section you play together; at each new section the drum's copy moves one pulse later while you hold yours ("Shift in 2" counts it in, and its squares step round the ring). When the copies meet again, the level ends. How long that takes depends on the pattern: one that repeats every 3 pulses closes after 3 shifts, a full 12-pulse pattern after 12 (about 1½ minutes). Pitches repeat with the rhythm, so the meeting is a true unison.
+
+**Levels:** three short-cycle patterns, four 12-pulse patterns from sparse to dense, a melody on every pulse, then "you move" levels: the drum holds and you move one pulse later each section, with your stones always shown in advance. After the last, a quicker mix of the later ones. The dots under the pond are sections (lit if at least one of its two bars passed). At least 70% of bars in time opens the next level; otherwise it comes again 3 bpm slower (up to 8).
 
 ## Retries
 
@@ -106,3 +115,7 @@ Everything sits in one bright, open G major colour, so any answer sounds musical
 - **Feedback:** a stray tap is a quiet wooden knock; a miss is a low, slightly uneasy swell rather than a buzzer.
 - A very quiet wind bed underneath.
 - On phones with haptics, taps buzz lightly, with distinct patterns for a missed phrase and the end of a round.
+
+## Next step ideas (for review)
+
+- Phases with gradual phasing: the drum drifts slowly ahead instead of jumping a pulse, as in Piano Phase.

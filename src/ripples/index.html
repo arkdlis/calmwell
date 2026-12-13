@@ -108,6 +108,8 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
     <li data-th="how.5" data-for="weave"></li>
     <li data-th="how.6" data-for="weave"></li>
     <li data-th="how.7" data-for="weave"></li>
+    <li data-th="how.8" data-for="phases"></li>
+    <li data-th="how.9" data-for="phases"></li>
     <li data-th="how.3"></li>
   </ul>
   <p class="small" data-t="how.timing"></p>
@@ -136,6 +138,11 @@ const tr=Calmwell.i18n({en:{
   'note.both':'You play both: the low part on the left side (F), the high part on the right (J).', 'note.swap':'You play both, hands reversed: the high part on the left side (F), the low part on the right (J).',
   along:'Play along', 'along.p':'One pairing on a loop, for as long as you like. Pause or Leave to stop.', tempo:'Tempo', 'tempo.slow':'Slow', 'tempo.mid':'Medium', 'tempo.fast':'Fast',
   'w.plain':'{a} against {b}', 'w.fig':'{a} against {b}, figure', 'w.mix':'Mixed',
+  'mode.phases':'Phases', 'mode.phasesF':'One pattern played twice, one copy sliding past the other.',
+  'p.pat':'Pattern {n}', 'p.mel':'Melody {n}', 'p.you':'you move',
+  'role.together':'Together', 'role.hold':'Hold yours', 'role.moved':'Moved', 'role.shift':'Shift', 'role.youshift':'Move',
+  'say.pStart':'{name}. Hold your pattern while the drum moves.', 'say.pYou':'{name}. The drum holds; you move one pulse later each time.',
+  'say.pPass':['Back together.','The phases closed.'],
   'tune.p':'If your taps feel early or late, tap along with eight soft beats.', 'tune.offset':'Offset',
   'tune.small':'Positive means your taps land late, as with wireless headphones. They will count as on time.',
   'pad.idle':'Tap along', 'pad.go':'Tap with the drum', 'pad.set':'Set. Tap along again', 'pad.few':'Too few taps. Try again',
@@ -146,6 +153,8 @@ const tr=Calmwell.i18n({en:{
   'how.4':'<b>Keep going.</b> The game plays along for a while, then goes quiet. Hold the rhythm on your own.',
   'how.5':'<b>Weave.</b> Two rhythms at once: the low part on the outer ring, the high part on the inner one. Squares are the game’s; you play the diamonds (low) and circles (high).',
   'how.6':'<b>Hands</b> (on the start screen) picks your part. With one part, tap anywhere. With both, the left side (or F) plays the low part and the right side (or J) the high one; Swapped reverses them.',
+  'how.8':'<b>Phases.</b> You and the drum play the same pattern: yours as circles on the outer ring, the drum’s as squares inside. Every two bars the drum moves one pulse later while you hold yours, until the two meet again. Tap anywhere.',
+  'how.9':'<b>Levels.</b> Patterns get longer, then gain a melody, and later you are the one who moves. Most bars in time open the next level; if not, it comes again a little slower.',
   'how.7':'<b>Levels.</b> Listen for a bar, then play four. Three good bars open the next pairing; if not, it comes again a little slower. Figures are pairings with some notes left out or added. Play along loops any pairing you have reached.',
   'how.timing':'Timing (top bar) corrects for taps that land early or late.',
   'role.count':'Ready','role.call':'Listen','role.echo':'Echo','role.play':'Play along','role.keep':'Keep going','role.wcall':'Listen','role.weave':'Your part','role.breath':'Breathe',
@@ -172,6 +181,11 @@ const tr=Calmwell.i18n({en:{
   'note.both':'Grasz obie: niską po lewej stronie (F), wysoką po prawej (J).', 'note.swap':'Grasz obie, z zamienionymi rękami: wysoką po lewej stronie (F), niską po prawej (J).',
   along:'Graj w pętli', 'along.p':'Jedna para rytmów w pętli, jak długo chcesz. Pauza lub Wyjdź kończy.', tempo:'Tempo', 'tempo.slow':'Wolno', 'tempo.mid':'Średnio', 'tempo.fast':'Szybko',
   'w.plain':'{a} przeciw {b}', 'w.fig':'{a} przeciw {b}, figura', 'w.mix':'Mieszane',
+  'mode.phases':'Fazy', 'mode.phasesF':'Jeden wzór grany dwa razy, jedna kopia przesuwa się względem drugiej.',
+  'p.pat':'Wzór {n}', 'p.mel':'Melodia {n}', 'p.you':'ty się przesuwasz',
+  'role.together':'Razem', 'role.hold':'Trzymaj swoje', 'role.moved':'Przesunięte', 'role.shift':'Przesunięcie', 'role.youshift':'Przesuń się',
+  'say.pStart':'{name}. Trzymaj swój wzór, gdy bęben się przesuwa.', 'say.pYou':'{name}. Bęben stoi; ty przesuwasz się za każdym razem o jeden puls później.',
+  'say.pPass':['Znów razem.','Fazy się domknęły.'],
   'tune.p':'Jeśli twoje stuknięcia wypadają za wcześnie lub za późno, stukaj razem z ośmioma cichymi uderzeniami.', 'tune.offset':'Przesunięcie',
   'tune.small':'Wartość dodatnia oznacza, że stukasz z opóźnieniem, jak przy słuchawkach bezprzewodowych. Takie stuknięcia zostaną uznane za zgodne z rytmem.',
   'pad.idle':'Stukaj razem', 'pad.go':'Stukaj z bębnem', 'pad.set':'Ustawiono. Stuknij jeszcze raz', 'pad.few':'Za mało stuknięć. Spróbuj ponownie',
@@ -182,6 +196,8 @@ const tr=Calmwell.i18n({en:{
   'how.4':'<b>Trzymaj rytm.</b> Gra gra z tobą przez chwilę, po czym milknie. Utrzymaj rytm sam.',
   'how.5':'<b>Splot.</b> Dwa rytmy naraz: niska partia na zewnętrznym pierścieniu, wysoka na wewnętrznym. Kwadraty gra gra; ty grasz romby (niska) i kółka (wysoka).',
   'how.6':'<b>Ręce</b> (na ekranie startowym) wybierają twoją partię. Przy jednej partii stukaj gdziekolwiek. Przy obu lewa strona (lub F) gra niską partię, a prawa (lub J) wysoką; Zamienione odwraca strony.',
+  'how.8':'<b>Fazy.</b> Ty i bęben gracie ten sam wzór: twój jako kółka na zewnętrznym pierścieniu, bębna jako kwadraty w środku. Co dwa takty bęben przesuwa się o jeden puls później, a ty trzymasz swój, aż znów się spotkacie. Stukaj gdziekolwiek.',
+  'how.9':'<b>Poziomy.</b> Wzory się wydłużają, potem dostają melodię, a później to ty się przesuwasz. Większość taktów w rytmie otwiera kolejny poziom; jeśli nie, wraca on nieco wolniej.',
   'how.7':'<b>Poziomy.</b> Posłuchaj jednego taktu, potem zagraj cztery. Trzy dobre takty otwierają kolejną parę; jeśli nie, wraca ona nieco wolniej. Figury to pary z pominiętymi lub dodanymi nutami. Graj w pętli powtarza dowolną osiągniętą parę.',
   'how.timing':'Czas (górny pasek) koryguje stuknięcia, które wypadają za wcześnie lub za późno.',
   'role.count':'Gotowi','role.call':'Słuchaj','role.echo':'Echo','role.play':'Graj razem','role.keep':'Trzymaj rytm','role.wcall':'Słuchaj','role.weave':'Twoja partia','role.breath':'Oddychaj',
@@ -322,7 +338,7 @@ void main(){vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),css=frag/px;
   /* the clock: a dotted ring, eighths as dots, beats as ticks; round-ended and anti-aliased */
   {vec2 pc=p-clk.xy;float Ro=clk.z,r=length(pc),a=atan(pc.x,-pc.y);if(a<0.)a+=6.2831853;
    float rd=r-Ro,P=D*3.,N=floor(6.2831853*Ro/P+.5),dot_=(fract(a/6.2831853*N+.5)-.5)*6.2831853*Ro/N;
-   float k8=floor(a/.7853982+.5),al8=(a-k8*.7853982)*Ro;
+   float st=6.2831853/(cdv.z>0.?cdv.z:8.),k8=floor(a/st+.5),al8=(a-k8*st)*Ro;   // eighths, or the 12 pulses of Phases
    float k4=floor(a/1.5707963+.5),al4=(a-k4*1.5707963)*Ro,bi=mod(k4,4.);
    float sdDot=length(vec2(dot_,rd))-D*.55;
    float sd8=length(vec2(al8,rd))-D*.85;
@@ -393,7 +409,7 @@ const posOf=(ang,tr)=>[cx+Math.sin(ang)*tr,cy-Math.cos(ang)*tr];
 
 /* ---------- saved progress ---------- */
 /* each mode keeps its own progress (passes, which set difficulty and help, and the round reached); timing and options are shared */
-const MODES=['echo','weave'];
+const MODES=['echo','weave','phases'];
 let store=Calmwell.load('ripples',{off:0,mode:'echo',modes:{}},'calmwell-ripples');
 if('total' in store){if(store.single!==false)store.modes.echo={total:store.total,move:store.move||0};   // saves from before modes
   delete store.total;delete store.move;delete store.single;}
@@ -542,6 +558,21 @@ const even=n=>Array.from({length:n},(_,i)=>i*TPB/n);
 const WL=[{a:2,b:3,bpm:80},{a:3,b:2,bpm:80},{a:3,b:4,bpm:80},{a:2,b:3,A:[0,24,40],B:[16,32],bpm:84},{a:4,b:3,bpm:82},
   {a:3,b:4,A:[0,16,32],B:[12,24,36,44],bpm:82},{a:4,b:6,A:even(4),B:[8,16,32,40],bpm:80},{a:2,b:5,bpm:76},{a:3,b:5,bpm:76},
   {a:3,b:5,A:[0,16,32],B:even(5).slice(1),bpm:76},{a:4,b:5,bpm:74}];
+/* Phases: 12 pulses to the bar (4 ticks each). x = a note; a melody gives every pulse a pitch (scale steps).
+   The drum's copy moves one pulse later every section until it is back in unison; in "you" levels you move instead. */
+const PH=[{pat:'x..x..x..x..',bpm:66},{pat:'x.xx..x.xx..',bpm:66},{pat:'x..x.xx..x.x',bpm:66},{pat:'x..x..x.x...',bpm:66},
+  {pat:'x.x.xx.x.x.x',bpm:68},{pat:'xx.x.xx.x.x.',bpm:68},{pat:'xx.xxx.x.xx.',bpm:68},
+  {pat:'xxxxxxxxxxxx',mel:[2,4,6,4,3,5,6,5,2,4,7,5],bpm:64},{pat:'x.x.xx.x.x.x',you:1,bpm:66},
+  {pat:'xxxxxxxxxxxx',mel:[1,3,5,4,2,3,6,4,1,5,4,2],you:1,bpm:62}];
+const MOTIF=[2,4,3,5,4,6,5,3];
+let nPat=0,nMel=0;
+PH.forEach(lv=>{const P=lv.period=[1,2,3,4,6,12].find(p=>[...Array(12).keys()].every(j=>lv.pat[j]===lv.pat[(j+p)%12]&&(!lv.mel||lv.mel[j]===lv.mel[(j+p)%12])));
+  const pit=[];let n=0;for(let j=0;j<P;j++)if(lv.pat[j]==='x')pit[j]=lv.mel?lv.mel[j]:MOTIF[n++%MOTIF.length];   // pitches repeat with the rhythm
+  lv.notes=[...lv.pat].map((c,j)=>c==='x'?{j,p:lv.mel?lv.mel[j]:pit[j%P]}:null).filter(Boolean);
+  const same=PH.find(o=>o!==lv&&o.label&&o.pat===lv.pat&&o.mel===lv.mel);
+  lv.label=same?same.label:lv.mel?['p.mel',++nMel]:['p.pat',++nPat];});
+const phaseOf=i=>i<PH.length?PH[i]:Object.assign({},pick(PH.slice(4)),{bpm:ri(68,72),mix:1});
+const pName=lv=>(lv.mix?tr('w.mix')+' · ':'')+tr(lv.label[0],{n:lv.label[1]})+(lv.you?' · '+tr('p.you'):'');
 const wName=lv=>tr(lv.A?'w.fig':'w.plain',{a:lv.a,b:lv.b});
 const levelOf=i=>i<WL.length?WL[i]:Object.assign({},pick(WL.slice(2)),{bpm:ri(86,92),mix:1});
 function melody(n){const p=[];let i=ri(1,4);for(let j=0;j<n;j++){p.push(i);i=clamp(i+pick([-2,-1,-1,1,1,2]),0,6);}
@@ -581,14 +612,15 @@ function ev(t,fn){evQ.push({t,fn});evQ.sort((a,b)=>a.t-b.t);}
 const audioDelayMs=t=>Snd.ac?Math.max(0,(t-Snd.ac.currentTime)*1000):0;
 
 /* ---------- the director: movements of echo, grow, keep and weave ---------- */
-const wordOf=b=>b.role==='weave'&&b.two?tr('role.both'):tr.has('role.'+b.role)?tr('role.'+b.role):'';
-const YOURS=new Set(['echo','play','keep','weave']);          // bars where you play
+const wordOf=b=>b.role==='weave'&&b.two?tr('role.both'):b.role==='phase'?tr('role.'+b.word):tr.has('role.'+b.role)?tr('role.'+b.role):'';
+const YOURS=new Set(['echo','play','keep','weave','phase']);          // bars where you play
 const ownerOf=r=>YOURS.has(r)?'you':'me';
-const ROLE_VOWEL={count:'u',call:'u',echo:'a',play:'e',keep:'a',wcall:'o',weave:'a',breath:'o'};
+const ROLE_VOWEL={count:'u',call:'u',echo:'a',play:'e',keep:'a',wcall:'o',weave:'a',breath:'o',pcall:'o',phase:'e'};
 let along=null,weaveSlow=0;     // play along: {i, bpm}; a missed weave level comes back a little slower
 function nextType(){const m=pg.move;
   if(along)return'along';
   if(store.mode==='weave')return'weave';
+  if(store.mode==='phases')return'phases';
   if(m<2)return'echo';if(m===2)return'keep';return pick(['echo','echo','keep'].filter(x=>x!==lastType||x==='echo'));}
 function startMovement(){
   const type=nextType(),d=diff(),L=level();lastType=type;
@@ -604,8 +636,15 @@ function startMovement(){
     mv.bpm=along?along.bpm:Math.max(66,mv.lv.bpm-weaveSlow);mv.style=1;
     line=line||tr('say.wlevel',{name:mv.lv.mix?tr('w.mix')+' · '+wName(mv.lv):wName(mv.lv)});
     if(along)$('#moveNo').textContent=mv.lv.a+':'+mv.lv.b;}
+  if(type==='phases'){mv.lv=phaseOf(pg.move);mv.bpm=Math.max(56,mv.lv.bpm-weaveSlow);mv.style=3;mv.goal=mv.lv.period+1;mv.bok=[];mv.bars=[0,0];
+    line=line||tr(mv.lv.you?'say.pYou':'say.pStart',{name:pName(mv.lv)});}
   mv.line=line;drawDots();
 }
+/* one bar of Phases: the drum's copy (squares, inner ring) at offset g pulses, yours (circles, outer ring) at y */
+function phaseNotes(lv,g,y){const n=[];
+  for(const x of lv.notes)n.push({k:((x.j+g)%12)*4,p:x.p,layer:'B',cpu:1,shape:2});
+  if(y!==null)for(const x of lv.notes)n.push({k:((x.j+y)%12)*4,p:x.p,exp:1,show:lv.you});   // when you move, your stones show where
+  return n;}
 const spec=(role,notes,extra)=>Object.assign({role,bpm:mv.bpm,style:mv.style,notes},extra||{});
 function echoSpecs(){const P=mv.P,said=mv.line;mv.line=null;
   return[spec('call',P.map(x=>({k:x.k,p:x.p,cpu:1})),{say:said}),spec('echo',P.map(x=>({k:x.k,p:x.p,exp:1})))];}
@@ -643,6 +682,12 @@ function refill(){
     say(ok>=M.goal*.5?pick(tr.list('say.keepOk')):tr('say.keepNo'));
     endMovement();return refill();
   }
+  if(M.type==='phases'){
+    if(M.stage===0){M.stage=1;Q.push(...phaseSpecs(M));return;}
+    const ok=M.bars[1]&&M.bars[0]/M.bars[1]>=.7;
+    if(ok){weaveSlow=0;say(pick(tr.list('say.pPass')));}else{weaveSlow=Math.min(8,weaveSlow+3);say(tr('say.wAgain'));}
+    endMovement(ok);return refill();
+  }
   if(M.type==='weave'||M.type==='along'){
     const two=store.hands==='both'||store.hands==='swap',bar=sup=>spec('weave',weaveNotes(M.lv,'weave',sup),{inner:1,two,sup});
     if(M.stage===0){M.stage=1;const w=spec('wcall',weaveNotes(M.lv,'wcall'),{inner:1,two});w.say=M.line;M.line=null;
@@ -653,6 +698,10 @@ function refill(){
     endMovement(ok);return refill();
   }
 }
+function phaseSpecs(M){const lv=M.lv,P=lv.period,s=[spec('pcall',phaseNotes(lv,0,null),{inner:1,say:M.line})];M.line=null;
+  for(let sec=0;sec<=P;sec++)for(let b=0;b<2;b++){const off=sec%P,g=lv.you?0:off,y=lv.you?off:0;
+    s.push(spec('phase',phaseNotes(lv,g,y),{inner:1,sec,last:b===1,shiftNew:b===0&&sec>0,shiftYou:lv.you,word:off===0?'together':lv.you?'moved':'hold'}));}
+  return s;}
 function endMovement(advance=true){
   if(advance)pg.move++;save();lastType=mv.type;const bpm=mv.bpm;mv=null;
   Q.push({role:'breath',bpm,style:0,notes:[],roll:1});
@@ -672,6 +721,7 @@ function bump(ok){run=ok?run+1:0;}   // passes in a row: only calms the water
 const STY=[{doum:[[0,.072],[24,.048]],tek:[[12,.018],[36,.018]],shk:[.006,.012,.007,.013,.006,.012,.007,.015]},
   {doum:[[0,.072],[18,.04],[36,.044]],tek:[[24,.02]],shk:[.008,.006,.011,.008,.006,.011,.008,.012]},
   {doum:[[0,.072],[9,.03],[30,.044]],tek:[[12,.02],[18,.012],[36,.02]],shk:[.006,.011,.006,.012,.006,.011,.006,.014]}];
+STY[3]={doum:[[0,.066],[24,.04]],tek:[[12,.012],[36,.012]],step:4,shk:[.008,.004,.006,.007,.004,.006,.008,.004,.006,.007,.004,.007]};   // Phases: seeds on the 12 pulses
 function planBar(){
   if(!Q.length)refill();
   const s=Q.shift(),dur=240/s.bpm,t0=nextBarT,T=k=>t0+k/TPB*dur;nextBarT+=dur;
@@ -681,11 +731,11 @@ function planBar(){
   // groove: frame drum, rim and seeds, never stopping
   for(const [k,l] of g.doum)if(!quiet||k===0)ev(T(k),w=>Snd.doum(w,l));
   if(!quiet)for(const [k,l] of g.tek)ev(T(k),w=>Snd.tek(w,l,.2));
-  for(let i=0;i<8;i++)ev(T(i*6),w=>Snd.shaker(w,g.shk[i]*(quiet?.6:1)*(s.role==='keep'?1.25:1),i%2?.35:-.35));
+  for(let i=0;i<g.shk.length;i++)ev(T(i*(g.step||6)),w=>Snd.shaker(w,g.shk[i]*(quiet?.6:1)*(s.role==='keep'?1.25:1),i%2?.35:-.35));
   if(s.role==='count')for(let b=0;b<4;b++)ev(T(b*12),w=>Snd.tek(w,b?.022:.03,0));
   // the chant: vowel tells whose turn it is, breathing on each half bar
   // whose turn comes next? (an answer is always followed by Calmwell)
-  const nxt=Q[0]?Q[0].role:mv&&mv.type==='along'?'weave':mv&&mv.type!=='echo'?'breath':'call',turnChange=ownerOf(nxt)!==ownerOf(s.role)||s.role==='count';
+  const nxt=Q[0]?Q[0].role:mv&&mv.type==='along'?'weave':mv&&mv.type!=='echo'?'breath':'call',turnChange=ownerOf(nxt)!==ownerOf(s.role)||s.role==='count'||!!(Q[0]&&Q[0].shiftNew);
   const prevBar=bars[bars.length-1];
   bar.next=nxt;bar.change=turnChange;
   if(turnChange){ev(T(42),w=>Snd.vowel(ROLE_VOWEL[nxt]||'u',w,.07));            // the chant turns one note early
@@ -717,10 +767,11 @@ function settle(){
   for(const n of expQ)if(n.q<0&&h>n.t+off+drift+WN+.02){n.q=0;n.missT=n.t+WN;}
   expQ=expQ.filter(n=>n.q<0||h-n.t<3);
   for(const b of bars){
-    if(b.evald||!(b.role==='keep'||b.role==='weave'))continue;
+    if(b.evald||!(b.role==='keep'||b.role==='weave'||b.role==='phase'))continue;
     if(!b.notes.every(n=>!n.exp||n.q>=0))continue;
     b.evald=true;const r=score(b);
     if(mv&&(mv.type==='keep'||mv.type==='weave')){mv.marks.push(r.ok?1:2);drawDots();}
+    if(mv&&mv.type==='phases'&&b.role==='phase'){mv.bars[1]++;if(r.ok){mv.bars[0]++;mv.bok[b.sec]=1;}if(b.last){mv.marks.push(mv.bok[b.sec]?1:2);drawDots();}}
     if(r.ok&&!along){pg.total++;save();}
     if(r.ok){addRip(cx,cy,b.end,.7,r.perfect?2:0);bump(1);}else bump(0);
   }
@@ -780,7 +831,7 @@ function setRest(r,quiet){
   resting=r;$('#rest').setAttribute('aria-pressed',r);$('#rest').textContent=tr(r?'resume':'pause');$('#leave').hidden=!r;
   if(r){evQ=evQ.filter(e=>e.t<Snd.ac.currentTime+.02);expQ=[];Q=[];
     bars=bars.filter(b=>b.t0<hNow());if(mv){mv.last=null;mv.stage=0;mv.line=null;
-      if(mv.type!=='echo'){mv.marks=[];drawDots();}}          // these rounds start over, so their dots do too
+      if(mv.type!=='echo'){mv.marks=[];mv.bok=[];mv.bars=[0,0];drawDots();}}          // these rounds start over, so their dots do too
     Snd.breathe(Snd.ac.currentTime,.0,1);if(!quiet)line(tr('say.pause'),{keep:true});}
   else{line.release();nextBarT=Snd.ac.currentTime+.35;Q=[{role:'count',bpm:mv?mv.bpm:84,style:0,notes:[]}];}
 }
@@ -821,7 +872,7 @@ const disarmOver=()=>{clearTimeout(overArmed);overArmed=null;$('#over').textCont
 function renderIntro(){
   pg=progOf(store.mode);
   $('#modes').innerHTML=MODES.map(m=>{const p=progOf(m);
-    return`<button class="mode" data-mode="${m}" aria-pressed="${m===store.mode}"><b>${tr('mode.'+m)}</b><span>${tr('mode.'+m+'F')}</span><em>${p.move?roundNo(p.move+1)+(m==='weave'?' · '+wName(levelOf(p.move)):''):tr('fresh')}</em></button>`;}).join('');
+    return`<button class="mode" data-mode="${m}" aria-pressed="${m===store.mode}"><b>${tr('mode.'+m)}</b><span>${tr('mode.'+m+'F')}</span><em>${p.move?roundNo(p.move+1)+(m==='weave'?' · '+wName(levelOf(p.move)):m==='phases'?' · '+pName(phaseOf(p.move)):''):tr('fresh')}</em></button>`;}).join('');
   document.querySelectorAll('[data-for]').forEach(e=>e.hidden=e.dataset.for!==store.mode);
   document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===store[g.dataset.k])));
   $('#go').textContent=pg.move?tr('cont',{n:roundNo(pg.move+1)}):tr('begin');
@@ -905,7 +956,7 @@ function frame(){
   if(cur&&!resting&&cur.change){
     const bi=Math.floor((t-cur.t0)/cur.dur*4);
     nx=bars.find(b=>b.t0>=cur.end-.01)||Q[0]||{role:endsEcho(cur)?'breath':cur.next};
-    if(bi>=2){cdOn=1;cdTxt=tr('countdown',{word:wordOf(nx),n:4-bi});}
+    if(bi>=2){cdOn=1;cdTxt=tr('countdown',{word:nx.shiftNew?tr(nx.shiftYou?'role.youshift':'role.shift'):wordOf(nx),n:4-bi});}
   }
   if(cdTxt!==lastCd){lastCd=cdTxt;nextEl.textContent=cdTxt;nextEl.classList.toggle('on',!!cdTxt);nextEl.classList.toggle('you',!!nx&&ownerOf(nx.role)==='you');}
   const bothNow=!!(cur&&cur.two&&!resting);if(bothNow!==lastBoth){lastBoth=bothNow;if(bothNow)drawSides();sidesEl.classList.toggle('on',bothNow);}
@@ -922,7 +973,7 @@ function frame(){
       if(n.cpu){litT=n.t;q=n.q>=2?n.q:4;prev=(L<2||n.layer==='A'&&L<3)?.5:0;if(t>=n.t)speak+=Math.exp(-(t-n.t)*4);}
       else if(n.q>0){litT=n.hitT;q=n.q;}
       else if(n.q===0){litT=n.missT;q=0;}
-      else prev=L===0?.3+.55*sstep(-.7,0,t-n.t):0;
+      else prev=L===0||n.show?.3+.55*sstep(-.7,0,t-n.t):0;
       A.S0.set([X,Y,sz*(kind===1?1.05:1),kind],ns*4);A.S1.set([fadeA,litT,q,prev],ns*4);ns++;}
   }
   const exRole=role==='echo'||role==='keep'||role==='weave';
@@ -948,7 +999,7 @@ function frame(){
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scn.t);
   gl.uniform2f(PC.U.res,cv.width,cv.height);gl.uniform2i(PC.U.sres,scn.w,scn.h);gl.uniform1f(PC.U.px,px);gl.uniform1f(PC.U.D,D);
   gl.uniform2f(PC.U.view,W,H);gl.uniform1f(PC.U.ftime,still?0:pt);gl.uniform1f(PC.U.turb,1-.7*calm);gl.uniform1f(PC.U.time,t);gl.uniform1f(PC.U.shown,shownNow());
-  gl.uniform4f(PC.U.clk,cx,cy,Ro,ang);gl.uniform4f(PC.U.cdv,cdA,cdYou,0,0);gl.uniform4fv(PC.U.S0,A.S0);gl.uniform4fv(PC.U.S1,A.S1);gl.uniform1i(PC.U.ns,began?ns:0);
+  gl.uniform4f(PC.U.clk,cx,cy,Ro,ang);gl.uniform4f(PC.U.cdv,cdA,cdYou,store.mode==='phases'&&began?12:8,0);gl.uniform4fv(PC.U.S0,A.S0);gl.uniform4fv(PC.U.S1,A.S1);gl.uniform1i(PC.U.ns,began?ns:0);
   gl.drawArrays(gl.TRIANGLES,0,3);
   requestAnimationFrame(frame);
 }
