@@ -30,14 +30,16 @@ A match is won when every island of the far row is yours and no rival island is 
 | Tree | Cost | What it does | Lifetime | Taught in match |
 |---|---|---|---|---|
 | Seeder | 6 | Grows seeds. | Permanent | 1 |
-| Lure | 4 | Nearby enemy islands send most of their seeds at it. A single enemy seed takes it, leaving free land. | Withers after 70 s | 2 |
+| Lure | 4 | Enemy islands in its wide ring send most of their seeds at it, shown by a dotted scent line. It takes 5 enemy seeds to bring down; then the island lies fallow with the lured seeds circling it, easy prey for your Brambles or a ripe Bloom. | Withers after 70 s | 2 |
 | Bloom | 8 | Ripens, then bursts shortly after enemies come near (or on its own after about a minute) into 16 spores. Each spore can take two enemy seeds, lives about 5 s and passes through Bramble waves. | One burst | 3 |
-| Sun | 12 | Nearby growers (Seeders, Heart) of its side work 60% faster. Then it goes nova: a wave across most of the map that takes every tenth seed in sight, on both sides. | 75 s | 4 |
+| Sun | 12 | Nearby growers (Seeders, Heart) of its side work 60% faster, and Brambles in its ring wave every 2 pulses instead of 3. Then it goes nova: a wave across most of the map that takes every tenth seed in sight, on both sides. | 75 s | 4 |
 | Brambles | 8 | Stores orbiting seeds as berries, which come out one by one to defend, or when you send them. Periodically sends a wave that strikes enemy seeds in range, harder the more it has stored. | Permanent | 5 |
 
 When a short-lived tree ends, the island stays with its owner, empty. Rivals replant theirs after a few seconds.
 
 Planets block line of sight: they cast gaps in Bramble waves and novas, so position matters.
+
+**Synergies:** a Lure planted in the buffer row thins the rival garrisons and draws their seeds into your Brambles' waves or a ripe Bloom's ring; a Sun next to Brambles makes them strike more often; Bloom spores pass through Bramble waves, so they can break a thicket. A rival Lure works on you too: it pulls 60% of the seeds orbiting your islands in reach (never the Heart's), and a message says so the first time.
 
 ### Onboarding and learning trees
 
@@ -47,7 +49,13 @@ Learned trees are saved, so a new journey starts at the first lesson not yet don
 
 ### Rivals
 
-- They settle nearby free land and plant it themselves.
+- **Setups:** after onboarding, each rival row is one of four setups, announced on the message line, each a small puzzle with a counter:
+  - *Thicket:* Brambles in front, Seeders behind. Spores pass the waves, planets give cover, and a Lure thins the Seeders.
+  - *Nursery:* a Sun among Seeders. Strike before the nova, or after it has thinned them (and you).
+  - *Snare:* a Lure in front, Blooms behind. Take the Lure with a few seeds and keep the swarm out of the ripe Blooms' rings.
+  - *Mixed:* random trees.
+  Rivals replant the same tree on an island of the setup when a short-lived one ends.
+- They settle nearby free land and plant with intent: a Lure facing your largest swarm, Brambles where you are close, a Sun beside their Seeders, otherwise mostly Seeders.
 - **Raids:** frequent small groups probe your weaker islands and free land.
 - **The tide:** every minute or so they visibly gather on one island (low rumble, "Rivals are gathering"), then launch the mass at one of your islands. The warning is the window to reinforce, or to strike while their other islands are thin.
 - **Difficulty** rises through the lessons (rivals keep one island of their row free), then stays steady: after onboarding each match draws a random difficulty within a fixed band, which sets garrisons, growth and how often they attack, and rivals hold their whole row.
