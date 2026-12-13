@@ -34,9 +34,9 @@ $('#jPartB').onclick = () => ctx.popMenu($('#jPartB'), PARTS.map(tname), PARTS.i
 /* Keep what the keys played into the part's slot: joined to it, or (I'll play it) in its place, as the part was yours alone */
 $('#jKeepB').onclick = () => { if (!E.playing) { Hap.go(4); say(tr('keepPlay')); return; }
   const r = E.keep(ui.part, { replace: M.iplay }); Hap.go(r ? [8, 50, 12] : 4); if (!r) say(tr('keptNone')); };
-$('#jFreshB').onclick = () => { E.forget(ui.part); Hap.go(5); say(tr('freshSaid')); };
+$('#jFreshB').onclick = () => { E.forget(ui.part); Hap.go(5); };
 $('#jUndoB').onclick = () => ctx.doUndo();
-$('#jPlayB').onclick = () => { M.iplay = !M.iplay; M.apply(); Hap.go(5); say(tr(M.iplay ? 'iplayOn' : 'iplayOff', { t: tname(ui.part) })); };
+$('#jPlayB').onclick = () => { M.iplay = !M.iplay; M.apply(); Hap.go(5); if (M.iplay) say(tr('iplayOn', { t: tname(ui.part) })); };
 $('#jPatB').onclick = () => { $('#jam').classList.toggle('pats'); Hap.go(4); };
 /* the drawer closes on a tap anywhere else (the keys still play) */
 addEventListener('pointerdown', e => { if ($('#jam').classList.contains('pats') && !e.target.closest('#jPats,#jPatB')) $('#jam').classList.remove('pats'); }, true);

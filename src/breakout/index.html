@@ -46,8 +46,8 @@ const tr=Calmwell.i18n({en:{
   'how.3':'<b>Special bricks:</b> tough bricks take two hits, TNT blasts the bricks around it, and crystal bricks pass a hit on to the crystals next to them.',
   'how.4':'<b>Pickups</b> fall from broken bricks. Catch them with the paddle: three dots add balls, a dot with rays makes hits blast nearby bricks, and a ring lets the ball pass through bricks for one trip up and back. The rays last a short time.',
   'how.5':'New patterns keep arriving, so there is no end.',
-  'say.round':['New pattern.','Keep it going.','New pattern. Take your time.','Nice run.','New pattern.'],
-  'say.lost':'Ball lost. Launch another.', 'say.start':'Slide to move the paddle. Tap to launch.'
+
+ 'say.start':'Slide to move the paddle. Tap to launch.'
 },
  pl:{
   how:'Jak grać',
@@ -56,8 +56,8 @@ const tr=Calmwell.i18n({en:{
   'how.3':'<b>Specjalne cegły:</b> twarde wytrzymują dwa uderzenia, TNT wysadza sąsiednie cegły, a kryształowe przekazują uderzenie sąsiednim kryształom.',
   'how.4':'<b>Bonusy</b> spadają ze zbitych cegieł. Złap je paletką: trzy kropki dodają piłki, kropka z promieniami sprawia, że uderzenia niszczą pobliskie cegły, a pierścień pozwala piłce przenikać przez cegły przez jeden lot w górę i z powrotem. Promienie działają krótko.',
   'how.5':'Wciąż pojawiają się nowe wzory, więc gra nie ma końca.',
-  'say.round':['Nowy wzór.','Tak trzymaj.','Nowy wzór. Bez pośpiechu.','Świetna seria.','Nowy wzór.'],
-  'say.lost':'Piłka stracona. Wystrzel kolejną.', 'say.start':'Przesuń, by ruszać paletką. Stuknij, by wystrzelić.'
+
+ 'say.start':'Przesuń, by ruszać paletką. Stuknij, by wystrzelić.'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
@@ -472,7 +472,7 @@ function spawnRow(y){
   dirty=true;
 }
 function beginMovement(m){
-  if(m>1){Snd.setChord((m-1)%2);clearT=now();if(m%2===0)say(tr.list('say.round')[(m/2-1)%tr.list('say.round').length]);}
+  if(m>1){Snd.setChord((m-1)%2);clearT=now();}
 }
 function startStream(){
   rows=[];queue=[];nextM=1;alive=0;
@@ -718,7 +718,7 @@ function step(h){
   for(const b of balls)moveBall(b,h);
   if(balls.some(b=>b.lost))balls=balls.filter(b=>!b.lost);
   if(!balls.length&&!waiting&&began){
-    waiting=true;streak=0;Snd.lost();Hap.go(14);say(tr('say.lost'));
+    waiting=true;streak=0;Snd.lost();Hap.go(14);
     later(1.5,()=>{spawnHeld();waiting=false;});
   }
   updateDrops(h);

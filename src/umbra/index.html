@@ -56,7 +56,7 @@ const tr=Calmwell.i18n({en:{
   'how.4':'Light up the horizon to bring on the night’s finale.',
   'say.start':'Drag across stars of one kind.', 'say.short':'Link four or more.', 'say.kind':'Only stars of one kind link.',
   'say.cross':'A thread can’t cross itself.', 'say.pulsar':'A pulsar links two kinds.', 'say.eclipse':'Eclipse: every star links.',
-  'say.night':'A new night.', 'say.great':'Trace the constellation.'
+ 'say.great':'Trace the constellation.'
 },
  pl:{
   'how.1':'<b>Przeciągnij</b> po gwiazdach jednego rodzaju, by je połączyć. Każda zabrzmi, gdy jej dotkniesz.',
@@ -64,8 +64,8 @@ const tr=Calmwell.i18n({en:{
   'how.3':'Gwiazda <b>innego rodzaju</b> albo skrzyżowanie własnej nici ją zrywa. <b>Pulsar</b> łączy dwa rodzaje.',
   'how.4':'Rozjaśnij horyzont, a noc rozbłyśnie finałem.',
   'say.start':'Przeciągnij po gwiazdach jednego rodzaju.', 'say.short':'Połącz co najmniej cztery.', 'say.kind':'Łączą się tylko gwiazdy jednego rodzaju.',
-  'say.cross':'Nić nie może się skrzyżować.', 'say.pulsar':'Pulsar łączy dwa rodzaje.', 'say.eclipse':'Zaćmienie: łączą się wszystkie gwiazdy.',
-  'say.night':'Nowa noc.', 'say.great':'Prześledź gwiazdozbiór.'
+  'say.cross':'Nić nie może przeciąć samej siebie.', 'say.pulsar':'Pulsar łączy dwa rodzaje.', 'say.eclipse':'Zaćmienie: można łączyć wszystkie gwiazdy.',
+ 'say.great':'Połącz gwiazdozbiór.'
 }});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv=$('#gl'),ov=$('#ov'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
@@ -1016,7 +1016,7 @@ function updateSky(dt,tc){
 function onBar(e){
   if(N.phase==='play'&&N.meter>=1&&!(stroke&&stroke.stars.length)){N.phase='great';N.gMade=false;ev=null;greatBegin(now());say(tr('say.great'),{keep:true});}
   else if(N.phase==='fade'&&e.at>=N.fadeT+BAR*2){                       // a new night, in a new key
-    N.n++;N.meter=0;N.phase='play';N.half=false;N.combo=0;KEY=KEYS[N.n%KEYS.length];if(Snd.ac)Snd.retune();say(tr('say.night'));}
+    N.n++;N.meter=0;N.phase='play';N.half=false;N.combo=0;KEY=KEYS[N.n%KEYS.length];if(Snd.ac)Snd.retune();}
   if(N.phase==='sun')sky.flash=Math.max(sky.flash,still?.3:.8);        // light washes over the sand on each downbeat
 }
 

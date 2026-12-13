@@ -86,10 +86,10 @@ const tr=Calmwell.i18n({en:{
   'how.2':'Slide anywhere to change the pitch, or tap the strip under the plate to jump to a spot. Slow down to tune finely.',
   'how.3':'Hold still on the right note and the sand settles into its pattern.',
   'how.4':'<b>Pattern</b> shows the shape you are looking for. In later rounds the pitch markers fade.',
-  'stage.1':'No picture this time. Listen first.', 'stage.2':'The picture waits until you ask.', 'stage.3':'The markers fade. Trust your ear.',
-  'say.first':'A note is playing. Tap Play note to hear it again.', 'say.next':['New note.','Listen, then find it.','Listen to this one.'],
-  'say.round':['Round complete.','Three notes found.','A short melody.'], 'say.found':['That’s the one.','In tune.','Found it.'],
-  'say.start':'Slide to sweep the plate. Listen for it to ring.',
+  'stage.1':'No picture this time. Listen first.', 'stage.2':'Tap Pattern if you want the picture.', 'stage.3':'The pitch markers are fading. Trust your ear.',
+  'say.first':'A note is playing. Tap Play note to hear it again.',
+  'say.round':'Round complete.', 'say.found':'In tune.',
+  'say.start':'Slide to change the pitch until the plate rings.',
 },
  pl:{
   hear:'Odtwórz nutę', 'hear.title':'Odtwórz nutę jeszcze raz', show:'Wzór', 'show.title':'Pokaż wzór piasku dla tej nuty',
@@ -99,10 +99,10 @@ const tr=Calmwell.i18n({en:{
   'how.2':'Przesuwaj palec, by zmieniać wysokość dźwięku, albo stuknij pasek pod płytą, by przeskoczyć w dane miejsce. Zwolnij, by stroić dokładnie.',
   'how.3':'Trzymaj palec nieruchomo na właściwej nucie, a piasek ułoży się we wzór.',
   'how.4':'<b>Wzór</b> pokazuje kształt, którego szukasz. W dalszych rundach znaczniki wysokości zanikają.',
-  'stage.1':'Tym razem bez obrazka. Najpierw posłuchaj.', 'stage.2':'Obrazek czeka, aż o niego poprosisz.', 'stage.3':'Znaczniki znikają. Zaufaj uchu.',
-  'say.first':'Gra nuta. Stuknij Odtwórz nutę, by usłyszeć ją jeszcze raz.', 'say.next':['Nowa nuta.','Posłuchaj, potem ją znajdź.','Posłuchaj tej.'],
-  'say.round':['Runda ukończona.','Trzy nuty znalezione.','Krótka melodia.'], 'say.found':['To ta.','Czysto.','Jest.'],
-  'say.start':'Przesuwaj palec po płycie. Nasłuchuj, aż zabrzmi.',
+  'stage.1':'Tym razem bez obrazka. Najpierw posłuchaj.', 'stage.2':'Chcesz zobaczyć wzór? Stuknij „Wzór”.', 'stage.3':'Znaczniki zanikają. Zaufaj uszom.',
+  'say.first':'Słychać nutę. „Odtwórz nutę” zagra ją jeszcze raz.',
+  'say.round':'Runda ukończona.', 'say.found':'Czysto.',
+  'say.start':'Przesuwaj palec, aż płyta zabrzmi.',
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
@@ -379,7 +379,6 @@ function newCall(){
   phase='call';later(.5,()=>playPhrase());
   if(st!==stage){stage=st;say(st?tr('stage.'+st):'');}
   else if(found===0)say(tr('say.first'));
-  else say(pick(tr.list('say.next')));
 }
 function playPhrase(){
   if(!call.notes.length||phase!=='call')return;
@@ -397,10 +396,10 @@ function seal(){
   if(mvNotes.length>=3){
     const notes=mvNotes.slice();
     later(1.3,()=>Snd.finish(notes));
-    say(pick(tr.list('say.round')));
+    say(tr('say.round'));
     later(7,()=>{if(!began)return;mvNotes=[];movement++;newCall();});
   }else{
-    say(pick(tr.list('say.found')));
+    say(tr('say.found'));
     later(5.6,()=>{if(began)newCall();});
   }
 }

@@ -87,19 +87,19 @@ const tr=Calmwell.i18n({en:{
   'say.start':'Drag from the Heart to a free island.',
   'say.ready':'Enough seeds here. Tap the island to plant.',
   'say.hint':'Tap any island to learn about it.',
-  'say.front':'Take every island in the far row and clear the rivals. Then the Heart moves north.',
-  'say.mass':'Rivals are gathering.',
+  'say.front':'Take the whole far row and every rival island to move north.',
+  'say.mass':'Rivals are gathering to attack.',
   'say.push':'The rival swarm is coming.',
-  'say.rally':'The Heart warms.',
+
   'say.offer':'The grove is struggling. You can warm the Heart.',
   'say.lost':'An island was lost.',
   'say.north':'The Heart moves north.',
-  'say.crossing':'{n} seeds make the crossing.',
+
   'say.unlock':'New plant: {p}.',
   'say.intro':'New rival plant ahead: {p}. Take its island to learn it.',
   'say.lured':'A rival Lure is pulling your seeds.',
   'set.thicket':'Rival Brambles stand guard in front of their Seeders.',
-  'set.nursery':'A rival Sun warms their Seeders. In time it goes nova.',
+  'set.nursery':'A rival Sun speeds their Seeders. In time it will burst.',
   'set.snare':'A rival Lure waits in front, with Blooms behind it.'
 },pl:{
   'how.1':'<b>Przeciągnij</b> z wyspy na wyspę, by wysłać nasiona. Przytrzymaj najpierw na wyspie, by wysłać więcej: im dłużej trzymasz, tym więcej nasion, po jednym.',
@@ -123,19 +123,19 @@ const tr=Calmwell.i18n({en:{
   'say.start':'Przeciągnij z Serca na wolną wyspę.',
   'say.ready':'Dość nasion. Stuknij wyspę, by coś posadzić.',
   'say.hint':'Stuknij dowolną wyspę, by się o niej dowiedzieć.',
-  'say.front':'Zajmij każdą wyspę w dalekim rzędzie i pozbądź się obcych. Wtedy Serce ruszy na północ.',
-  'say.mass':'Obcy się zbierają.',
+  'say.front':'Zajmij cały daleki rząd i wszystkie obce wyspy, by ruszyć na północ.',
+  'say.mass':'Obcy szykują atak.',
   'say.push':'Nadciąga obcy rój.',
-  'say.rally':'Serce się rozgrzewa.',
-  'say.offer':'Gaj słabnie. Możesz rozgrzać Serce.',
+
+  'say.offer':'Zagajnik słabnie. Możesz rozgrzać Serce.',
   'say.lost':'Utracono wyspę.',
   'say.north':'Serce przenosi się na północ.',
-  'say.crossing':'Dalej rusza {n} nasion.',
+
   'say.unlock':'Nowa roślina: {p}.',
-  'say.intro':'Obcy hodują przed tobą nową roślinę: {p}. Zdobądź jej wyspę, by ją poznać.',
+  'say.intro':'Obcy mają nową roślinę: {p}. Zdobądź tę wyspę, by ją poznać.',
   'say.lured':'Obcy Wabik ściąga twoje nasiona.',
-  'set.thicket':'Obce Jeżyny stoją na straży przed ich Siewcami.',
-  'set.nursery':'Obce Słońce grzeje ich Siewców. Z czasem wybuchnie.',
+  'set.thicket':'Obce Jeżyny strzegą swoich Siewców.',
+  'set.nursery':'Obce Słońce przyspiesza ich Siewców. Z czasem wybuchnie.',
   'set.snare':'Z przodu czeka obcy Wabik, a za nim Pąki.'
 }});
 const store=Calmwell.load('grove',{unl:{},basics:false});   // only how far the onboarding went: the trees learned
@@ -932,7 +932,7 @@ function warmHeart(){
     if(i===2)Snd.play('pad',chord.b*2,t0,.03,0,true);
   });
   burst(H.cx,H.cy-irad(H),RGB.glow,30,120,1.4,t);
-  Hap.go([10,40,10,40,20]);say(tr('say.rally'));
+  Hap.go([10,40,10,40,20]);
 }
 warmEl.onclick=warmHeart;
 
@@ -960,7 +960,7 @@ function advanceTick(t){
   RV.gathering=false;RV.stage=null;Snd.level(Snd.rumble,0);
   if(match.onb===0)store.basics=true;else if(match.onb>0)store.unl[ONB[match.onb]]=true;   // winning a lesson always teaches its tree
   Calmwell.save('grove',store);
-  say(tr('say.north')+(cut?' '+tr('say.crossing',{n:T.entry}):''));
+  say(tr('say.north'));
 }
 /* once the grove has moved: a new free buffer row and a new rival row fade in ahead */
 function newMatch(t){

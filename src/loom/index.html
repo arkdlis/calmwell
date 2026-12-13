@@ -7,12 +7,12 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/calmwell.css?v=3">
 <link rel="stylesheet" href="../shared/room.css?v=2">
-<script src="../shared/calmwell.js?v=3"></script>
+<script src="../shared/calmwell.js?v=4"></script>
 <script src="theory.js?v=3"></script>
 <script src="sound.js?v=4"></script>
 <script src="engine.js?v=6"></script>
-<script src="mix.js?v=6"></script>
-<script src="jam.js?v=9"></script>
+<script src="mix.js?v=7"></script>
+<script src="jam.js?v=10"></script>
 <style>
 /* VOICE: plain and short; strings live in the page dictionary (tr). IDEA: a small fire-lit room where five instruments sit around
    a turning wheel, each weaving its thread. Kindle a song, tend it, keep what you play.
@@ -415,39 +415,39 @@ const tr=Calmwell.i18n({en:{
   spark:'Start with a spark',undo:'Undo',play:'Play',stop:'Stop',songT:'Song',songsT:'Songs',thisSong:'This song',allSongs:'All',
   emptySong:'Empty',newS:'New',copyS:'Copy',delS:'Delete',sureS:'Sure?',cancel:'Cancel',low:'Low',high:'High',
   pickT:'All eight are full',pickP:'Pick a song to make way for the new one.',
-  opened:'Song {n}: {cap}.',openedEmpty:'Song {n}: an empty loom.',copied:'Copied to song {n}.',deleted:'Song {n} deleted.',noRoom:'All eight songs are full.',
-  soundSet:'{t}: {s}.',
+openedEmpty:'Song {n}: an empty loom.',copied:'Copied to song {n}.',deleted:'Song {n} deleted.',noRoom:'All eight songs are full.',
+
   'snd.hand':'Hand drum','snd.soft':'Soft kit','snd.wood':'Wood','snd.round':'Round','snd.pluck':'Pluck','snd.hum':'Hum',
   'snd.pad':'Warm pad','snd.keys':'Felt keys','snd.choir':'Choir','snd.tongue':'Tongue drum','snd.kalimba':'Kalimba','snd.glass':'Glass',
   'snd.reed':'Reed','snd.softlead':'Soft lead','snd.chime':'Chime',
   'tr.0':'Drums','tr.1':'Bass','tr.2':'Chords','tr.3':'Arp','tr.4':'Lead',
   'knob.0':'Body','knob.1':'Warmth','knob.2':'Bloom','knob.3':'Shimmer','knob.4':'Air',
   seed:'Seed',density:'Density',level:'Level',pads:'Pads',steps:'Steps',keep:'Keep',clear:'Clear',
-  bars:'Bars',auto:'Auto',fresh:'Fresh',freshT:'Forget what you played and start fresh',scAll:'All','scene.next':'Scene {s} from the next bar.','scene.at':'Scene {s} waits for bar {n}.','scene.now':'Scene {s}.','scene.off':'Scene {s} called off.','scene.empty':'Slot {s} is empty on every instrument.',growIt:'Grow new pattern',copyFrom:'Copy from',copyBar:'{s} · 1 bar',copyBars:'{s} · {n} bars',patCopied:'Copied slot {f} into {s}.',
-  clearAll:'Clear all',rekindle:'Rekindle',clearedAll:'Cleared every slot. Undo brings them back.',freshSaid:'Fresh start: Keep forgot what you played.',
-  barOf:'Bar {b} of {n}',barsSet:['{t}: {n} bar.','{t}: {n} bars.'],barsAuto:'{t}: Keep picks 1, 2 or 4 bars.',
+  bars:'Bars',auto:'Auto',fresh:'Fresh',freshT:'Forget what you played and start fresh',scAll:'All','scene.next':'Scene {s} starts next bar.','scene.at':'Scene {s} starts at bar {n}.','scene.off':'Scene {s} cancelled.','scene.empty':'{s} is empty on every instrument.',growIt:'Grow new pattern',copyFrom:'Copy from',copyBar:'{s} · 1 bar',copyBars:'{s} · {n} bars',
+  clearAll:'Clear all',rekindle:'Rekindle',clearedAll:'Cleared every slot. Undo brings them back.',
+  barOf:'Bar {b} of {n}',barsAuto:'{t}: Keep picks 1, 2 or 4 bars.',
   kindle:'Kindle',kindleAgain:'Kindle again',keepThis:'Keep this',kBack:'Back','k.title':'Kindle a song',
   'k.hint':'Anything left on Any is a surprise.','k.again':'Kindle again for another start.',
   mood:'Mood',metre:'Metre',pace:'Pace',tempo:'Tempo',room:'Room',any:'Any',
   'mood.ember':'Ember','mood.day':'Day','mood.dusk':'Dusk','mood.night':'Night',
   'pace.slow':'Slow','pace.walking':'Walking','pace.flowing':'Flowing',
   caption:'{mood} · {metre} · {bpm}',
-  kept:['Kept {n} bar.','Kept {n} bars.'],keptNone:'Nothing to keep yet. Play the pads first.',keepPlay:'Press play, then play the pads to keep something.',
-  'slot.next':'Slot {s} from the next bar.','slot.at':'Slot {s} waits for bar {n}.','slot.stop':'{t} stops at the next bar.','slot.now':'Slot {s} on {t}.',
-  'slot.off':'{t} is quiet.','slot.empty':'Slot {s} is empty. Play and keep, or grow one in Steps.','slot.stay':'{t} stays on slot {s}.',
-  cleared:'Cleared slot {s} on {t}.',holdClear:'Hold Clear to empty the slot.',
+  kept:['Kept {n} bar.','Kept {n} bars.'],keptNone:'Nothing to keep yet. Play the pads first.',keepPlay:'Press play first.',
+  'slot.next':'{s} starts next bar.','slot.at':'{s} starts at bar {n}.','slot.stop':'{t} stops at the next bar.',
+'slot.empty':'{s} is empty. Play and Keep, or grow one in Steps.',
+holdClear:'Hold Clear to empty the slot.',
   undid:'Undid {what} on {t}.',undidSong:'Undid {what}.',
   'u.keep':'Keep','u.clear':'Clear','u.steps':'a step','u.grow':'Grow','u.sound':'the sound','u.level':'the level','u.room':'Room','u.bars':'Bars','u.clearAll':'Clear all',
   'u.density':'Density','u.wander':'Wander','u.mood':'the mood','u.metre':'the metre','u.tempo':'the tempo','u.kindle':'Kindle','u.copy':'Copy',
-  kindled:'A new start: {mood}, {metre}, {bpm} a minute.',empty:'An empty loom. Play the pads and keep, or grow one in Steps.',
-  welcome:'Welcome back. Press play.',
+  kindled:'New song: {mood}, {metre}, {bpm} BPM.',empty:'An empty loom. Play the pads and keep, or grow one in Steps.',
+  welcome:'Press play.',
   'how.6':'<b>Mix</b> plays the song: tap a name to mute it, hold it for solo, and turn the strips into Level, Tone or FX. On FX, pick an effect and hold a strip: higher is more, except for Muffle, where lower is more. <b>Jam</b> scrolls what is coming, so you can play along on a real instrument; <b>I\'ll play it</b> silences that part. Played something good on its keys? <b>Keep</b> adds it to the part; with I\'ll play it on, it replaces the part.',
-  vCreate:'Create',vMix:'Mix',vJam:'Jam',metro:'Metronome',metroOn:'Metronome on.',metroOff:'Metronome off.',
+  vCreate:'Create',vMix:'Mix',vJam:'Jam',metro:'Metronome',
   tone:'Tone',fx:'FX','fx.muffle':'Muffle','fx.echo':'Echo','fx.space':'Space','fx.stutter':'Stutter',echo:'Echo',tilt:'Tilt',
-  mute:'Mute {t}',mMuted:'{t} muted.',mBack:'{t} back on.',soloOn:'Solo: {t}.',soloOff:'Solo off.',fxHint:'Hold a strip: higher is more (Muffle: lower).',
-  'fxSay.muffle':'Muffle: hold a strip to close it in.','fxSay.echo':'Echo: hold a strip to throw it into the echo.','fxSay.space':'Space: hold a strip to send it far away.','fxSay.stutter':'Stutter: hold a strip; higher chops faster.','fxSay.mixed':'Hold a strip to punch in its effect.',
-  part:'Part',iplay:'I\'ll play it',iplayOn:'{t} is silent: the part is yours.',iplayOff:'{t} plays again.',patterns:'Patterns',
-  key:'Key',myInst:'My instrument',easyKey:'Easy key',keyCap:'{t} {m} · {a}',noAcc:'no \u266f or \u266d',keySet:'Key: {k}.',nextC:'next {c}',jHow:'How',
+  mute:'Mute {t}',soloOn:'Solo: {t}.',soloOff:'Solo off.',fxHint:'Hold a strip: higher is more (Muffle: lower).',
+  'fxSay.muffle':'Hold a strip: muffle it.','fxSay.echo':'Hold a strip: add echo.','fxSay.space':'Hold a strip: push it far away.','fxSay.stutter':'Hold a strip: chop it (higher is faster).','fxSay.mixed':'Hold a strip to apply its effect.',
+  part:'Part',iplay:'I\'ll play it',iplayOn:'{t} is silent: the part is yours.',patterns:'Patterns',
+  key:'Key',myInst:'My instrument',easyKey:'Easy key',keyCap:'{t} {m} · {a}',noAcc:'no \u266f or \u266d',nextC:'next {c}',jHow:'How',
   'jh.t':'Playing along','jh.p':'The chart scrolls toward the bright line. Play along on your own instrument, or tap the note names.',
   'jh.warm':'<b>Warm rows</b> are the chord playing now. Any of these notes will sound right.',
   'jh.root':'<b>The brightest row</b> is the chord\'s root, its home note.',
@@ -467,39 +467,39 @@ const tr=Calmwell.i18n({en:{
   spark:'Zacznij od iskry',undo:'Cofnij',play:'Graj',stop:'Stop',songT:'Piosenka',songsT:'Piosenki',thisSong:'Ta piosenka',allSongs:'Wszystkie',
   emptySong:'Pusta',newS:'Nowa',copyS:'Kopiuj',delS:'Usuń',sureS:'Na pewno?',cancel:'Anuluj',low:'Nisko',high:'Wysoko',
   pickT:'Wszystkie osiem miejsc zajęte',pickP:'Wybierz piosenkę, która ustąpi miejsca nowej.',
-  opened:'Piosenka {n}: {cap}.',openedEmpty:'Piosenka {n}: puste krosno.',copied:'Skopiowano do piosenki {n}.',deleted:'Usunięto piosenkę {n}.',noRoom:'Wszystkie osiem piosenek jest zajętych.',
-  soundSet:'{t}: {s}.',
+openedEmpty:'Piosenka {n}: puste krosno.',copied:'Skopiowano do piosenki {n}.',deleted:'Usunięto piosenkę {n}.',noRoom:'Wszystkie osiem piosenek jest zajętych.',
+
   'snd.hand':'Bęben ręczny','snd.soft':'Miękki zestaw','snd.wood':'Drewno','snd.round':'Okrągły','snd.pluck':'Szarpnięcie','snd.hum':'Pomruk',
   'snd.pad':'Ciepły pad','snd.keys':'Filcowe klawisze','snd.choir':'Chór','snd.tongue':'Bęben językowy','snd.kalimba':'Kalimba','snd.glass':'Szkło',
   'snd.reed':'Stroik','snd.softlead':'Łagodny głos','snd.chime':'Dzwonek',
   'tr.0':'Perkusja','tr.1':'Bas','tr.2':'Akordy','tr.3':'Arpeggio','tr.4':'Melodia',
   'knob.0':'Ciało','knob.1':'Ciepło','knob.2':'Rozkwit','knob.3':'Połysk','knob.4':'Powietrze',
   seed:'Ziarno',density:'Gęstość',level:'Głośność',pads:'Pady',steps:'Kroki',keep:'Zachowaj',clear:'Wyczyść',
-  bars:'Takty',auto:'Auto',fresh:'Od nowa',freshT:'Zapomnij zagrane nuty i zacznij od nowa',scAll:'Razem','scene.next':'Scena {s} od następnego taktu.','scene.at':'Scena {s} czeka na takt {n}.','scene.now':'Scena {s}.','scene.off':'Scena {s} odwołana.','scene.empty':'Slot {s} jest pusty we wszystkich instrumentach.',growIt:'Wyhoduj nowy wzór',copyFrom:'Kopiuj z',copyBar:'{s} · 1 takt',copyBars:'{s} · {n} takty',patCopied:'Skopiowano slot {f} do {s}.',
-  clearAll:'Wyczyść wszystko',rekindle:'Rozpal na nowo',clearedAll:'Wyczyszczono wszystkie sloty. Cofnij je przywraca.',freshSaid:'Od nowa: Zachowaj nie pamięta już zagranych nut.',
-  barOf:'Takt {b} z {n}',barsSet:['{t}: {n} takt.','{t}: {n} takty.','{t}: {n} taktów.'],barsAuto:'{t}: Zachowaj wybiera 1, 2 lub 4 takty.',
+  bars:'Takty',auto:'Auto',fresh:'Od nowa',freshT:'Zapomnij zagrane nuty i zacznij od nowa',scAll:'Razem','scene.next':'Scena {s} od następnego taktu.','scene.at':'Scena {s} od taktu {n}.','scene.off':'Scena {s} odwołana.','scene.empty':'{s} jest puste we wszystkich instrumentach.',growIt:'Wyhoduj nowy wzór',copyFrom:'Kopiuj z',copyBar:'{s} · 1 takt',copyBars:'{s} · {n} takty',
+  clearAll:'Wyczyść wszystko',rekindle:'Rozpal na nowo',clearedAll:'Wyczyszczono wszystko. „Cofnij” to przywróci.',
+  barOf:'Takt {b} z {n}',barsAuto:'{t}: Zachowaj wybiera 1, 2 lub 4 takty.',
   kindle:'Rozpal',kindleAgain:'Rozpal jeszcze raz',keepThis:'Zostaw tę',kBack:'Wróć','k.title':'Rozpal piosenkę',
   'k.hint':'Wszystko, co zostawisz na Dowolnie, będzie niespodzianką.','k.again':'Rozpal jeszcze raz, by zacząć inaczej.',
   mood:'Nastrój',metre:'Metrum',pace:'Tempo',tempo:'Tempo',room:'Przestrzeń',any:'Dowolnie',
   'mood.ember':'Żar','mood.day':'Dzień','mood.dusk':'Zmierzch','mood.night':'Noc',
   'pace.slow':'Wolne','pace.walking':'Spacerowe','pace.flowing':'Płynne',
   caption:'{mood} · {metre} · {bpm}',
-  kept:['Zachowano {n} takt.','Zachowano {n} takty.','Zachowano {n} taktów.'],keptNone:'Nie ma jeszcze czego zachować. Najpierw zagraj na padach.',keepPlay:'Wciśnij Graj, potem zagraj na padach, by coś zachować.',
-  'slot.next':'Slot {s} od następnego taktu.','slot.at':'Slot {s} czeka na takt {n}.','slot.stop':'{t}: cisza od następnego taktu.','slot.now':'{t}: slot {s}.',
-  'slot.off':'{t}: cisza.','slot.empty':'Slot {s} jest pusty. Zagraj i zachowaj albo wyhoduj wzór w Krokach.','slot.stay':'{t}: zostaje slot {s}.',
-  cleared:'Wyczyszczono slot {s} ({t}).',holdClear:'Przytrzymaj Wyczyść, by opróżnić slot.',
+  kept:['Zachowano {n} takt.','Zachowano {n} takty.','Zachowano {n} taktów.'],keptNone:'Nie ma jeszcze czego zachować. Najpierw zagraj na padach.',keepPlay:'Najpierw naciśnij „Graj”.',
+  'slot.next':'{s} od następnego taktu.','slot.at':'{s} od taktu {n}.','slot.stop':'{t}: cisza od następnego taktu.',
+'slot.empty':'{s} jest puste. Zagraj i zachowaj albo wygeneruj wzór w Krokach.',
+holdClear:'Przytrzymaj Wyczyść, by opróżnić slot.',
   undid:'Cofnięto: {what} ({t}).',undidSong:'Cofnięto: {what}.',
   'u.keep':'zachowanie','u.clear':'czyszczenie','u.steps':'krok','u.grow':'wzrost','u.sound':'brzmienie','u.level':'głośność','u.room':'przestrzeń','u.bars':'liczba taktów','u.clearAll':'czyszczenie wszystkiego',
   'u.density':'gęstość','u.wander':'wędrówka','u.mood':'nastrój','u.metre':'metrum','u.tempo':'tempo','u.kindle':'rozpalenie','u.copy':'kopiowanie',
-  kindled:'Nowy początek: {mood}, {metre}, {bpm} na minutę.',empty:'Puste krosno. Zagraj na padach i zachowaj albo wyhoduj wzór w Krokach.',
-  welcome:'Witaj z powrotem. Wciśnij Graj.',
+  kindled:'Nowa piosenka: {mood}, {metre}, {bpm} BPM.',empty:'Puste krosno. Zagraj na padach i zachowaj albo wygeneruj wzór w Krokach.',
+  welcome:'Naciśnij „Graj”.',
   'how.6':'<b>Miks</b> to granie piosenki: stuknij nazwę, by wyciszyć instrument, przytrzymaj, by grał solo, a paski przełączaj między Głośnością, Barwą i Efektami. W Efektach wybierz efekt i przytrzymaj pasek: wyżej znaczy mocniej, tylko przy Stłum mocniej jest niżej. <b>Dżem</b> przewija to, co nadchodzi, żebyś mógł grać razem na prawdziwym instrumencie; <b>Zagram to</b> wycisza tę partię. Zagrało się coś dobrego na klawiszach? <b>Zachowaj</b> dokłada to do partii, a przy włączonym Zagram to zastępuje nią partię.',
-  vCreate:'Stwórz',vMix:'Miks',vJam:'Dżem',metro:'Metronom',metroOn:'Metronom włączony.',metroOff:'Metronom wyłączony.',
+  vCreate:'Stwórz',vMix:'Miks',vJam:'Dżem',metro:'Metronom',
   tone:'Barwa',fx:'Efekty','fx.muffle':'Stłum','fx.echo':'Echo','fx.space':'Głębia','fx.stutter':'Szatkuj',echo:'Echo',tilt:'Jasność',
-  mute:'Wycisz: {t}',mMuted:'{t}: wyciszone.',mBack:'{t}: znowu gra.',soloOn:'Solo: {t}.',soloOff:'Koniec solo.',fxHint:'Przytrzymaj pasek: wyżej znaczy mocniej (Stłum: niżej).',
-  'fxSay.muffle':'Stłum: przytrzymaj pasek, by go przygasić.','fxSay.echo':'Echo: przytrzymaj pasek, by rzucić go w echo.','fxSay.space':'Głębia: przytrzymaj pasek, by odesłać go daleko.','fxSay.stutter':'Szatkuj: przytrzymaj pasek; wyżej tnie szybciej.','fxSay.mixed':'Przytrzymaj pasek, by włączyć jego efekt.',
-  part:'Partia',iplay:'Zagram to',iplayOn:'{t} milknie: ta partia jest twoja.',iplayOff:'{t} znowu gra.',patterns:'Wzory',
-  key:'Tonacja',myInst:'Mój instrument',easyKey:'Łatwa tonacja',keyCap:'{t} {m} · {a}',noAcc:'bez znaków',keySet:'Tonacja: {k}.',nextC:'potem {c}',jHow:'Jak',
+  mute:'Wycisz: {t}',soloOn:'Solo: {t}.',soloOff:'Koniec solo.',fxHint:'Przytrzymaj pasek: wyżej znaczy mocniej (Stłum: niżej).',
+  'fxSay.muffle':'Przytrzymaj pasek: przytłumienie.','fxSay.echo':'Przytrzymaj pasek: echo.','fxSay.space':'Przytrzymaj pasek: oddalenie.','fxSay.stutter':'Przytrzymaj pasek: szatkowanie (wyżej = szybciej).','fxSay.mixed':'Przytrzymaj pasek, by włączyć efekt.',
+  part:'Partia',iplay:'Zagram to',iplayOn:'{t} milknie. Teraz grasz tę partię.',patterns:'Wzory',
+  key:'Tonacja',myInst:'Mój instrument',easyKey:'Łatwa tonacja',keyCap:'{t} {m} · {a}',noAcc:'bez znaków',nextC:'potem {c}',jHow:'Jak',
   'jh.t':'Granie do wtóru','jh.p':'Wykres przesuwa się ku jasnej linii. Graj razem z nim na swoim instrumencie albo stukaj w nazwy nut.',
   'jh.warm':'<b>Ciepłe rzędy</b> to akord, który gra teraz. Każda z tych nut zabrzmi dobrze.',
   'jh.root':'<b>Najjaśniejszy rząd</b> to pryma akordu, jego dom.',
@@ -883,7 +883,7 @@ async function openSongAt(n,fresh){
   if(E.open&&E.current!==n)E.open(n);
   swapped();
   if(mode==='intro')await enter('room');else if(mode==='kindle')toRoom();
-  say(isEmpty()?tr('openedEmpty',{n:n+1}):tr('opened',{n:n+1,cap:songCaption()}));
+  if(isEmpty())say(tr('openedEmpty',{n:n+1}));
 }
 /* a slider drag is one undo step: the gesture opens on press and closes on release */
 const slid={};
@@ -940,7 +940,7 @@ const VIEWS=['create','mix','jam'],viewName=v=>tr({create:'vCreate',mix:'vMix',j
 function syncView(){$('#viewB').textContent=viewName(pane);}
 $('#viewB').onclick=()=>popMenu($('#viewB'),VIEWS.map(viewName),VIEWS.indexOf(pane),k=>setPane(VIEWS[k]));
 E.metro=!!ui.metro;
-$('#metB').onclick=()=>{E.metro=ui.metro=!E.metro;saveUi();Hap.go(5);say(tr(E.metro?'metroOn':'metroOff'));};
+$('#metB').onclick=()=>{E.metro=ui.metro=!E.metro;saveUi();Hap.go(5);};
 /* mutes are performance, not the song: Mix's mute and solo, and Jam's "I'll play it" (only while in Jam) */
 const M={mute:[0,0,0,0,0],solo:-1,iplay:false,
   muted(i){return !!this.mute[i]||(this.solo>=0&&this.solo!==i)||(pane==='jam'&&this.iplay&&ui.part===i);},
@@ -953,7 +953,7 @@ const inst=()=>INST[ui.inst]||0;
 const keyInfo=(k=E.song.key)=>Loom.theory.keyInfo(E.song.mood,k,inst());
 const keyCap=()=>{const i=keyInfo();return tr('keyCap',{t:i.tonic,m:tr('mode.'+E.song.mood),a:i.n?i.n+i.sign:tr('noAcc')});};
 const keyShort=()=>{const i=keyInfo();return i.tonic+(i.n?' \u00b7 '+i.n+i.sign:'');};
-function setKey(k){if(k===E.song.key)return;E.setKey(k);syncKey();say(tr('keySet',{k:keyCap()}));Hap.go(5);}
+function setKey(k){if(k===E.song.key)return;E.setKey(k);syncKey();Hap.go(5);}
 function buildKey(){
   for(const box of $$('.keyR')){box.innerHTML='';const mk=(t,d)=>{const b=document.createElement('button');b.textContent=t;b.dataset.d=d;b.onclick=()=>setKey(clamp(E.song.key+d,-6,5));return b;};
     box.append(mk('\u2212',-1),document.createElement('output'),mk('+',1));}
@@ -981,21 +981,18 @@ function pickSlot(i,k){
   if(st.queued===k)say(tr(st.at?'slot.at':'slot.next',{s:S,n:st.at}));
   else if(st.queued===-1)say(tr('slot.stop',{t}));
   else if(!E.pattern(i,k))say(tr('slot.empty',{s:S}));
-  else if(st.on===k)say(tr(E.playing?'slot.stay':'slot.now',{s:S,t}));
-  else if(st.on<0)say(tr('slot.off',{t}));
 }
 function pickScene(k){
   const S=LETTER[k],was=E.sceneState().queued,st=E.scene(k);Hap.go(6);
   if(!E.song.tracks.some(t=>t.slots[k]))say(tr('scene.empty',{s:S}));
   else if(was===k&&st.queued<0)say(tr('scene.off',{s:S}));
   else if(st.queued===k)say(tr(st.at?'scene.at':'scene.next',{s:S,n:st.at}));
-  else say(tr('scene.now',{s:S}));
 }
 stEls.forEach((s,i)=>{
   s.querySelector('.nm').onclick=()=>focusTrack(i);
   fader(s.querySelector('.fad'),()=>i);
   /* mute is performance, as in Mix; here it also lifts a solo that is silencing this one */
-  s.querySelector('.mu').onclick=()=>{const was=M.muted(i);M.mute[i]=was?0:1;if(was&&M.solo!==i)M.solo=-1;M.apply();Hap.go(5);say(tr(was?'mBack':'mMuted',{t:tname(i)}));};
+  s.querySelector('.mu').onclick=()=>{const was=M.muted(i);M.mute[i]=was?0:1;if(was&&M.solo!==i)M.solo=-1;M.apply();Hap.go(5);};
 });
 function fader(el,track){
   let d=null;
@@ -1012,7 +1009,7 @@ const setView=v=>{view=v;$('#padsB').setAttribute('aria-pressed',String(v==='pad
 $('#padsB').onclick=()=>setView('pads');$('#stepsB').onclick=()=>setView('steps');
 $('#keepB').onclick=()=>{if(!E.playing){Hap.go(4);say(tr('keepPlay'));return;}
   const r=E.keep(E.focus);Hap.go(r?[8,50,12]:4);if(r)flareGo(.35);else say(tr('keptNone'));};
-$('#freshB').onclick=()=>{E.forget(E.focus);Hap.go(5);say(tr('freshSaid'));};
+$('#freshB').onclick=()=>{E.forget(E.focus);Hap.go(5);};
 /* Grow new pattern: grows one if the slot has none, and opens the Seed dial and Density under the button */
 const closeGrow=()=>{$('#growP').hidden=true;$('#growB').setAttribute('aria-expanded','false');if(popClose===closeGrow)pop(null);};
 $('#growB').onclick=()=>{const P=$('#growP'),b=$('#growB');if(!P.hidden){closeGrow();return;}
@@ -1024,7 +1021,7 @@ $('#growB').onclick=()=>{const P=$('#growP'),b=$('#growB');if(!P.hidden){closeGr
 const copyFrom=()=>{const i=E.focus,k=E.state(i).sel;return [0,1,2,3].filter(j=>j!==k&&E.pattern(i,j));};
 $('#copyB').onclick=()=>{const i=E.focus,k=E.state(i).sel,L=copyFrom();
   popMenu($('#copyB'),L.map(j=>{const n=E.pattern(i,j).bars;return tr(n===1?'copyBar':'copyBars',{s:LETTER[j],n});}),-1,x=>{
-    if(E.copy(i,L[x])){Hap.go(6);flareGo(.3);say(tr('patCopied',{f:LETTER[L[x]],s:LETTER[k]}));}});};
+    if(E.copy(i,L[x])){Hap.go(6);flareGo(.3);}});};
 /* the sound: a small list under the name, three sounds a track */
 const SND0=[['hand','soft','wood'],['round','pluck','hum'],['pad','keys','choir'],['tongue','kalimba','glass'],['reed','softlead','chime']];
 const sounds=i=>(Loom.sound.SOUNDS&&Loom.sound.SOUNDS[i])||SND0[i];
@@ -1039,20 +1036,19 @@ function popMenu(btn,items,cur,pick){const P=$('#sndP');if(!P.hidden){const same
   P.style.left=clamp(r.left,8,innerWidth-w-8)+'px';P.style.top=(r.bottom+6+h>innerHeight-8?r.top-6-h:r.bottom+6)+'px';
   btn.setAttribute('aria-expanded','true');pop(closeSnd);}
 $('#sndB').onclick=()=>{const i=E.focus,cur=E.song.tracks[i].sound|0;
-  popMenu($('#sndB'),sounds(i).map(id=>tr('snd.'+id)),cur,k=>{if(k!==cur){E.setSound(i,k);say(tr('soundSet',{t:tname(i),s:tr('snd.'+sounds(i)[k])}));}});};
+  popMenu($('#sndB'),sounds(i).map(id=>tr('snd.'+id)),cur,k=>{if(k!==cur){E.setSound(i,k);}});};
 /* Lead's Low/High, where only 8 rows fit */
 for(const b of $$('#octG button'))b.onclick=()=>{oct=+b.dataset.o;padFx.length=0;pinT=-9;Hap.go(5);};
 /* Bars: how long the slot is. Auto lets Keep choose 1, 2 or 4 */
 function buildBars(){const g=$('#barsG');g.innerHTML='';
   for(const v of [0,1,2,4]){const b=document.createElement('button');b.dataset.v=v;b.textContent=v?v:tr('auto');
-    b.onclick=()=>{const i=E.focus;E.setBars(i,v);Hap.go(5);const t=tname(i);say(v?tr.n('barsSet',v,{t}):tr('barsAuto',{t}));buildPages(true);};g.append(b);}}
+    b.onclick=()=>{const i=E.focus;E.setBars(i,v);Hap.go(5);const t=tname(i);if(!v)say(tr('barsAuto',{t}));buildPages(true);};g.append(b);}}
 buildBars();
 /* Clear: held for a moment, with a filling ring, so a stray tap can't empty a slot */
 {const b=$('#clearB');let t0=0,raf=0,done=false;
   const stop=()=>{cancelAnimationFrame(raf);raf=0;b.style.setProperty('--p',0);};
   const run=()=>{const p=(pnow()-t0)/.6;b.style.setProperty('--p',Math.min(1,p));
-    if(p>=1){done=true;stop();const i=E.focus,k=E.state(i).sel,had=!!E.pattern(i,k);E.clear(i);Hap.go([10,60,20]);
-      if(had)say(tr('cleared',{s:LETTER[k],t:tname(i)}));return;}
+    if(p>=1){done=true;stop();const i=E.focus,k=E.state(i).sel;E.clear(i);Hap.go([10,60,20]);return;}
     raf=requestAnimationFrame(run);};
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(_){}t0=pnow();done=false;run();});
   const up=()=>{if(!raf)return;const short=pnow()-t0<.3;stop();if(short&&!done)say(tr('holdClear'));};

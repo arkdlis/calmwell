@@ -45,15 +45,15 @@ const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   'reset.btn':'Reset', 'reset.title':'Remove every thread from this puzzle', hint:'Hint', 'hint.title':'Show one correct thread',
   how:'Drag from a light to its partner: the same colour and sign.<br>Threads can’t cross: drawing over another thread cuts it.<br>The puzzle is done when every square holds a thread. Hint shows one correct thread.',
-  'say.empty':'Every pair is joined, but some squares are still empty.', 'say.solved':['Puzzle solved.','All squares covered.','Every thread in place.'],
-  'say.new':'New puzzle.', 'say.hint':['Hint: one correct thread.'], 'say.start':'Drag from a light to its partner.',
+  'say.empty':'Every pair is joined, but some squares are still empty.', 'say.solved':'Puzzle solved.',
+ 'say.start':'Drag from a light to its partner.',
   stats:'Puzzles solved {n}'
 },
  pl:{
   'reset.btn':'Wyczyść', 'reset.title':'Usuń wszystkie nici z tej łamigłówki', hint:'Podpowiedź', 'hint.title':'Pokaż jedną poprawną nić',
   how:'Przeciągnij od światła do jego pary: ten sam kolor i znak.<br>Nici nie mogą się krzyżować: przeciągnięcie po innej nici ją przecina.<br>Łamigłówka jest gotowa, gdy każde pole ma nić. Podpowiedź pokazuje jedną poprawną nić.',
-  'say.empty':'Wszystkie pary są połączone, ale niektóre pola są wciąż puste.', 'say.solved':['Łamigłówka rozwiązana.','Wszystkie pola zapełnione.','Każda nić na miejscu.'],
-  'say.new':'Nowa łamigłówka.', 'say.hint':['Podpowiedź: jedna poprawna nić.'], 'say.start':'Przeciągnij od światła do jego pary.',
+  'say.empty':'Wszystkie pary są połączone, ale niektóre pola są wciąż puste.', 'say.solved':'Łamigłówka rozwiązana.',
+ 'say.start':'Przeciągnij od światła do jego pary.',
   stats:'Rozwiązane łamigłówki {n}'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
@@ -527,8 +527,8 @@ function finish(){
   solvedT=now();hintC=-1;commit();
   Snd.solved();Hap.go([12,110,12,110,24]);
   store.done++;store.n++;save();
-  say(pick(tr.list('say.solved')));
-  setTimeout(()=>{fade(0,1.4);setTimeout(()=>{loadPuzzle(store.n);fade(1,1.8);say(tr('say.new'));},1500);},3800);
+  say(tr('say.solved'));
+  setTimeout(()=>{fade(0,1.4);setTimeout(()=>{loadPuzzle(store.n);fade(1,1.8);},1500);},3800);
 }
 const say=Calmwell.line(lineEl);
 
@@ -540,7 +540,7 @@ $('#hint').onclick=()=>{
   const differs=c=>paths[c].length!==pairs[c].sol.length||!paths[c].every(q=>pairs[c].sol.includes(q));
   // all joined but squares left empty: show a thread that is drawn differently from the stored weave
   const pool=(open.length?open:all).filter(differs);hintC=(pool.length?pool:open.length?open:all)[0];
-  hintT=now();Snd.bell();say(pick(tr.list('say.hint')));
+  hintT=now();Snd.bell();
 };
 document.addEventListener('keydown',e=>{if(e.key==='h')$('#hint').click();});
 

@@ -46,14 +46,14 @@ const tr=Calmwell.i18n({en:{
   clear:'Clear', clearTitle:'Fade out everything you played',
   hold:'Hold', holdTitle:'Keep the loop from fading',
   'say.held':'Held. Turn Hold off to play.',
-  'say.back':'It comes back around.', 'say.chime':'Slide for chimes. Hold to sing.', 'say.clear':'Cleared.', 'say.start':'Touch anywhere. What you play loops.'
+  'say.back':'It comes back around.', 'say.chime':'Slide for chimes. Hold to sing.', 'say.start':'Touch anywhere. What you play loops.'
 },
  pl:{
   how:'Stuknij, by zagrać na bębnie, przesuń palec, by wywołać dzwonki, przytrzymaj, by śpiewać.<br>Środek to niskie dźwięki, brzeg to wysokie.<br>Utrwal zatrzymuje zanikanie, Wyczyść wszystko wycisza.<br>Najlepiej na słuchawkach.',
   clear:'Wyczyść', clearTitle:'Wycisz wszystko, co zagrano',
   hold:'Utrwal', holdTitle:'Zatrzymaj zanikanie pętli',
-  'say.held':'Utrwalone. Wyłącz Utrwal, by grać.',
-  'say.back':'Wraca w kółko.', 'say.chime':'Przesuń palec: dzwonki. Przytrzymaj: śpiew.', 'say.clear':'Wyczyszczono.', 'say.start':'Dotknij gdziekolwiek. To, co zagrasz, zapętla się.'
+  'say.held':'Utrwalone. Wyłącz „Utrwal”, by grać.',
+  'say.back':'Wraca w pętli.', 'say.chime':'Przesuń: dzwonki. Przytrzymaj: śpiew.', 'say.start':'Dotknij gdziekolwiek. To, co zagrasz, będzie się powtarzać.'
 }});
 const cv=$('#gl'),clk=$('#clock'),g2=clk.getContext('2d'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
@@ -467,7 +467,7 @@ function setHeld(on){
   if(on)say(tr('say.held'),{keep:true});else say.release();
 }
 holdB.onclick=()=>setHeld(!held);
-$('#clr').onclick=()=>{setHeld(false);for(const e of events)e.dead=1;events=[];say(tr('say.clear'));};
+$('#clr').onclick=()=>{setHeld(false);for(const e of events)e.dead=1;events=[];};
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
 
 /* ---------- start ---------- */

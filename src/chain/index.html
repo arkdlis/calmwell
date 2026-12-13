@@ -58,9 +58,9 @@ const tr=Calmwell.i18n({en:{
   'how.4':'<b>Frost</b> locks an orb. Clear next to it twice to free it.',
   'how.5':'The goal for each round is shown at the top.',
   'goal.clear':'Clear {n}', 'goal.loop':['Make a loop','Make {n} loops'], 'goal.frost':'Crack {n} frost', 'goal.chain':'A chain of {n}',
-  'say.done':['Round complete.','Goal reached.'], 'say.new':['New round.','New goal.'],
-  'say.frost':'Frost. Clear next to it to crack it.', 'say.bloom':'A bloom. It joins any chain, and clears the area around it.',
-  'say.shuffle':'No moves left. Shuffling.', 'say.loop':'A loop.', 'say.start':'Drag through touching orbs of one colour.',
+  'say.done':['Round complete.','Goal reached.'],
+  'say.frost':'Frost. Clear next to it to crack it.', 'say.bloom':'A bloom matches any colour.',
+  'say.shuffle':'No moves left. Shuffling.', 'say.start':'Drag through touching orbs of one colour.',
 },
  pl:{
   how:'Jak grać',
@@ -70,9 +70,9 @@ const tr=Calmwell.i18n({en:{
   'how.4':'<b>Szron</b> blokuje kulkę. Wyczyść coś obok niej dwa razy, by ją uwolnić.',
   'how.5':'Cel każdej rundy widać u góry.',
   'goal.clear':'Usuń {n}', 'goal.loop':['Zrób pętlę','Zrób pętle: {n}'], 'goal.frost':'Skruszyć szron: {n}', 'goal.chain':'Łańcuch z {n}',
-  'say.done':['Runda ukończona.','Cel osiągnięty.'], 'say.new':['Nowa runda.','Nowy cel.'],
-  'say.frost':'Szron. Wyczyść coś obok, by go skruszyć.', 'say.bloom':'Kwiat. Łączy się z każdym łańcuchem i czyści okolicę.',
-  'say.shuffle':'Brak ruchów. Mieszam.', 'say.loop':'Pętla.', 'say.start':'Przeciągnij przez stykające się kulki jednego koloru.',
+  'say.done':['Runda ukończona.','Cel osiągnięty.'],
+  'say.frost':'Szron. Wyczyść coś obok, by go skruszyć.', 'say.bloom':'Kwiat pasuje do każdego koloru.',
+  'say.shuffle':'Brak ruchów. Tasuję.', 'say.start':'Przeciągnij przez stykające się kulki jednego koloru.',
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro'),goalEl=$('#goal');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
@@ -652,7 +652,7 @@ function completeGoal(){
     setTimeout(()=>{showGoal();$('#goalText').style.opacity=1;},700);
     Snd.shift(movement);
     if(movement===3){seedFrost(3);hintOnce('frost','say.frost');}
-    say(pick(tr.list('say.new')));
+    
   },3200);
 }
 function seedFrost(n){
@@ -789,7 +789,7 @@ function release(){
   const notes=cells.map((_,i)=>i+1);
   chain=[];ring=-1;numShown=0;
   const r=resolve(cells,rcell);
-  if(r.ring){Snd.ring(ringT);Hap.go([18,60,24]);addRipple(r.rc[0],r.rc[1],1);say(tr('say.loop'));}
+  if(r.ring){Snd.ring(ringT);Hap.go([18,60,24]);addRipple(r.rc[0],r.rc[1],1);}
   else{Snd.release(chainC,notes,x);Hap.go(cells.length>=6?14:8);
     let sx=0,sy=0;cells.forEach(c=>{const [a,b]=centre(c);sx+=a;sy+=b;});
     addRipple(sx/cells.length,sy/cells.length,Math.min(.8,.25+.05*cells.length));}

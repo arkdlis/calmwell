@@ -31,7 +31,7 @@ for (const i of ORDER) {
       say(M.solo >= 0 ? tr('soloOn', { t: tname(i) }) : tr('soloOff')); }, 450); });
   const up = e => { nm.classList.remove('hold'); if (hold == null) return; const was = hold; hold = null; if (!was) return; clearTimeout(was);
     if (e.type !== 'pointerup') return;
-    M.mute[i] = M.mute[i] ? 0 : 1; M.apply(); Hap.go(5); say(tr(M.mute[i] ? 'mMuted' : 'mBack', { t: tname(i) })); };
+    M.mute[i] = M.mute[i] ? 0 : 1; M.apply(); Hap.go(5); };
   nm.addEventListener('pointerup', up); nm.addEventListener('pointercancel', up); nm.addEventListener('pointerleave', up);
   nm.addEventListener('contextmenu', e => e.preventDefault());
   stripInput(st, i);

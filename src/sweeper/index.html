@@ -41,16 +41,16 @@ const $=s=>document.querySelector(s);
 const tx=Calmwell.i18n({en:{
   mark:'Mark', 'mark.title':'Mark mode: taps flag mines',
   how:'Tap a tile to clear it. A number shows how many mines touch it.<br>Hold (or switch to Mark) to flag a mine. Tap a number whose mines are all flagged to clear around it.<br>Hitting a mine doesn’t end the round. Every board can be solved without guessing.',
-  mine:['Mine hit. Keep going.','That was a mine. The round goes on.','Mine hit. No harm done.'],
-  clear:['Board clear.','All clear.','Board cleared.'], perfect:'Board clear. No mines hit.',
-  next:['New board.','New board. Take your time.'], start:'Tap a tile to begin.', left:'clear',
+  mine:'Mine. The round goes on.',
+  clear:'Board clear.', perfect:'Board clear. No mines hit.',
+ start:'Tap a tile to begin.', left:'clear',
 },
  pl:{
   mark:'Flaga', 'mark.title':'Tryb flag: stuknięcie oznacza minę',
   how:'Stuknij kafelek, by go odsłonić. Liczba pokazuje, ile min się z nim styka.<br>Przytrzymaj (albo przełącz na Flagę), by oznaczyć minę. Stuknij liczbę, której wszystkie miny są oznaczone, by odsłonić pola wokół niej.<br>Trafienie w minę nie kończy rundy. Każdą planszę da się rozwiązać bez zgadywania.',
-  mine:['Trafiona mina. Gramy dalej.','To była mina. Runda trwa.','Trafiona mina. Nic się nie stało.'],
-  clear:['Plansza czysta.','Wszystko czyste.','Plansza oczyszczona.'], perfect:'Plansza czysta. Bez trafionych min.',
-  next:['Nowa plansza.','Nowa plansza. Bez pośpiechu.'], start:'Stuknij kafelek, by zacząć.', left:'czysto',
+  mine:'Mina. Gramy dalej.',
+  clear:'Plansza oczyszczona.', perfect:'Plansza oczyszczona bez ani jednej miny.',
+ start:'Stuknij kafelek, by zacząć.', left:'czysto',
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
@@ -293,7 +293,7 @@ function reveal(list){
   for(const i of list){if(st[i]!==0)continue;
     if(mine[i]){st[i]=3;tR[i]=now();disturb++;hit=i;}else count+=flood(i);}
   if(count){Snd.reveal(count);if(hit<0)Hap.go(count>8?14:7);}
-  if(hit>=0){const [x,y]=cellCenter(hit);addRipple(x,y,1);Snd.mine();Hap.go([18,70,26]);say(pick(tx.list('mine')));}
+  if(hit>=0){const [x,y]=cellCenter(hit);addRipple(x,y,1);Snd.mine();Hap.go([18,70,26]);say(tx('mine'));}
   else if(count>8)addRipple(...cellCenter(list[0]),.35);
   upload();drawInk();hudCount();
   if(opened===total-mines)finish();
@@ -314,8 +314,8 @@ function finish(){
   for(let i=0;i<total;i++)if(mine[i]&&st[i]!==3){st[i]=4;tF[i]=still?t:t+.3+Math.random()*.8;}
   if(!still)clearT=t;calm=1;upload();hudCount();
   Snd.clear();Hap.go([12,110,12,110,24]);
-  say(disturb?pick(tx.list('clear')):tx('perfect'));
-  setTimeout(()=>{fade(0,1.4);setTimeout(()=>{field++;newBoard();fade(1,1.8);say(pick(tx.list('next')));},1500);},3800);
+  say(tx(disturb?'clear':'perfect'));
+  setTimeout(()=>{fade(0,1.4);setTimeout(()=>{field++;newBoard();fade(1,1.8);},1500);},3800);
 }
 
 /* ---------- words ---------- */
