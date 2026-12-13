@@ -37,7 +37,9 @@ Play is a chain of numbered rounds, separated by one bar of rest with a rolled c
 
 ## Weave
 
-Two rhythms run at once: a low part (tongue drum low notes, outer ring) and a high part (inner ring), with the level's name ("3 against 4") said as it starts. **Hands**, on the intro under the mode cards with a line saying what it means, picks who plays what:
+Two rhythms run at once on two drums, a low one and a high one, with the level's name ("3 against 4") said as it starts. The left-hand part sits on the inner ring and the right-hand part on the outer ring (so Swapped moves the high part inside). Your taps sound as the same drum the game played in Listen, so what you heard is what you play. With one hand the turn word names your drum ("Low drum", "High drum").
+
+Polyrhythms are harder than echoing, so Weave keeps every visual cue at all levels: your stones light up ahead of time, including in the Listen bar, while the game's upcoming stones stay dim; the hand never fades, and instead of the comet it is a line sweeping across both rings (Phases uses the same line). Under it the groove is only one soft drum beat a bar, with no shaker or rim clicks to pull against the two rhythms. **Hands**, on the intro under the mode cards with a line saying what it means, picks who plays what:
 
 | Hands | You play | The game plays |
 | --- | --- | --- |
@@ -85,7 +87,7 @@ There are no levels to pick. Each passed phrase or bar counts towards the mode's
 | 3 | 16 | The game's stones show only as they sound (the low Weave part is still shown in advance) |
 | 4 | 30 | The hand fades too: keep time inside |
 
-Each new stage is announced with one line. Practice passes don't count. With sound muted, the hand never fades. Tempo stays unhurried (80–92 bpm), with more variety after the first rounds.
+Each new stage is announced with one line. Practice passes don't count. Weave always stays at stage 1. With sound muted, the hand never fades. Tempo stays unhurried (80–92 bpm), with more variety after the first rounds.
 
 ## Options
 
@@ -99,7 +101,7 @@ There are none: no scores or streaks. The top bar shows the round number, and th
 
 - A round dark pond in dithered ember fog, with a dotted clock ring, ticks on the beats and a comet-like hand. Stones and clock are drawn crisp over the grainy water.
 - **Every note makes a ripple.** Your ripple starts where the hand was when you actually tapped, brighter the better the timing.
-- Parts are told apart by shape, not colour: circles for echo phrases and your high Weave part, diamonds for your low part, squares for the game's Weave part. Weave's high part sits on an inner ring. With both hands, a legend under the pond says which side plays which shape.
+- Parts are told apart by shape, not colour: circles for echo phrases and your high Weave part, diamonds for your low part, squares for the game's part in Weave and Phases. Weave and Phases add an inner ring. With both hands, a legend under the pond says which side plays which shape.
 - A hit stone fills with light; a missed one is left as a dashed outline. A failed phrase sends an ember halo round the pond.
 - The fog grows calmer as you play and as passes come in a row.
 - Text is sparse: the turn word in the pond, and one quiet line of encouragement at the bottom.
