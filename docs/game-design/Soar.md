@@ -43,28 +43,26 @@ Arches, thermals and wind streams appear only over the canyon floor, never on me
 
 ## Combos
 
-Arches, thermals, wind streams and dives are **links**. A combo is a chain of links where each comes within **3 s** of the last. It scores **its points × its number of links**, so long chains count far more than single moments. Things to fly through come in clusters with occasional gaps, so the play is spotting a good stretch and carrying speed through it. A combo can't go on forever.
+Arches, thermals and wind streams are **links**. A combo is a chain of links where each comes within **3 s** of the last. It scores **its points × its number of links**, so long chains count far more than single moments. Things to fly through come in clusters with occasional gaps, so the play is spotting a good stretch and carrying speed through it. A combo can't go on forever.
 
 | Link | Points |
 | --- | --- |
 | Arch | 1, or 3 through its centre |
 | Thermal | 2, on entering its core |
 | Wind stream | 2, on entering it |
-| Dive | 1 per 20 m dropped (up to 10), paid on the pull-out |
 | Whole arch row | 2 per arch, on top of the arches; not a link of its own |
 
 - **Speed multiplies** each link's points: ×1 at cruise up to ×2 at 80 m/s.
-- **A dive** must lose at least 40 m and gain at least 12 m/s. The next one counts only after climbing 25 m, so small nose-down moves can't keep a combo going.
-- **The clock waits** while you're inside a thermal or a stream, and during a dive past 40 m. Riding a thermal to the top doesn't break the chain.
+- **The clock waits** while you're inside a thermal or a stream. Riding a thermal to the top doesn't break the chain.
+- **Dives don't score.** In later flight, big drops are rare and long slow ones are hard to tell from cruising. Dives are still how you gain speed, and speed multiplies.
 - **Nothing is lost** by missing an arch, brushing stone or beating your wings. Only time ends a combo.
 
-The top bar shows the live combo ("Combo 18 × 3") with a thin line under it that shrinks as the 3 s run out, and otherwise the best combo. Only the best combo is saved; the intro shows it.
+The top bar always shows the best combo. Right below it, slightly larger, are the live combo ("Combo 18 × 3"), a thin line that shrinks as the 3 s run out, and a short log of what scored and why ("+3 Arch centre", "+8 Whole row", "Combo 54", "New best"). The log sits at the edge of the view, where its movement catches the eye without pulling it from the flight. Only the best combo is saved; the intro shows it too.
 
 ## Feedback to the player
 
 - Unflown arches glow faintly and breathe, so they can be spotted from afar; a flown one flares and fades.
-- Each link's points rise and fade in the middle of the view. When a chain of two or more ends, its total shows there.
-- A single message line gives the controls at the start, names the first thermal, wind stream and centre pass, and notes a new best combo.
+- A single message line gives the controls at the start, names the first thermal, wind stream and centre pass.
 - Phones vibrate on arch passes (twice for the centre), wing beats and brushes.
 
 ## Look
