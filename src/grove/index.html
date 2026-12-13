@@ -68,17 +68,15 @@ const tr=Calmwell.i18n({en:{
   'how.1':'<b>Drag</b> from one island to another to send seeds. Hold on the island first to send more: the longer you hold, the more seeds go, one at a time.',
   'how.2':'Seeds clash one for one. Bring enough seeds to a free island, then <b>tap</b> it to plant. A rival island falls once its seeds are gone and some of yours dive in.',
   'how.3':'Seeders grow seeds. Brambles store seeds and send a slow wave at rivals in sight. Blooms burst into short-lived spores. Suns speed up nearby Seeders, then go nova. Lures draw rival seeds away. Tap <b>Hint</b>, then any island, to learn more.',
-  'how.4':'Rivals grow each new plant first: take their island to learn it. Take <b>every island</b> in the next row and the Heart moves north with a modest swarm. You can\'t lose: a struggling grove recovers.',
+  'how.4':'Rivals grow each new plant first: take their island to learn it. To move north, take <b>every island in the far row</b> and clear every rival island. The Heart then moves there with a modest swarm. You can\'t lose: a struggling grove recovers.',
   hint:'Hint',hintTitle:'Explain an island',
   row:'row {n}',stats:'Farthest row {n}',
-  'p.seed':'Seeder','p.bramble':'Brambles','p.bloom':'Bloom','p.sun':'Sun','p.lure':'Lure','p.heart':'Heart','p.sprout':'Heart','p.free':'Free island','p.empty':'Empty island',
-  'pd.seed':'Grows seeds','pd.sprout':'The Heart moves here, and the grove north','pd.wait':'Take the other islands in this row first','pd.bramble':'Stores seeds; its wave strikes rivals in sight','pd.bloom':'Bursts once into fighting spores','pd.sun':'Speeds nearby Seeders, then goes nova','pd.lure':'Draws enemy seeds from nearby islands',
+  'p.seed':'Seeder','p.bramble':'Brambles','p.bloom':'Bloom','p.sun':'Sun','p.lure':'Lure','p.heart':'Heart','p.free':'Free island','p.empty':'Empty island',
+  'pd.seed':'Grows seeds','pd.bramble':'Stores seeds; its wave strikes rivals in sight','pd.bloom':'Bursts once into fighting spores','pd.sun':'Speeds nearby Seeders, then goes nova','pd.lure':'Draws enemy seeds from nearby islands',
   pick:'Plant',regrow:'Regrow',now:'Growing here',cost:['{n} seed','{n} seeds'],locked:'From row {n}',learn:'Take a rival {p} to learn it',need:'Needs {n} of your seeds orbiting this island.',
   'i.free':'Bring seeds here. When enough of them orbit it, tap the island to plant. It holds up to {cap} seeds.',
   'i.empty':'Its tree has ended. Tap it to plant again.',
-  'i.sprout':'The Heart moves here once every island in this row is yours. Until then it grows seeds like a Seeder.',
-  'i.site':' It is the last island of the row: plant the Heart here to move north.',
-  'i.heart':'Grows seeds, faster with more seeds orbiting it. It can\'t be taken and wears down rival seeds that circle it. It moves north each time you take a row.',
+  'i.heart':'Grows seeds, faster with more seeds orbiting it. It can\'t be taken and wears down rival seeds that circle it. It moves north when you win the far row.',
   'i.seed':'Grows a seed every few pulses, faster with more seeds orbiting it, until the island holds {cap}.',
   'i.bramble':'Stores up to {cap} seeds as berries (now {n}). About every {s} s it sends a wave that strikes up to {p} seeds of the other side. Planets block the wave. Stored seeds come out to defend, or when you send more than are orbiting. The arc around it fills before each wave.',
   'i.bloom':'Ripens, then bursts into {n} spores a moment after enemy seeds enter the dotted ring. Each spore can take two enemy seeds; they fight for about {s} s and pass through Bramble waves. One burst, then the island is empty.',
@@ -88,7 +86,7 @@ const tr=Calmwell.i18n({en:{
   'say.start':'Drag from the Heart to a free island.',
   'say.ready':'Enough seeds here. Tap the island to plant.',
   'say.hint':'Tap any island to learn about it.',
-  'say.front':'Take every island in the next row. On the last one, you plant the Heart.',
+  'say.front':'Take every island in the far row and clear the rivals. Then the Heart moves north.',
   'say.mass':'Rivals are gathering.',
   'say.push':'The rival swarm is coming.',
   'say.rally':'The Heart warms.',
@@ -101,17 +99,15 @@ const tr=Calmwell.i18n({en:{
   'how.1':'<b>Przeciągnij</b> z wyspy na wyspę, by wysłać nasiona. Przytrzymaj najpierw na wyspie, by wysłać więcej: im dłużej trzymasz, tym więcej nasion, po jednym.',
   'how.2':'Nasiona zderzają się jeden na jeden. Sprowadź dość nasion na wolną wyspę i <b>stuknij</b> ją, by coś posadzić. Obca wyspa pada, gdy zabraknie jej nasion, a twoje w nią wnikną.',
   'how.3':'Siewca rodzi nasiona. Jeżyny przechowują nasiona i wysyłają powolną falę w obcych w zasięgu wzroku. Pąk wybucha krótko żyjącymi zarodnikami. Słońce przyspiesza pobliskich Siewców, potem wybucha. Wabik odciąga obce nasiona. Stuknij <b>Podpowiedź</b>, a potem dowolną wyspę, by dowiedzieć się więcej.',
-  'how.4':'Obcy pierwsi hodują każdą nową roślinę: zdobądź ich wyspę, by ją poznać. Zajmij <b>każdą wyspę</b> w następnym rzędzie, a Serce ruszy na północ ze skromnym rojem. Nie da się przegrać: słabnący gaj odzyskuje siły.',
+  'how.4':'Obcy pierwsi hodują każdą nową roślinę: zdobądź ich wyspę, by ją poznać. Aby ruszyć na północ, zajmij <b>każdą wyspę w dalekim rzędzie</b> i pozbądź się wszystkich obcych wysp. Serce przeniesie się tam ze skromnym rojem. Nie da się przegrać: słabnący gaj odzyskuje siły.',
   hint:'Podpowiedź',hintTitle:'Wyjaśnij wyspę',
   row:'rząd {n}',stats:'Najdalszy rząd {n}',
-  'p.seed':'Siewca','p.bramble':'Jeżyny','p.bloom':'Pąk','p.sun':'Słońce','p.lure':'Wabik','p.heart':'Serce','p.sprout':'Serce','p.free':'Wolna wyspa','p.empty':'Pusta wyspa',
-  'pd.seed':'Rodzi nasiona','pd.sprout':'Serce przeniesie się tutaj, a gaj na północ','pd.wait':'Najpierw zajmij pozostałe wyspy w tym rzędzie','pd.bramble':'Przechowuje nasiona; jej fala razi obcych w zasięgu wzroku','pd.bloom':'Wybucha raz zarodnikami do walki','pd.sun':'Przyspiesza pobliskich Siewców, potem wybucha','pd.lure':'Odciąga wrogie nasiona z pobliskich wysp',
+  'p.seed':'Siewca','p.bramble':'Jeżyny','p.bloom':'Pąk','p.sun':'Słońce','p.lure':'Wabik','p.heart':'Serce','p.free':'Wolna wyspa','p.empty':'Pusta wyspa',
+  'pd.seed':'Rodzi nasiona','pd.bramble':'Przechowuje nasiona; jej fala razi obcych w zasięgu wzroku','pd.bloom':'Wybucha raz zarodnikami do walki','pd.sun':'Przyspiesza pobliskich Siewców, potem wybucha','pd.lure':'Odciąga wrogie nasiona z pobliskich wysp',
   pick:'Posadź',regrow:'Zmień',now:'Rośnie tutaj',cost:['{n} nasiono','{n} nasiona','{n} nasion'],locked:'Od rzędu {n}',learn:'Zdobądź wyspę obcych z tą rośliną, by ją poznać',need:'Potrzeba {n} twoich nasion wokół tej wyspy.',
   'i.free':'Sprowadź tu nasiona. Gdy dość ich krąży, stuknij wyspę, by coś posadzić. Mieści do {cap} nasion.',
   'i.empty':'Jej roślina przeminęła. Stuknij, by posadzić znowu.',
-  'i.sprout':'Serce przeniesie się tu, gdy każda wyspa w tym rzędzie będzie twoja. Do tego czasu rodzi nasiona jak Siewca.',
-  'i.site':' To ostatnia wyspa w rzędzie: posadź tu Serce, by ruszyć na północ.',
-  'i.heart':'Rodzi nasiona, szybciej, gdy więcej ich wokół krąży. Nie da się go zdobyć, a obce nasiona wokół niego słabną. Przenosi się na północ z każdym zdobytym rzędem.',
+  'i.heart':'Rodzi nasiona, szybciej, gdy więcej ich wokół krąży. Nie da się go zdobyć, a obce nasiona wokół niego słabną. Przenosi się na północ, gdy zdobędziesz daleki rząd.',
   'i.seed':'Rodzi nasiono co kilka pulsów, szybciej, gdy więcej ich wokół krąży, aż wyspa pomieści {cap}.',
   'i.bramble':'Przechowuje do {cap} nasion jako owoce (teraz {n}). Mniej więcej co {s} s wysyła falę, która razi do {p} nasion drugiej strony. Planety zasłaniają falę. Przechowane nasiona wychodzą bronić wyspy albo gdy wysyłasz więcej, niż ją okrąża. Łuk wokół wypełnia się przed każdą falą.',
   'i.bloom':'Dojrzewa, a potem wybucha {n} zarodnikami chwilę po tym, jak wrogie nasiona wejdą w kropkowany krąg. Każdy zarodnik może zabrać dwa wrogie nasiona; walczą przez około {s} s i przechodzą przez fale Jeżyn. Jeden wybuch, potem wyspa jest pusta.',
@@ -121,7 +117,7 @@ const tr=Calmwell.i18n({en:{
   'say.start':'Przeciągnij z Serca na wolną wyspę.',
   'say.ready':'Dość nasion. Stuknij wyspę, by coś posadzić.',
   'say.hint':'Stuknij dowolną wyspę, by się o niej dowiedzieć.',
-  'say.front':'Zajmij każdą wyspę w następnym rzędzie. Na ostatniej posadzisz Serce.',
+  'say.front':'Zajmij każdą wyspę w dalekim rzędzie i pozbądź się obcych. Wtedy Serce ruszy na północ.',
   'say.mass':'Obcy się zbierają.',
   'say.push':'Nadciąga obcy rój.',
   'say.rally':'Serce się rozgrzewa.',
@@ -149,7 +145,7 @@ const T={
   crowd:.12,               // each island a side holds beyond 3 slows all its growth (self-balancing)
   entry:24,                // seeds that make the crossing when the Heart moves north
   rally:30,rallyGap:80,trim:2,advance:5,
-  cost:{seed:6,sprout:6,lure:4,bloom:8,sun:12,bramble:8},    // paid with the seeds orbiting the island
+  cost:{seed:6,lure:4,bloom:8,sun:12,bramble:8},    // paid with the seeds orbiting the island
   holdPer:.1,              // seconds of holding per seed sent
   bramble:{reach:.9,every:3,store:[10,14,18],base:2,per:.25}, // wave every other pulse; strikes base + per x stored
   bloom:{ripen:8,wait:60,spores:16,life:5.3,reach:1.1,fuse:1.6,hp:2},   // each spore takes two rival seeds   // a ripe Bloom swells for fuse seconds before it bursts         // ripe Blooms burst when rivals come near
@@ -157,7 +153,7 @@ const T={
   lure:{life:70,reach:1.5,pull:.7},
   firstTide:75,tide:[55,80],gather:9,raid:[16,28]
 };
-const INTRO={lure:2,bloom:3,sun:4,bramble:5};   // the row where rivals first grow each tree, on one island; taking it teaches it to you
+const INTRO={lure:2,bloom:3,sun:4,bramble:5};   // the match where rivals first grow each tree, on one island; taking it teaches it to you
 const PLANTS=['seed','lure','bloom','sun','bramble'];
 
 /* ---------- palette: Calmwell tokens and game kinds only ---------- */
@@ -436,9 +432,11 @@ let base=0,baseF=0,adv=null,nextId=1,began=false;
 let stepN=0,stepT=0,lastT=0,tIsl=0,tTrim=0,tSec=0;
 let rallyUntil=-99,rallyNext=0,lostAt=-99,clashStep=-9;
 let RV={raidAt:0,tideAt:0,stage:null,gathering:false};
+let match={n:1,d:0};                             // a match: the Heart's row, a free buffer row, a rival row; d sets how hard the rivals are
 const seen={};
-const clock=()=>Snd.ac?Snd.ac.currentTime:performance.now()/1000;
-const unlocked=p=>p==='seed'||p==='sprout'||!!store.unl[p];
+let skew=0;                                      // debug only: time run ahead by __gr.fast
+const clock=()=>(Snd.ac?Snd.ac.currentTime:performance.now()/1000)+skew;
+const unlocked=p=>p==='seed'||!!store.unl[p];
 const capOf=I=>T.cap[I.heart?2:I.size];
 const holdOf=I=>I.plant==='lure'?1:T.hold[I.size];
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -451,28 +449,29 @@ function addIsland(row,x,jy,size,t){
     cx:0,cy:0,np:0,nr:0,lp:[],lr:[],capT:-99,lossT:-99,lossSide:0,geom:null,geomKind:null,tips:[],life:0,store:0,intro:null,wasIntro:null,ripe:false,rings:0};
   I.hp=holdOf(I);islands.push(I);return I;
 }
-function makeRow(r,t,pr){
+function makeRow(r,t,rival){
   const k=W<H*.9?3:(Math.random()<.5?3:4),row=[];
   for(let i=0;i<k;i++){
     const x=(i+.5)/k+(Math.random()-.5)*.36/k,s=Math.random(),size=s<.3?0:s<.72?1:2;
     row.push(addIsland(r,x,(Math.random()-.5)*.26,size,t));
   }
-  let claimed=0;
-  pr=Math.min(.9,pr+Math.max(0,r-5)*.08);          // once every tree is known, the north fills with rivals
-  const most=r>=7?row.length:row.length-1;
-  for(const I of row)if(claimed<most&&Math.random()<pr){claimRival(I,r,t);claimed++;}   // early rows keep one island free
-  if(!claimed)claimRival(row[Math.floor(Math.random()*row.length)],r,t);
+  if(rival)fillRivals(row,t);
+  return row;
+}
+function fillRivals(row,t){
+  const most=match.n>=3?row.length:row.length-1;   // the first matches keep one island free
+  const order=[...row].sort(()=>Math.random()-.5);
+  for(let i=0;i<most;i++)claimRival(order[i],t);
   for(const p in INTRO){                         // a new tree arrives on exactly one rival island
-    if(r!==INTRO[p]||store.unl[p]||islands.some(I=>I.alive&&I.intro===p))continue;
+    if(match.n!==INTRO[p]||store.unl[p]||islands.some(I=>I.alive&&I.intro===p))continue;
     const I=row.find(J=>J.owner===2&&!J.intro);
     if(I){I.intro=p;plantTree(I,p,t,true);I.hp=holdOf(I);}
   }
-  return row;
 }
 /* rivals grow only what they know; a tree you haven't learned grows on its one intro island */
-function rivalPlant(r){
+function rivalPlant(){
   const pool=['seed','seed','seed'];
-  for(const p in INTRO)if(r>=INTRO[p]&&store.unl[p])pool.push(p);
+  for(const p in INTRO)if(match.n>=INTRO[p]&&store.unl[p])pool.push(p);
   return pool[Math.floor(Math.random()*pool.length)];
 }
 function plantTree(I,p,t,grown){
@@ -480,22 +479,18 @@ function plantTree(I,p,t,grown){
   I.life=p==='sun'?t+T.sun.life:p==='lure'?t+T.lure.life:p==='bloom'?t+T.bloom.ripen+T.bloom.wait:0;
   if(grown&&p==='bloom')I.ripe=true;
 }
-function claimRival(I,r,t){
-  I.owner=2;plantTree(I,rivalPlant(r),t,true);I.hp=holdOf(I);
-  const n=5+Math.floor(Math.min(r,30)/2);for(let i=0;i<n;i++)spawn(2,I,t);
-}
-function markSite(row,near){
-  const c=islands.filter(I=>I.alive&&I.row===row);if(!c.length)return;
-  for(const I of islands)I.site=false;
-  c.reduce((a,b)=>Math.abs(b.x-near.x)<Math.abs(a.x-near.x)?b:a).site=true;
+function claimRival(I,t){
+  I.owner=2;plantTree(I,rivalPlant(),t,true);I.hp=holdOf(I);
+  const n=5+Math.round(10*match.d);for(let i=0;i<n;i++)spawn(2,I,t);
 }
 function setup(t){
   islands=[];motes=[];parts=[];waves=[];zaps=[];hops=[];base=0;baseF=0;adv=null;
   layoutReady=false;
   const h=addIsland(0,.5,.05,2,t);h.owner=1;h.heart=true;h.plant='heart';h.plantedAt=t-30;h.rs=2.6;h.anc=.75;
   addIsland(0,.14,.14,0,t);addIsland(0,.86,-.08,1,t);
+  match={n:1,d:0};
   for(const [x,s] of [[.18,1],[.5,0],[.82,1]])addIsland(1,x,(Math.random()-.5)*.24,s,t);
-  makeRow(2,t,.5);
+  makeRow(2,t,true);
   layout(t,0);
   for(let i=0;i<15;i++)spawn(1,h,t);
   rallyUntil=-99;rallyNext=t+40;lostAt=-99;
@@ -691,8 +686,8 @@ function pulse(I,t){
   }
   if(t<I.fallow||!I.plant)return;
   const f=chord.t[I.walk%chord.t.length];
-  if(I.plant==='seed'||I.plant==='sprout'){
-    grow(I,t,mine?T.seedRate:T.rivalRate*(1+Math.min(base,30)/30*.7));
+  if(I.plant==='seed'){
+    grow(I,t,mine?T.seedRate:T.rivalRate*(1+.7*match.d));
     if(mine){Snd.play('tine',f*oct(I),t,.04,pan);I.walk+=I.size===0?2:1;}
     else if(I.walk++%2===0)Snd.play('marimba',chord.b*(I.size===2?1:2),t,.018,pan);
   }else if(I.plant==='bramble'){
@@ -747,7 +742,7 @@ function wither(I,t){burst(I.cx,I.cy-irad(I),RGB.rose,8,30,1,t,-10);Snd.play('ma
 /* a short-lived tree has ended: the island stays, empty; rivals plant again after a while */
 function endTree(I,t){
   I.plant=null;I.geom=null;I.life=0;I.store=0;I.ripe=false;
-  if(I.owner===2){const p=I.intro||rivalPlant(I.row);setTimeout(()=>{if(I.alive&&I.owner===2&&!I.plant){plantTree(I,p,clock());I.hp=holdOf(I);}},5000);}
+  if(I.owner===2){const p=I.intro||rivalPlant();setTimeout(()=>{if(I.alive&&I.owner===2&&!I.plant){plantTree(I,p,clock());I.hp=holdOf(I);}},5000);}
   else if(pickI===I)renderPick();
 }
 
@@ -778,9 +773,7 @@ function islandTick(t){
   }
 }
 const minCost=()=>Math.min(...PLANTS.filter(unlocked).map(p=>T.cost[p]));
-const rowReady=I=>islands.every(J=>!J.alive||J.row!==I.row||J===I||J.owner===1);   // every other island in the row is yours
-const heartSpot=I=>I.alive&&!I.heart&&!adv&&I.row===base+1&&rowReady(I);   // the last island of the row takes the Heart
-const plantable=I=>I.alive&&!I.heart&&(heartSpot(I)?!I.nr&&I.plant!=='sprout'&&I.np>=T.cost.sprout:((I.owner===1&&!I.plant)||(I.owner===0&&!I.nr&&I.np>=minCost())));
+const plantable=I=>I.alive&&!I.heart&&((I.owner===1&&!I.plant)||(I.owner===0&&!I.nr&&I.np>=minCost()));
 /* your seeds have planted a tree on free land: the island is yours */
 function claim(I,t){
   I.owner=1;I.hp=holdOf(I);I.prod=0;I.capT=t+.55;I.lossT=-99;
@@ -795,7 +788,7 @@ function settle(I,side,ms,t){
   for(const m of ms)dive(m,I,t,'settle');
   I.owner=side;I.hp=holdOf(I);I.prod=0;I.capT=t+.55;I.lossT=-99;
   const pan=panOf(I);
-  if(side===2){if(I.wasIntro){I.intro=I.wasIntro;I.wasIntro=null;}plantTree(I,I.intro||rivalPlant(I.row),t+.5);I.hp=holdOf(I);Snd.play('marimba',chord.b,t+.5,.03,pan);return;}
+  if(side===2){if(I.wasIntro){I.intro=I.wasIntro;I.wasIntro=null;}plantTree(I,I.intro||rivalPlant(),t+.5);I.hp=holdOf(I);Snd.play('marimba',chord.b,t+.5,.03,pan);return;}
   I.plant=null;I.geom=null;
   if(I.wasIntro&&!store.unl[I.wasIntro]){const p=I.wasIntro;store.unl[p]=true;Calmwell.save('grove',store);setTimeout(()=>say(tr('say.unlock',{p:tr('p.'+p)})),2600);}
   I.wasIntro=null;
@@ -844,7 +837,7 @@ function rivalTick(t){
   }
   /* raids: a small group tests your weakest island */
   if(t>RV.raidAt&&!RV.gathering){
-    RV.raidAt=t+rnd(...T.raid)*(1-Math.min(base,20)/60)*(ahead>=2?1.8:1);
+    RV.raidAt=t+rnd(...T.raid)*(1-.33*match.d)*(ahead>=2?1.8:1);
     const src=own.reduce((a,b)=>b.nr>a.nr?b:a);
     const tg=[...mine,...islands.filter(I=>I.alive&&!I.owner)].filter(I=>dist(I,src)<rowH*1.8);
     if(src.nr>=8&&tg.length){
@@ -862,7 +855,7 @@ function rivalTick(t){
   }
   if(RV.gathering&&t>RV.tideAt){
     const S=RV.stage;RV.gathering=false;RV.stage=null;Snd.level(Snd.rumble,0);
-    RV.tideAt=t+rnd(...T.tide)*(1-Math.min(base,20)/60);
+    RV.tideAt=t+rnd(...T.tide)*(1-.33*match.d);
     if(S&&S.alive&&S.owner===2&&mine.length){
       const target=mine.reduce((a,b)=>(b.np*2+dist(b,S)/rowH*4)<(a.np*2+dist(a,S)/rowH*4)?b:a);
       if(send(S,target,Math.floor(S.nr*.85),2)>=4)say(tr('say.push'));
@@ -878,31 +871,38 @@ function rallyTick(t){
   if(rm>pm&&(pm<8||(t-lostAt<25&&held<=3))){rallyUntil=t+T.rally;rallyNext=t+T.rally+T.rallyGap;say(tr('say.rally'));}
 }
 
-/* ---------- moving north: the Heart hops forward ---------- */
+/* ---------- moving north: win the far row and clear the rivals; the Heart hops two rows ---------- */
 function advanceTick(t){
   if(adv)return;
-  const front=islands.filter(I=>I.alive&&I.row===base+1);
-  if(front.length&&front.some(I=>I.owner===1)&&!seen.front){seen.front=1;say(tr('say.front'));}
-  if(!front.length||!front.every(I=>I.owner===1)||!front.some(I=>I.plant==='sprout'))return;
+  if(!seen.front&&islands.some(I=>I.alive&&I.row===base+1&&I.owner===1)){seen.front=1;say(tr('say.front'));}
+  const far=islands.filter(I=>I.alive&&I.row===base+2);
+  if(!far.length||!far.every(I=>I.owner===1)||islands.some(I=>I.alive&&I.owner===2))return;
   const heart=islands.find(I=>I.heart);
-  const nh=front.find(I=>I.plant==='sprout')||front.reduce((a,b)=>Math.hypot(b.cx-heart.cx,b.cy-heart.cy)<Math.hypot(a.cx-heart.cx,a.cy-heart.cy)?b:a);
-  base++;adv={t0:t,from:base-1};
-  makeRow(base+2,t,.5);
-  heart.heart=false;nh.heart=true;nh.plant='heart';nh.size=2;nh.hp=holdOf(nh);nh.geom=null;nh.plantedAt=t+2.6;nh.fallow=-99;nh.capT=t+2.6;
+  const nh=far.reduce((a,b)=>Math.abs(b.x-.5)<Math.abs(a.x-.5)?b:a);
+  base+=2;adv={t0:t,from:base-2};
+  heart.heart=false;
+  Object.assign(nh,{heart:true,plant:'heart',size:2,store:0,life:0,ripe:false,fuse:0,geom:null,plantedAt:t+2.6,fallow:-99,capT:t+2.6});nh.hp=holdOf(nh);
   hops.push({a:heart,b:nh,ax:heart.cx,ay:heart.cy,t0:t+.3,dur:2.3});
+  for(const m of motes)if(m.side===2&&!m.dead){kill(m,t);burst(m.x,m.y,RGB.rose,2,18,1,t,-10);}   // what is left of the rivals fades
   const ps=motes.filter(m=>m.side===1&&!m.dead&&!m.spore).sort(()=>Math.random()-.5);   // only a modest swarm makes the crossing
   let cut=0;
   for(let i=T.entry;i<ps.length;i++){const m=ps[i];kill(m,t);burst(m.x,m.y,RGB.ember,2,18,1.4,t,-14);cut++;}
-  if(pickI===nh)closePick();
-  for(const I of islands){if(I.row>=base||!I.alive)continue;I.alive=false;I.gone=t;if(pickI===I)closePick();}
+  if(pickI)closePick();
+  for(const I of islands){if(I.row>=base||!I.alive)continue;I.alive=false;I.gone=t;}
   const ch=chord;
   [0,1,2,3,4,5].forEach((k,i)=>Snd.play('tine',ch.t[k]*2,t+.3+i*T.step*2,.04,0,true));
   Snd.play('bell',ch.t[0]*4,t+2.6,.04,0,true);Snd.play('pad',ch.b*2,t+2.4,.025,0,true);
-  RV.tideAt=Math.max(RV.tideAt,t+35);RV.raidAt=Math.max(RV.raidAt,t+15);RV.gathering=false;RV.stage=null;Snd.level(Snd.rumble,0);
+  RV.gathering=false;RV.stage=null;Snd.level(Snd.rumble,0);
   if(base>store.best){store.best=base;Calmwell.save('grove',store);}
   showRow();say(tr('say.row',{n:base})+(cut?' '+tr('say.crossing',{n:T.entry}):''));
-  const nx=islands.find(I=>I.alive&&I.row===base+1&&I.intro&&!store.unl[I.intro]);
-  if(nx)setTimeout(()=>say(tr('say.intro',{p:tr('p.'+nx.intro)})),6000);
+}
+/* once the grove has moved: a new free buffer row and a new rival row fade in ahead */
+function newMatch(t){
+  match={n:match.n+1,d:Math.min(.8,match.n*.12)};
+  makeRow(base+1,t,false);makeRow(base+2,t,true);
+  RV.tideAt=t+35;RV.raidAt=t+15;
+  const nx=islands.find(I=>I.alive&&I.intro&&!store.unl[I.intro]);
+  if(nx)setTimeout(()=>say(tr('say.intro',{p:tr('p.'+nx.intro)})),3000);
 }
 
 /* ---------- the plant choice ---------- */
@@ -914,7 +914,7 @@ function renderPick(note=''){
   $('#pickT').textContent=tr(I.plant?'regrow':'pick');
   const have=I.np;
   const box=$('#pickB');box.innerHTML='';
-  for(const p of heartSpot(I)?['sprout']:PLANTS){
+  for(const p of PLANTS){
     const b=document.createElement('button');b.type='button';
     const cur=I.plant===p,lock=!unlocked(p);
     b.innerHTML='<span></span><small></small>';
@@ -938,7 +938,6 @@ function choose(p){
   const I=pickI,t=clock();
   if(!I||!I.alive||I.heart||!(I.owner===1||(I.owner===0&&!I.nr)))return closePick();
   if(I.plant===p)return closePick();
-  if((p==='sprout')!==heartSpot(I))return closePick();
   const c=T.cost[p],mine=I.lp.filter(m=>!m.dead&&m.mode==='o'&&!m.spore);
   if(mine.length<c)return renderPick(tr('need',{n:c}));
   for(let i=0;i<c;i++)dive(mine[i],I,t,'settle');
@@ -959,12 +958,11 @@ function placeNear(el,I){
 }
 function showInfo(I){
   infoI=I;const t=clock(),k=I.heart?'heart':I.plant||(I.owner===1?'empty':'free');
-  const site=heartSpot(I)&&I.plant!=='sprout'?tr('i.site'):'';
   $('#infoT').textContent=tr('p.'+k);
   const v={cap:I.plant==='bramble'?T.bramble.store[I.size]:capOf(I),n:I.plant==='bloom'?T.bloom.spores:I.store,
     s:I.plant==='bramble'?Math.round(T.bramble.every*T.period[I.size]*T.step):I.plant==='bloom'?Math.round(T.bloom.life):Math.max(0,Math.round(I.life-t)),
     p:Math.floor(T.bramble.base+T.bramble.per*I.store)};
-  $('#infoB').textContent=(I.owner===1?tr('i.yours'):I.owner===2?tr('i.rival'):'')+tr('i.'+k,v)+site;
+  $('#infoB').textContent=(I.owner===1?tr('i.yours'):I.owner===2?tr('i.rival'):'')+tr('i.'+k,v);
   $('#infoW').textContent=tr('i.orbit',{a:I.np,b:I.nr});
   infoEl.hidden=false;placeNear(infoEl,I);
 }
@@ -1045,7 +1043,7 @@ function drawPlant(I,t,a){
   const r=irad(I),rival=I.owner===2,heart=I.plant==='heart';
   const g=heart&&t<I.plantedAt?0:ease((t-I.plantedAt)/(heart?3:7));
   if(g<=0)return;
-  if(!I.geom||I.geomKind!==I.plant){I.geom=genTree(I.plant==='sprout'?'heart':I.plant,I.id*7+(heart?3:0));I.geomKind=I.plant;}
+  if(!I.geom||I.geomKind!==I.plant){I.geom=genTree(I.plant,I.id*7+(heart?3:0));I.geomKind=I.plant;}
   const fal=t<I.fallow?.45:1,pa=t-I.pulseT,flash=pa>=0&&pa<1.2?Math.exp(-pa*3.5):0;
   const rally=I.heart&&t<rallyUntil?.5+.5*Math.sin(t*2.4):0;
   const lo=rival?C3.plum:C3.rule,hi=rival?C3.rose:C3.ember,leafA=rival?RGB.rose:RGB.glow,leafB=rival?RGB.plum:RGB.cream;
@@ -1169,7 +1167,7 @@ function drawPlant(I,t,a){
       ctx.beginPath();ctx.arc(x+Math.cos(an)*d,y+Math.sin(an)*d,ls*(.55+.25*((k+i)%3)),0,6.2832);ctx.fill();
     }
   }
-  if(I.plant==='seed'||I.plant==='sprout'){       // seed pods swell until a seed is born
+  if(I.plant==='seed'){       // seed pods swell until a seed is born
     const pf=Math.min(1,I.prod/Math.max(.01,1-(I.owner===1?T.seedRate:T.rivalRate))),q=S*(.016+.03*pf);
     ctx.globalCompositeOperation='lighter';
     for(let i=0;i<tips.length;i+=2){const [x,y]=tips[i];glowAt(rival?SPR.rose:SPR.cream,x,y-q,q*8,(.15+.5*pf)*a*fal);}
@@ -1290,13 +1288,6 @@ function draw(t){
     const e=ease(k),x=h.ax+(h.b.cx-h.ax)*e,y=h.ay+(h.b.cy-h.ay)*e-Math.sin(e*Math.PI)*rowH*.4;
     ctx.globalCompositeOperation='lighter';glowAt(SPR.glow,x,y,unit*1.4,.7);glowAt(SPR.cream,x,y,unit*.3,1);ctx.globalCompositeOperation='source-over';
     ctx.fillStyle=`rgba(${RGB.cream},1)`;ctx.beginPath();ctx.arc(x,y,4,0,6.2832);ctx.fill();}
-  /* the island the Heart will move to */
-  for(const I of islands){
-    if(!heartSpot(I))continue;
-    ctx.setLineDash([2,4]);ctx.strokeStyle=`rgba(${RGB.glow},${.35+.15*Math.sin(t*1.6)})`;ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.arc(I.cx,I.cy,irad(I)*1.35,0,6.2832);ctx.stroke();ctx.setLineDash([]);
-    if(!I.plant){ctx.globalCompositeOperation='lighter';glowAt(SPR.glow,I.cx,I.cy-irad(I)*.95,irad(I)*.9,.35+.15*Math.sin(t*1.6));ctx.globalCompositeOperation='source-over';}
-  }
   /* plantable islands ripple, asking to be tapped */
   for(const I of islands){
     if(!plantable(I))continue;
@@ -1359,7 +1350,7 @@ function tally(){
 }
 function update(dt,t){
   schedule(t);
-  if(adv){const k=(t-adv.t0)/T.advance;baseF=adv.from+ease(k);if(k>=1){adv=null;baseF=base;}}
+  if(adv){const k=(t-adv.t0)/T.advance;baseF=adv.from+2*ease(k);if(k>=1){adv=null;baseF=base;newMatch(t);}}
   layout(t,dt);
   islands=islands.filter(I=>I.alive||t-I.gone<3.2);
   const flying=moteStep(dt,t);
@@ -1456,8 +1447,11 @@ requestAnimationFrame(frame);
 
 if(location.hash.includes('debug'))window.__gr={get islands(){return islands;},get motes(){return motes;},get base(){return base;},RV:()=>RV,T,
   give(n=20){const h=islands.find(I=>I.heart);for(let i=0;i<n;i++)spawn(1,h,clock());},
-  take(){for(const I of islands)if(I.alive&&I.row===base+1){I.owner=1;I.plant=I.plant&&I.plant!=='heart'?I.plant:'seed';I.plantedAt=clock();I.geom=null;}},
-  hit(){const I=islands.find(J=>J.alive&&J.owner===1&&!J.heart);if(I)lose(I,clock());}};
+  take(){const t=clock();for(const I of islands)if(I.alive&&I.row===base+2){I.owner=1;I.intro=null;I.plant=I.plant&&I.plant!=='heart'?I.plant:'seed';I.plantedAt=t;I.geom=null;}else if(I.alive&&I.owner===2)lose(I,t);},
+  hit(){const I=islands.find(J=>J.alive&&J.owner===1&&!J.heart);if(I)lose(I,clock());},
+  fast(sec){for(let i=0;i<sec*20;i++){skew+=.05;lastT=clock();update(.05,clock());}},
+  count(){const c={p:0,r:0,fly:0};for(const m of motes){if(m.dead)continue;if(m.side===1)c.p++;else c.r++;if(m.mode==='f')c.fly++;}return c;},
+  get match(){return match;},get store(){return store;}};
 })();
 </script>
 </body>

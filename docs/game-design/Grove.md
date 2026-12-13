@@ -7,22 +7,22 @@
 - **Send:** drag from one of your islands to any other island. Holding first sends more, one seed per 0.1 s, up to all that orbit it (Brambles also give up their stored berries, after the orbiting seeds). A ring and counter show the amount; dragging off the island locks it. Seeds can only leave islands you own, so seeds sent to free land are committed there.
 - **Fight:** opposing seeds clash one for one. Once a rival island has no defending seeds, yours dive into it until it falls and becomes free land.
 - **Plant:** gather enough seeds around a free island (it ripples and its counter shows progress), then tap it and choose a tree. Planting spends seeds and makes the island yours. Tap your own island to plant something else.
-- **Advance:** take every island in the next row. The last one offers only the Heart; planting it moves the grove north.
+- **Advance:** take every island in the far row and clear every rival island, wherever it is. The grove then moves north.
 - **Hint:** a HUD button; while it is on, tapping any island explains it and shows its range. The game keeps running.
 
 ## Mechanics
 
 ### The map
 
-The whole map fits on one screen, with no scrolling or zoom: the Heart's row and two rows ahead, usually three islands per row (sometimes four on wide screens). Islands drift on slow loops and come in three sizes. Size sets how many seeds an island supports, how hard it is to take and how fast it pulses. Each island holds one thing.
+The whole map fits on one screen, with no scrolling or zoom, and every match has the same shape: the Heart's row, a free buffer row, and the rival row. Usually three islands per row (sometimes four on wide screens). Islands drift on slow loops and come in three sizes. Size sets how many seeds an island supports, how hard it is to take and how fast it pulses. Each island holds one thing.
 
-A journey starts with the Heart, a small swarm and free land around it; rivals begin two rows up.
+A journey starts with the Heart, a small swarm and free land around it. The buffer row is optional ground: holding it helps, but the goal is the far row. Taking the far row while ignoring the middle no longer gives a lead, since rivals that settle the buffer must be cleared too.
 
 ### The Heart and moving north
 
 The Heart is your home island. It grows seeds, cannot be taken, wears down rival seeds that circle it, and is never targeted by the rival swarm's big attacks.
 
-The player doesn't pick its next home in advance: whichever island of the front row is the last one left gets a golden dotted ring, and the Heart is the only thing that can be planted there (if the whole row is already yours, any island in it will do). The Heart hops north as the visible sign of progress, the row behind disappears, and a new row appears ahead. Only 24 of your seeds make the crossing, so each row is a fresh, modest puzzle and nothing snowballs. Rivals hold off briefly after an advance.
+A match is won when every island of the far row is yours and no rival island is left. The remaining rival seeds fade, the Heart hops to the far row's island nearest the centre (replacing what grew there), and the far row becomes the new home row: its other islands stay yours with their trees. The home and buffer rows fall away, and a new buffer row and rival row fade in ahead. Only 24 of your seeds make the crossing, so each match is a fresh, modest puzzle and nothing snowballs. Rivals hold off briefly at the start of a match.
 
 ### Trees
 
