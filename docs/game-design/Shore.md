@@ -1,6 +1,6 @@
 # Shore
 
-**Status: design, not built yet.**
+**Status: prototype of build step 1.** Stones islands with sea, sunset light and walking, and New island to make another. Gusts, sound cues, glyphs and the sunset steps are not built yet.
 
 *A first-person walk on a barren island at sunset.* Only ruins remain. Five glyphs are hidden on the island, and you find them mostly by ear as gusts of wind sound them. Each gives one line of a tanka and lowers the sun a step. The pleasure is in exploring, and in soaking up the view and the mood.
 
@@ -106,6 +106,7 @@ The sunset step decides how bright it is and what is in the sky; the archetype d
 
 - The Calmwell ordered dither over low-resolution 3D, with smooth untextured surfaces.
 - The sea is a centrepiece: the low sun reflected on it, gentle waves done in the shader with flat geometry.
+- The scene is drawn at twice the dither grid and averaged before dithering, so edges hold still when you turn.
 - Still pools sit at one shared height, so a single mirrored pass can reflect the view in all of them.
 - Sea and wind stay well under the glyph voices.
 

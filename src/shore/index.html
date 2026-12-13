@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shore · Calmwell</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<style>
+/* VOICE: plain and short; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a first-person walk on a bare island at sunset, among ruins.
+   PICTURE: WebGL 3D drawn at twice the dither grid, averaged down, then mapped through the palette with an ordered dither (less shimmer when turning).
+   COLOUR: Stones island: ember and glow in the light, plum and rose in the shade. TYPE: IBM Plex Sans light, spaced capitals.
+   This is build step 1 of docs/game-design/Shore.md: the land, sea, light and walking. Add #debug to the URL for window.__shore and the glyph spots. */
+/* the floating walking stick: where the finger landed, and where it is */
+#stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
+#stick{border:1px solid var(--rule);border-radius:50%}
+#nub{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink)}
+body.walk #stick{opacity:.4}body.walk #nub{opacity:.75}
+</style>
+</head>
+<body data-game="shore">
+<canvas id="gl"></canvas>
+<div id="probe"></div>
+<div id="stick"></div><div id="nub"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Shore</b></a>
+  <button id="newB" data-t="new"></button>
+  <button id="cog" class="gear"></button>
+</header>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  how:'How to play', new:'New island',
+  'how.1':'<b>Walk</b>: drag on the left side of the screen, or use WASD or the arrow keys. <b>Look</b>: drag on the right side, or drag with the mouse.',
+  'how.2':'A quick drag turns you further, so a flick turns you right round. Steep slopes and cliffs stop you.',
+  'how.3':'An early version: the island only, no glyphs yet. <b>New island</b> makes another.',
+  'say.touch':'Drag on the left to walk, on the right to look.',
+  'say.keys':'WASD to walk. Drag to look.'
+},
+ pl:{
+  how:'Jak grać', new:'Nowa wyspa',
+  'how.1':'<b>Chodzenie</b>: przeciągnij po lewej stronie ekranu albo użyj WASD lub strzałek. <b>Rozglądanie</b>: przeciągnij po prawej stronie albo myszą.',
+  'how.2':'Szybkie przeciągnięcie obraca dalej, więc jednym ruchem odwrócisz się w miejscu. Strome zbocza i klify zatrzymują.',
+  'how.3':'Wczesna wersja: na razie tylko wyspa, bez znaków. <b>Nowa wyspa</b> tworzy kolejną.',
+  'say.touch':'Przeciągnij po lewej, by iść, po prawej, by się rozglądać.',
+  'say.keys':'WASD, by iść. Przeciągnij myszą, by się rozglądać.'
+}});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const debug=location.hash==='#debug';
+const cv=$('#gl'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
+
+/* ---------- helpers ---------- */
+const TAU=Math.PI*2;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const angD=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d;};
+const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+let SEED=1;
+function hash2(i,j){let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+SEED)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
+function vn(x,y){const i=Math.floor(x),j=Math.floor(y);let fx=x-i,fy=y-j;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+  const a=hash2(i,j),b=hash2(i+1,j),c=hash2(i,j+1),d=hash2(i+1,j+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy;}
+
+/* ---------- the island: a heightfield on a 2 m grid, generated around the walk ----------
+   1. the shape: terraced sandstone mesas, cliffs to the sea in places, one wide landing beach;
+   2. the walk: the beach, five glyph spots and a landmark, joined in a ring with two chords through the landmark (loops, little backtracking);
+   3. paths are carved as gentle ramps and gullies through the terraces, with clearings at the spots;
+   4. ruins and props are scattered last, beside the paths. Every spot is checked reachable on foot; if not, the next seed is tried. */
+const HALF=170,STEP=2,N=HALF*2/STEP+1;     // 171 x 171 vertices, 340 m square
+const MAXG=.85;                             // the steepest grade you can walk
+function sample(G,x,z){
+  const fx=(x+HALF)/STEP,fz=(z+HALF)/STEP;
+  if(fx<0||fz<0||fx>=N-1||fz>=N-1)return -9;
+  const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*N+i,a=G[k],b=G[k+1],c=G[k+N],d=G[k+N+1];
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+}
+function shape(rng){
+  const P={R:106+rng()*14,beachA:rng()*TAU,ox:rng()*200,T:6.5+rng()*1.5};
+  P.rc=th=>{const c=Math.cos(th),s=Math.sin(th);return P.R*(1+.26*(vn(c*1.5+P.ox,s*1.5+P.ox)-.5)+.12*(vn(c*4+P.ox+9,s*4+9)-.5));};
+  P.d=(x,z)=>Math.hypot(x,z)/P.rc(Math.atan2(z,x));
+  P.raw=(x,z)=>{
+    const th=Math.atan2(z,x),c=Math.cos(th),s=Math.sin(th),d=Math.hypot(x,z)/P.rc(th);
+    const bw=Math.exp(-((angD(th,P.beachA)/.42)**2));                         // the landing beach
+    const cliff=sm(.46,.66,vn(c*2.2+P.ox+5,s*2.2+5))*(1-bw);                    // mesas that end in a cliff over the sea
+    /* one field decides the level: low floors where it is low, flat-topped mesas in terraces where it is high */
+    let F=.5*vn(x*.017+P.ox,z*.017)+.26*vn(x*.045+P.ox,z*.045+4)+.36*(1-d)+.1;
+    F-=(.55-.4*cliff)*sm(.72,1.02,d);
+    F-=bw*.5*sm(.25,.9,d);
+    const T=P.T,w=.035;
+    let h=2+3*(1-d)+T*(sm(.5,.5+w,F)+sm(.64,.64+w,F)+sm(.76,.76+w,F)+sm(.87,.87+w,F)*.8);
+    h+=.6*vn(x*.08+P.ox,z*.08)+1.2*sm(.4,.6,F)*vn(x*.03,z*.03+P.ox);         // worn tops and floors
+    return h*sm(1.12,.9,d)-8.5*sm(.92,1.24,d);                                // a sandy shelf, then the seabed
+  };
+  return P;
+}
+function build(seed){
+  for(let k=0;;k++){const I=tryBuild(seed+k*7919);if(I){if(debug)console.log('island',seed,'tries',k+1);return I;}}
+}
+function tryBuild(seed){
+  SEED=seed;const rng=mul32(seed),P=shape(rng);
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+  /* the walk's places */
+  const beach=(()=>{const c=Math.cos(P.beachA),s=Math.sin(P.beachA);let r=P.rc(P.beachA)*1.35;
+    while(r>10&&P.raw(c*r,s*r)<1.3)r-=1;r-=9;return{x:c*r,z:s*r};})();
+  let lm=null,best=-1;
+  for(let i=0;i<300;i++){const a=rng()*TAU,r=Math.sqrt(rng())*P.R*.45,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    const v=P.raw(x,z)-r*.03+rng()*2;if(v>best&&Math.hypot(x-beach.x,z-beach.z)>60){best=v;lm={x,z};}}
+  const spots=[];let sep=58;
+  for(let tries=0;spots.length<5&&tries<5000;tries++){
+    if(tries%900===899)sep-=6;
+    const a=rng()*TAU,r=Math.sqrt(.03+rng()*.62)*P.rc(a)*.86,p={x:Math.cos(a)*r,z:Math.sin(a)*r};
+    if(P.raw(p.x,p.z)<1)continue;
+    if(dist(p,beach)<50||dist(p,lm)<34||spots.some(s=>dist(s,p)<sep))continue;
+    spots.push(p);
+  }
+  if(!lm||spots.length<5)return null;
+  /* the landmark's own place on the walk: at its foot, on the beach side */
+  const lb=Math.hypot(beach.x-lm.x,beach.z-lm.z),lmN={x:lm.x+(beach.x-lm.x)/lb*9,z:lm.z+(beach.z-lm.z)/lb*9};
+  const nodes=[beach,...spots,lmN];nodes.forEach(n=>n.h=Math.max(1.2,P.raw(n.x,n.z)));
+  const ring=[0,1,2,3,4,5].sort((a,b)=>Math.atan2(nodes[a].z,nodes[a].x)-Math.atan2(nodes[b].z,nodes[b].x));
+  const edges=ring.map((a,i)=>[a,ring[(i+1)%ring.length]]);
+  [...ring].sort((a,b)=>dist(nodes[a],lmN)-dist(nodes[b],lmN)).slice(0,2).forEach(a=>edges.push([a,6]));
+  /* paths: meandering polylines whose height follows the land, smoothed and held to a gentle grade */
+  const segs=[];
+  for(const [ia,ib] of edges){
+    const A=nodes[ia],B=nodes[ib],dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz),n=Math.max(2,Math.ceil(L/4)),px=-dz/L,pz=dx/L;
+    const amp=Math.min(14,L*.13)*(.4+rng()),f1=.8+rng()*1.6,p1=rng()*TAU,pts=[];
+    for(let i=0;i<=n;i++){const s=i/n,off=amp*Math.sin(Math.PI*s)*Math.sin(f1*Math.PI*s+p1);
+      let x=A.x+dx*s+px*off,z=A.z+dz*s+pz*off;const d=P.d(x,z);if(d>.84){x*=.84/d;z*=.84/d;}
+      pts.push({x,z,h:P.raw(x,z)});}
+    const raw=pts.map(p=>p.h);
+    for(let i=1;i<n;i++){let s=0,w=0;for(let k=-4;k<=4;k++){const q=raw[clamp(i+k,0,n)];s+=q;w++;}pts[i].h=s/w;}
+    pts[0].h=A.h;pts[n].h=B.h;
+    const g=Math.max(.22,Math.abs(B.h-A.h)/(L*.95)),ds=L/n;
+    for(let it=0;it<4;it++){
+      for(let i=1;i<n;i++)pts[i].h=clamp(pts[i].h,pts[i-1].h-g*ds,pts[i-1].h+g*ds);
+      for(let i=n-1;i>0;i--)pts[i].h=clamp(pts[i].h,pts[i+1].h-g*ds,pts[i+1].h+g*ds);
+    }
+    for(const p of pts)p.h=Math.max(p.h,1.1);
+    for(let i=0;i<n;i++){const a=pts[i],b=pts[i+1];
+      segs.push({ax:a.x,az:a.z,bx:b.x,bz:b.z,ha:a.h,hb:b.h,x0:Math.min(a.x,b.x)-9,x1:Math.max(a.x,b.x)+9,z0:Math.min(a.z,b.z)-9,z1:Math.max(a.z,b.z)+9});}
+  }
+  const nearPath=(x,z)=>{let bd=1e9,bh=0;
+    for(const s of segs){if(x<s.x0||x>s.x1||z<s.z0||z>s.z1)continue;
+      const ex=s.bx-s.ax,ez=s.bz-s.az,t=clamp(((x-s.ax)*ex+(z-s.az)*ez)/(ex*ex+ez*ez),0,1),d=Math.hypot(x-s.ax-ex*t,z-s.az-ez*t);
+      if(d<bd){bd=d;bh=s.ha+(s.hb-s.ha)*t;}}
+    return[bd,bh];};
+  const pathDist=(x,z)=>{let bd=1e9;for(const s of segs){
+      const ex=s.bx-s.ax,ez=s.bz-s.az,t=clamp(((x-s.ax)*ex+(z-s.az)*ez)/(ex*ex+ez*ez),0,1);bd=Math.min(bd,Math.hypot(x-s.ax-ex*t,z-s.az-ez*t));}return bd;};
+  /* the heightfield, with the paths carved in: a flat walk 5 m wide, blending into the land over a few metres (gullies and causeways) */
+  const H=new Float32Array(N*N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const x=-HALF+i*STEP,z=-HALF+j*STEP;let h=P.raw(x,z);
+    const [d,hp]=nearPath(x,z);let w=1-sm(2.6,7.5,d),ht=hp;
+    for(const n of nodes){const w2=1-sm(5,10.5,Math.hypot(x-n.x,z-n.z));if(w2>w){w=w2;ht=n.h;}}
+    H[j*N+i]=h+(ht-h)*w;
+  }
+  /* every spot reachable on foot, by the same grade rule as walking */
+  const cell=p=>clamp(Math.round((p.z+HALF)/STEP),0,N-1)*N+clamp(Math.round((p.x+HALF)/STEP),0,N-1);
+  const seen=new Uint8Array(N*N),q=[cell(beach)];seen[q[0]]=1;
+  while(q.length){const k=q.pop(),i=k%N,j=(k/N)|0;
+    for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=N||b>=N)continue;const m=b*N+a;
+      if(seen[m]||H[m]<-.3||Math.abs(H[m]-H[k])>MAXG*STEP)continue;seen[m]=1;q.push(m);}}
+  if(nodes.some(n=>!seen[cell(n)]))return null;
+
+  /* ruins: boxes with flat faces. Each also leaves a footprint to walk around and a height to cast a shadow */
+  const ground=(x,z)=>sample(H,x,z);
+  const R=[],B=[];
+  function box(x,y,z,sx,sy,sz,rz=0,ry=0){
+    const c=Math.cos(rz),s=Math.sin(rz),cy=Math.cos(ry),sy_=Math.sin(ry);
+    const rot=(a,b,d)=>{const x1=a*c-b*s,y1=a*s+b*c;return[x1*cy+d*sy_,y1,-x1*sy_+d*cy];};
+    const ex=rot(sx/2,0,0),ey=rot(0,sy/2,0),ez=rot(0,0,sz/2);
+    const Pt=(a,b,d)=>[x+ex[0]*a+ey[0]*b+ez[0]*d,y+ex[1]*a+ey[1]*b+ez[1]*d,z+ex[2]*a+ey[2]*b+ez[2]*d];
+    const nr=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l];};
+    const X=nr(ex),Y=nr(ey),Z=nr(ez),neg=v=>[-v[0],-v[1],-v[2]];
+    const face=(n,a,b,e,f)=>{for(const p of[a,b,e,a,e,f])R.push(p[0],p[1],p[2],n[0],n[1],n[2]);};
+    face(X,Pt(1,-1,-1),Pt(1,1,-1),Pt(1,1,1),Pt(1,-1,1));
+    face(neg(X),Pt(-1,-1,1),Pt(-1,1,1),Pt(-1,1,-1),Pt(-1,-1,-1));
+    face(Y,Pt(-1,1,-1),Pt(-1,1,1),Pt(1,1,1),Pt(1,1,-1));
+    face(neg(Y),Pt(-1,-1,-1),Pt(1,-1,-1),Pt(1,-1,1),Pt(-1,-1,1));
+    face(Z,Pt(-1,-1,1),Pt(1,-1,1),Pt(1,1,1),Pt(-1,1,1));
+    face(neg(Z),Pt(1,-1,-1),Pt(-1,-1,-1),Pt(-1,1,-1),Pt(1,1,-1));
+    const hx=Math.abs(c)*sx/2+Math.abs(s)*sy/2,hy=Math.abs(s)*sx/2+Math.abs(c)*sy/2;
+    B.push({x,z,hx,hz:sz/2,c:Math.cos(ry),s:Math.sin(ry),bot:y-hy,top:y+hy});
+  }
+  const minH=(x,z,r)=>Math.min(ground(x-r,z-r),ground(x+r,z-r),ground(x-r,z+r),ground(x+r,z+r),ground(x,z));
+  const J=a=>(rng()-.5)*a;
+  function pillar(x,z,hgt,ry){
+    const base=minH(x,z,.8)-.6,n=2+(rng()*3|0),dh=(hgt+.6)/n,lean=rng()<.3?J(.12):0;let y=base,w=.95+rng()*.3;
+    for(let i=0;i<n;i++){box(x+J(.08)+Math.sin(lean)*(y-base),y+dh/2,z+J(.08),w,dh*.97,w,lean,ry+J(.3));y+=dh;w*=.95;}
+    if(rng()<.6)box(x,y+.2,z,w+.5,.4,w+.5,lean,ry);
+  }
+  function fallen(x,z,ry){const l=2.2+rng()*1.6,w=.9+rng()*.2;box(x,minH(x,z,1)+w*.35,z,l,w,w,J(.12),ry);}
+  function block(x,z){const s=.8+rng()*1.4;box(x,minH(x,z,s*.5)+s*.3,z,s*(1+rng()*.5),s,s*(.8+rng()*.4),J(.5),rng()*TAU);}
+  function colonnade(x,z,ry){
+    const n=3+(rng()*4|0),gap=3+rng()*.6,dx=Math.sin(ry)*gap,dz=Math.cos(ry)*gap;
+    for(let i=0;i<n;i++){const px=x+dx*(i-n/2),pz=z+dz*(i-n/2);
+      if(rng()<.2)fallen(px+dz*.5,pz-dx*.5,ry+Math.PI/2+J(.6));else pillar(px,pz,rng()<.3?1+rng()*2:3.5+rng()*2.5,ry);}
+  }
+  function wall(x,z,ry){
+    const len=5+rng()*9,hgt=1.2+rng()*2.2,n=3+(rng()*4|0),seg=len/n,dx=Math.sin(ry),dz=Math.cos(ry);
+    for(let i=0;i<n;i++){if(rng()<.2)continue;                          // a gap where the wall fell
+      const o=-len/2+seg*(i+.5),px=x+dx*o,pz=z+dz*o,hh=hgt*(.35+.65*rng()),base=minH(px,pz,seg/2)-.6;
+      box(px,base+(hh+.6)/2,pz,.8,hh+.6,seg*1.02,0,ry);}
+  }
+  function arch(x,z,ry,a){                                               // a gateway you can walk through, along ry
+    const T=.8,leg=2.6+rng(),base=minH(x,z,a+1)-.6,sp=base+.6+leg,rc=a+T/2,K=9,cy=Math.cos(ry),sy=Math.sin(ry);
+    for(const g of[-1,1])box(x+g*rc*cy,(sp+base)/2,z-g*rc*sy,T,sp-base,1,0,ry);
+    for(let i=0;i<K;i++){const th=(i+.5)/K*Math.PI,lx=Math.cos(th)*rc;
+      if(rng()<.12&&i>1&&i<K-2)continue;                                  // a stone missing
+      box(x+lx*cy,sp+Math.sin(th)*rc,z-lx*sy,T,2*rc*Math.sin(Math.PI/(2*K))*1.12,1,th,ry);}
+  }
+  function stele(x,z,ry){const h=2.2+rng()*2.4;box(x,minH(x,z,.6)+h/2-.4,z,1.2,h,.45,J(.15),ry);}
+  /* the landmark: a tall stepped tower on the highest ground, broken at the top */
+  {const g0=minH(lm.x,lm.z,4)-1;let y=g0,w=6.5+rng()*1.5,ry=rng()*TAU;const tiers=5+(rng()*3|0);
+    for(let i=0;i<tiers;i++){const th=(i===0?4+rng()*2:4.5+rng()*3);
+      box(lm.x+J(.4),y+th/2,lm.z+J(.4),w,th,w,0,ry+J(.08));y+=th;
+      if(i<tiers-1){box(lm.x,y+.25,lm.z,w+.9,.5,w+.9,0,ry);y+=.5;}w*=.84;}
+    box(lm.x+w*.2,y+1.4,lm.z,w*.5,2.8,w*.7,.05,ry);box(lm.x-w*.25,y+.6,lm.z+w*.2,w*.4,1.2,w*.4,0,ry);}
+  /* gateways on a few paths */
+  const gates=[];
+  for(let k=0;k<2+(rng()*2|0);k++){const s=segs[(rng()*segs.length)|0],mx=(s.ax+s.bx)/2,mz=(s.az+s.bz)/2;
+    if(nodes.some(n=>Math.hypot(n.x-mx,n.z-mz)<16)||gates.some(g=>Math.hypot(g.x-mx,g.z-mz)<40))continue;
+    gates.push({x:mx,z:mz});arch(mx,mz,Math.atan2(s.bx-s.ax,s.bz-s.az),2+rng()*.6);}
+  /* the rest beside the walk, on fairly flat ground */
+  const placed=[...gates];
+  for(let tries=0,n=0;n<30&&tries<1500;tries++){
+    const a=rng()*TAU,r=Math.sqrt(rng())*P.R*.95,x=Math.cos(a)*r,z=Math.sin(a)*r,h=ground(x,z);
+    if(h<1.3)continue;
+    const f=[ground(x+2.5,z),ground(x-2.5,z),ground(x,z+2.5),ground(x,z-2.5)];if(Math.max(...f)-Math.min(...f)>1.4)continue;
+    const pd=pathDist(x,z);if(pd<5||pd>(rng()<.75?20:70))continue;
+    if(Math.hypot(x-beach.x,z-beach.z)<14||Math.hypot(x-lm.x,z-lm.z)<12||spots.some(s=>Math.hypot(s.x-x,s.z-z)<8)||placed.some(p=>Math.hypot(p.x-x,p.z-z)<10))continue;
+    const ry=rng()*TAU,k=rng();
+    if(k<.22)pillar(x,z,2.5+rng()*4,ry);else if(k<.4)colonnade(x,z,ry);else if(k<.62)wall(x,z,ry);
+    else if(k<.72)arch(x,z,ry,1.4+rng()*.8);else if(k<.82)stele(x,z,ry);
+    else{block(x,z);if(rng()<.7)block(x+J(4),z+J(4));if(rng()<.4)fallen(x+J(5),z+J(5),rng()*TAU);}
+    placed.push({x,z});n++;
+  }
+  const blockers=B.filter(b=>b.bot<ground(b.x,b.z)+1.9);                  // what you walk around (not arch tops)
+  /* shadows and shade, baked once: a long low light, so every ruin and mesa leaves a long shadow */
+  const SH=H.slice();let maxH=0;
+  for(const b of B){const r=Math.hypot(b.hx,b.hz),i0=Math.floor((b.x-r+HALF)/STEP),i1=Math.ceil((b.x+r+HALF)/STEP),j0=Math.floor((b.z-r+HALF)/STEP),j1=Math.ceil((b.z+r+HALF)/STEP);
+    for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(N-1,i1);i++){
+      const dx=-HALF+i*STEP-b.x,dz=-HALF+j*STEP-b.z,u=dx*b.c-dz*b.s,v=dx*b.s+dz*b.c;
+      if(Math.abs(u)<b.hx+.5&&Math.abs(v)<b.hz+.5)SH[j*N+i]=Math.max(SH[j*N+i],b.top);}}
+  for(let k=0;k<SH.length;k++)maxH=Math.max(maxH,SH[k]);
+  const sunAz=P.beachA+(rng()-.5)*1.1,lAz=sunAz+(rng()<.5?-1:1)*(.45+rng()*.3);
+  const SUN=[Math.cos(sunAz)*Math.cos(.115),Math.sin(.115),Math.sin(sunAz)*Math.cos(.115)];
+  const Ld=[Math.cos(lAz)*Math.cos(.38),Math.sin(.38),Math.sin(lAz)*Math.cos(.38)];
+  const lit=(x,y,z,t0)=>{let res=1;
+    for(let t=t0;t<260;){const px=x+Ld[0]*t,py=y+Ld[1]*t,pz=z+Ld[2]*t;if(py>maxH+.5)break;
+      const h=sample(SH,px,pz);res=Math.min(res,6*(py-h)/t);if(res<=0)return 0;t+=.5+t*.05;}
+    return res;};
+  const blur=(()=>{const A=new Float32Array(N*N),O=new Float32Array(N*N),r=5;
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0;for(let k=-r;k<=r;k++)s+=H[j*N+clamp(i+k,0,N-1)];A[j*N+i]=s/(2*r+1);}
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0;for(let k=-r;k<=r;k++)s+=A[clamp(j+k,0,N-1)*N+i];O[j*N+i]=s/(2*r+1);}
+    return O;})();
+  const V=new Float32Array(N*N*8);let o=0;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const k=j*N+i,x=-HALF+i*STEP,z=-HALF+j*STEP,h=H[k];
+    const ax=H[j*N+Math.max(i-1,0)]-H[j*N+Math.min(i+1,N-1)],az=H[Math.max(j-1,0)*N+i]-H[Math.min(j+1,N-1)*N+i],ay=2*STEP,l=Math.hypot(ax,ay,az);
+    const nx=ax/l,ny=ay/l,nz=az/l;
+    V[o++]=x;V[o++]=h;V[o++]=z;V[o++]=nx;V[o++]=ny;V[o++]=nz;
+    V[o++]=h<-1?1:lit(x+nx*.3,h+ny*.3+.05,z+nz*.3,.8);V[o++]=clamp(1-Math.max(blur[k]-h,0)*.075,.45,1);
+  }
+  const RV=new Float32Array(R.length/6*8);
+  for(let a=0,b=0;a<R.length;a+=6){const x=R[a],y=R[a+1],z=R[a+2];RV.set(R.slice(a,a+6),b);
+    RV[b+6]=lit(x+R[a+3]*.3,y+R[a+4]*.3,z+R[a+5]*.3,2.5);RV[b+7]=.62+.38*sm(0,2.5,y-ground(x,z));b+=8;}
+  const yaw0=Math.atan2(-beach.x,-beach.z);                             // facing inland
+  return{seed,P,H,V,RV,nodes,spots,lm,beach,blockers,SUN,L:Ld,yaw0,seaYaw:Math.atan2(SUN[0],SUN[2])};
+}
+
+/* ---------- picture: 3D drawn at twice the grid, averaged down, mapped through two palette ramps with an ordered dither ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const HEAD=`#version 300 es
+precision highp float;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+`;
+/* every pass writes two numbers: brightness, and how far toward the rose ramp (shade, the sky away from the sun) */
+const SKYF=HEAD+`
+uniform float time;uniform vec3 sun;
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+vec2 skyBase(vec3 d){                                   // golden hour: a warm band along the horizon, brightest under the sun
+  vec2 hd=normalize(d.xz+1e-5),hs=normalize(sun.xz);
+  float ah=.5+.5*dot(hd,hs),e=abs(d.y);
+  float v=.24+.08*ah+.36*exp(-e*5.)*(.3+.7*ah*ah)+.14*exp(-e*1.5)*ah*ah;
+  float m=.8*(1.-ah)*exp(-e*1.5)+.45*smoothstep(.15,.8,e);
+  return vec2(v,m);
+}
+float clouds(vec3 d,out float lit){                     // long bands of cloud low over the horizon
+  lit=0.;if(d.y<.012)return 0.;
+  vec2 uv=d.xz/(d.y+.08)*1.1+vec2(time*.003,0.);
+  float n=n2(uv*vec2(1.,5.))*.55+n2(uv*vec2(2.3,11.)+3.1)*.3+n2(uv*vec2(5.,23.)+7.)*.15;
+  float band=smoothstep(.012,.05,d.y)*(1.-smoothstep(.16,.32,d.y));
+  float s=max(dot(normalize(d.xz),normalize(sun.xz)),0.);
+  lit=.15+.65*pow(s,4.)+.2*smoothstep(.62,.8,n)*s*s;
+  return smoothstep(.52,.72,n)*band;
+}
+vec2 sky(vec3 d){
+  vec2 b=skyBase(d);float s=dot(d,sun),lit;
+  b.x+=.18*smoothstep(.95,.9993,s)+.22*pow(max(s,0.),300.);
+  float c=clouds(d,lit);b=mix(b,vec2(.26+.6*lit,.75*(1.-lit)),c*.9);
+  float disc=smoothstep(.99935,.9996,s)*(1.-.5*c);
+  return mix(b,vec2(1.,0.),disc);
+}
+vec2 haze(vec3 dir){vec3 h=normalize(vec3(dir.x,.025,dir.z));vec2 b=skyBase(h);b.x+=.14*smoothstep(.9,1.,dot(h,sun));return b;}
+`;
+const FS_SKY=SKYF+`
+uniform vec2 sres,tn;uniform vec3 cr,cu,cf;out vec4 o;
+void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);o=vec4(sky(d),0,1);}`;
+const VS_MESH=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aS;
+uniform mat4 vp;out vec3 vP;out vec3 vN;out vec2 vS;
+void main(){vP=aP;vN=aN;vS=aS;gl_Position=vp*vec4(aP,1);}`;
+const FS_MESH=SKYF+`
+uniform vec3 eye,L;uniform float mat;
+in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
+void main(){
+  if(vP.y<0.)discard;                                    // under the sea, which draws its own shallows
+  vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist,n=normalize(vN);
+  float dif=max(dot(n,L),0.)*vS.x,steep=1.-smoothstep(.55,.9,n.y);
+  float v=.07+.74*dif+.15*(.5+.5*n.y)*vS.y;
+  if(mat<.5){
+    float band=sin(vP.y*2.4+1.5*sin(vP.x*.05+vP.z*.04));
+    v=v*(1.+.07*steep*band)+.035*steep*band+.02*steep*(n2(vP.xz*.6+vP.y*.3)-.5);   // bands in the sandstone, seen in the shade too
+    v+=.06*(1.-smoothstep(1.6,3.,vP.y))*smoothstep(.85,.97,n.y)*(.4+.6*vS.x);  // pale sand above the water
+    v*=mix(.8,1.,vS.y)*(1.+.06*(n2(vP.xz*.15)-.5));                          // faint mottling
+  }else v=v*.9+.05;
+  float m=.85*(1.-smoothstep(.04,.4,dif));               // the shade turns rose
+  float fog=smoothstep(25.,700.,dist)*.8;
+  vec2 hz=haze(dir);
+  o=vec4(mix(vec2(v,m),hz,fog),0,1);
+}`;
+const FS_SEA=SKYF+`
+uniform vec3 eye;uniform float hw;uniform sampler2D hmap;
+in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
+vec2 wv(vec2 p,vec2 k,float a,float w,float t){float ph=dot(p,k)-w*t;return a*k*cos(ph);}
+void main(){
+  vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist;vec2 p=vP.xz;float t=time;
+  /* gentle waves in the normals only; small ones fade out first with distance, so the far sea doesn't shimmer */
+  float f1=1.-smoothstep(30.,260.,dist),f2=1.-smoothstep(12.,90.,dist);
+  vec2 g=wv(p,vec2(.38,.22),.22,.9,t)+wv(p,vec2(-.2,.52),.12,1.1,t);
+  g*=1.-smoothstep(200.,1600.,dist)*.85;
+  g+=(wv(p,vec2(1.1,-.7),.045,1.9,t)+wv(p,vec2(.6,1.5),.03,2.3,t))*f1;
+  g+=(wv(p,vec2(-2.3,1.7),.012,3.1,t)+wv(p,vec2(2.9,1.4),.008,3.6,t))*f2;
+  vec3 n=normalize(vec3(-g.x,1.,-g.y));
+  vec3 r=reflect(dir,n);r.y=abs(r.y);
+  float fr=.3+.7*pow(1.-max(dot(-dir,n),0.),4.);
+  vec2 s=sky(r);
+  float v=mix(.07,s.x*.92,fr),m=mix(.55,s.y,fr);
+  float sp=dot(r,sun),glint=pow(max(sp,0.),700.)*1.6+.18*pow(max(sp,0.),60.);   // the sun's road across the water
+  v+=glint;m*=1.-clamp(glint*2.,0.,1.);
+  /* shallows: the sand shows through near the shore, and foam laps at the edge */
+  vec2 uv=(p+hw)/(2.*hw);float h=-9.;
+  if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.)h=texture(hmap,uv).r;
+  float depth=-h,sh=1.-smoothstep(0.,3.,depth);
+  v=mix(v,.4+.1*fr,sh*.55);m=mix(m,.25,sh*.5);
+  float lap=.5+.5*sin(t*.75-depth*2.4+n2(p*.08)*4.);
+  float foam=(1.-smoothstep(.0,.25+.45*lap,depth))*(.55+.45*n2(p*.9+vec2(t*.3,0.)));
+  v=mix(v,.9,foam*.75);m*=1.-foam*.7;
+  float fog=smoothstep(60.,1500.,dist)*.7;
+  o=vec4(mix(vec2(v,m),haze(dir),fog),0,1);
+}`;
+const VS_PT=`#version 300 es
+layout(location=0) in vec4 aA;
+uniform mat4 vp;uniform vec3 eye;uniform float time,psz;
+out float vA;flat out float vK;
+void main(){
+  vec3 p;vK=aA.w>=2.?1.:0.;
+  if(aA.w<2.){                                            // warm dust, rising slowly around you
+    vec3 q=aA.xyz+vec3(sin(time*.21+aA.w*30.)*1.2,time*.32,cos(time*.17+aA.w*40.)*1.2);
+    p=eye+mod(q-eye,36.)-18.;
+    float d=length(p-eye);vA=.8*(1.-smoothstep(5.,18.,d))*smoothstep(.6,2.,d);
+  }else{p=aA.xyz+vec3(0,1.3+.15*sin(time*1.3),0);vA=1.;}  // debug: a glyph spot
+  gl_Position=vp*vec4(p,1);
+  float d=length(p-eye);gl_PointSize=vK>.5?clamp(psz*40./d,3.,14.):clamp(psz*3./d,1.,3.);
+}`;
+const FS_PT=HEAD+`
+in float vA;flat in float vK;out vec4 o;
+void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(vK>.5?1.:.82,vK>.5?0.:.2,0,1);}`;
+const FS_COMP=HEAD+`
+uniform vec2 res,sres;uniform float px,D,shown,dim,time;uniform sampler2D scene;out vec4 o;
+vec3 ramp(float v,float m){
+  vec3 A[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
+  vec3 B[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.54,.31,.43),vec3(.79,.48,.42),vec3(.90,.72,.55),vec3(.91,.86,.75));
+  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
+  return mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),clamp(m,0.,1.));
+}
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
+  vec2 s=texture(scene,(vec2(dc.x,sres.y-1.-dc.y)+.5)/sres).rg;          // the average of four scene pixels
+  float bay=bayer4(dc);
+  vec3 col=ramp(floor(s.x*9.+bay)/9.,s.y);
+  float rr=length(frag-res*.5)/(min(res.x,res.y)*.62);
+  col*=dim*(1.-.42*pow(length(frag/res-.5)*1.25,2.));                    // vignette
+  col=mix(vec3(.09,.071,.055),col,step(bay+.001,clamp(shown*2.4-rr*.9,0.,1.)));   // dithered reveal from the centre
+  col+=(hash(dc+fract(time))-.5)*.02;                                     // faint grain
+  o=vec4(col,1);
+}`;
+function program(vs,fs,names){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
+}
+const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf','time','sun']);
+const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','time','sun']);
+const SEA=program(VS_MESH,FS_SEA,['vp','eye','time','sun','hw','hmap']);
+const PT=program(VS_PT,FS_PT,['vp','eye','time','psz']);
+const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','time','scene']);
+const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges when you turn
+const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
+gl.bindTexture(gl.TEXTURE_2D,tex);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+const htex=gl.createTexture();
+let W,H_,D,px,sw,sh;
+function resize(){                       // re-lay out only; never lose the player's state here
+  W=innerWidth;H_=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(W*d);cv.height=Math.round(H_*d);px=cv.width/W;
+  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H_)/300)));
+  sw=Math.ceil(W/D);sh=Math.ceil(H_/D);
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw*SS,sh*SS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,sw*SS,sh*SS);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
+}
+function vao(data,layout,idx){
+  const v=gl.createVertexArray();gl.bindVertexArray(v);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  const per=layout.reduce((a,n)=>a+n,0);let off=0;
+  layout.forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,per*4,off);off+=n*4;});
+  let ib=null;if(idx){ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);}
+  gl.bindVertexArray(null);
+  return{v,b,ib,n:idx?idx.length:data.length/per};
+}
+const freeVao=m=>{if(!m)return;gl.deleteVertexArray(m.v);gl.deleteBuffer(m.b);if(m.ib)gl.deleteBuffer(m.ib);};
+const GRID_I=(()=>{const I=new Uint16Array((N-1)*(N-1)*6);let o=0;
+  for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const a=j*N+i;
+    if((i+j)&1){I[o++]=a;I[o++]=a+N;I[o++]=a+1;I[o++]=a+1;I[o++]=a+N;I[o++]=a+N+1;}
+    else{I[o++]=a;I[o++]=a+N;I[o++]=a+N+1;I[o++]=a;I[o++]=a+N+1;I[o++]=a+1;}}
+  return I;})();
+const SEA_V=(()=>{const E=30000;return vao(new Float32Array([-E,0,-E,0,1,0,1,1, E,0,-E,0,1,0,1,1, E,0,E,0,1,0,1,1, -E,0,-E,0,1,0,1,1, E,0,E,0,1,0,1,1, -E,0,E,0,1,0,1,1]),[3,3,2]);})();
+const DUST=(()=>{const a=[];for(let i=0;i<340;i++)a.push(Math.random()*36,Math.random()*36,Math.random()*36,Math.random());return vao(new Float32Array(a),[4]);})();
+let I=null,GT=null,GR=null,GS=null;
+function show(island){
+  freeVao(GT);freeVao(GR);freeVao(GS);I=island;
+  GT=vao(I.V,[3,3,2],GRID_I);GR=I.RV.length?vao(I.RV,[3,3,2]):null;
+  GS=vao(new Float32Array(I.spots.flatMap(s=>[s.x,sample(I.H,s.x,s.z),s.z,2])),[4]);
+  gl.bindTexture(gl.TEXTURE_2D,htex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.R16F,N,N,0,gl.RED,gl.FLOAT,I.H);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  S.x=I.beach.x;S.z=I.beach.z;S.y=sample(I.H,S.x,S.z)+EYE;S.vx=S.vz=0;
+  S.yaw=began?I.yaw0:I.seaYaw;S.pitch=began?-.04:.02;
+}
+
+/* ---------- sound: the sea on the shore, the island's wind, your steps ---------- */
+const Snd={ac:null,
+  init(){
+    if(this.ac)return;
+    const ac=this.ac=Calmwell.audio.context();
+    const master=Calmwell.audio.master(ac,{gain:.9,fade:3});
+    Calmwell.audio.ambience(ac,master.ambient,{wind:.55,hum:[98,146.83],humLevel:.25});
+    const sr=ac.sampleRate,buf=ac.createBuffer(1,sr*4,sr),d=buf.getChannelData(0);let l=0;
+    for(let i=0;i<d.length;i++){l+=.3*((Math.random()*2-1)-l);d[i]=l*1.8;}
+    this.noise=buf;
+    /* the sea: filtered noise that swells and falls like waves on sand; louder near the shore */
+    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=400;lp.Q.value=.4;
+    const sw=ac.createGain(),near=ac.createGain();sw.gain.value=.25;near.gain.value=0;
+    src.connect(lp).connect(sw).connect(near).connect(master.ambient);src.start();
+    this.lp=lp;this.sw=sw;this.near=near;this.nextWave=ac.currentTime+.5;
+    this.fx=master.effects;
+    setInterval(()=>this.tick(),200);
+  },
+  tick(){
+    const ac=this.ac;if(ac.state!=='running')return;
+    if(ac.currentTime+.4>this.nextWave){                          // one wave: a rush up the sand, a long hiss back
+      const t=Math.max(this.nextWave,ac.currentTime+.05),up=1.6+Math.random()*.8,dn=3.4+Math.random()*1.6,pk=.75+Math.random()*.25;
+      this.sw.gain.setTargetAtTime(pk,t,up/3);this.sw.gain.setTargetAtTime(.22,t+up,dn/3);
+      this.lp.frequency.setTargetAtTime(1100+Math.random()*500,t,up/3);this.lp.frequency.setTargetAtTime(380,t+up,dn/3);
+      this.nextWave=t+up+dn+Math.random()*1.5;
+    }
+  },
+  update(seaNear){if(this.ac)this.near.gain.setTargetAtTime(.05+.3*seaNear,this.ac.currentTime,.8);},
+  step(stone,pan){                                                // a soft footfall: sand hisses, stone clicks a little
+    const ac=this.ac;if(!ac||ac.state!=='running')return;
+    const t=ac.currentTime+.01,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createStereoPanner();
+    s.buffer=this.noise;b.type='bandpass';b.frequency.value=stone?1500+Math.random()*300:650+Math.random()*150;b.Q.value=stone?1.6:.8;p.pan.value=pan;
+    const lv=stone?.05:.04;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lv,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+(stone?.09:.16));
+    s.connect(b).connect(g).connect(p).connect(this.fx);s.start(t,Math.random()*3);s.stop(t+.2);
+  }
+};
+
+/* ---------- haptics: Vibration API; iOS Safari taps through a hidden switch ---------- */
+const Hap={on:true,lab:null,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p){if(!this.on)return;try{
+    if('vibrate' in navigator){navigator.vibrate(p);return;}
+    if(this.ios)this.tap();
+  }catch(e){}}
+};
+
+/* ---------- walking: 4 m/s at full stick, eased; steep ground, deep water and ruins stop you, and you slide along them ---------- */
+const EYE=1.6,SPEED=4;
+const S={x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0};
+let began=false,startT=0,turnTo=null,stride=0,foot=1,shownV=0,regen=false;
+const now=()=>performance.now()/1000;
+const say=Calmwell.line(lineEl);
+function free(x0,z0,x1,z1){
+  const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz);if(l<1e-6)return true;
+  const ux=dx/l,uz=dz/l,h0=sample(I.H,x0,z0),h1=sample(I.H,x0+ux*.9,z0+uz*.9),g=(h1-h0)/.9;
+  if(g>MAXG||g<-1.3||h1<-.35)return false;
+  for(const b of I.blockers){const ex=x1-b.x,ez=z1-b.z;if(ex*ex+ez*ez>(b.hx+b.hz+1)**2)continue;
+    const u=ex*b.c-ez*b.s,v=ex*b.s+ez*b.c;if(Math.abs(u)<b.hx+.35&&Math.abs(v)<b.hz+.35)return false;}
+  return true;
+}
+const keys=new Set();
+let inX=0,inY=0;
+function step(dt,t){
+  /* a new island: fade out, build it, fade back in */
+  if(regen){shownV=Math.max(0,shownV-dt*2.2);if(shownV===0){show(build((Math.random()*1e9)|0));regen=false;if(began)turnTo=null;}}
+  else shownV=Math.min(1,shownV+dt*(began?.9:.5));
+  if(!I)return;
+  let mx=0,my=0;
+  if(!began){S.yaw=I.seaYaw+(still?0:.4*Math.sin(t*.06));}           // behind the intro: looking out to the sun, slowly around
+  else{
+    if(pidW!==null){mx=inX;my=inY;}
+    else{mx=(keys.has('r')?1:0)-(keys.has('l')?1:0);my=(keys.has('u')?1:0)-(keys.has('d')?1:0);}
+    const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m;}
+    if(turnTo!==null){const d=angD(turnTo,S.yaw);S.yaw+=d*Math.min(1,dt*1.3);if(Math.abs(d)<.01)turnTo=null;}
+  }
+  const fx=Math.sin(S.yaw),fz=Math.cos(S.yaw),rx=-fz,rz=fx;
+  const tx=(fx*my+rx*mx)*SPEED,tz=(fz*my+rz*mx)*SPEED;
+  const k=Math.min(1,dt*(mx||my?5:7));S.vx+=(tx-S.vx)*k;S.vz+=(tz-S.vz)*k;
+  const sp=Math.hypot(S.vx,S.vz);
+  if(sp>.02){
+    let moved=false;
+    for(const a of[0,.45,-.45,.9,-.9,1.3,-1.3]){                         // straight on, or slide along what stops you
+      const c=Math.cos(a),s=Math.sin(a),vx=(S.vx*c-S.vz*s)*Math.cos(a),vz=(S.vx*s+S.vz*c)*Math.cos(a);
+      const nx=S.x+vx*dt,nz=S.z+vz*dt;
+      if(free(S.x,S.z,nx,nz)){S.x=nx;S.z=nz;if(a){S.vx=vx;S.vz=vz;}moved=true;break;}
+    }
+    if(!moved){S.vx*=.5;S.vz*=.5;}
+    stride+=sp*dt;
+    if(stride>1.45){stride=0;foot=-foot;const g=sample(I.H,S.x,S.z);Snd.step(g>3.2,foot*.12);}
+  }
+  if(!S.fly){const gy=sample(I.H,S.x,S.z)+EYE;S.y+=(gy-S.y)*Math.min(1,dt*10);}
+  Snd.update(sm(.55,1,I.P.d(S.x,S.z)));
+}
+
+/* ---------- drawing ---------- */
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l];};
+function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=t/asp;m[5]=t;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m;}
+function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+let fovH=0;
+function render(t){
+  const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(40*Math.PI/180)/asp),50*Math.PI/180,85*Math.PI/180),ty=Math.tan(fy/2);
+  fovH=2*Math.atan(ty*asp);
+  const cp=Math.cos(S.pitch),f=[Math.sin(S.yaw)*cp,Math.sin(S.pitch),Math.cos(S.yaw)*cp];
+  const r=norm(cross(f,[0,1,0])),u=cross(r,f),e=[S.x,S.y,S.z],tt=still?0:t;
+  const VP=mul(persp(fy,asp,.08,3000),look(e,r,u,f));
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw*SS,sh*SS);
+  gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+  gl.bindVertexArray(null);gl.useProgram(SKY.p);
+  gl.uniform2f(SKY.u.sres,sw*SS,sh*SS);gl.uniform2f(SKY.u.tn,ty*asp,ty);gl.uniform3fv(SKY.u.cr,r);gl.uniform3fv(SKY.u.cu,u);gl.uniform3fv(SKY.u.cf,f);
+  gl.uniform1f(SKY.u.time,tt);gl.uniform3fv(SKY.u.sun,I.SUN);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  /* the sea first, with no depth: everything above the water is drawn over it, and the land under it is left out */
+  gl.useProgram(SEA.p);
+  gl.uniformMatrix4fv(SEA.u.vp,false,VP);gl.uniform3fv(SEA.u.eye,e);gl.uniform1f(SEA.u.time,tt);gl.uniform3fv(SEA.u.sun,I.SUN);gl.uniform1f(SEA.u.hw,HALF+STEP/2);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,htex);gl.uniform1i(SEA.u.hmap,0);
+  gl.bindVertexArray(SEA_V.v);gl.drawArrays(gl.TRIANGLES,0,SEA_V.n);
+  gl.enable(gl.DEPTH_TEST);gl.useProgram(MESH.p);
+  gl.uniformMatrix4fv(MESH.u.vp,false,VP);gl.uniform3fv(MESH.u.eye,e);gl.uniform3fv(MESH.u.L,I.L);gl.uniform3fv(MESH.u.sun,I.SUN);gl.uniform1f(MESH.u.time,tt);
+  gl.uniform1f(MESH.u.mat,0);gl.bindVertexArray(GT.v);gl.drawElements(gl.TRIANGLES,GT.n,gl.UNSIGNED_SHORT,0);
+  if(GR){gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(GR.v);gl.drawArrays(gl.TRIANGLES,0,GR.n);}
+  gl.depthMask(false);gl.useProgram(PT.p);
+  gl.uniformMatrix4fv(PT.u.vp,false,VP);gl.uniform3fv(PT.u.eye,e);gl.uniform1f(PT.u.time,tt);gl.uniform1f(PT.u.psz,sh*SS/270);
+  gl.bindVertexArray(DUST.v);gl.drawArrays(gl.POINTS,0,DUST.n);
+  if(debug){gl.bindVertexArray(GS.v);gl.drawArrays(gl.POINTS,0,GS.n);}
+  gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
+  gl.uniform1f(CP.u.shown,still&&!regen?Math.ceil(shownV):shownV);gl.uniform1f(CP.u.dim,began?1:.6);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+
+/* ---------- input. Touch: the left half walks with a floating stick, the right half looks like a trackpad.
+   Mouse: drag anywhere to look; WASD or arrows walk. Looking follows the finger one to one, faster drags turn further ---------- */
+const stick=$('#stick'),nub=$('#nub');
+const stickR=()=>Math.min(70,Math.min(W,H_)*.13);
+let pidW=null,pidL=null,ax0=0,ay0=0,lx=0,ly=0,lt=0,lspd=0;
+function moveStick(e){
+  let dx=e.clientX-ax0,dy=e.clientY-ay0;const r=stickR(),l=Math.hypot(dx,dy);
+  if(l>r){ax0+=dx*(1-r/l);ay0+=dy*(1-r/l);dx*=r/l;dy*=r/l;}           // the stick follows a finger that goes past its edge
+  const m=Math.hypot(dx,dy)/r,dead=.12;                               // a small dead zone, then a smooth ramp up to full speed
+  const s=m<dead?0:sm(0,1,(m-dead)/(1-dead))/Math.max(m,1e-6);
+  inX=dx/r*s;inY=-dy/r*s;
+  Object.assign(stick.style,{width:2*r+'px',height:2*r+'px',transform:`translate(${ax0-r}px,${ay0-r}px)`});
+  nub.style.transform=`translate(${ax0+dx}px,${ay0+dy}px)`;
+}
+function lookBy(e){
+  const t=e.timeStamp/1000,dx=e.clientX-lx,dy=e.clientY-ly,dtt=Math.max(t-lt,.004);
+  lspd+=(Math.hypot(dx,dy)/dtt-lspd)*.35;lx=e.clientX;ly=e.clientY;lt=t;
+  const k=fovH/W*(1+5*sm(500,3200,lspd));                             // one to one when slow; a flick turns you round
+  S.yaw-=dx*k;S.pitch=clamp(S.pitch-dy*k*.85,-1.2,1.2);turnTo=null;
+}
+cv.addEventListener('pointerdown',e=>{
+  if(!began)return;
+  if(e.pointerType!=='mouse'&&e.clientX<W/2){
+    if(pidW!==null)return;
+    pidW=e.pointerId;ax0=e.clientX;ay0=e.clientY;moveStick(e);document.body.classList.add('walk');
+  }else{
+    if(pidL!==null)return;
+    pidL=e.pointerId;lx=e.clientX;ly=e.clientY;lt=e.timeStamp/1000;lspd=0;
+  }
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId===pidW)moveStick(e);
+  else if(e.pointerId===pidL)for(const c of e.getCoalescedEvents?.()||[e])lookBy(c);
+});
+const release=e=>{
+  if(e.pointerId===pidW){pidW=null;inX=inY=0;document.body.classList.remove('walk');}
+  if(e.pointerId===pidL)pidL=null;
+};
+cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+const KEY={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
+addEventListener('keydown',e=>{const k=KEY[e.code];if(k&&began){keys.add(k);e.preventDefault();}});
+addEventListener('keyup',e=>{const k=KEY[e.code];if(k)keys.delete(k);});
+addEventListener('blur',()=>keys.clear());
+
+/* ---------- shared UI ---------- */
+Calmwell.menu($('#cog'),{hap:Hap});                                  // nothing is saved
+Calmwell.panel($('#howB'),$('#how'));
+Calmwell.homeTitle($('#brand'));
+const touch=matchMedia('(pointer:coarse)').matches;
+$('#go').onclick=()=>{
+  try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
+  began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');
+  turnTo=I.yaw0;S.pitch=-.04;say(tr(touch?'say.touch':'say.keys'));
+};
+$('#newB').onclick=()=>{if(!regen)regen=true;};
+
+let last=now();
+function frame(){
+  const t=now(),dt=Math.min(.05,t-last);last=t;
+  step(dt,t);if(I)render(t);
+  requestAnimationFrame(frame);
+}
+resize();addEventListener('resize',resize);
+show(build((Math.random()*1e9)|0));
+if(debug)window.__shore={S,get I(){return I;},build,show,sample,begin:()=>$('#go').click(),renew:s=>show(build(s)),
+  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render};
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

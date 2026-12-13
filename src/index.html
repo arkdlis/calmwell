@@ -144,6 +144,7 @@ const GAMES=[
  {id:'breath',m:7,zoom:1,path:'breath/'},
  {id:'loom',m:11,zoom:1,path:'loom/'},
  {id:'soar',m:12,zoom:1,path:'soar/'},
+ {id:'shore',m:14,zoom:1,path:'shore/'},
  {id:'mandala',m:8,zoom:1,path:'mandala/'},
  {id:'ripples',m:6,zoom:1,path:'ripples/'},
  {id:'duets',m:9,zoom:1,path:'duets/'},
@@ -165,10 +166,10 @@ const NOTES=[196,246.94,277.18,293.66,369.99,440,493.88,554.37];
 /* categories: Featured first, then one per kind. Every game except Breath lives in exactly one kind category;
    Breath (Practice) is only in Featured. Browsing runs through them as one loop: Featured → Music → Puzzles → Arcade → Featured. */
 const CATS=[
- {id:'featured',g:['breath','loom','ripples','soar','grove','umbra','nonogram','sweeper']},
+ {id:'featured',g:['breath','loom','ripples','soar','shore','grove','umbra','nonogram','sweeper']},
  {id:'music',g:['loom','mandala','ripples','duets','resonance']},
  {id:'puzzles',g:['umbra','grove','nonogram','sweeper','chain','threads']},
- {id:'arcade',g:['soar','breakout']}
+ {id:'arcade',g:['soar','shore','breakout']}
 ];
 const SEQ=CATS.flatMap((c,ci)=>c.g.map((id,k)=>({c:ci,k,g:gi(id)})));   // every stop of the loop: category, place in it, game
 const L=SEQ.length;
@@ -193,6 +194,7 @@ const GLYPH={
  10:`<circle cx="9" cy="15" r="5.6"/><circle cx="18.6" cy="6.8" r="2.6"/><path d="M9 9.4V3.2M9 6.6 6.4 4M9 5.4l2.4-2.4"/>${dot(15.6,12.4,.9)}${dot(17.6,11.2,.9)}${dot(19.6,10.4,.9)}`,
  12:`<path d="M12 9.2c.8 0 1.3.6 1.3 1.5C15.8 8 18.800 6 23 5.600l-2.800 2.100 2.300.1-2.900 1.800 1.9.4c-2.300 2-5 3-7.900 3.200l1.300 5.300-2.100-.9-.8 1.100-.8-1.100-2.100.9 1.300-5.300C7.500 13 4.800 12 2.500 10l1.9-.4-2.900-1.800 2.300-.1L1 5.600c4.200.4 7.200 2.400 9.700 5.100 0-.9.5-1.500 1.300-1.500z" stroke-linejoin="round"/>`,
  13:`<path d="M3.5 17.5 8 10.5l5.500 3L16 6.500M8 10.500 6.500 4.500" opacity=".6"/>${dot(3.5,17.5,1.5)}${dot(8,10.5,1.8)}${dot(13.5,13.5,1.5)}${dot(6.5,4.5,1.2)}<path d="M16 2.2c.4 2.9 1.400 3.900 4.300 4.300-2.900.4-3.900 1.400-4.300 4.300-.4-2.900-1.400-3.900-4.300-4.300 2.900-.4 3.9-1.400 4.3-4.300z" fill="currentColor" stroke="none"/>${dot(20,18,.8)}`,
+ 14:`<path d="M2.5 17h19M4.5 20h5M14 20h4.5"/><path d="M4.5 17a3.5 3.5 0 0 1 7 0" opacity=".55"/><path d="M12.5 17v-3h2.5v-2h2V5.5h1.2V12h1.3v5" stroke-linejoin="round"/>${dot(9,9.5,.9)}`,
  11:`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" opacity=".45"/><path d="M12 3v1.8M21 12h-1.8M12 21v-1.8M3 12h1.8M15.2 8.8l2.4-2.4"/>${dot(12,12,1.3)}`
 };
 let tiles=[];
@@ -751,13 +753,61 @@ vec3 m13(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   }
   return mix(col,o,step(bay+.001,edge));
 }
+/* 14 Shore: an island of flat-topped mesas and a tall tower, seen from the sea at sunset. The sun's road glitters on the water,
+   and now and then a glyph flares on the island. One brightness per pixel, through the stone ramp in the light and the rose ramp in the shade. */
+float shoreH(float x){                                     // the island's skyline above the horizon
+  float h=.035*smoothstep(-1.05,-.9,x)*(1.-smoothstep(1.,1.12,x));
+  h+=.075*smoothstep(-.78,-.7,x)*(1.-smoothstep(-.2,-.12,x));
+  h+=.13*smoothstep(-.32,-.25,x)*(1.-smoothstep(.36,.44,x));
+  h+=.05*smoothstep(.36,.44,x)*(1.-smoothstep(.78,.86,x));
+  float tw=abs(x+.06);                                     // the tower, stepped, broken at the top
+  h=max(h,step(tw,.05)*.3);h=max(h,step(tw,.038)*.44);h=max(h,step(tw,.028)*.55-step(.0,x+.06)*.03);
+  return h*1.3;}
+vec3 m14(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  vec2 fr=u/vec2(1.5,1.08);
+  float edge=1.-smoothstep(.72,1.04,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25));
+  if(edge<=0.)return col;
+  u.y-=.2;                                                 // the horizon, a little below the middle
+  const vec2 SUN=vec2(-.62,-.16);
+  float ds=length(u-SUN),aw=smoothstep(.2,1.6,abs(u.x-SUN.x)),v,m;
+  if(u.y<0.){
+    v=.22+.4*exp(u.y*3.2)*(1.-.35*aw)+.24*exp(-ds*ds*6.);
+    vec2 cq=vec2(u.x*1.1-t*.02,(u.y+u.x*.03)*14.);
+    float cn=noise(cq)*.62+noise(cq*vec2(2.3,2.1)+3.1)*.38;
+    float cl=smoothstep(.52,.64,cn)*smoothstep(-.95,-.55,u.y)*(1.-smoothstep(-.2,-.06,u.y));
+    v=mix(v,.24+.5*exp(-ds*ds*1.4),cl*.9);
+    m=.75*aw*exp(u.y*1.5)+.4*smoothstep(-.2,-.9,u.y);
+    v=mix(v,.97,step(ds,.1));m*=step(.1,ds);
+  }else{
+    float d=u.y;
+    v=.1+.42*exp(-d*5.)*(1.-.4*aw);m=.55*aw;
+    float road=exp(-pow((u.x-SUN.x)/(.05+.45*d),2.));    // the sun's road, broken into glints
+    float gl=noise(vec2(u.x*26./(.15+d*2.),d*140./(.2+d)-t*1.3));
+    v+=road*(.18+.55*smoothstep(.55,.75,gl));m*=1.-road;
+    float rh=shoreH(u.x+.012*sin(d*110.-t*1.6))*.55;      // the island's reflection, broken by the swell
+    if(d<rh)v=mix(v,.15,.55),m=mix(m,.7,.55);
+  }
+  float h=shoreH(u.x);
+  if(u.y<0.&&-u.y<h){                                      // the island: lit on the sun's side, rose in the shade
+    float lit=smoothstep(.0,.06,-u.y)*(1.-smoothstep(-.4,.4,u.x))*.5;
+    v=.24+.36*lit+.05*sin(u.y*150.);m=.85-.7*lit;
+    if(-u.y>h-.01)v+=.18*(1.-aw);                          // a warm rim along the tops
+  }
+  vec3 pic=mix(sRamp(floor(v*10.+bay)/10.),uRamp(floor(v*10.+bay)/10.),clamp(m,0.,1.));
+  /* a glyph on the high mesa: dim, then a flare as a gust reaches it */
+  vec2 gp=vec2(.2,-.22-.015*sin(t*.7));
+  float gk=exp(-mod(t+1.5,5.5)*1.3),gd=length(u-gp);
+  pic=mix(pic,CREAM,step(gd,e*(1.1+1.2*gk))*(.35+.65*gk));
+  pic+=GLOW*.5*gk*exp(-pow(gd/.07,2.))*step(bay+.001,.9);
+  return mix(col,pic,step(bay+.001,edge));
+}
 vec3 motif(float id,vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   if(id<.5)return m0(u,e,t,F,col,bay,dc);if(id<1.5)return m1(u,e,t,F,col,bay,dc);if(id<2.5)return m2(u,e,t,F,col,bay,dc);
   if(id<3.5)return m3(u,e,t,F,col,bay,dc);if(id<4.5)return m4(u,e,t,F,col,bay,dc);if(id<5.5)return m5(u,e,t,F,col,bay,dc);
   if(id<6.5)return m6(u,e,t,F,col,bay,dc);if(id<7.5)return m7(u,e,t,F,col,bay,dc);if(id<8.5)return m8(u,e,t,F,col,bay,dc);
   if(id<9.5)return m9(u,e,t,F,col,bay,dc);if(id<10.5)return m10(u,e,t,F,col,bay,dc);if(id<11.5)return m11(u,e,t,F,col,bay,dc);
-  if(id<12.5)return m12(u,e,t,F,col,bay,dc);
-  return m13(u,e,t,F,col,bay,dc);
+  if(id<12.5)return m12(u,e,t,F,col,bay,dc);if(id<13.5)return m13(u,e,t,F,col,bay,dc);
+  return m14(u,e,t,F,col,bay,dc);
 }
 
 void main(){

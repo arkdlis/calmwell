@@ -18,6 +18,7 @@ Featured games first, in launcher order, then the rest.
 | Loom | Music | Weave a song from five instruments around a fire. |
 | Ripples | Music | A rhythm echo game. |
 | Soar | Arcade | Glide over a canyon at dusk and thread the old stone arches. |
+| Shore | Arcade | Walk a bare island at sunset and find hidden glyphs by ear (prototype). |
 | Grove | Puzzles | Send swarms of seeds between drifting islands and win back the land. |
 | Umbra | Puzzles | Link stars of one kind over a night desert to light it up. |
 | Nonogram | Puzzles | Fill squares to reveal a picture, using the numbers as clues. |
@@ -93,7 +94,7 @@ If the screen or a button already shows it (a muted icon, a filled dot, a new bo
 
 Text and fine detail (clue numbers, notes, stars) may be drawn sharp on top, often on a second canvas.
 
-**3D scenes** (Soar, Umbra) render the world into the coarse grid and map its brightness through a palette ramp (night, plum or ember, glow, cream) with fewer, more visible dither steps. The shell around them is the same.
+**3D scenes** (Soar, Umbra, Shore) render the world into the coarse grid and map its brightness through a palette ramp (night, plum or ember, glow, cream) with fewer, more visible dither steps. The shell around them is the same.
 
 The launcher logo is the mark: the same fog gathered into a round, slowly breathing field on a dark ground. It lives in the shader in `src/index.html`.
 
