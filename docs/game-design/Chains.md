@@ -1,6 +1,6 @@
 # Chains
 
-*Thinking.* A match puzzle played by drawing: drag a line through touching orbs of one colour, release, and they clear while new ones fall in. It goes on endlessly, in rounds that each set one gentle goal. There is no timer, no move limit and no way to lose. Polish title: Łańcuchy.
+*Puzzles.* A match puzzle played by drawing: drag a line through touching orbs of one colour, release, and they clear while new ones fall in. It goes on endlessly, in rounds that each set one gentle goal. There is no timer, no move limit and no way to lose. Polish title: Łańcuchy.
 
 ## How to play
 

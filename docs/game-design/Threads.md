@@ -1,6 +1,6 @@
 # Threads
 
-*Thinking.* A path-drawing puzzle: connect each pair of matching lights with a thread. Threads can't cross, and every square must be used. There is no timer, score or way to fail, and puzzles are endless. The idea is warm threads laid between lights until the whole board is covered. Polish title: Nici.
+*Puzzles.* A path-drawing puzzle: connect each pair of matching lights with a thread. Threads can't cross, and every square must be used. There is no timer, score or way to fail, and puzzles are endless. The idea is warm threads laid between lights until the whole board is covered. Polish title: Nici.
 
 ## How to play
 

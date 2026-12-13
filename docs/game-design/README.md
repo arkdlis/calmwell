@@ -5,18 +5,18 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Game | Kind | Doc |
 | --- | --- | --- |
 | Breath | Practice | [Breath.md](Breath.md) |
-| Loom | Making | [Loom.md](Loom.md) |
+| Loom | Music | [Loom.md](Loom.md) |
 | Soar | Arcade | [Soar.md](Soar.md) |
-| Mandala | Making | [Mandala.md](Mandala.md) |
-| Ripples | Listening | [Ripples.md](Ripples.md) |
-| Duets | Listening | [Duets.md](Duets.md) |
-| Resonance | Listening | [Resonance.md](Resonance.md) |
-| Grove | Thinking | [Grove.md](Grove.md) |
-| Umbra | Thinking | [Umbra.md](Umbra.md) |
-| Nonogram | Thinking | [Nonogram.md](Nonogram.md) |
-| Sweeper | Thinking | [Sweeper.md](Sweeper.md) |
-| Chains | Thinking | [Chains.md](Chains.md) |
-| Threads | Thinking | [Threads.md](Threads.md) |
+| Mandala | Music | [Mandala.md](Mandala.md) |
+| Ripples | Music | [Ripples.md](Ripples.md) |
+| Duets | Music | [Duets.md](Duets.md) |
+| Resonance | Music | [Resonance.md](Resonance.md) |
+| Grove | Puzzles | [Grove.md](Grove.md) |
+| Umbra | Puzzles | [Umbra.md](Umbra.md) |
+| Nonogram | Puzzles | [Nonogram.md](Nonogram.md) |
+| Sweeper | Puzzles | [Sweeper.md](Sweeper.md) |
+| Chains | Puzzles | [Chains.md](Chains.md) |
+| Threads | Puzzles | [Threads.md](Threads.md) |
 | Breakout | Arcade | [Breakout.md](Breakout.md) |
 
 In design, not built yet: [Shore.md](Shore.md).

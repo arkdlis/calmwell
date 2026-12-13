@@ -1,6 +1,6 @@
 # Ripples
 
-*Listening.* A rhythm echo game played on a dark pond that keeps time. The game plays a short phrase on a drum and you tap it back, later holding a groove on your own or playing against a second rhythm. It is endless and forgiving: no fail state, generous timing, and a miss only means hearing it again or moving on. Polish title: Fale.
+*Music.* A rhythm echo game played on a dark pond that keeps time. The game plays a short phrase on a drum and you tap it back, later holding a groove on your own or playing against a second rhythm. It is endless and forgiving: no fail state, generous timing, and a miss only means hearing it again or moving on. Polish title: Fale.
 
 ## How to play
 

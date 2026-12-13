@@ -1,6 +1,6 @@
 # Nonogram
 
-*Thinking.* The classic picture-logic puzzle: fill squares to reveal a hidden picture, using the numbers as clues. The idea is to read the numbers and let a shape of light settle out of the fog. There is no timer, score or fail state, and every puzzle can be solved without guessing. Polish title: Nonogram.
+*Puzzles.* The classic picture-logic puzzle: fill squares to reveal a hidden picture, using the numbers as clues. The idea is to read the numbers and let a shape of light settle out of the fog. There is no timer, score or fail state, and every puzzle can be solved without guessing. Polish title: Nonogram.
 
 ## How to play
 

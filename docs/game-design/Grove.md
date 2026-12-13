@@ -1,6 +1,6 @@
 # Grove
 
-**Kind: Thinking.** A calm, endless mix of tower defence and light incremental play, inspired by Eufloria but its own game. Swarms of glowing seeds fly between drifting islands, you grow trees on the ones you win, and the grove moves north row by row against a rival swarm. The land you hold plays its own music. There is no way to lose. (Polish name: Zagajnik.)
+**Kind: Puzzles.** A calm, endless mix of tower defence and light incremental play, inspired by Eufloria but its own game. Swarms of glowing seeds fly between drifting islands, you grow trees on the ones you win, and the grove moves north row by row against a rival swarm. The land you hold plays its own music. There is no way to lose. (Polish name: Zagajnik.)
 
 ## How to play
 

@@ -15,18 +15,18 @@ In launcher order.
 | Game | Kind | What it is |
 | --- | --- | --- |
 | Breath | Practice | Guided breathing at a steady pace, plus quiet timed sits. |
-| Loom | Making | Weave a song from five instruments around a fire. |
+| Loom | Music | Weave a song from five instruments around a fire. |
 | Soar | Arcade | Glide over a canyon at dusk and thread the old stone arches. |
-| Mandala | Making | A looping instrument: what you play comes back around and slowly fades. |
-| Ripples | Listening | A rhythm echo game. |
-| Duets | Listening | Drum along with a partner who listens. |
-| Resonance | Listening | Find a note by ear while the sand on a plate draws its pattern. |
-| Grove | Thinking | Send swarms of seeds between drifting islands and win back the land. |
-| Umbra | Thinking | Link stars of one kind over a night desert to light it up. |
-| Nonogram | Thinking | Fill squares to reveal a picture, using the numbers as clues. |
-| Sweeper | Thinking | Minesweeper without the explosions. |
-| Chains | Thinking | Drag across touching orbs of one colour to clear them. |
-| Threads | Thinking | Connect pairs of lights and cover every square. |
+| Mandala | Music | A looping instrument: what you play comes back around and slowly fades. |
+| Ripples | Music | A rhythm echo game. |
+| Duets | Music | Drum along with a partner who listens. |
+| Resonance | Music | Find a note by ear while the sand on a plate draws its pattern. |
+| Grove | Puzzles | Send swarms of seeds between drifting islands and win back the land. |
+| Umbra | Puzzles | Link stars of one kind over a night desert to light it up. |
+| Nonogram | Puzzles | Fill squares to reveal a picture, using the numbers as clues. |
+| Sweeper | Puzzles | Minesweeper without the explosions. |
+| Chains | Puzzles | Drag across touching orbs of one colour to clear them. |
+| Threads | Puzzles | Connect pairs of lights and cover every square. |
 | Breakout | Arcade | An endless, unhurried brick breaker. |
 
 ## Start a new game
@@ -35,7 +35,7 @@ No build step: a game is one `src/<id>/index.html` with inline CSS and JS (split
 
 1. **Copy the closest game.** [`sweeper`](../../src/sweeper/index.html) or [`threads`](../../src/threads/index.html) for a flat board, [`soar`](../../src/soar/index.html) or [`umbra`](../../src/umbra/index.html) for a 3D scene. Keep the shell: the font link, the three shared files, `<body data-game="<id>">`, `#hud`, `#intro`, `#line`, `#nogl`, and the `Hap` (haptics) object, which each page carries itself.
 2. **Wire the shared parts:** `Calmwell.i18n`, `Calmwell.load` / `save`, `Calmwell.menu(gear, {app: '<id>', hap: Hap})`, `Calmwell.homeTitle(brand)`, `Calmwell.line(lineEl)` for messages, and `Calmwell.panel` if there is a How to play sheet. Begin adds `gone` to `#intro` and `on` to `#hud`.
-3. **Name it** in `COMMON` in `calmwell.js`: `game.<id>.name`, `.kind` and `.desc`, in English and Polish. Kinds so far: Practice, Making, Listening, Thinking, Arcade.
+3. **Name it** in `COMMON` in `calmwell.js`: `game.<id>.name`, `.kind` and `.desc`, in English and Polish. Kinds so far: Practice, Music, Puzzles, Arcade. The kind is also the launcher category (Practice has none).
 4. **Add it to the launcher** (`src/index.html`): an entry in `GAMES` (`id`, preview number `m`, tile note `f`, `zoom` for scene-like previews, `path`), a tile icon in `GLYPH[m]`, and a preview shader `m<m>()` with its branch in `motif()`.
 5. **Write its design doc** in `docs/game-design/<Game>.md` and add it to the table above.
 

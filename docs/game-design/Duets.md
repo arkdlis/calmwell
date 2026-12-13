@@ -1,6 +1,6 @@
 # Duets
 
-*Listening.* "Drum along with a partner who listens. Learn the grooves, call the changes, trade solos."
+*Music.* "Drum along with a partner who listens. Learn the grooves, call the changes, trade solos."
 
 A drum circle for two: you play a hand drum on pads, and a computer partner plays with you. It is meant as a trance-like play-along, not "I play, you repeat". A groove runs as long as you like, improvising is encouraged, and extra notes are never mistakes: your partner picks them up and plays them back. Nothing is failed or scored on screen. The only changes are *calls*, short drum phrases that either of you can play, and they are always announced.
 

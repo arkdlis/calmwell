@@ -1,6 +1,6 @@
 # Sweeper
 
-*Thinking.* "Minesweeper without the explosions. Clear the board using the numbers." The classic logic puzzle on a board of warm, drifting fog tiles. Hitting a mine doesn't end the round, every board is built to be solved without guessing, and there is no timer. Polish title: Saper.
+*Puzzles.* "Minesweeper without the explosions. Clear the board using the numbers." The classic logic puzzle on a board of warm, drifting fog tiles. Hitting a mine doesn't end the round, every board is built to be solved without guessing, and there is no timer. Polish title: Saper.
 
 ## How to play
 

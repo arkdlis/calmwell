@@ -1,6 +1,6 @@
 # Resonance
 
-**Listening.** Find the note by ear. A square plate covered in sand hears your pitch: slide until it matches the target note, hold there, and the sand draws that note's pattern. The idea is a plate that sings, where sand settles in the places that are still. There is no timer, fail state or score to lose, and the text is plain and brief.
+**Music.** Find the note by ear. A square plate covered in sand hears your pitch: slide until it matches the target note, hold there, and the sand draws that note's pattern. The idea is a plate that sings, where sand settles in the places that are still. There is no timer, fail state or score to lose, and the text is plain and brief.
 
 ## How to play
 

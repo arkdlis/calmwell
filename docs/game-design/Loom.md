@@ -1,6 +1,6 @@
 # Loom
 
-**Kind: Making** (Polish: Tworzenie; the game is "Krosno" on the Polish launcher).
+**Kind: Music** (Polish: Muzyka; the game is "Krosno" on the Polish launcher).
 
 A small loop-based music room: five instruments around a turning wheel, lit as if by a fire. One press starts a whole song, you play over it and keep what you like, then mix it live or jam along on a real instrument. It is a toy more than a DAW: composing should feel effortless and always sound good, while still being an act of control and discovery. The other Calmwell music games train hearing and rhythm or make soundscapes; this one gives creative control.
 
