@@ -8,6 +8,7 @@
 - **Fight:** opposing seeds clash one for one. Once a rival island has no defending seeds, yours dive into it until it falls and becomes free land.
 - **Plant:** gather enough seeds around a free island (it ripples and its counter shows progress), then tap it and choose a tree. Planting spends seeds and makes the island yours. Tap your own island to plant something else.
 - **Advance:** take every island in the far row and clear every rival island, wherever it is. The grove then moves north.
+- **Warm the Heart:** when the grove is struggling, a button beside the Heart offers help. It is never automatic.
 - **Hint:** a HUD button; while it is on, tapping any island explains it and shows its range. The game keeps running.
 
 ## Mechanics
@@ -22,7 +23,7 @@ A journey starts with the Heart, a small swarm and free land around it. The buff
 
 The Heart is your home island. It grows seeds, cannot be taken, wears down rival seeds that circle it, and is never targeted by the rival swarm's big attacks.
 
-A match is won when every island of the far row is yours and no rival island is left. The remaining rival seeds fade, the Heart hops to the far row's island nearest the centre (replacing what grew there), and the far row becomes the new home row: its other islands stay yours with their trees. The home and buffer rows fall away, and a new buffer row and rival row fade in ahead. Only 24 of your seeds make the crossing, so each match is a fresh, modest puzzle and nothing snowballs. Rivals hold off briefly at the start of a match.
+A match is won when every island of the far row is yours and no rival island is left. The remaining rival seeds fade, the Heart hops to the far row's island nearest the centre (replacing what grew there), and the far row becomes the new home row: its other islands stay yours with their trees. The home and buffer rows fall away, and a new buffer row and rival row fade in ahead. Only 24 of your seeds make the crossing, so each match is a fresh, modest puzzle and nothing snowballs. Rivals hold off briefly at the start of a match, and their garrisons are sized to the swarm you bring.
 
 ### Trees
 
@@ -60,7 +61,8 @@ Domination is checked by game rules rather than by handing the player more seeds
 - Each island caps how many seeds it supports; a swarm larger than your land can feed slowly fades.
 - When rivals hold twice your land, they raid less and put off expanding and the tide.
 - A fallen island lies fallow for a while: rivals can't resettle it, and a tree planted there stays dormant until it recovers.
-- When you are badly outnumbered, the Heart **rallies**: for 30 s it grows three times faster and strikes harder.
+- **Heart warm-up:** when you are badly outnumbered (rivals have more seeds and you are nearly out, or you just lost an island while holding little), a "Warm the Heart" button appears beside it for a while. Pressing it sends three warm waves across the map, 1.4 s apart, taking 20%, 20% and then 35% of the rival seeds they reach; your own seeds are untouched and planets cast gaps in the waves, as with novas. Then for 30 s the Heart grows three times faster and wears rivals down harder. It can be offered again 80 s after it ends. When the rivals are the ones losing, nothing helps them.
+- **A fair start:** rival garrisons at the start of a match follow the size of the swarm you bring (within a band), and rivals hold off their first raid and tide for a while.
 
 ### Saving
 
