@@ -25,7 +25,7 @@ In launcher order.
 | Grove | Thinking | Send swarms of seeds between drifting islands and win back the land. |
 | Nonogram | Thinking | Fill squares to reveal a picture, using the numbers as clues. |
 | Sweeper | Thinking | Minesweeper without the explosions. |
-| Chain | Thinking | Drag across touching orbs of one colour to clear them. |
+| Chains | Thinking | Drag across touching orbs of one colour to clear them. |
 | Threads | Thinking | Connect pairs of lights and cover every square. |
 | Breakout | Arcade | An endless, unhurried brick breaker. |
 

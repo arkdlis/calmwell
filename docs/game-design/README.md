@@ -15,7 +15,7 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Grove | Thinking | [Grove.md](Grove.md) |
 | Nonogram | Thinking | [Nonogram.md](Nonogram.md) |
 | Sweeper | Thinking | [Sweeper.md](Sweeper.md) |
-| Chain | Thinking | [Chain.md](Chain.md) |
+| Chains | Thinking | [Chains.md](Chains.md) |
 | Threads | Thinking | [Threads.md](Threads.md) |
 | Breakout | Arcade | [Breakout.md](Breakout.md) |
 

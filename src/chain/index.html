@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chain · Calmwell</title>
+<title>Chains · Calmwell</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/calmwell.css">
 <link rel="stylesheet" href="../shared/room.css">
@@ -27,7 +27,7 @@
 <div id="probe"></div>
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
-  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Chain</b></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Chains</b></a>
   <span id="moveNo" class="count no"></span>
   <button id="cog" class="gear"></button>
 </header>
@@ -38,7 +38,6 @@
   <h1 data-g="name"></h1>
   <p class="desc" data-g="desc"></p>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
-  <p id="stats"></p>
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
@@ -62,7 +61,6 @@ const tr=Calmwell.i18n({en:{
   'say.done':['Round complete.','Goal reached.'], 'say.new':['New round.','New goal.'],
   'say.frost':'Frost. Clear next to it to crack it.', 'say.bloom':'A bloom. It joins any chain, and clears the area around it.',
   'say.shuffle':'No moves left. Shuffling.', 'say.loop':'A loop.', 'say.start':'Drag through touching orbs of one colour.',
-  stats:'Best chain {a} · loops {b} · rounds {c}'
 },
  pl:{
   how:'Jak grać',
@@ -75,7 +73,6 @@ const tr=Calmwell.i18n({en:{
   'say.done':['Runda ukończona.','Cel osiągnięty.'], 'say.new':['Nowa runda.','Nowy cel.'],
   'say.frost':'Szron. Wyczyść coś obok, by go skruszyć.', 'say.bloom':'Kwiat. Łączy się z każdym łańcuchem i czyści okolicę.',
   'say.shuffle':'Brak ruchów. Mieszam.', 'say.loop':'Pętla.', 'say.start':'Przeciągnij przez stykające się kulki jednego koloru.',
-  stats:'Najlepszy łańcuch {a} · pętle {b} · rundy {c}'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro'),goalEl=$('#goal');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
@@ -419,8 +416,6 @@ let pendShuffle=false,shufEnd=-99,pendGoal=false,dirty=true,lastInput=0,hint=nul
 let chain=[],ring=-1,chainC=-1,ptr=null,hov=[-1,-1],pxy=[0,0];
 const rip=new Float32Array(16).fill(-99);let ripI=0;
 function addRipple(x,y,s){if(still)return;rip.set([x,y,now(),s],ripI*4);ripI=(ripI+1)%4;}
-let store=Calmwell.load('chain',{best:0,rings:0,moves:0,m:1},'calmwell-chain');
-const save=()=>{store.m=movement;store.goal=goal;Calmwell.save('chain',store);};
 Calmwell.panel($('#howB'),$('#how'));
 const nCol=()=>movement<3?4:movement<5?5:6;
 const frostOn=()=>movement>=3;
@@ -643,7 +638,6 @@ function advanceGoal(r){
   else if(goal.type==='frost')goal.have+=r.freed;
   else goal.have=Math.max(goal.have,r.len);
   if(goal.have>=goal.n){goal.done=true;pendGoal=true;}
-  save();
 }
 function completeGoal(){
   pendGoal=false;const t=now();
@@ -651,14 +645,14 @@ function completeGoal(){
   addRipple(ox+cols*C/2,oy+rows*C/2,.85);
   Snd.chord();Hap.go([12,110,12,110,24]);
   say(pick(tr.list('say.done')));
-  store.moves++;movement++;save();
+  movement++;
   setTimeout(()=>{
     goal=makeGoal(movement);gfill=0;
     $('#goalText').style.opacity=0;
     setTimeout(()=>{showGoal();$('#goalText').style.opacity=1;},700);
     Snd.shift(movement);
     if(movement===3){seedFrost(3);hintOnce('frost','say.frost');}
-    say(pick(tr.list('say.new')));save();
+    say(pick(tr.list('say.new')));
   },3200);
 }
 function seedFrost(n){
@@ -670,7 +664,8 @@ function seedFrost(n){
 
 /* ---------- words ---------- */
 let sayT;
-function hintOnce(k,t){store.seen=store.seen||{};if(store.seen[k])return;store.seen[k]=1;setTimeout(()=>say(tr(t)),1800);}
+const seen={};
+function hintOnce(k,t){if(seen[k])return;seen[k]=1;setTimeout(()=>say(tr(t)),1800);}
 function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
   sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
 
@@ -711,7 +706,7 @@ function resize(){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sceneTex,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  if(!ready){movement=store.m||1;newBoard(dimsFor());goal=store.goal&&!store.goal.done?store.goal:makeGoal(movement);showGoal();ready=true;return;}
+  if(!ready){newBoard(dimsFor());goal=makeGoal(movement);showGoal();ready=true;return;}
   if(numShown)drawNum(numShown);
   const [ic,ir]=dimsFor(),cf=cellFit(),phone=Math.min(W,H)<600;
   const keep=cf>=36&&(!phone||cf>=44||(ic===cols&&ir===rows))&&cols*rows*1.6>ic*ir;
@@ -796,12 +791,11 @@ function release(){
   const notes=cells.map((_,i)=>i+1);
   chain=[];ring=-1;numShown=0;
   const r=resolve(cells,rcell);
-  if(r.ring){store.rings++;Snd.ring(ringT);Hap.go([18,60,24]);addRipple(r.rc[0],r.rc[1],1);say(tr('say.loop'));}
+  if(r.ring){Snd.ring(ringT);Hap.go([18,60,24]);addRipple(r.rc[0],r.rc[1],1);say(tr('say.loop'));}
   else{Snd.release(chainC,notes,x);Hap.go(cells.length>=6?14:8);
     let sx=0,sy=0;cells.forEach(c=>{const [a,b]=centre(c);sx+=a;sy+=b;});
     addRipple(sx/cells.length,sy/cells.length,Math.min(.8,.25+.05*cells.length));}
-  store.best=Math.max(store.best,cells.length);
-  advanceGoal(r);save();
+  advanceGoal(r);
   lastInput=now();dirty=true;
   return r;
 }
@@ -916,12 +910,11 @@ const Hap={on:true,lab:null,last:0,
     if(this.ios){const a=[].concat(p);let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
   }catch(e){}}
 };
-Calmwell.menu($('#cog'),{app:'chain',hap:Hap,onMute:m=>Snd.muted=m});
+Calmwell.menu($('#cog'),{hap:Hap,onMute:m=>Snd.muted=m});
 Calmwell.homeTitle($('#brand'));
 
 /* ---------- start ---------- */
-const showStats=()=>{if(store.best)$('#stats').textContent=tr('stats',{a:store.best,b:store.rings,c:store.moves});};
-showStats();tr.on(()=>{showStats();if(began)showGoal();});
+tr.on(()=>{if(began)showGoal();});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');goalEl.classList.add('on');

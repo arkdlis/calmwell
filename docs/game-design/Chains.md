@@ -1,6 +1,6 @@
-# Chain
+# Chains
 
-*Thinking.* A match puzzle played by drawing: drag a line through touching orbs of one colour, release, and they clear while new ones fall in. It goes on endlessly, in rounds that each set one gentle goal. There is no timer, no move limit and no way to lose. Polish title: Łańcuch.
+*Thinking.* A match puzzle played by drawing: drag a line through touching orbs of one colour, release, and they clear while new ones fall in. It goes on endlessly, in rounds that each set one gentle goal. There is no timer, no move limit and no way to lose. Polish title: Łańcuchy.
 
 ## How to play
 
@@ -42,9 +42,9 @@ The board gets harder in step: four colours in rounds 1 and 2, five in rounds 3 
 
 Finishing a round plays a chord, sends a wave of light across the board and, a few seconds later, brings the next goal. The board carries over and play never stops.
 
-## Saved progress
+## Nothing saved
 
-The round number, the current goal and its progress are kept between visits; the board itself is dealt fresh. The intro screen shows three totals: best chain, loops made and rounds completed.
+Every visit starts at round 1 on a fresh board, and the one-time explanations of the bloom and the frost come round again. There are no records or totals.
 
 ## Board and screens
 
