@@ -31,10 +31,10 @@ Clear every tile that isn't a mine. A number shows how many of the eight surroun
 
 ## Features
 
-- **Top bar:** back to the launcher, title, board number, mines still unflagged (◌), the Mark toggle and settings.
+- **Top bar:** back to the launcher, title, mines still unflagged (◌), the Mark toggle and settings.
 - **Message line** at the bottom: the opening prompt, mine hits, board clears (with its own line for a board with no mines hit) and new boards. It dims after a few seconds. The wording is deliberately reassuring.
-- **Record:** the intro screen shows total boards cleared and how many of those had no mines hit. This is all that is saved; an unfinished board and the board number start over on each visit.
-- **Settings:** the shared Calmwell menu (haptics, sound, volumes, language, reset progress).
+- **Nothing is saved.** No records, no board count; an unfinished board and the gentle ramp start over on each visit.
+- **Settings:** the shared Calmwell menu (haptics, sound, volumes, language).
 - **Haptics:** on supporting phones, light taps for clearing and flagging, a stronger buzz for a mine and a short pattern for a cleared board.
 - **Languages:** English and Polish.
 

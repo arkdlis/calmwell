@@ -21,7 +21,6 @@
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Sweeper</b></a>
-  <span id="fieldNo" class="count no"></span>
   <span id="left" class="count" aria-live="polite"></span>
   <button id="flag" aria-pressed="false" data-t-title="mark.title" data-t="mark"></button>
   <button id="cog" class="gear"></button>
@@ -33,7 +32,6 @@
   <p class="desc" data-g="desc"></p>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button></div>
   <p class="how" data-th="how"></p>
-  <p id="stats"></p>
 </main>
 <p id="nogl" data-t="nogl"></p>
 
@@ -46,7 +44,6 @@ const tx=Calmwell.i18n({en:{
   mine:['Mine hit. Keep going.','That was a mine. The round goes on.','Mine hit. No harm done.'],
   clear:['Board clear.','All clear.','Board cleared.'], perfect:'Board clear. No mines hit.',
   next:['New board.','New board. Take your time.'], start:'Tap a tile to begin.', left:'clear',
-  stats:'Boards cleared {a} · no mines hit {b}'
 },
  pl:{
   mark:'Flaga', 'mark.title':'Tryb flag: stuknięcie oznacza minę',
@@ -54,7 +51,6 @@ const tx=Calmwell.i18n({en:{
   mine:['Trafiona mina. Gramy dalej.','To była mina. Runda trwa.','Trafiona mina. Nic się nie stało.'],
   clear:['Plansza czysta.','Wszystko czyste.','Plansza oczyszczona.'], perfect:'Plansza czysta. Bez trafionych min.',
   next:['Nowa plansza.','Nowa plansza. Bez pośpiechu.'], start:'Stuknij kafelek, by zacząć.', left:'czysto',
-  stats:'Oczyszczone plansze {a} · bez trafionych min {b}'
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
@@ -227,8 +223,6 @@ function addRipple(x,y,s){if(still)return;rip.set([x,y,now(),s],ripI*4);ripI=(ri
 function nb(i,fn){const x=i%cols,y=(i/cols)|0;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;
     const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<cols&&b<rows)fn(b*cols+a);}}
-let store=Calmwell.load('sweeper',{fields:0,still:0},'calmwell:field');
-const save=()=>{Calmwell.save('sweeper',store);};
 
 function newBoard(){
   pickDims();fit();total=cols*rows;
@@ -236,7 +230,6 @@ function newBoard(){
   tR=new Float32Array(total);tF=new Float32Array(total);
   generated=false;opened=0;disturb=0;done=false;calm=0;
   mines=Math.round(total*(.13+Math.min(field-1,10)*.004));
-  $('#fieldNo').textContent=tx('round',{n:String(field).padStart(2,'0')});
   sizeInk();upload();hudCount();
 }
 
@@ -321,7 +314,6 @@ function finish(){
   for(let i=0;i<total;i++)if(mine[i]&&st[i]!==3){st[i]=4;tF[i]=still?t:t+.3+Math.random()*.8;}
   if(!still)clearT=t;calm=1;upload();hudCount();
   Snd.clear();Hap.go([12,110,12,110,24]);
-  store.fields++;if(!disturb)store.still++;save();
   say(disturb?pick(tx.list('clear')):tx('perfect'));
   setTimeout(()=>{fade(0,1.4);setTimeout(()=>{field++;newBoard();fade(1,1.8);say(pick(tx.list('next')));},1500);},3800);
 }
@@ -469,13 +461,11 @@ const Hap={on:true,lab:null,
     if(this.ios){const a=[].concat(p);let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
   }catch(e){}}
 };
-Calmwell.menu($('#cog'),{app:'sweeper',hap:Hap,onMute:m=>Snd.muted=m});
+Calmwell.menu($('#cog'),{hap:Hap,onMute:m=>Snd.muted=m});
 Calmwell.homeTitle($('#brand'));
 
 /* ---------- start ---------- */
-const showStats=()=>{if(store.fields)$('#stats').textContent=tx('stats',{a:store.fields,b:store.still});};
-showStats();
-tx.on(()=>{showStats();if(st){$('#fieldNo').textContent=tx('round',{n:String(field).padStart(2,'0')});hudCount();}});
+tx.on(()=>{if(st)hudCount();});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');
