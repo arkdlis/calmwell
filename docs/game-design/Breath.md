@@ -13,7 +13,7 @@ Pick one of four plans, set a length, press Begin, and breathe with the light: i
 | Long exhale | Winding down for sleep | 4 / 7, exhale stretching to 8 | 15 min | No end bell, fades out into darkness |
 | Sit | Silent meditation with bells | not paced | 20 min | A bell every 5 min |
 
-Length steps from 2 to 60 minutes. The intro also carries a short "not medical advice, stop if you feel unwell" note and, once you have practised, a running total of minutes and sessions.
+Length steps from 2 to 60 minutes. The intro also carries a short "not medical advice, stop if you feel unwell" note. Nothing about your practice is recorded; only the chosen plan and its settings are saved.
 
 ## A session
 
@@ -29,7 +29,6 @@ Length steps from 2 to 60 minutes. The intro also carries a short "not medical a
 - **Pause / Stop** buttons, or Space and Esc. Stopping early fades out with one soft bell and returns to the plans.
 - While the screen is dimmed the controls hide; a tap brings them back for a few seconds.
 - Hiding the tab or locking the phone pauses the session, to be resumed or stopped on return. Playing on through a locked screen distorts badly on phones.
-- Practice time counts toward the total if you did at least one minute, even if you stopped early.
 
 ## Customise
 
@@ -42,7 +41,7 @@ Every setting is remembered per plan, and each plan can be reset on its own.
 - **Sound bed:** drone (G major or E minor colour, or off); background noise (wind, steady, or off by default) with its level.
 - **Screen:** clock showing time remaining or elapsed; keep screen awake (with a hint if the browser can't).
 
-The shared gear menu adds haptics, mute, effects and ambient volume, language (English / Polish) and Reset progress, which clears the practice total and all plan settings. On phones with haptics, one short buzz marks each in-breath and a double buzz each out-breath.
+The shared gear menu adds haptics, mute, effects and ambient volume, language (English / Polish) and Reset progress, which clears all plan settings. On phones with haptics, one short buzz marks each in-breath and a double buzz each out-breath.
 
 ## Look
 
