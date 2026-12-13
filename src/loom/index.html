@@ -76,6 +76,7 @@
 .bact{display:flex}
 .side{flex:1;min-width:0;display:flex;gap:clamp(10px,2vw,22px);align-items:center;justify-content:flex-end}
 .side[hidden]{display:none}
+#keepS{gap:8px}#freshB[hidden]{display:none}
 #keepB{position:relative;height:34px;min-width:min(32%,120px);font-size:10px;letter-spacing:.2em;padding:0 14px 0 calc(14px + .2em);border-color:var(--glow);color:#ffedc7;background:radial-gradient(ellipse at 50% 130%,#cc4f2133,transparent 70%)}
 #keepB:active{background:var(--ink);color:var(--bg)}
 /* something to keep: a slow glow and a ring breathing out of the button */
@@ -1298,6 +1299,8 @@ function pollDom(){
   const oc=f===4&&padCount(4)===8;setIf($('#octG'),'o',oc+'|'+oct,()=>{$('#octG').hidden=!oc;for(const b of $$('#octG button'))b.setAttribute('aria-pressed',String(+b.dataset.o===oct));});
   /* something played while the song runs: Keep glows to say it can be pressed */
   const inv=E.playing&&view==='pads'&&E.take(f).notes.length>0;setIf($('#keepB'),'inv',inv,v=>$('#keepB').classList.toggle('inv',v));
+  /* Fresh only when Keep holds something to forget */
+  setIf($('#freshB'),'has',inv,v=>$('#freshB').hidden=!v);
 }
 
 /* the progression, for the clock: each chord of the loop and which one sounds now */
