@@ -30,6 +30,9 @@
 #sides svg{width:11px;height:11px;fill:var(--glow)}
 /* intro: mode cards (as Breath's plans), the chosen mode's options, then Continue / Start over */
 #intro{overflow:auto;justify-content:safe center}
+#handsNote{font-size:13px;letter-spacing:.06em;color:var(--rule);margin:0;max-width:30em}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;width:100%}
+.picks button{height:auto;min-height:40px;white-space:normal;text-transform:none;letter-spacing:.08em;font-size:13px;padding:6px 8px}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;width:min(100%,600px);margin-top:2.4vh}
 .mode{text-transform:none;letter-spacing:0;text-align:center;align-items:center;padding:14px 16px;height:auto;display:flex;flex-direction:column;gap:3px;white-space:normal;background:rgba(23,18,14,.6);border-color:var(--edge)}
 .mode b{font-weight:300;font-size:13px;letter-spacing:.24em;text-transform:uppercase}.mode span{color:var(--muted);font-size:14px;line-height:1.35}
@@ -73,7 +76,7 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
 <div id="turn"></div>
 <div id="next" aria-live="off"></div>
 <div id="under">
-  <div id="sides" aria-hidden="true"><span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0.5L9.5 5 5 9.5 0.5 5z"/></svg><span data-t="side.l"></span></span><span><span data-t="side.r"></span><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.5"/></svg></span></div>
+  <div id="sides" aria-hidden="true"></div>
   <div id="dots" aria-hidden="true"></div>
 </div>
 <p id="line" aria-live="polite"></p>
@@ -83,9 +86,10 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
   <p class="desc" data-g="desc"></p>
   <div class="modes" id="modes"></div>
   <div class="opts">
-    <div class="opt" data-for="weave"><span data-t="opt.parts"></span><div class="seg" data-k="weave"><button data-v="one" data-t="opt.one"></button><button data-v="both" data-t="opt.both"></button></div></div>
+    <div class="opt" data-for="weave"><span data-t="opt.hands"></span><div class="seg" data-k="hands"><button data-v="left" data-t="hands.left"></button><button data-v="right" data-t="hands.right"></button><button data-v="both" data-t="hands.both"></button><button data-v="swap" data-t="hands.swap"></button></div></div>
+    <p class="small" id="handsNote" data-for="weave"></p>
   </div>
-  <div class="acts"><button id="go" class="primary"></button><button id="over" hidden data-t="over"></button><button id="howIntro" data-t="how"></button></div>
+  <div class="acts"><button id="go" class="primary"></button><button id="over" hidden data-t="over"></button><button id="alongB" data-for="weave" data-t="along"></button><button id="howIntro" data-t="how"></button></div>
 </main>
 <section class="panel" id="tune" hidden data-t-label="timing">
   <h2 data-t="timing"></h2>
@@ -102,10 +106,19 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
     <li data-th="how.2" data-for="echo"></li>
     <li data-th="how.4" data-for="echo"></li>
     <li data-th="how.5" data-for="weave"></li>
+    <li data-th="how.6" data-for="weave"></li>
+    <li data-th="how.7" data-for="weave"></li>
     <li data-th="how.3"></li>
   </ul>
   <p class="small" data-t="how.timing"></p>
   <div class="row" style="justify-content:center"><button id="howDone" class="close" data-t="close"></button><button id="howLeave" hidden data-t="leave"></button></div>
+</section>
+<section class="panel" id="along" hidden data-t-label="along">
+  <h2 data-t="along"></h2>
+  <p data-t="along.p"></p>
+  <div class="picks" id="picks"></div>
+  <div class="opt"><span data-t="tempo"></span><div class="seg" data-k="tempo"><button data-v="slow" data-t="tempo.slow"></button><button data-v="mid" data-t="tempo.mid"></button><button data-v="fast" data-t="tempo.fast"></button></div></div>
+  <div class="row" style="justify-content:center"><button id="alongGo" class="primary" data-t="begin"></button><button id="alongClose" class="close" data-t="close"></button></div>
 </section>
 <p id="nogl" data-t="nogl"></p>
 
@@ -114,11 +127,15 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   timing:'Timing', timingTitle:'Timing offset', pause:'Pause', resume:'Resume', leave:'Leave', howShort:'How', on:'On', off:'Off',
-  'side.l':'Left · low', 'side.r':'High · right',
+  'side.low':'low', 'side.high':'high', 'side.left':'Left', 'side.right':'Right',
   'mode.echo':'Echo', 'mode.echoF':'Tap back short phrases, then keep a groove going on your own.',
   'mode.weave':'Weave', 'mode.weaveF':'Two rhythms at once, one against the other.',
   fresh:'New', cont:'Continue · {n}', over:'Start over', overSure:'Tap again to start over',
-  'opt.parts':'Parts', 'opt.one':'One part', 'opt.both':'Both parts',
+  'opt.hands':'Hands', 'hands.left':'Left', 'hands.right':'Right', 'hands.both':'Both', 'hands.swap':'Swapped',
+  'note.left':'You play the low part, tapping anywhere. The game plays the high one.', 'note.right':'You play the high part, tapping anywhere. The game plays the low one.',
+  'note.both':'You play both: the low part on the left side (F), the high part on the right (J).', 'note.swap':'You play both, hands reversed: the high part on the left side (F), the low part on the right (J).',
+  along:'Play along', 'along.p':'One pairing on a loop, for as long as you like. Pause or Leave to stop.', tempo:'Tempo', 'tempo.slow':'Slow', 'tempo.mid':'Medium', 'tempo.fast':'Fast',
+  'w.plain':'{a} against {b}', 'w.fig':'{a} against {b}, figure', 'w.mix':'Mixed',
   'tune.p':'If your taps feel early or late, tap along with eight soft beats.', 'tune.offset':'Offset',
   'tune.small':'Positive means your taps land late, as with wireless headphones. They will count as on time.',
   'pad.idle':'Tap along', 'pad.go':'Tap with the drum', 'pad.set':'Set. Tap along again', 'pad.few':'Too few taps. Try again',
@@ -127,29 +144,34 @@ const tr=Calmwell.i18n({en:{
   'how.2':'<b>Echo.</b> Then the hand comes round again. Tap anywhere, or press Space, in the same rhythm. Your taps sound as chimes.',
   'how.3':'<b>Count-in.</b> Before each turn changes, the last two beats count down (for example “Echo in 2”).',
   'how.4':'<b>Keep going.</b> The game plays along for a while, then goes quiet. Hold the rhythm on your own.',
-  'how.5':'<b>Weave.</b> Two rhythms at once. The game plays the squares on the outer ring and you play the circles. With both parts, tap the left side (or F) for the diamonds and the right side (or J) for the circles.',
+  'how.5':'<b>Weave.</b> Two rhythms at once: the low part on the outer ring, the high part on the inner one. Squares are the game’s; you play the diamonds (low) and circles (high).',
+  'how.6':'<b>Hands</b> (on the start screen) picks your part. With one part, tap anywhere. With both, the left side (or F) plays the low part and the right side (or J) the high one; Swapped reverses them.',
+  'how.7':'<b>Levels.</b> Listen for a bar, then play four. Three good bars open the next pairing; if not, it comes again a little slower. Figures are pairings with some notes left out or added. Play along loops any pairing you have reached.',
   'how.timing':'Timing (top bar) corrects for taps that land early or late.',
   'role.count':'Ready','role.call':'Listen','role.echo':'Echo','role.play':'Play along','role.keep':'Keep going','role.wcall':'Listen','role.weave':'Your part','role.breath':'Breathe',
-  'role.both':'Both parts', paused:'Paused', countdown:'{word} in {n}',
+  'role.both':'Both hands', paused:'Paused', countdown:'{word} in {n}',
   'hint.1':'When you answer, the stones stay hidden.', 'hint.2':'Now the stones show only as they sound.', 'hint.3':'The hand fades. Keep time inside.',
   'say.first':'Listen first, then tap it back in time.', 'say.grow':'This phrase is longer.', 'say.echo':['New phrase.','Listen.','Listen to this one.'],
   'say.keep':'The game plays along, then goes quiet. Keep it going.',
-  'say.weave.both':'You play both parts. Left side for diamonds, right side for circles.', 'say.weave.one':'The game plays the squares. You play the circles.',
+  'say.wlevel':'{name}.', 'say.wPass':['Nicely woven. Next pairing.','Two rhythms together. On to the next.'], 'say.wAgain':'Once more, a little slower.',
   'say.skip':'Skipping that one. Here is another.', 'say.retry':['Not quite. Listen again.','Close. Once more.','Try that one again.'],
   'say.alone':['Now on your own.','Keep it going.'],
   'say.keepOk':['You kept the beat.','Steady.','Well kept.'], 'say.keepNo':'Not quite steady. Try again next round.',
-  'say.weaveNext':'A new weave.', 'say.weaveOk':['Two rhythms together.','Nicely woven.'], 'say.weaveNo':'Not quite. Try the next one.',
   'say.perfect':['Perfect timing.','On the beat.'], 'say.good':['Good.','In time.','Yes.'],
   'say.late':'Your taps run late. The Timing button can correct that.', 'say.early':'Your taps run early. The Timing button can correct that.',
   'say.pause':'Paused.'
 },
  pl:{
   timing:'Czas', timingTitle:'Przesunięcie czasu', pause:'Pauza', resume:'Wznów', leave:'Wyjdź', howShort:'Jak', on:'Wł.', off:'Wył.',
-  'side.l':'Lewa · niskie', 'side.r':'Wysokie · prawa',
+  'side.low':'niska', 'side.high':'wysoka', 'side.left':'Lewa', 'side.right':'Prawa',
   'mode.echo':'Echo', 'mode.echoF':'Powtarzaj krótkie frazy, a potem sam utrzymaj rytm.',
   'mode.weave':'Splot', 'mode.weaveF':'Dwa rytmy naraz, jeden przeciw drugiemu.',
   fresh:'Nowy', cont:'Kontynuuj · {n}', over:'Od nowa', overSure:'Stuknij ponownie, aby zacząć od nowa',
-  'opt.parts':'Partie', 'opt.one':'Jedna partia', 'opt.both':'Obie partie',
+  'opt.hands':'Ręce', 'hands.left':'Lewa', 'hands.right':'Prawa', 'hands.both':'Obie', 'hands.swap':'Zamienione',
+  'note.left':'Grasz niską partię, stukając gdziekolwiek. Gra gra wysoką.', 'note.right':'Grasz wysoką partię, stukając gdziekolwiek. Gra gra niską.',
+  'note.both':'Grasz obie: niską po lewej stronie (F), wysoką po prawej (J).', 'note.swap':'Grasz obie, z zamienionymi rękami: wysoką po lewej stronie (F), niską po prawej (J).',
+  along:'Graj w pętli', 'along.p':'Jedna para rytmów w pętli, jak długo chcesz. Pauza lub Wyjdź kończy.', tempo:'Tempo', 'tempo.slow':'Wolno', 'tempo.mid':'Średnio', 'tempo.fast':'Szybko',
+  'w.plain':'{a} przeciw {b}', 'w.fig':'{a} przeciw {b}, figura', 'w.mix':'Mieszane',
   'tune.p':'Jeśli twoje stuknięcia wypadają za wcześnie lub za późno, stukaj razem z ośmioma cichymi uderzeniami.', 'tune.offset':'Przesunięcie',
   'tune.small':'Wartość dodatnia oznacza, że stukasz z opóźnieniem, jak przy słuchawkach bezprzewodowych. Takie stuknięcia zostaną uznane za zgodne z rytmem.',
   'pad.idle':'Stukaj razem', 'pad.go':'Stukaj z bębnem', 'pad.set':'Ustawiono. Stuknij jeszcze raz', 'pad.few':'Za mało stuknięć. Spróbuj ponownie',
@@ -158,18 +180,19 @@ const tr=Calmwell.i18n({en:{
   'how.2':'<b>Echo.</b> Potem wskazówka znów robi obrót. Stukaj gdziekolwiek lub naciskaj spację w tym samym rytmie. Twoje stuknięcia brzmią jak dzwonki.',
   'how.3':'<b>Odliczanie.</b> Przed zmianą tury dwa ostatnie uderzenia odliczają (na przykład „Echo za 2”).',
   'how.4':'<b>Trzymaj rytm.</b> Gra gra z tobą przez chwilę, po czym milknie. Utrzymaj rytm sam.',
-  'how.5':'<b>Splot.</b> Dwa rytmy naraz. Gra odtwarza kwadraty na zewnętrznym pierścieniu, a ty grasz kółka. Przy obu partiach stukaj w lewą stronę (lub F) dla rombów, a w prawą (lub J) dla kółek.',
+  'how.5':'<b>Splot.</b> Dwa rytmy naraz: niska partia na zewnętrznym pierścieniu, wysoka na wewnętrznym. Kwadraty gra gra; ty grasz romby (niska) i kółka (wysoka).',
+  'how.6':'<b>Ręce</b> (na ekranie startowym) wybierają twoją partię. Przy jednej partii stukaj gdziekolwiek. Przy obu lewa strona (lub F) gra niską partię, a prawa (lub J) wysoką; Zamienione odwraca strony.',
+  'how.7':'<b>Poziomy.</b> Posłuchaj jednego taktu, potem zagraj cztery. Trzy dobre takty otwierają kolejną parę; jeśli nie, wraca ona nieco wolniej. Figury to pary z pominiętymi lub dodanymi nutami. Graj w pętli powtarza dowolną osiągniętą parę.',
   'how.timing':'Czas (górny pasek) koryguje stuknięcia, które wypadają za wcześnie lub za późno.',
   'role.count':'Gotowi','role.call':'Słuchaj','role.echo':'Echo','role.play':'Graj razem','role.keep':'Trzymaj rytm','role.wcall':'Słuchaj','role.weave':'Twoja partia','role.breath':'Oddychaj',
-  'role.both':'Obie partie', paused:'Pauza', countdown:'{word} za {n}',
+  'role.both':'Obie ręce', paused:'Pauza', countdown:'{word} za {n}',
   'hint.1':'Gdy odpowiadasz, kamienie pozostają ukryte.', 'hint.2':'Teraz kamienie pokazują się tylko w trakcie dźwięku.', 'hint.3':'Wskazówka znika. Trzymaj rytm w głowie.',
   'say.first':'Najpierw posłuchaj, potem odtwórz to w rytmie.', 'say.grow':'Ta fraza jest dłuższa.', 'say.echo':['Nowa fraza.','Słuchaj.','Posłuchaj tej.'],
   'say.keep':'Gra gra z tobą, potem milknie. Trzymaj rytm.',
-  'say.weave.both':'Grasz obie partie. Lewa strona to romby, prawa to kółka.', 'say.weave.one':'Gra odtwarza kwadraty. Ty grasz kółka.',
+  'say.wlevel':'{name}.', 'say.wPass':['Ładnie splecione. Kolejna para.','Dwa rytmy razem. Dalej.'], 'say.wAgain':'Jeszcze raz, trochę wolniej.',
   'say.skip':'Pomijam tę. Oto kolejna.', 'say.retry':['Nie całkiem. Posłuchaj jeszcze raz.','Blisko. Jeszcze raz.','Spróbuj tę jeszcze raz.'],
   'say.alone':['Teraz sam.','Tak trzymaj.'],
   'say.keepOk':['Utrzymałeś rytm.','Równo.','Dobrze utrzymane.'], 'say.keepNo':'Nie całkiem równo. Spróbuj w następnej rundzie.',
-  'say.weaveNext':'Nowy splot.', 'say.weaveOk':['Dwa rytmy razem.','Ładnie splecione.'], 'say.weaveNo':'Nie całkiem. Spróbuj następnego.',
   'say.perfect':['Idealnie w rytmie.','Równo z uderzeniem.'], 'say.good':['Dobrze.','W rytmie.','Tak.'],
   'say.late':'Twoje stuknięcia są spóźnione. Przycisk Czas może to skorygować.', 'say.early':'Twoje stuknięcia są za wczesne. Przycisk Czas może to skorygować.',
   'say.pause':'Pauza.'
@@ -375,7 +398,9 @@ let store=Calmwell.load('ripples',{off:0,mode:'echo',modes:{}},'calmwell-ripples
 if('total' in store){if(store.single!==false)store.modes.echo={total:store.total,move:store.move||0};   // saves from before modes
   delete store.total;delete store.move;delete store.single;}
 if(!MODES.includes(store.mode))store.mode='echo';
-if(!['one','both'].includes(store.weave))store.weave='one';
+if(!['left','right','both','swap'].includes(store.hands))store.hands=store.weave==='both'?'both':'right';
+delete store.weave;
+if(!['slow','mid','fast'].includes(store.tempo))store.tempo='mid';
 const progOf=m=>store.modes[m]||(store.modes[m]={total:0,move:0});
 let pg=progOf(store.mode);
 const save=()=>{Calmwell.save('ripples',store);};
@@ -511,7 +536,14 @@ const ECHO_T=[[0,12,24],[0,24,36],[0,12,24,36],[0,18,36],[0,6,12,24],[0,12,18,24
   [0,9,18,30,36],[0,6,18,24,36],[0,12,15,24,36],[0,6,9,12,24,30],[0,9,18,24,30,36],[6,12,24,30,36],[0,3,6,18,24,36],[0,9,12,21,24,36]];
 /* Grooves to keep: tresillo, cinquillo, clave-like figures, a trance pulse; may fill the whole bar */
 const KEEP_T=[[0,12,24,36],[0,18,36],[0,18,24,36],[0,12,18,30,36],[0,18,36,42],[0,9,18,30,36],[0,12,18,30,36,42],[0,6,18,24,30,42],[0,9,18,24,33,42]];
-const WEAVE_R=[[2,3],[3,2],[3,4],[4,3],[2,3],[3,4]];
+/* Weave levels: a low part (a pulses) against a high one (b), evenly spaced; figures leave pulses out or add a pickup
+   (ticks given, fractions allowed) so the pairing sounds like a groove. After the last, a quicker mix of the later ones. */
+const even=n=>Array.from({length:n},(_,i)=>i*TPB/n);
+const WL=[{a:2,b:3,bpm:80},{a:3,b:2,bpm:80},{a:3,b:4,bpm:80},{a:2,b:3,A:[0,24,40],B:[16,32],bpm:84},{a:4,b:3,bpm:82},
+  {a:3,b:4,A:[0,16,32],B:[12,24,36,44],bpm:82},{a:4,b:6,A:even(4),B:[8,16,32,40],bpm:80},{a:2,b:5,bpm:76},{a:3,b:5,bpm:76},
+  {a:3,b:5,A:[0,16,32],B:even(5).slice(1),bpm:76},{a:4,b:5,bpm:74}];
+const wName=lv=>tr(lv.A?'w.fig':'w.plain',{a:lv.a,b:lv.b});
+const levelOf=i=>i<WL.length?WL[i]:Object.assign({},pick(WL.slice(2)),{bpm:ri(86,92),mix:1});
 function melody(n){const p=[];let i=ri(1,4);for(let j=0;j<n;j++){p.push(i);i=clamp(i+pick([-2,-1,-1,1,1,2]),0,6);}
   if(n>2)p[n-1]=pick([0,2,2,6].filter(x=>Math.abs(x-p[n-2])<=4).concat([2]));return p;}
 function echoPhrase(d){const ix=clamp(Math.round(d*.9+ri(-1,1)),0,ECHO_T.length-1),T=ECHO_T[ix],m=melody(T.length);
@@ -549,12 +581,13 @@ function ev(t,fn){evQ.push({t,fn});evQ.sort((a,b)=>a.t-b.t);}
 const audioDelayMs=t=>Snd.ac?Math.max(0,(t-Snd.ac.currentTime)*1000):0;
 
 /* ---------- the director: movements of echo, grow, keep and weave ---------- */
-const wordOf=b=>b.role==='weave'&&b.both?tr('role.both'):tr.has('role.'+b.role)?tr('role.'+b.role):'';
+const wordOf=b=>b.role==='weave'&&b.two?tr('role.both'):tr.has('role.'+b.role)?tr('role.'+b.role):'';
 const YOURS=new Set(['echo','play','keep','weave']);          // bars where you play
 const ownerOf=r=>YOURS.has(r)?'you':'me';
 const ROLE_VOWEL={count:'u',call:'u',echo:'a',play:'e',keep:'a',wcall:'o',weave:'a',breath:'o'};
-const wvPref=()=>store.weave;
+let along=null,weaveSlow=0;     // play along: {i, bpm}; a missed weave level comes back a little slower
 function nextType(){const m=pg.move;
+  if(along)return'along';
   if(store.mode==='weave')return'weave';
   if(m<2)return'echo';if(m===2)return'keep';return pick(['echo','echo','keep'].filter(x=>x!==lastType||x==='echo'));}
 function startMovement(){
@@ -567,16 +600,20 @@ function startMovement(){
   hintL=L;
   if(type==='echo'){mv.goal=4;mv.P=echoPhrase(d);line=line||(pg.move===0?tr('say.first'):pick(tr.list('say.echo')));}
   if(type==='keep'){mv.P=keepPhrase(d);mv.goal=L>=2?5:4;line=line||tr('say.keep');}
-  if(type==='weave'){mv.goal=6;mv.both=wvPref()==='both';mv.ratios=[pick(WEAVE_R.slice(0,2+Math.min(4,pg.move))),pick(WEAVE_R)];
-    line=line||tr(mv.both?'say.weave.both':'say.weave.one');}
+  if(type==='weave'||type==='along'){mv.goal=type==='weave'?4:0;mv.lv=along?WL[along.i]:levelOf(pg.move);
+    mv.bpm=along?along.bpm:Math.max(66,mv.lv.bpm-weaveSlow);mv.style=1;
+    line=line||tr('say.wlevel',{name:mv.lv.mix?tr('w.mix')+' · '+wName(mv.lv):wName(mv.lv)});
+    if(along)$('#moveNo').textContent=mv.lv.a+':'+mv.lv.b;}
   mv.line=line;drawDots();
 }
 const spec=(role,notes,extra)=>Object.assign({role,bpm:mv.bpm,style:mv.style,notes},extra||{});
 function echoSpecs(){const P=mv.P,said=mv.line;mv.line=null;
   return[spec('call',P.map(x=>({k:x.k,p:x.p,cpu:1})),{say:said}),spec('echo',P.map(x=>({k:x.k,p:x.p,exp:1})))];}
-function weaveNotes(a,b,role,both,sup){const n=[],call=role==='wcall';
-  for(let i=0;i<a;i++)n.push({k:Math.round(i*TPB/a),p:i%2,layer:'A',cpu:call||!both||sup?1:0,exp:both&&!call?1:0,side:both?-1:0,shape:both?1:2});
-  const bp=[4,6,5,6];for(let j=0;j<b;j++)n.push({k:Math.round(j*TPB/b),p:bp[j%4],layer:'B',cpu:call?1:0,exp:call?0:1,side:both?1:0,shape:0});
+/* layer A is the low part (outer ring), B the high one (inner ring); which are yours, and on which side, follows Hands */
+function weaveNotes(lv,role,sup){const n=[],call=role==='wcall',h=store.hands,two=h==='both'||h==='swap';
+  const mineA=two||h==='left',mineB=two||h==='right',sA=two?(h==='swap'?1:-1):0;
+  (lv.A||even(lv.a)).forEach((k,i)=>n.push({k,p:i%2,layer:'A',cpu:call||!mineA||sup?1:0,exp:mineA&&!call?1:0,side:sA,shape:mineA?1:2}));
+  const bp=[4,6,5,6];(lv.B||even(lv.b)).forEach((k,j)=>n.push({k,p:bp[j%4],layer:'B',cpu:call||!mineB?1:0,exp:mineB&&!call?1:0,side:-sA,shape:mineB?0:2}));
   return n;}
 function refill(){
   if(!mv)startMovement();
@@ -606,18 +643,18 @@ function refill(){
     say(ok>=M.goal*.5?pick(tr.list('say.keepOk')):tr('say.keepNo'));
     endMovement();return refill();
   }
-  if(M.type==='weave'){
-    if(M.stage===0){M.stage=1;const s=[];
-      M.ratios.forEach(([a,b],i)=>{const w=spec('wcall',weaveNotes(a,b,'wcall',M.both),{inner:1,both:M.both});if(i===0)w.say=M.line;else w.say=tr('say.weaveNext');
-        s.push(w);for(let j=0;j<3;j++)s.push(spec('weave',weaveNotes(a,b,'weave',M.both,M.both&&j===0),{inner:1,both:M.both,sup:M.both&&j===0}));});
-      M.line=null;Q.push(...s);return;}
-    const ok=M.marks.filter(x=>x===1).length;
-    say(ok>=M.goal*.5?pick(tr.list('say.weaveOk')):tr('say.weaveNo'));
-    endMovement();return refill();
+  if(M.type==='weave'||M.type==='along'){
+    const two=store.hands==='both'||store.hands==='swap',bar=sup=>spec('weave',weaveNotes(M.lv,'weave',sup),{inner:1,two,sup});
+    if(M.stage===0){M.stage=1;const w=spec('wcall',weaveNotes(M.lv,'wcall'),{inner:1,two});w.say=M.line;M.line=null;
+      Q.push(w,bar(two),bar(),bar(),bar());return;}
+    if(M.type==='along'){Q.push(bar(),bar(),bar(),bar());return;}
+    const ok=M.marks.filter(x=>x===1).length>=3;
+    if(ok){weaveSlow=0;say(pick(tr.list('say.wPass')));}else{weaveSlow=Math.min(12,weaveSlow+4);say(tr('say.wAgain'));}
+    endMovement(ok);return refill();
   }
 }
-function endMovement(){
-  pg.move++;save();lastType=mv.type;const bpm=mv.bpm;mv=null;
+function endMovement(advance=true){
+  if(advance)pg.move++;save();lastType=mv.type;const bpm=mv.bpm;mv=null;
   Q.push({role:'breath',bpm,style:0,notes:[],roll:1});
   setTimeout(()=>Hap.go([12,110,12,110,24]),Math.max(0,audioDelayMs(nextBarT)));
 }
@@ -648,7 +685,7 @@ function planBar(){
   if(s.role==='count')for(let b=0;b<4;b++)ev(T(b*12),w=>Snd.tek(w,b?.022:.03,0));
   // the chant: vowel tells whose turn it is, breathing on each half bar
   // whose turn comes next? (an answer is always followed by Calmwell)
-  const nxt=Q[0]?Q[0].role:mv&&mv.type!=='echo'?'breath':'call',turnChange=ownerOf(nxt)!==ownerOf(s.role)||s.role==='count';
+  const nxt=Q[0]?Q[0].role:mv&&mv.type==='along'?'weave':mv&&mv.type!=='echo'?'breath':'call',turnChange=ownerOf(nxt)!==ownerOf(s.role)||s.role==='count';
   const prevBar=bars[bars.length-1];
   bar.next=nxt;bar.change=turnChange;
   if(turnChange){ev(T(42),w=>Snd.vowel(ROLE_VOWEL[nxt]||'u',w,.07));            // the chant turns one note early
@@ -684,7 +721,8 @@ function settle(){
     if(!b.notes.every(n=>!n.exp||n.q>=0))continue;
     b.evald=true;const r=score(b);
     if(mv&&(mv.type==='keep'||mv.type==='weave')){mv.marks.push(r.ok?1:2);drawDots();}
-    if(r.ok){pg.total++;save();addRip(cx,cy,b.end,.7,r.perfect?2:0);bump(1);}else bump(0);
+    if(r.ok&&!along){pg.total++;save();}
+    if(r.ok){addRip(cx,cy,b.end,.7,r.perfect?2:0);bump(1);}else bump(0);
   }
 }
 function tick(){
@@ -783,14 +821,23 @@ const disarmOver=()=>{clearTimeout(overArmed);overArmed=null;$('#over').textCont
 function renderIntro(){
   pg=progOf(store.mode);
   $('#modes').innerHTML=MODES.map(m=>{const p=progOf(m);
-    return`<button class="mode" data-mode="${m}" aria-pressed="${m===store.mode}"><b>${tr('mode.'+m)}</b><span>${tr('mode.'+m+'F')}</span><em>${p.move?roundNo(p.move+1):tr('fresh')}</em></button>`;}).join('');
+    return`<button class="mode" data-mode="${m}" aria-pressed="${m===store.mode}"><b>${tr('mode.'+m)}</b><span>${tr('mode.'+m+'F')}</span><em>${p.move?roundNo(p.move+1)+(m==='weave'?' · '+wName(levelOf(p.move)):''):tr('fresh')}</em></button>`;}).join('');
   document.querySelectorAll('[data-for]').forEach(e=>e.hidden=e.dataset.for!==store.mode);
   document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===store[g.dataset.k])));
   $('#go').textContent=pg.move?tr('cont',{n:roundNo(pg.move+1)}):tr('begin');
   $('#over').hidden=!pg.move&&!pg.total;disarmOver();
+  $('#handsNote').textContent=tr('note.'+store.hands);
+  $('#picks').innerHTML=WL.slice(0,Math.min(WL.length,progOf('weave').move+1)).map((lv,i)=>`<button data-pick="${i}" aria-pressed="${i===(store.along|0)}">${wName(lv)}</button>`).join('');
 }
 $('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b){store.mode=b.dataset.mode;save();renderIntro();}});
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{store[b.parentElement.dataset.k]=b.dataset.v;save();renderIntro();});
+$('#picks').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b){store.along=+b.dataset.pick;save();renderIntro();}});
+const TEMPO={slow:68,mid:80,fast:92};
+$('#alongB').onclick=()=>{const P=$('#along');if(!P.hidden){P.hidden=true;return;}
+  if(!((store.along|0)<=progOf('weave').move))store.along=0;renderIntro();P.hidden=false;$('#alongGo').focus({preventScroll:true});};
+$('#alongClose').onclick=()=>{$('#along').hidden=true;};
+Calmwell.outside($('#along'),()=>{$('#along').hidden=true;});
+$('#alongGo').onclick=()=>{$('#along').hidden=true;begin({i:Math.min(store.along|0,WL.length-1),bpm:TEMPO[store.tempo]});};
 $('#over').onclick=()=>{
   if(!overArmed){overArmed=setTimeout(disarmOver,3000);$('#over').textContent=tr('overSure');return;}
   Object.assign(pg,{total:0,move:0});save();renderIntro();$('#go').click();};
@@ -802,6 +849,11 @@ Calmwell.menu($('#cog'),{app:'ripples',hap:Hap,onMute:m=>Snd.muted=m,
   reset:()=>{store.modes={};store.leanSaid=0;save();renderIntro();},
   onToggle:v=>{if(!began)return;if(v){menuWas=resting;if(!resting)setRest(true,1);}else if(!menuWas)setRest(false);}});
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(document.hidden&&began&&!resting)setRest(true);});
+
+/* ---------- which side plays which part (both hands) ---------- */
+const DIA='<svg viewBox="0 0 10 10"><path d="M5 0.5L9.5 5 5 9.5 0.5 5z"/></svg>',CIR='<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5"/></svg>';
+function drawSides(){const sw=store.hands==='swap',L=sw?['high',CIR]:['low',DIA],R=sw?['low',DIA]:['high',CIR];
+  sidesEl.innerHTML=`<span>${L[1]}<span>${tr('side.left')} · ${tr('side.'+L[0])}</span></span><span><span>${tr('side.'+R[0])} · ${tr('side.right')}</span>${R[1]}</span>`;}
 
 /* ---------- progress dots under the pond ---------- */
 function drawDots(){const el=$('#dots');if(!mv){el.innerHTML='';return;}
@@ -826,17 +878,19 @@ let shownFrom=0,shownTo=0,shownT0=0,shownDur=1;
 const pnow=()=>performance.now()/1000;
 function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=pnow();shownDur=dur;}
 function shownNow(){const x=clamp((pnow()-shownT0)/shownDur,0,1),e=x*x*(3-2*x);return shownFrom+(shownTo-shownFrom)*e;}
-$('#go').onclick=()=>{
+$('#go').onclick=()=>begin(null);
+function begin(al){
+  along=al;weaveSlow=0;
   disarmOver();pg=progOf(store.mode);$('#moveNo').textContent=roundNo(pg.move+1);lastType='';
   if(!Snd.ac){try{Snd.init();}catch(e){console.warn(e);}}else Snd.ac.resume();
   setRest(false,1);lastRole='';
   showOff();
   began=true;intro.classList.add('gone');hud.classList.add('on');underEl.classList.add('on');fade(1,2.2);
   hintL=level();
-  nextBarT=Snd.ac.currentTime+.6;Q=[{role:'count',bpm:84,style:0,notes:[]}];
+  nextBarT=Snd.ac.currentTime+.6;Q=[{role:'count',bpm:along?along.bpm:84,style:0,notes:[]}];
   Hap.go(8);
-};
-addEventListener('keydown',e=>{if(!began&&(e.key==='Enter'||e.key===' ')&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();$('#go').click();}});
+}
+addEventListener('keydown',e=>{if(!began&&$('#along').hidden&&(e.key==='Enter'||e.key===' ')&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();$('#go').click();}});
 
 /* ---------- frame ---------- */
 const A={S0:new Float32Array(112),S1:new Float32Array(112)};
@@ -854,7 +908,7 @@ function frame(){
     if(bi>=2){cdOn=1;cdTxt=tr('countdown',{word:wordOf(nx),n:4-bi});}
   }
   if(cdTxt!==lastCd){lastCd=cdTxt;nextEl.textContent=cdTxt;nextEl.classList.toggle('on',!!cdTxt);nextEl.classList.toggle('you',!!nx&&ownerOf(nx.role)==='you');}
-  const bothNow=!!(cur&&cur.both&&!resting);if(bothNow!==lastBoth){lastBoth=bothNow;sidesEl.classList.toggle('on',bothNow);}
+  const bothNow=!!(cur&&cur.two&&!resting);if(bothNow!==lastBoth){lastBoth=bothNow;if(bothNow)drawSides();sidesEl.classList.toggle('on',bothNow);}
   cdA+=(cdOn-cdA)*.25;if(cdOn)cdYou=nx&&ownerOf(nx.role)==='you'?1:0;
   const L=vLevel();
   // stones from this bar and the last one, fading

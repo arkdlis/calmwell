@@ -9,7 +9,7 @@ The pond is a clock: one turn of the hand around the rim is one bar of four beat
 | Action | Touch / mouse | Keyboard |
 | --- | --- | --- |
 | Tap a note | Tap anywhere | Space |
-| Tap the low or high part (Weave, both parts) | Left or right half of the screen | F or D / J or K |
+| Tap the left or right part (Weave, both hands) | Left or right half of the screen | F or D / J or K |
 
 A word in the middle of the pond says whose turn it is (Listen, Echo, Play along, Keep going, Your part, Breathe). In the last two beats before the turn changes it counts down ("Echo in 2"), with a click leading into your turn.
 
@@ -22,7 +22,7 @@ The intro offers the modes as cards, each with a one-line description and how fa
 | Mode | Rounds |
 | --- | --- |
 | Echo | Echo and Keep going: Echo, Echo, Keep going, then a mix with Echo the most frequent |
-| Weave | Weave rounds only. Option **Parts**: one part (default: the game plays one rhythm, you play the other, tapping anywhere) or both parts (you play both, with the game helping on the low one for the first bar of each pairing) |
+| Weave | A ladder of levels, one pairing of rhythms each, plus Play along (below) |
 
 ## Rounds
 
@@ -32,16 +32,33 @@ Play is a chain of numbered rounds, separated by one bar of rest with a rolled c
 | --- | --- | --- |
 | Echo | One bar to listen, one bar to tap it back. After a success the phrase changes a little; in every second round it tends to gain a note instead (up to 7). | 4 phrases |
 | Keep going | The game plays a groove with you for a bar or two, then drops out and you hold it alone. It comes back once in the middle to re-anchor you. | 4 or 5 solo bars |
-| Weave | Two rhythms against each other (2 against 3, 3 against 4). Listen to both, then play three bars; then the same with a second pairing. | 6 bars |
+| Weave level | Two rhythms against each other. Listen to both for a bar, then play four bars. | 4 bars |
 
-A missed phrase in Echo is played again. After three tries it is skipped and a simpler one takes its place, so you can't get stuck. Keep going and Weave never repeat a bar; the round ends with a short verdict either way.
+## Weave
+
+Two rhythms run at once: a low part (tongue drum low notes, outer ring) and a high part (inner ring), with the level's name ("3 against 4") said as it starts. **Hands**, on the intro under the mode cards with a line saying what it means, picks who plays what:
+
+| Hands | You play | The game plays |
+| --- | --- | --- |
+| Left | The low part, tapping anywhere | The high part |
+| Right (default) | The high part, tapping anywhere | The low part |
+| Both | Low on the left side, high on the right | Only a soft low part in your first bar, to help |
+| Swapped | High on the left side, low on the right | As Both |
+
+**Levels:** 2:3, 3:2, 3:4, a 2:3 figure, 4:3, a 3:4 figure, a 4:6 figure, 2:5, 3:5, a 3:5 figure, 4:5; after that a mix of the later ones at a quicker tempo. A figure keeps the two pulse grids but leaves notes out or adds a pickup, so the pairing sounds like a groove. Three good bars of four open the next level; otherwise the same level comes again, 4 bpm slower each time (up to 12). Tempo is 74–84 bpm by level.
+
+**Play along** (intro, Weave only) opens a sheet with every pairing reached so far and a tempo (slow, medium, fast). It loops that pairing with no end: no dots, no levels, no progress. Pause and Leave stop it.
+
+## Retries
+
+A missed phrase in Echo is played again. After three tries it is skipped and a simpler one takes its place, so you can't get stuck. Keep going never repeats a bar; the round ends with a short verdict either way.
 
 ## Judging
 
 - **Timing windows** are wide: within about 50 ms is perfect, 95 ms good, 165 ms near. Near still counts for partial credit and sounds muffled.
 - A phrase or bar passes at roughly 70%. One stray tap is free; more cost points.
 - Perfect taps add a faint shimmer to the chime, and a clean answer gets a brighter flourish.
-- In two-part Weave, a well-timed tap on the wrong side still counts, as near.
+- With both hands in Weave, a well-timed tap on the wrong side still counts, as near.
 - The game leans slightly towards your own feel as you play, so a consistent small lag is absorbed.
 
 ## Timing offset
@@ -59,7 +76,7 @@ There are no levels to pick. Each passed phrase or bar counts towards the mode's
 | 3 | 16 | The game's stones show only as they sound (the low Weave part is still shown in advance) |
 | 4 | 30 | The hand fades too: keep time inside |
 
-Each new stage is announced with one line. With sound muted, the hand never fades. Tempo stays unhurried (80–92 bpm), with more variety after the first rounds.
+Each new stage is announced with one line. Play along passes don't count. With sound muted, the hand never fades. Tempo stays unhurried (80–92 bpm), with more variety after the first rounds.
 
 ## Options
 
@@ -73,7 +90,7 @@ There are none: no scores or streaks. The top bar shows the round number, and th
 
 - A round dark pond in dithered ember fog, with a dotted clock ring, ticks on the beats and a comet-like hand. Stones and clock are drawn crisp over the grainy water.
 - **Every note makes a ripple.** Your ripple starts where the hand was when you actually tapped, brighter the better the timing.
-- Parts are told apart by shape, not colour: circles for echo phrases and your Weave part, squares for the game's Weave part, diamonds for your low part in two-part play. Weave's circles sit on an inner ring.
+- Parts are told apart by shape, not colour: circles for echo phrases and your high Weave part, diamonds for your low part, squares for the game's Weave part. Weave's high part sits on an inner ring. With both hands, a legend under the pond says which side plays which shape.
 - A hit stone fills with light; a missed one is left as a dashed outline. A failed phrase sends an ember halo round the pond.
 - The fog grows calmer as you play and as passes come in a row.
 - Text is sparse: the turn word in the pond, and one quiet line of encouragement at the bottom.
