@@ -139,28 +139,14 @@ const BASE_BPM=88;
    with a bass, keeps to a few notes you can feel, and leaves room to add your own. */
 const SECS=['A','B','C'];
 const NOTE={G3:196,B3:246.94,D4:293.66,Fs4:369.99,A4:440,Cs5:554.37,D5:587.33};
+const PARTS={
+  A:[['B',0],['T',4],['T',6],['B',8],['T',12]],                  // boom, tak-taka, boom, tak: the djembe's home figure
+  B:[['B',0],['L',6],['T',12],['T',14]],                         // boom, one low on the 3-3-2, two tones leading home
+  C:[['B',0],['H',4],['L',12],['T',14]]                          // high on two, low on four, a tone leading home
+};
 /* the tongue lines open and close the same way, so the grooves sound related */
 const line4=(a,i,b,j)=>[[NOTE.B3,2],[a,i],[b,j],[NOTE.Fs4,15]];
-/* TRIAL: three pattern sets to compare, picked with ?set=1|2|3. Keep one and drop the rest. */
-const TRIALS={
-  1:{ // C is B with low and high swapped, its second note on the beat
-    A:[['B',0],['T',4],['T',6],['B',8],['T',12]],
-    B:[['B',0],['L',6],['H',12],['T',14]],
-    C:[['B',0],['H',4],['L',12],['T',14]],
-    tongue:{A:line4(NOTE.D4,10,NOTE.A4,14),B:line4(NOTE.D4,8,NOTE.A4,10),C:line4(NOTE.D4,8,NOTE.A4,10)}},
-  2:{ // one start and one ending (tone, tone); only the middle changes
-    A:[['B',0],['T',4],['T',6],['T',12],['T',14]],
-    B:[['B',0],['L',6],['T',12],['T',14]],
-    C:[['B',0],['H',4],['T',12],['T',14]],
-    tongue:{A:line4(NOTE.D4,8,NOTE.A4,10),B:line4(NOTE.D4,8,NOTE.A4,10),C:line4(NOTE.D4,8,NOTE.A4,10)}},
-  3:{ // roomier: the most space to add your own
-    A:[['B',0],['T',6],['B',8],['T',12]],
-    B:[['B',0],['L',6],['H',12]],
-    C:[['B',0],['H',8],['L',12]],
-    tongue:{A:line4(NOTE.D4,10,NOTE.A4,14),B:line4(NOTE.D4,8,NOTE.A4,10),C:line4(NOTE.D4,6,NOTE.A4,10)}}
-};
-const PARTS=TRIALS[new URLSearchParams(location.search).get('set')]||TRIALS[1];
-const TONGUE=PARTS.tongue;
+const TONGUE={A:line4(NOTE.D4,10,NOTE.A4,14),B:line4(NOTE.D4,8,NOTE.A4,10),C:line4(NOTE.D4,8,NOTE.A4,10)};
 /* the calls: next groove, previous groove, solos. Each pair shares at most three notes, so they are hard to mix up. */
 const CALL=[['S',0],['S',3],['S',6],['S',8],['S',10],['B',12]];
 const PREV_CALL=[['B',0],['S',3],['S',6],['B',8],['S',10],['S',12]];

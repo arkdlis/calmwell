@@ -25,10 +25,8 @@ Steps are 0–15 within the bar. B bass, T tone, L low, H high, S slap.
 | Groove | Your part | Partner's tongue line |
 | --- | --- | --- |
 | A: the djembe's home figure ("boom, tak-taka, boom, tak") | B0 T4 T6 B8 T12 | B3@2 D4@10 A4@14 F#4@15 |
-| B: 3-3-2 feel | B0 L6 H12 T14 | B3@2 D4@8 A4@10 F#4@15 |
-| C: B with low and high swapped, its second note on the beat | B0 H4 L12 T14 | as B |
-
-Two other pattern sets can be tried with `?set=2` (all three share one start and one ending) and `?set=3` (fewer notes), until one set is chosen.
+| B: the most open, two tones leading home | B0 L6 T12 T14 | B3@2 D4@8 A4@10 F#4@15 |
+| C: a backbeat, high then low | B0 H4 L12 T14 | as B |
 
 How the partner listens:
 

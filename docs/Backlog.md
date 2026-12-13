@@ -65,9 +65,9 @@ Shared to all: no stats left on the intro, and no "Reset progress" in the menu w
 
 ### Batch D: sound, tuned by ear (Solo per game, expect 2–3 rounds)
 
-- [ ] **Duets mix** (M): partner percussion clearer, its melodic notes quieter or off in Practice, more resonance or reverb on the drums. Fix the count-in name from [bugs.md](bugs.md) in the same run.
-- [ ] **Duets grooves** (M, separate commit): grooves that sound like parts of one piece; C as B with flipped pads and the second note on the beat; all easy enough to improvise over. The agent proposes a few patterns, you test them, and we iterate.
-- [ ] **Mandala: quieter swipe chimes** (S).
+- [x] **Duets mix** (M): partner percussion clearer, its melodic notes quieter or off in Practice, more resonance or reverb on the drums. Fix the count-in name from [bugs.md](bugs.md) in the same run.
+- [x] **Duets grooves** (M, separate commit): grooves that sound like parts of one piece; C as B with flipped pads and the second note on the beat; all easy enough to improvise over. The agent proposes a few patterns, you test them, and we iterate.
+- [x] **Mandala: quieter swipe chimes** (S).
 
 ## Step 4: launcher (Prototype, then Solo)
 
