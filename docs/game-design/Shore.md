@@ -1,6 +1,6 @@
 # Shore
 
-**Status: prototype of build step 3.** All four archetypes, with walking, gusts, glyph voices, the counter, the poem, the sunset steps and the night hints. The game keeps hidden progress through the poems.
+**Status: prototype of build step 4.** All four archetypes, each with a twist of its own, with walking, gusts, glyph voices, the counter, the poem, the sunset steps and the night hints. The game keeps hidden progress through the poems.
 
 *A first-person walk on a barren island at sunset.* Only ruins remain. Five glyphs are hidden on the island, and you find them mostly by ear as gusts of wind sound them. Each gives one line of a tanka and lowers the sun a step. The pleasure is in exploring, and in soaking up the view and the mood.
 
@@ -24,7 +24,7 @@ Looking follows the finger one to one, with slight acceleration: slow drags aim 
 
 ## An island's arc
 
-You land on a beach at golden hour, facing the sea, and turn yourself. Each glyph moves the sunset one step, with a smooth transition:
+You land on a beach at golden hour, facing the low sun (over the sea on most islands, over the pools on the Drowned court), and turn yourself. Each glyph moves the sunset one step, with a smooth transition:
 
 | Glyphs found | Sky |
 | --- | --- |
@@ -51,7 +51,7 @@ The two read apart at a glance (ember is still to find, silver is found), and mo
 There are two kinds:
 
 - **Open:** the usual one. It can be seen and heard, unless the land hides it.
-- **Shy** (rare): not visible from afar. It shows when you are close, or anywhere in clear view once you stand still for a few seconds. At most one per island, on about one island in three. It can still be heard. If it is the last one left and the search has gone on for a while, the dark slowly gives it away. It is meant to stay a little harder: it rewards stopping to look, not running about.
+- **Shy:** not visible from afar. It shows when you are close, or anywhere in clear view once you stand still for a few seconds. It can still be heard. If it is the last one left and the search has gone on for a while, the dark slowly gives it away. It is meant to stay a little harder: it rewards stopping to look, not running about. How many depends on the archetype: on the Stones one on about one island in three; one or two on Mills and Dunes; two or three on the Drowned court, where they keep beside the pools and show in full in the water.
 
 ### Counter
 
@@ -59,7 +59,7 @@ Five small icons in the top bar, one for each glyph's shape, dim until found. Th
 
 ### The poem
 
-A tanka, five lines, shown as static text on the screen (not in the world), with the view darkened behind it. Lines appear in reading order, whichever glyph you find first. A single line fades after a few seconds; the full poem stays about 20 seconds. Each archetype has its own six poems, touching on its place (stones, mills, water, dry wood and sand). Poems are written for the game, in English and Polish separately, not translated.
+A tanka, five lines, shown as static text on the screen (not in the world), with the view darkened behind it. Lines appear in reading order, whichever glyph you find first. A single line fades after a few seconds; the full poem stays about 20 seconds. Each archetype has its own six poems, touching on its place (stones, mills, water, sand and the stranded ship). Poems are written for the game, in English and Polish separately, not translated.
 
 ## Finding by ear
 
@@ -76,7 +76,7 @@ A waiting glyph sounds in its archetype's own voice, on a pentatonic scale over 
 | Stones | A struck stone | G major |
 | Mills | Hollow wood, like a bamboo chime | D major |
 | Drowned court | Glass bowls, long and still | E minor |
-| Dry grove | A plucked tine, short and dry | A minor |
+| Dunes | A plucked tine, short and dry | A minor |
  Found glyphs keep answering, softly and an octave up, like small bells, so the music grows with your progress but the stones you are still looking for stay clear. A held chord was considered and dropped: it would tire the ear and bury the cues.
 
 The wind comes off the sea over the landing beach, varying only a little from gust to gust, so the order the glyphs ring in stays the same. A gust takes about 4 seconds to cross the island.
@@ -109,21 +109,29 @@ About 250 m across at a brisk walk of 4 m/s: a minute from shore to shore, and 6
 
 Every island is generated around the walk:
 
-- a landing beach, five glyph spots and one tall landmark visible from almost anywhere,
+- a landing beach, five glyph spots and one landmark,
 - gentle paths joining them, with loops so you rarely backtrack,
 - land raised around the paths, with steep slopes and cliffs where you can't go,
 - ruins and props scattered last.
 
 Every glyph is reachable. Paths aren't drawn: they are just where the ground lets you walk.
 
+On the open archetypes (Mills, Drowned court, Dunes) glyph spots are mostly placed where the land hides them from the landing beach, and a glyph's halo fades with distance, so they can't all be spotted from one place. The Stones' terraces hide them well enough on their own.
+
 ## Archetypes
 
 | Archetype | Land | Landmark | Tint | Air |
 | --- | --- | --- | --- | --- |
 | **Stones** | Flat-topped sandstone mesas in terraces, worn by water and wind, joined by ramps; colonnades, walls, arches | A stepped tower, broken at the top | Ember and rose | Warm dust rising slowly around you |
-| **Mills** | Long wedges tilted up from the beach to a cliff over the sea, gullies between them leading up. A row of whitewashed windmills along the crest, a few small ones, old field walls. A river runs down the gullies to the sea, with a watermill on its bank | The great mill on the highest ground | Ochre and olive | Long wind-blown clouds; dust carried along by the wind |
-| **Drowned court** | Low and flat: paved courts, and still pools between them, all at one height, with colonnades standing in the water. You walk the causeways between the pools | A tall portico on wide steps | Rose and plum | Low mist, with near-motionless motes around you |
-| **Dry grove** | A raised plain cut by dry gullies, dunes along one side, dead trees along the walk and down in the gullies, a few old stones | A great dead tree | Amber and cream | Blowing sand, low over the ground |
+| **Mills** | Long wedges tilted up from the beach to a cliff over the sea, with deep valleys between them leading up. A row of whitewashed windmills along the crests, a few small ones, old field walls. A river runs down a valley to the sea, with a watermill on its bank | The great mill on the highest ground | Ochre and olive | Long wind-blown clouds; dust carried along by the wind; mist lying in the valleys |
+| **Drowned court** | Low and flat: paved courts, and still pools between them, all at one height, with colonnades standing in the water. You walk the causeways between the pools. To one side, away from the landing and the sun, a raised terrace | A tall portico on the terrace, with braziers of violet fire around it | Rose and plum | Low mist, with near-motionless motes around you |
+| **Dunes** | Big dunes across the wind, each with a long gentle back and a steep face downwind, and long swells along the wind. A dry hollow where an oasis was, with the last dead trees and an old well; a few old stones | A ship's skeleton, stranded on the sand where the sea once was | Amber and cream | Blowing sand, low over the ground; wind streams; now and then a sand storm |
+
+Each has its own twist:
+
+- **Mills: valley mist.** Mist fills the valleys up to about half their depth, and the crests with the mills stand above it in clear air. A glyph down in a valley is hidden in the mist from afar and shows as you walk in.
+- **Drowned court: reflections.** The sun sets over the pools, so you start the walk facing the light and the pools mirror it at their best. Glyphs show in the pools too; a shy glyph, hidden in the air, shows in full in the water, which teaches you to look down at them. The braziers on the terrace burn violet, brighter as it gets dark, and light the ground around them.
+- **Dunes: sand storms and wind streams.** Every minute or two, never near dusk so the night sky stays clear, the wind rises for about half a minute: blown sand closes the view to a few dozen metres and hides the far glyphs and the sky, then it clears. Wind streams, long winding bands of blown sand along the wind as in Soar, run over each glyph still waiting: faint in calm air, plain in a storm, so in a storm you can follow the wind. They fade once the glyph is found.
 
 The sunset step decides how bright it is and what is in the sky; the archetype decides the land, tint, air and the glyphs' voice. Glyphs stay ember everywhere, so they read the same on every island. Windmill sails and the water wheel turn.
 
@@ -134,7 +142,8 @@ You can wade the river, but not the pools.
 - The Calmwell ordered dither over low-resolution 3D, with smooth untextured surfaces.
 - The sea is a centrepiece: the low sun reflected on it, gentle waves done in the shader with flat geometry.
 - The scene is drawn at twice the dither grid and averaged before dithering, so edges hold still when you turn.
-- Still pools sit at one shared height and mirror the sky, the low sun and the stars.
+- Still pools sit at one shared height and mirror the sky, the low sun, the stars and the glyphs.
+- The violet of the braziers is a fire ramp of its own, like the glyphs' ember: it reads the same at any hour.
 - Sea and wind stay well under the glyph voices.
 
 ## Devices and saves
@@ -145,24 +154,26 @@ Tablets first; phones must be playable. Haptics, volumes and reduced motion foll
 
 The aim is a new poem every time, with the archetypes taking turns. Progress is hidden: there is no reset or count in the game's own UI. The launcher's "Reset saved progress" clears it.
 
-- Each player gets the archetypes in a random order and goes round it. Every island walked onto moves the turn on, so quitting and coming back starts the next archetype.
+- Each player starts on the Stones, then gets the other three in a random order, and goes round it. Every island walked onto moves the turn on, so quitting and coming back starts the next archetype.
 - A finished poem is not given again. Only finishing counts; a poem left halfway can come back.
 - An archetype with no poems left is skipped, even on its turn.
-- Once every poem is finished, it all starts afresh: no poems done and a new random order.
+- Once every poem is finished, it all starts afresh: no poems done, the Stones first again, then a new random order.
 - English and Polish keep separate progress.
 
 ## Build order
 
 1. **Land:** the Stones generator with sea, sunset light and walking, and a tap to regenerate so many islands can be judged quickly. Check that it looks good, feels good to walk, and doesn't shimmer when turning.
 2. **Play:** gusts, sound, glyphs, the counter, the poem and the sunset steps. Check that finding by ear is fun.
-3. **More archetypes**: Mills, Drowned court and Dry grove, with hidden progress through the poems.
+3. **More archetypes**: Mills, Drowned court and Dunes, with hidden progress through the poems.
+4. **A twist for each archetype**, from the playtest of step 3: valley mist, reflections and the terrace, sand storms and wind streams; harder to spot glyphs on the open islands.
 
 ## Next step ideas (for review)
 
 - A small bird seen at a distance, as a silhouette that sometimes lands ahead of you.
 - High ground as a lookout: watch a gust cross the island and see where it catches.
 - The counter icon could glint as its glyph rings, tying each sound to a shape.
-- Pools that mirror the ruins too, not only the sky (a second, mirrored pass).
+- Pools that mirror the ruins too, not only the sky and the glyphs.
+- Mills: the nearest mill's sails slow down when you are close to a glyph.
 - Music per archetype beyond the glyphs' voices, and a footstep sound for each ground (grass, paving, sand).
 - Bridges or stepping stones over the river.
 
