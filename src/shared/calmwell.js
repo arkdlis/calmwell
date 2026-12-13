@@ -358,6 +358,7 @@ const ICON = {
 };
 /* Order: haptics, sound, volumes, language, reset. Options:
    app: this game's save; "Reset progress" shows once it exists, and the second tap clears it and reloads.
+   Leave it out when the game saves nothing.
    reset: replaces clearing the whole save (a game that keeps some options). all: true = reset everything (launcher).
    hap: the page's haptics object, with .on, .ok() and .go(pattern); without one the toggle follows navigator.vibrate.
    onMute(muted): now and on every change. onToggle(open): the menu opened or closed.

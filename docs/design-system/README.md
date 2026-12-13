@@ -132,6 +132,8 @@ Breath is a practice rather than a game and has its own layout, using only `calm
 
 `Calmwell.load(id, defaults)` and `Calmwell.save(id, data)`, stored under `calmwell:<id>`. Keep records light. The menu's Reset progress clears only `calmwell:<id>`, so a game with more keys passes its own `reset` to `Calmwell.menu`.
 
+A game may save nothing at all: it leaves `app` out of `Calmwell.menu`, so there is no Reset progress, and shows no stats on its intro.
+
 ## Changing these conventions
 
 Feedback applies to the thing it was given about. It becomes a general convention here only if the owner says so.
