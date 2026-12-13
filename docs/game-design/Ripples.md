@@ -11,7 +11,7 @@ The pond is a clock: one turn of the hand around the rim is one bar of four beat
 | Tap a note | Tap anywhere | Space |
 | Tap the left or right part (Weave, both hands) | Left or right half of the screen | F or D / J or K |
 
-A word in the middle of the pond says whose turn it is (Listen, Echo, Play along, Keep going, Your part, Breathe). In the last two beats before the turn changes it counts down ("Echo in 2"), with a click leading into your turn.
+A word in the middle of the pond says whose turn it is (Listen, Echo, Play along, Keep going, Your part, Both hands, Together, Hold yours, Moved, Breathe). In the last two beats before the turn changes it counts down ("Echo in 2"), with a click leading into your turn.
 
 The beat never stops between turns. **Pause** is in the top bar, and **Leave** appears while paused. Tapping the title also returns to the intro. Opening the settings or Timing, or hiding the tab, pauses too; resuming starts with a "Ready" bar, and an interrupted Keep going or Weave round starts over.
 
@@ -22,7 +22,7 @@ The intro offers the modes as cards, each with a one-line description and how fa
 | Mode | Rounds |
 | --- | --- |
 | Echo | Echo and Keep going: Echo, Echo, Keep going, then a mix with Echo the most frequent |
-| Weave | A ladder of levels, one pairing of rhythms each, plus Play along (below) |
+| Weave | A ladder of levels, one pairing of rhythms each, plus Practice (below) |
 | Phases | A ladder of patterns that slide out of phase and back (below) |
 
 ## Rounds
@@ -48,7 +48,7 @@ Two rhythms run at once: a low part (tongue drum low notes, outer ring) and a hi
 
 **Levels:** 2:3, 3:2, 3:4, a 2:3 figure, 4:3, a 3:4 figure, a 4:6 figure, 2:5, 3:5, a 3:5 figure, 4:5; after that a mix of the later ones at a quicker tempo. A figure keeps the two pulse grids but leaves notes out or adds a pickup, so the pairing sounds like a groove. Three good bars of four open the next level; otherwise the same level comes again, 4 bpm slower each time (up to 12). Tempo is 74–84 bpm by level.
 
-**Play along** (intro, Weave only) opens a sheet with every pairing reached so far and a tempo (slow, medium, fast). It loops that pairing with no end: no dots, no levels, no progress. Pause and Leave stop it.
+**Practice** (intro, Weave only) opens a sheet with every pairing reached so far and a tempo (slow, medium, fast). It loops that pairing with no end: no dots, no levels, no progress. Pause and Leave stop it.
 
 ## Phases
 
@@ -85,7 +85,7 @@ There are no levels to pick. Each passed phrase or bar counts towards the mode's
 | 3 | 16 | The game's stones show only as they sound (the low Weave part is still shown in advance) |
 | 4 | 30 | The hand fades too: keep time inside |
 
-Each new stage is announced with one line. Play along passes don't count. With sound muted, the hand never fades. Tempo stays unhurried (80–92 bpm), with more variety after the first rounds.
+Each new stage is announced with one line. Practice passes don't count. With sound muted, the hand never fades. Tempo stays unhurried (80–92 bpm), with more variety after the first rounds.
 
 ## Options
 
