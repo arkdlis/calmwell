@@ -759,6 +759,7 @@ function startCal(){
 }
 const openHow=()=>{if(!$('#how').hidden){$('#howDone').click();return;}if(began){wasResting=resting;if(!resting)setRest(true);}$('#howLeave').hidden=!began;$('#how').hidden=false;$('#howDone').focus({preventScroll:true});$('#how').scrollTop=0;};
 $('#howIntro').onclick=openHow;
+Calmwell.outside($('#how'),()=>$('#howDone').click());
 $('#howDone').onclick=()=>{$('#how').hidden=true;if(began&&!wasResting)setRest(false);};
 
 /* ---------- play options: which movements come up ---------- */

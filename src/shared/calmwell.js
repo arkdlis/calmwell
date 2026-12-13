@@ -31,6 +31,7 @@
               Levels: ambient sits well under effects; the bed is the reference (wind .05, hum .006/.004 before the
               .7 dry). Effects follow Chain: frequent notes ~.035-.05, single actions ~.05-.06, accents and taps ~.07.
    UI         Calmwell.panel(btn, sheetEl, onChange?) wires a How-to-play sheet (.panel with a .close button) -> open(bool).
+              Calmwell.outside(sheetEl, close) gives a sheet wired by hand the same tap-outside-to-close.
               Calmwell.menu(btn, options) turns btn (class .gear) into the settings menu every page shares -> open(bool),
               with open.isOpen(). Options are listed above menu().
               Calmwell.line(el, options?) -> say(text, {keep}?) for a page's message line: full 4 s, dimmed 4 s, hidden.
@@ -433,10 +434,22 @@ function homeTitle(link, beforeLeave) {
   link.onclick = e => { e.preventDefault(); if (beforeLeave) beforeLeave(); location.reload(); };
 }
 
-/* a "How to play" sheet: btn opens it and shuts it again, as do its .close buttons and Esc. onChange(open) lets the page pause or resume */
+/* tap-outside-to-close for a sheet, shown by `hidden` or `aria-hidden`: a click-away layer just under it, as under the
+   settings menu, so the tap reaches nothing else. close() is called on a tap there. */
+function outside(el, close) {
+  const back = document.createElement('div');
+  back.className = 'cw-back';
+  el.before(back);
+  const sync = () => { back.hidden = el.hidden || el.getAttribute('aria-hidden') === 'true'; back.style.zIndex = getComputedStyle(el).zIndex; };
+  new MutationObserver(sync).observe(el, { attributeFilter: ['hidden', 'aria-hidden'] });
+  back.onclick = close;
+  sync();
+}
+
+/* a "How to play" sheet: btn opens it and shuts it again, as do its .close buttons, a tap outside and Esc. onChange(open) lets the page pause or resume */
 function panel(btn, el, onChange) {
   const open = v => { if (!el.hidden === v) return; el.hidden = !v; if (onChange) onChange(v); if (v) { (el.querySelector('.close') || el).focus?.({ preventScroll: true }); el.scrollTop = 0; } else btn?.focus?.(); };
-  if (btn) btn.onclick = () => open(el.hidden);
+  if (btn) { btn.onclick = () => open(el.hidden); outside(el, () => open(false)); }   // without btn, the page handles outside taps
   for (const c of el.querySelectorAll('.close')) c.onclick = () => open(false);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) open(false); });
   return open;
@@ -461,5 +474,5 @@ function line(el, { dim = .45, swap = 350, settle = 0 } = {}) {
   return say;
 }
 
-window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, menu, homeTitle, panel, line };
+window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, menu, homeTitle, panel, outside, line };
 })();

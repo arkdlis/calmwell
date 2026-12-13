@@ -201,6 +201,7 @@ const sheet=$('#sheet');
 const openSheet=v=>{sheet.classList.toggle('open',v);sheet.setAttribute('aria-hidden',String(!v));if(v)$('#closeSet').focus();};
 $('#openSet').onclick=()=>openSheet(!sheet.classList.contains('open'));
 $('#closeSet').onclick=()=>openSheet(false);
+Calmwell.outside(sheet,()=>openSheet(false));
 $('#setBody').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.id==='resetB'){delete store.set[store.plan];save();render();return;}
@@ -430,7 +431,7 @@ function begin(){
  }
  S.ev.sort((a,b)=>a.t-b.t);
  document.body.classList.add('session');$('#intro').classList.add('gone');$('#intro').inert=true;   // or Enter presses the hidden Begin again
- sheet.classList.remove('open');
+ openSheet(false);
  to('fade',1,2);to('mode',1,2.5);to('dim',0,1);to('end',0,1);
  $('#clock').textContent='';$('#word').className='';
 }

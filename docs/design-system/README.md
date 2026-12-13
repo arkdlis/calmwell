@@ -99,7 +99,7 @@ IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and control
 - **Settings menu** (shared): haptics, sound, effects and ambient volume, language, reset progress. Don't duplicate these in the bar.
 - **Play area** centred and fitted between the bar and a short message line at the bottom. Fit, don't scroll.
 - **Message line** (`Calmwell.line`): full for 4 s, dimmed for 4 s, then gone. Only a goal or turn state stays until it no longer applies (the game passes `keep`).
-- **Popups and menus:** pressing the button that opened one closes it, unless the popup covers the button; its Close button is the way out then.
+- **Popups and menus:** a tap outside closes one, and so does pressing the button that opened it, where the popup leaves it uncovered.
 
 Breath is a practice rather than a game and has its own layout, using only `calmwell.css`.
 
