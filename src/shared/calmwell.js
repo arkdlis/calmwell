@@ -52,7 +52,7 @@ const reset = app => { wiped.add(app); drop(PREFIX + app); };
 
 /* ---------- settings ---------- */
 const DEFAULTS = {
-  ambient: .5,     // 0..1, wind, hum and drones in every page
+  ambient: .3,     // 0..1, wind, hum and drones in every page
   effects: 1,      // 0..1, every sound you trigger
   muted: false,
   hap: true,       // vibration on supporting phones
