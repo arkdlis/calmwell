@@ -95,9 +95,9 @@ Controls:
 ## Starting and saving
 
 - The intro offers **Begin**, **Start with a spark** (Kindle), **Songs** and **How to play**. With a saved song, the page opens straight into the room in the last view used; tapping the title goes back to the intro.
-- **Kindle** asks three optional things, each defaulting to Any (random): mood, metre and pace (Slow 60-76, Walking 80-96, Flowing 100-120). It fills slot A on all five tracks with parts that agree, plus a busier variation in slot B so switching is rewarding at once. Mood also shapes density (Night sparse, Day full). The song starts playing; **Kindle again** tries another, or keep this one.
+- **Kindle** asks three optional things, each defaulting to Any (random): mood, metre and pace (Slow 60-76, Walking 80-96, Flowing 100-120). It fills slot A on all five tracks with parts that agree, plus a busier variation in slot B so switching is rewarding at once. Mood also shapes density (Night sparse, Day full). Mood also picks the sounds, by weighted chance: Ember leans to hand drum, round bass, warm pad, tongue drum and reed; Day to soft kit, pluck, felt keys, kalimba and soft lead; Dusk to wood, pluck, felt keys, kalimba and chime; Night to hand drum, hum, choir, glass and reed. The others still come up now and then. The song starts playing; **Kindle again** tries another, or keep this one.
 - There are **8 song positions**, autosaved. Kindle uses an empty one (the open one first) and asks which to overwrite when all are full. Songs can be opened, copied, deleted (with a confirming tap) or started empty.
-- The **Song** sheet holds mood, metre, tempo, key, **Clear all** and **Rekindle** (opens Kindle).
+- The **Song** sheet holds mood, metre, tempo, key, **Clear all** and **Rekindle**. Rekindle opens Kindle set to the open song's mood, metre and pace (not remembered for the next spark), keeps its key, and keeps its exact tempo while the pace stays.
 
 ## Undo
 

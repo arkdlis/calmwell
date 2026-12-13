@@ -778,10 +778,14 @@ const KOPT={mood:['any','ember','day','dusk','night'],metre:['any','4','6'],pace
 const klab=(k,v)=>v==='any'?tr('any'):k==='metre'?v+'/4':tr(k+'.'+v);
 function buildKindle(){
   for(const seg of $$('#kindle .seg')){const k=seg.dataset.k;seg.innerHTML='';
-    for(const v of KOPT[k]){const b=document.createElement('button');b.textContent=klab(k,v);b.setAttribute('aria-pressed',String(String(prefs[k])===v));
-      b.onclick=()=>{prefs[k]=v;Calmwell.save('loom-prefs',prefs);for(const x of seg.children)x.setAttribute('aria-pressed',String(x===b));};seg.append(b);}}
+    for(const v of KOPT[k]){const b=document.createElement('button');b.textContent=klab(k,v);b.setAttribute('aria-pressed',String(String(kp[k])===v));
+      b.onclick=()=>{kp[k]=v;if(kp===prefs)Calmwell.save('loom-prefs',prefs);for(const x of seg.children)x.setAttribute('aria-pressed',String(x===b));};seg.append(b);}}
 }
-function openKindle(){
+/* what Kindle asks: the saved choices, or (Rekindle) the open song's, which aren't saved; Rekindle also keeps the key, and the
+   exact tempo while the pace stays */
+let kp=prefs;
+function openKindle(re){
+  const s=E.song;kp=re&&!isEmpty()?{mood:s.mood,metre:String(s.metre),pace:Loom.theory.paceOf(s.bpm),rk:{pace:Loom.theory.paceOf(s.bpm),bpm:s.bpm,key:s.key}}:prefs;
   if(pane!=='create')setPane('create',true);
   mode='kindle';kindledHere=false;openSong(false);buildKindle();
   $('#kKeep').hidden=true;$('#kBack').hidden=false;$('#kHint').textContent=tr('k.hint');
@@ -792,7 +796,8 @@ let kSlot=-1;
 const songList=()=>E.songs?E.songs():[{n:0,empty:isEmpty(),mood:E.song.mood,metre:E.song.metre,bpm:E.song.bpm}];
 const curSong=()=>E.current??0;
 function doKindle(n){
-  const p={mood:prefs.mood,metre:prefs.metre==='any'?'any':+prefs.metre,pace:prefs.pace},again=kindledHere&&n===kSlot;
+  const p={mood:kp.mood,metre:kp.metre==='any'?'any':+kp.metre,pace:kp.pace},again=kindledHere&&n===kSlot;
+  if(kp.rk){p.key=kp.rk.key;if(kp.pace===kp.rk.pace)p.bpm=kp.rk.bpm;}
   if(E.songs)E.kindle(p,again,n);else E.kindle(p,again);
   kSlot=n;kindledHere=true;if(!E.playing)E.play();Hap.go([8,40,8]);
   if(!kindleEl.classList.contains('full'))flareGo(1);
@@ -894,7 +899,7 @@ function dialInput(el,get,set,label,centre){let d=null;
   el.addEventListener('keydown',e=>{const k={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key];if(k){e.preventDefault();set(clamp(get()+k,0,1));}});}
 wrapRange($('#sTempo'),'tempo',()=>undefined,v=>{E.setTempo(v);$('#oTempo').textContent=v;});
 wrapRange($('#densR'),'density',()=>E.focus,v=>E.setDensity(E.focus,v/100));
-$('#sKindle').onclick=()=>{openSong(false);openKindle();};
+$('#sKindle').onclick=()=>{openSong(false);openKindle(true);};
 $('#sClear').onclick=()=>{openSong(false);if(isEmpty())return;E.clearAll();Hap.go([10,60,20]);say(tr('clearedAll'));buildPages(true);measure();};
 
 /* ---------- HUD ---------- */

@@ -11,6 +11,8 @@ globalThis.Loom=globalThis.Loom||{};
    - padLabels(track, mood, pad=0): the optional pad names the chord for bass/arp note labels.
    - grow/padLabels accept a track id or index. Patterns from grow always start with bar-1 material at step 0 (a chord pattern always has a
      chord on step 0, so a fresh start never begins on the wrong chord).
+   - kindle picks each track's sound by mood (SW weights); prefs.bpm and prefs.key (Rekindle) keep the old song's tempo, when it fits
+     the pace, and its key.
    - kindle slot B keeps slot A's seed (same template/progression) at a higher density; densities per track follow the mood (MD: Night
      sparse, Day full) and the track's density field takes slot A's.
    - Chords hold at most one chord per beat (4 steps, in 6/4 too): oneChord(notes, pref) keeps the preferred note of each beat, else the
@@ -213,14 +215,22 @@ const MD={night:[[.3,.55],[.35,.55],[.35,.55],[.2,.4],[.2,.4]],
   dusk:[[.4,.65],[.45,.65],[.45,.65],[.35,.6],[.3,.55]],
   ember:[[.5,.75],[.5,.75],[.5,.75],[.45,.7],[.45,.7]],
   day:[[.6,.85],[.55,.8],[.55,.8],[.6,.85],[.55,.8]]};
+/* kindle sounds per mood, per track: weights of the three sounds (sound.js SOUNDS order), the mood's two favourites heavy */
+const SW={ember:[[6,1,3],[6,1,3],[5,4,1],[6,3,1],[6,1,3]],day:[[3,6,1],[3,6,1],[3,6,1],[3,6,1],[3,6,1]],
+  dusk:[[3,1,6],[1,6,3],[1,6,3],[1,6,3],[3,1,6]],night:[[6,1,3],[3,1,6],[3,1,6],[3,1,6],[6,1,3]]};
+const wpick=(r,w)=>{let x=r()*w.reduce((a,b)=>a+b,0);for(let k=0;k<w.length;k++){x-=w[k];if(x<0)return k;}return 0;};
+const paceOf=bpm=>bpm<=76?'slow':bpm<=96?'walking':'flowing';
+/* prefs: mood, metre, pace (each may be 'any'); bpm keeps an exact tempo if it fits the pace, key a transposition (Rekindle) */
 function kindle(prefs={},seed=1){
   const r=rng(mix(seed|0,777)),any=v=>v==null||v=='any';
   const mood=any(prefs.mood)?pick(r,MOODS):prefs.mood,metre=any(prefs.metre)?pick(r,[4,6]):String(prefs.metre)[0]=='6'?6:4,
-    pace=any(prefs.pace)?pick(r,Object.keys(PACE)):prefs.pace,[a,b]=PACE[pace]||PACE.walking,bpm=a+4*(r()*((b-a)/4+1)|0);
+    pace=any(prefs.pace)?pick(r,Object.keys(PACE)):prefs.pace,[a,b]=PACE[pace]||PACE.walking,bpm=prefs.bpm>=a&&prefs.bpm<=b?prefs.bpm:a+4*(r()*((b-a)/4+1)|0);
   const sd=TRACKS.map(()=>1+(r()*99999|0)),song=newSong();Object.assign(song,{mood,metre,bpm});
   const md=MD[mood],make=k=>{const c=i=>({mood,metre,density:md[i][k]}),drums=grow('drums',sd[0],c(0)),chords=grow('chords',sd[2],c(2));
     return[drums,grow('bass',sd[1],{...c(1),drums,chords}),chords,grow('arp',sd[3],{...c(3),chords}),grow('lead',sd[4],{...c(4),chords})];};
   const A=make(0),B=make(1);
+  const rs=rng(mix(seed|0,778));song.tracks.forEach((t,i)=>t.sound=wpick(rs,SW[mood][i]));
+  if(Number.isInteger(prefs.key))song.key=Math.max(-6,Math.min(5,prefs.key));
   song.tracks.forEach((t,i)=>{t.slots[0]=A[i];t.slots[1]=B[i];t.seeds[0]=t.seeds[1]=sd[i];t.density=md[i][0];t.on=0;t.sel=0;});
   return song;
 }
@@ -254,6 +264,6 @@ function oneChord(notes,pref){const w=new Map();
 class History{constructor(limit=100){this.limit=limit;this.a=[];}
   push(snapshot,label,track){this.a.push({snapshot,label,track});if(this.a.length>this.limit)this.a.shift();}
   undo(){return this.a.pop()||null;} clear(){this.a=[];} get size(){return this.a.length;}}
-return{MOODS,TRACKS,spb,rng,scale,chord,voice,bassNote,arpNote,leadNote,padLabels,grow,kindle,newSong,remetre,keep,keepStart,History,chordAt,oneChord,MD,
+return{MOODS,TRACKS,spb,rng,scale,chord,voice,bassNote,arpNote,leadNote,padLabels,grow,kindle,newSong,remetre,keep,keepStart,History,chordAt,oneChord,MD,paceOf,
   noteName,chordName,keyInfo,easyKey,chordPcs,PARENT};
 })();
