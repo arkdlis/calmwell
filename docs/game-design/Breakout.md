@@ -1,6 +1,6 @@
 # Breakout
 
-*Arcade.* An endless, unhurried brick breaker. Patterns of bricks drift slowly down from the top while you keep a ball of light in play with a paddle. There are no lives, no game over and no levels to fail: a missed ball comes back, and bricks you don't reach dissolve before they get to you. The reward is in the chain reactions and in the notes the bricks play.
+*Puzzles.* An endless, unhurried brick breaker. Patterns of bricks drift slowly down from the top while you keep a ball of light in play with a paddle. There are no lives, no game over and no levels to fail: a missed ball comes back, and bricks you don't reach dissolve before they get to you. The reward is in the chain reactions and in the notes the bricks play.
 
 ## How to play
 

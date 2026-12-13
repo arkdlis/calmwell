@@ -15,12 +15,12 @@ Featured games first, in launcher order, then the rest.
 | Game | Kind | What it is |
 | --- | --- | --- |
 | Breath | Practice | Guided breathing at a steady pace, plus quiet timed sits. |
+| Shore | Experience | Walk a bare island at sunset and find hidden glyphs by ear (prototype). |
+| Soar | Experience | Glide over a canyon at dusk and thread the old stone arches. |
 | Loom | Music | Weave a song from five instruments around a fire. |
 | Ripples | Music | A rhythm echo game. |
-| Soar | Arcade | Glide over a canyon at dusk and thread the old stone arches. |
-| Shore | Arcade | Walk a bare island at sunset and find hidden glyphs by ear (prototype). |
-| Grove | Puzzles | Send swarms of seeds between drifting islands and win back the land. |
 | Umbra | Puzzles | Link stars of one kind over a night desert to light it up. |
+| Grove | Puzzles | Send swarms of seeds between drifting islands and win back the land. |
 | Nonogram | Puzzles | Fill squares to reveal a picture, using the numbers as clues. |
 | Sweeper | Puzzles | Minesweeper without the explosions. |
 | Mandala | Music | A looping instrument: what you play comes back around and slowly fades. |
@@ -28,7 +28,7 @@ Featured games first, in launcher order, then the rest.
 | Resonance | Music | Find a note by ear while the sand on a plate draws its pattern. |
 | Chains | Puzzles | Drag across touching orbs of one colour to clear them. |
 | Threads | Puzzles | Connect pairs of lights and cover every square. |
-| Breakout | Arcade | An endless, unhurried brick breaker. |
+| Breakout | Puzzles | An endless, unhurried brick breaker. |
 
 ## Start a new game
 
@@ -36,7 +36,7 @@ No build step: a game is one `src/<id>/index.html` with inline CSS and JS (split
 
 1. **Copy the closest game.** [`sweeper`](../../src/sweeper/index.html) or [`threads`](../../src/threads/index.html) for a flat board, [`soar`](../../src/soar/index.html) or [`umbra`](../../src/umbra/index.html) for a 3D scene. Keep the shell: the font link, the three shared files, `<body data-game="<id>">`, `#hud`, `#intro`, `#line`, `#nogl`, and the `Hap` (haptics) object, which each page carries itself.
 2. **Wire the shared parts:** `Calmwell.i18n`, `Calmwell.load` / `save`, `Calmwell.menu(gear, {app: '<id>', hap: Hap})`, `Calmwell.homeTitle(brand)`, `Calmwell.line(lineEl)` for messages, and `Calmwell.panel` if there is a How to play sheet. Begin adds `gone` to `#intro` and `on` to `#hud`.
-3. **Name it** in `COMMON` in `calmwell.js`: `game.<id>.name`, `.kind` and `.desc`, in English and Polish. Kinds so far: Practice, Music, Puzzles, Arcade. The kind is also the launcher category (Practice has none).
+3. **Name it** in `COMMON` in `calmwell.js`: `game.<id>.name`, `.kind` and `.desc`, in English and Polish. Kinds so far: Practice, Music, Puzzles, Experience. The launcher category follows the kind (Practice and Experience share Experiences).
 4. **Add it to the launcher** (`src/index.html`): its id in its kind's category in `CATS` (and in Featured if it's curated), an entry in `GAMES` (`id`, preview number `m`, `zoom` for scene-like previews, `path`), a tile icon in `GLYPH[m]`, and a preview shader `m<m>()` with its branch in `motif()`.
 5. **Write its design doc** in `docs/game-design/<Game>.md` and add it to the table above.
 
@@ -84,7 +84,7 @@ If the screen or a button already shows it (a muted icon, a filled dot, a new bo
 | call (Duets) | zawołanie |
 | next bar | od następnego taktu (not "jedynka") |
 | brick layout (Breakout) | układ (wzór is a pattern to copy or match) |
-| Arcade | Zręcznościowe |
+| Experience · Experiences | Doświadczenie · Doświadczenia |
 | Fresh · Keep · Kindle | Od nowa · Zachowaj · Rozpal |
 | Loom | Krosno |
 
@@ -124,7 +124,7 @@ IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and control
 
 ## Screens
 
-- **Launcher:** logo intro, then a line of categories (Featured, then one per kind) and the tile row of the current one, over a living preview, with kind, name, description and Enter. Browsing runs through all categories as one loop; from Featured the kind links to the game's own category. It remembers the last game and category.
+- **Launcher:** logo intro, then a line of categories (Featured, Music, Puzzles, Experiences) and the tile row of the current one, over a living preview, with kind, name, description and Enter. Browsing runs through all categories as one loop; from Featured the kind links to the game's own category. It remembers the last game and category.
 - **Game intro:** kind, name, description, Begin, and saved stats if there are any. Rules go in a How to play sheet; very short ones can sit inline. Over a busy scene, darken the scene behind the text so it reads.
 - **Top bar:** back to the launcher, game title (returns to the game's intro), counters, a few game buttons, settings. Back and settings show on the intro too.
 - **Settings menu** (shared): haptics, sound, effects and ambient volume, language, reset progress. Don't duplicate these in the bar.

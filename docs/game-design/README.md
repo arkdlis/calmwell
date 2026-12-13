@@ -6,8 +6,8 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | --- | --- | --- |
 | Breath | Practice | [Breath.md](Breath.md) |
 | Loom | Music | [Loom.md](Loom.md) |
-| Soar | Arcade | [Soar.md](Soar.md) |
-| Shore | Arcade | [Shore.md](Shore.md) (prototype) |
+| Soar | Experience | [Soar.md](Soar.md) |
+| Shore | Experience | [Shore.md](Shore.md) (prototype) |
 | Mandala | Music | [Mandala.md](Mandala.md) |
 | Ripples | Music | [Ripples.md](Ripples.md) |
 | Duets | Music | [Duets.md](Duets.md) |
@@ -18,6 +18,6 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Sweeper | Puzzles | [Sweeper.md](Sweeper.md) |
 | Chains | Puzzles | [Chains.md](Chains.md) |
 | Threads | Puzzles | [Threads.md](Threads.md) |
-| Breakout | Arcade | [Breakout.md](Breakout.md) |
+| Breakout | Puzzles | [Breakout.md](Breakout.md) |
 
 Ideas for new games: [_ideas.md](_ideas.md).

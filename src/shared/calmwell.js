@@ -101,7 +101,7 @@ const COMMON = { en: {
   reset: 'Reset progress', resetConfirm: 'Tap again to reset', exitTitle: 'Back to the intro screen',
   nogl: "This game needs WebGL2, which your browser doesn't support.",
   round: 'no. {n}',
-  'kind.practice': 'Practice', 'kind.listening': 'Listening', 'kind.thinking': 'Thinking', 'kind.arcade': 'Arcade', 'kind.making': 'Making',
+  'kind.practice': 'Practice', 'kind.listening': 'Listening', 'kind.thinking': 'Thinking', 'kind.experience': 'Experience', 'kind.making': 'Making',
   'game.breath.name': 'Breath', 'game.breath.kind': 'Practice',
   'game.breath.desc': 'Guided breathing at a steady pace, and silent timed meditation.',
   'game.mandala.name': 'Mandala', 'game.mandala.kind': 'Music',
@@ -116,9 +116,9 @@ const COMMON = { en: {
   'game.umbra.desc': 'Drift over a desert at night. Link stars of one kind to light up the dark.',
   'game.loom.name': 'Loom', 'game.loom.kind': 'Music',
   'game.loom.desc': 'Weave a song from five instruments around a fire. Start with a spark, play over it, keep what you like.',
-  'game.soar.name': 'Soar', 'game.soar.kind': 'Arcade',
+  'game.soar.name': 'Soar', 'game.soar.kind': 'Experience',
   'game.soar.desc': 'Glide over a canyon at dusk. Thread the old stone arches.',
-  'game.shore.name': 'Shore', 'game.shore.kind': 'Arcade',
+  'game.shore.name': 'Shore', 'game.shore.kind': 'Experience',
   'game.shore.desc': 'Walk a bare island at sunset, among old ruins. Find the hidden glyphs by ear.',
   'game.grove.name': 'Grove', 'game.grove.kind': 'Puzzles',
   'game.grove.desc': 'Send swarms of glowing seeds between drifting islands, grow a grove and win back the land. The land you hold plays its own music.',
@@ -130,7 +130,7 @@ const COMMON = { en: {
   'game.chain.desc': 'Drag across touching orbs of one colour to clear them. Each round has a goal.',
   'game.threads.name': 'Threads', 'game.threads.kind': 'Puzzles',
   'game.threads.desc': "Connect each pair of matching lights with a thread. Threads can't cross, and every square must be used.",
-  'game.breakout.name': 'Breakout', 'game.breakout.kind': 'Arcade',
+  'game.breakout.name': 'Breakout', 'game.breakout.kind': 'Puzzles',
   'game.breakout.desc': 'An endless, unhurried Breakout. Bounce the ball to clear the patterns; a missed ball just comes back.'
 } };
 const COMMON_PL = {
@@ -142,7 +142,7 @@ const COMMON_PL = {
   reset: 'Zresetuj postęp', resetConfirm: 'Stuknij ponownie', exitTitle: 'Wróć do ekranu startowego',
   nogl: 'Ta gra wymaga WebGL2, którego twoja przeglądarka nie obsługuje.',
   round: 'nr {n}',
-  'kind.practice': 'Ćwiczenie', 'kind.listening': 'Słuchanie', 'kind.thinking': 'Myślenie', 'kind.arcade': 'Zręcznościowe', 'kind.making': 'Tworzenie',
+  'kind.practice': 'Ćwiczenie', 'kind.listening': 'Słuchanie', 'kind.thinking': 'Myślenie', 'kind.experience': 'Doświadczenie', 'kind.making': 'Tworzenie',
   'game.breath.name': 'Oddech', 'game.breath.kind': 'Ćwiczenie',
   'game.breath.desc': 'Oddychanie w równym tempie oraz medytacja w ciszy.',
   'game.mandala.name': 'Mandala', 'game.mandala.kind': 'Muzyka',
@@ -157,9 +157,9 @@ const COMMON_PL = {
   'game.umbra.desc': 'Leć nocą nad pustynią. Łącz gwiazdy jednego rodzaju i rozświetlaj mrok.',
   'game.loom.name': 'Krosno', 'game.loom.kind': 'Muzyka',
   'game.loom.desc': 'Utkaj piosenkę z pięciu instrumentów wokół ognia. Zacznij od iskry, graj do niej, zachowaj to, co ci się podoba.',
-  'game.soar.name': 'Wzlot', 'game.soar.kind': 'Zręcznościowe',
+  'game.soar.name': 'Wzlot', 'game.soar.kind': 'Doświadczenie',
   'game.soar.desc': 'Szybuj nad kanionem o zmierzchu. Przelatuj przez dawne kamienne łuki.',
-  'game.shore.name': 'Brzeg', 'game.shore.kind': 'Zręcznościowe',
+  'game.shore.name': 'Brzeg', 'game.shore.kind': 'Doświadczenie',
   'game.shore.desc': 'Przejdź się po pustej wyspie o zachodzie słońca, wśród dawnych ruin. Ukryte znaki odnajdziesz słuchem.',
   'game.grove.name': 'Zagajnik', 'game.grove.kind': 'Łamigłówki',
   'game.grove.desc': 'Wysyłaj roje świetlistych nasion między dryfującymi wyspami, sadź zagajnik i odzyskuj ziemię. Twoje ziemie grają własną muzykę.',
@@ -171,7 +171,7 @@ const COMMON_PL = {
   'game.chain.desc': 'Przeciągnij przez stykające się kulki jednego koloru, by je usunąć. Każda runda ma cel.',
   'game.threads.name': 'Nici', 'game.threads.kind': 'Łamigłówki',
   'game.threads.desc': 'Połącz nicią każdą parę pasujących świateł. Nici nie mogą się krzyżować, a każde pole musi być zajęte.',
-  'game.breakout.name': 'Breakout', 'game.breakout.kind': 'Zręcznościowe',
+  'game.breakout.name': 'Breakout', 'game.breakout.kind': 'Łamigłówki',
   'game.breakout.desc': 'Spokojny Breakout bez końca. Odbijaj piłkę i zbijaj układy cegieł; zgubiona piłka po prostu wraca.'
 };
 COMMON.pl = COMMON_PL;
