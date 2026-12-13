@@ -50,9 +50,9 @@ Active timed effects show as countdown rings at the top of the field.
 
 Drops are paced rather than purely random. They are rare while a lot is already going on, become more likely during a quiet spell until one is certain, and a packed field favours the ghost ball to cut it open. The aim is that a lull ends in a satisfying wipe, without a steady rain of pickups.
 
-## Whole rows
+## Whole patterns
 
-Breaking every brick in a row sends a band of light out to both sides, with a bright run of notes and a haptic flourish. Anything the ball set off counts, blasts and cascades included. A row that reaches the dissolve line loses all its remaining bricks and can no longer be cleared. Rows of fewer than four bricks, mostly the tips of a shape, don't count.
+Breaking every brick of a pattern before any of them reaches the dissolve line is the game's one big reward: the pattern returns in gold, spreading from its middle and crumbling into sparks, with a rolled chord and a haptic flourish. Anything the ball set off counts, blasts and cascades included. Once a single brick of a pattern has dissolved, that pattern can no longer be cleared.
 
 ## Speed, and nothing saved
 

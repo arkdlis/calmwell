@@ -33,7 +33,7 @@ The plan for the playtest notes in [Feedback.md](Feedback.md). Feedback.md stays
 - [x] **Nonogram** (S): remove the solved counter. Keep resuming the last size, level and puzzle.
 - [x] **Sweeper** (S): save nothing; no level or board counter.
 - [x] **Chain → Chains** (S): rename in both languages; save nothing. The folder and id stay `chain`.
-- [x] **Breakout** (S): remove the round number and streak; save nothing; add two brick heights of space between rows. Add a special effect for clearing a whole row, counting anything the ball set off (blasts included); a row that loses a brick at the threshold line no longer counts.
+- [x] **Breakout** (S): remove the round number and streak; save nothing; add two brick heights of space between rows. Add a special effect for clearing a whole pattern, counting anything the ball set off (blasts included); a pattern that loses a brick at the threshold line no longer counts.
 - [x] **Resonance** (S): save nothing, so discovered patterns and the difficulty ramp restart on every visit.
 - [x] **Threads** (M): make the orb colours clearly different at full board size - maybe add a star sign on top of repeated colors (borrow shapes from Umbra game)? Check with a 12×12 board on a tablet.
 
