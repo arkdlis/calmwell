@@ -158,8 +158,8 @@ const tr=Calmwell.i18n({en:{
   'mode.phases':'Phases', 'mode.phasesF':'One pattern played twice, one copy sliding past the other.',
   'p.pat':'Pattern {n}', 'p.mel':'Melody {n}', 'p.you':'you move',
   'role.together':'Together', 'role.hold':'Hold yours', 'role.moved':'Moved', 'role.shift':'Shift', 'role.youshift':'Move',
-  'say.pStart':'{name}. Hold your pattern while the drum moves.', 'say.pYou':'{name}. The drum holds; you move one pulse later each time.',
-  'say.pPass':['Back together.','The phases closed.'],
+  'say.pStart':'{name}. Hold your pattern while the drum moves.', 'say.pYou':'{name}. Now you shift, one pulse later each time.',
+  'say.pPass':'Back together.',
   'tune.p':'If your taps feel early or late, tap along with eight soft beats.', 'tune.offset':'Offset',
   'tune.small':'Positive means your taps land late, as with wireless headphones. They will count as on time.',
   'pad.idle':'Tap along', 'pad.go':'Tap with the drum', 'pad.set':'Set. Tap along again', 'pad.few':'Too few taps. Try again',
@@ -182,16 +182,16 @@ const tr=Calmwell.i18n({en:{
   'hp.5':'<b>Later levels.</b> Patterns get longer, then every note gets its own pitch, like a short tune. In the last levels the drum stays put and you move instead: start one step later each time, and your circles show where.',
   'role.count':'Ready','role.call':'Listen','role.echo':'Echo','role.play':'Play along','role.keep':'Keep going','role.wcall':'Listen','role.weave':'Your part','role.low':'Low drum','role.high':'High drum','role.breath':'Breathe',
   'role.both':'Both hands', paused:'Paused', countdown:'{word} in {n}',
-  'hint.1':'When you answer, the stones stay hidden.', 'hint.2':'Now the stones show only as they sound.', 'hint.3':'The hand fades. Keep time inside.',
-  'say.first':'Listen first, then tap it back in time.', 'say.grow':'This phrase is longer.', 'say.echo':['New phrase.','Listen.','Listen to this one.'],
+  'hint.1':'When you answer, the stones stay hidden.', 'hint.2':'Now the stones show only as they sound.', 'hint.3':'The hand is fading. Count in your head.',
+  'say.first':'Listen first, then tap it back in time.', 'say.grow':'This phrase is longer.',
   'say.keep':'The game plays along, then goes quiet. Keep it going.',
-  'say.wlevel':'{name}.', 'say.wPass':['Nicely woven. Next pairing.','Two rhythms together. On to the next.'], 'say.wAgain':'Once more, a little slower.',
-  'say.skip':'Skipping that one. Here is another.', 'say.retry':['Not quite. Listen again.','Close. Once more.','Try that one again.'],
-  'say.alone':['Now on your own.','Keep it going.'],
-  'say.keepOk':['You kept the beat.','Steady.','Well kept.'], 'say.keepNo':'Not quite steady. Try again next round.',
-  'say.perfect':['Perfect timing.','On the beat.'], 'say.good':['Good.','In time.','Yes.'],
+  'say.wlevel':'{name}.', 'say.wPass':'Well played. Next rhythm.', 'say.wAgain':'Once more, a little slower.',
+  'say.skip':'Skipping that one. Here is another.', 'say.retry':'Not quite. Listen again.',
+  'say.alone':'Now on your own.',
+  'say.keepOk':'You kept the beat.', 'say.keepNo':'The beat drifted.',
+  'say.perfect':'Perfect timing.',
   'say.late':'Your taps run late. The Timing button can correct that.', 'say.early':'Your taps run early. The Timing button can correct that.',
-  'say.pause':'Paused.'
+
 },
  pl:{
   timing:'Czas', timingTitle:'Przesunięcie czasu', pause:'Pauza', resume:'Wznów', leave:'Wyjdź', howShort:'Jak', on:'Wł.', off:'Wył.',
@@ -206,8 +206,8 @@ const tr=Calmwell.i18n({en:{
   'mode.phases':'Fazy', 'mode.phasesF':'Jeden wzór grany dwa razy, jedna kopia przesuwa się względem drugiej.',
   'p.pat':'Wzór {n}', 'p.mel':'Melodia {n}', 'p.you':'ty się przesuwasz',
   'role.together':'Razem', 'role.hold':'Trzymaj swoje', 'role.moved':'Przesunięte', 'role.shift':'Przesunięcie', 'role.youshift':'Przesuń się',
-  'say.pStart':'{name}. Trzymaj swój wzór, gdy bęben się przesuwa.', 'say.pYou':'{name}. Bęben stoi; ty przesuwasz się za każdym razem o jeden puls później.',
-  'say.pPass':['Znów razem.','Fazy się domknęły.'],
+  'say.pStart':'{name}. Trzymaj swój wzór, a bęben będzie się przesuwał.', 'say.pYou':'{name}. Teraz ty przesuwasz wzór, za każdym razem o jeden puls.',
+  'say.pPass':'Znów razem.',
   'tune.p':'Jeśli twoje stuknięcia wypadają za wcześnie lub za późno, stukaj razem z ośmioma cichymi uderzeniami.', 'tune.offset':'Przesunięcie',
   'tune.small':'Wartość dodatnia oznacza, że stukasz z opóźnieniem, jak przy słuchawkach bezprzewodowych. Takie stuknięcia zostaną uznane za zgodne z rytmem.',
   'pad.idle':'Stukaj razem', 'pad.go':'Stukaj z bębnem', 'pad.set':'Ustawiono. Stuknij jeszcze raz', 'pad.few':'Za mało stuknięć. Spróbuj ponownie',
@@ -230,16 +230,16 @@ const tr=Calmwell.i18n({en:{
   'hp.5':'<b>Dalsze poziomy.</b> Wzory się wydłużają, potem każda nuta dostaje własną wysokość, jak krótka melodia. Na ostatnich poziomach bęben stoi, a przesuwasz się ty: zaczynaj za każdym razem o krok później, a twoje kółka pokazują gdzie.',
   'role.count':'Gotowi','role.call':'Słuchaj','role.echo':'Echo','role.play':'Graj razem','role.keep':'Trzymaj rytm','role.wcall':'Słuchaj','role.weave':'Twoja partia','role.low':'Niski bęben','role.high':'Wysoki bęben','role.breath':'Oddychaj',
   'role.both':'Obie ręce', paused:'Pauza', countdown:'{word} za {n}',
-  'hint.1':'Gdy odpowiadasz, kamienie pozostają ukryte.', 'hint.2':'Teraz kamienie pokazują się tylko w trakcie dźwięku.', 'hint.3':'Wskazówka znika. Trzymaj rytm w głowie.',
-  'say.first':'Najpierw posłuchaj, potem odtwórz to w rytmie.', 'say.grow':'Ta fraza jest dłuższa.', 'say.echo':['Nowa fraza.','Słuchaj.','Posłuchaj tej.'],
-  'say.keep':'Gra gra z tobą, potem milknie. Trzymaj rytm.',
-  'say.wlevel':'{name}.', 'say.wPass':['Ładnie splecione. Kolejna para.','Dwa rytmy razem. Dalej.'], 'say.wAgain':'Jeszcze raz, trochę wolniej.',
-  'say.skip':'Pomijam tę. Oto kolejna.', 'say.retry':['Nie całkiem. Posłuchaj jeszcze raz.','Blisko. Jeszcze raz.','Spróbuj tę jeszcze raz.'],
-  'say.alone':['Teraz sam.','Tak trzymaj.'],
-  'say.keepOk':['Utrzymałeś rytm.','Równo.','Dobrze utrzymane.'], 'say.keepNo':'Nie całkiem równo. Spróbuj w następnej rundzie.',
-  'say.perfect':['Idealnie w rytmie.','Równo z uderzeniem.'], 'say.good':['Dobrze.','W rytmie.','Tak.'],
-  'say.late':'Twoje stuknięcia są spóźnione. Przycisk Czas może to skorygować.', 'say.early':'Twoje stuknięcia są za wczesne. Przycisk Czas może to skorygować.',
-  'say.pause':'Pauza.'
+  'hint.1':'Gdy odpowiadasz, kamienie pozostają ukryte.', 'hint.2':'Teraz kamienie widać tylko, gdy brzmią.', 'hint.3':'Wskazówka znika. Licz w myślach.',
+  'say.first':'Najpierw posłuchaj, potem powtórz w rytmie.', 'say.grow':'Ta fraza jest dłuższa.',
+  'say.keep':'Gra zaraz ucichnie. Trzymaj rytm.',
+  'say.wlevel':'{name}.', 'say.wPass':'Dobrze. Następny rytm.', 'say.wAgain':'Jeszcze raz, trochę wolniej.',
+  'say.skip':'Pomijamy. Oto następna.', 'say.retry':'Prawie. Posłuchaj jeszcze raz.',
+  'say.alone':'Teraz bez pomocy.',
+  'say.keepOk':'Rytm utrzymany.', 'say.keepNo':'Rytm trochę uciekł.',
+  'say.perfect':'Idealnie w rytmie.',
+  'say.late':'Stukasz trochę za późno. Popraw to przyciskiem „Synchronizacja”.', 'say.early':'Stukasz trochę za wcześnie. Popraw to przyciskiem „Synchronizacja”.',
+
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro'),turnEl=$('#turn'),underEl=$('#under'),nextEl=$('#next'),sidesEl=$('#sides');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
@@ -638,7 +638,7 @@ let began=false,resting=false,paused=false,calibrating=false;
 let bars=[],Q=[],evQ=[],expQ=[],nextBarT=0,mv=null,lastType='',run=0,calm=0,hintL=0;
 const rip=new Float32Array(48).fill(-99),rkA=new Float32Array(12);let ripI=0;
 let fxDist=-99,fxOk=-99,drift=0;
-const level=()=>store.mode==='weave'?0:store.mode==='phases'?(pg.move<5?0:pg.move<8?1:pg.move<10?2:3):pg.total<6?0:pg.total<16?1:pg.total<30?2:3;
+const level=()=>store.mode==='weave'?0:store.mode==='phases'?(pg.move<3?0:pg.move<6?1:pg.move<9?2:3):pg.total<6?0:pg.total<16?1:pg.total<30?2:3;
 const diff=()=>Math.min(15,Math.floor(pg.total/2.2));
 const vLevel=()=>Snd.muted?Math.min(hintL,2):hintL;  // without sound, the eyes keep their cues
 function addRip(x,y,t,s,k){if(still&&k!==2&&s<.9)s*=.5;rip.set([x,y,t,s],ripI*4);rkA[ripI]=k;ripI=(ripI+1)%12;}
@@ -664,7 +664,7 @@ function startMovement(){
   let line=null;
   if(L>hintL){line=L?tr('hint.'+L):'';}
   hintL=L;
-  if(type==='echo'){mv.goal=4;mv.P=echoPhrase(d);line=line||(pg.move===0?tr('say.first'):pick(tr.list('say.echo')));}
+  if(type==='echo'){mv.goal=4;mv.P=echoPhrase(d);line=line||(pg.move===0?tr('say.first'):'');}
   if(type==='keep'){mv.P=keepPhrase(d);mv.goal=L>=2?5:4;line=line||tr('say.keep');}
   if(type==='weave'||type==='along'){mv.goal=type==='weave'?4:0;mv.lv=along?WL[along.i]:levelOf(pg.move);
     mv.bpm=along?along.bpm:Math.max(66,mv.lv.bpm-weaveSlow);mv.style=4;
@@ -702,7 +702,7 @@ function refill(){
         if(M.tries>=3){M.marks.push(2);M.done++;M.tries=0;say(tr('say.skip'),audioDelayMs(b.end));
           if(M.done>=M.goal){endMovement();return refill();}
           M.P=echoPhrase(Math.max(0,M.d-2));}
-        else say(pick(tr.list('say.retry')),audioDelayMs(b.end));}
+        else say(tr('say.retry'),audioDelayMs(b.end));}
       drawDots();
     }
     const [c,e]=echoSpecs();Q.push(c,e);M.last=e;return;
@@ -710,16 +710,16 @@ function refill(){
   if(M.type==='keep'){
     if(M.stage===0){M.stage=1;const P=M.P,said=M.line;M.line=null;
       const pl=()=>spec('play',P.map(x=>({k:x.k,p:x.p,cpu:1,exp:1}))),kp=()=>spec('keep',P.map(x=>({k:x.k,p:x.p,exp:1})));
-      const s=[pl(),pl(),kp(),kp(),pl(),kp(),kp()];if(M.goal>4)s.push(kp());s[0].say=said;s[2].say=pick(tr.list('say.alone'));
+      const s=[pl(),pl(),kp(),kp(),pl(),kp(),kp()];if(M.goal>4)s.push(kp());s[0].say=said;s[2].say=tr('say.alone');
       Q.push(...s);return;}
     const ok=M.marks.filter(x=>x===1).length;
-    say(ok>=M.goal*.5?pick(tr.list('say.keepOk')):tr('say.keepNo'));
+    say(tr(ok>=M.goal*.5?'say.keepOk':'say.keepNo'));
     endMovement();return refill();
   }
   if(M.type==='phases'){
     if(M.stage===0){M.stage=1;Q.push(...phaseSpecs(M));return;}
     const ok=M.bars[1]&&M.bars[0]/M.bars[1]>=.7;
-    if(ok){weaveSlow=0;say(pick(tr.list('say.pPass')));}else{weaveSlow=Math.min(8,weaveSlow+3);say(tr('say.wAgain'));}
+    if(ok){weaveSlow=0;say(tr('say.pPass'));}else{weaveSlow=Math.min(8,weaveSlow+3);say(tr('say.wAgain'));}
     endMovement(ok);return refill();
   }
   if(M.type==='weave'||M.type==='along'){
@@ -728,13 +728,13 @@ function refill(){
       Q.push(w,bar(two),bar(),bar(),bar());return;}
     if(M.type==='along'){Q.push(bar(),bar(),bar(),bar());return;}
     const ok=M.marks.filter(x=>x===1).length>=3;
-    if(ok){weaveSlow=0;say(pick(tr.list('say.wPass')));}else{weaveSlow=Math.min(12,weaveSlow+4);say(tr('say.wAgain'));}
+    if(ok){weaveSlow=0;say(tr('say.wPass'));}else{weaveSlow=Math.min(12,weaveSlow+4);say(tr('say.wAgain'));}
     endMovement(ok);return refill();
   }
 }
-function phaseSpecs(M){const lv=M.lv,P=lv.period,s=[spec('pcall',phaseNotes(lv,0,null),{inner:1,say:M.line})];M.line=null;
+function phaseSpecs(M){const lv=M.lv,P=lv.period,s=[spec('pcall',phaseNotes(lv,0,null),{inner:1,intro:1,say:M.line})];M.line=null;
   for(let sec=0;sec<=P;sec++)for(let b=0;b<2;b++){const off=sec%P,g=lv.you?0:off,y=lv.you?off:0;
-    s.push(spec('phase',phaseNotes(lv,g,y),{inner:1,sec,last:b===1,shiftNew:b===0&&sec>0,shiftYou:lv.you,word:off===0?'together':lv.you?'moved':'hold'}));}
+    s.push(spec('phase',phaseNotes(lv,g,y),{inner:1,sec,intro:sec===0?1:0,last:b===1,shiftNew:b===0&&sec>0,shiftYou:lv.you,word:off===0?'together':lv.you?'moved':'hold'}));}
   return s;}
 function endMovement(advance=true){
   if(advance)pg.move++;save();lastType=mv.type;const bpm=mv.bpm;mv=null;
@@ -745,7 +745,7 @@ function success(t,perfect,P){
   const last=P[P.length-1];fxOk=t;addRip(cx,cy,t,1.1,perfect?2:0);
   Snd.chime(SC[last.p]*2,t,.022,-.2);Snd.chime(SC[Math.min(7,last.p+2)]*2,t+.11,.018,.2);
   if(perfect)Snd.chime(SC[6]*2,t+.22,.014,0);
-  say(pick(tr.list(perfect?'say.perfect':'say.good')),audioDelayMs(t));
+  if(perfect)say(tr('say.perfect'),audioDelayMs(t));
   bump(1);
 }
 function disturb(t){fxDist=t;Snd.swell(t);bump(0);setTimeout(()=>Hap.go([18,70,26]),audioDelayMs(t));}
@@ -867,7 +867,7 @@ function setRest(r,quiet){
   if(r){evQ=evQ.filter(e=>e.t<Snd.ac.currentTime+.02);expQ=[];Q=[];
     bars=bars.filter(b=>b.t0<hNow());if(mv){mv.last=null;mv.stage=0;mv.line=null;
       if(mv.type!=='echo'){mv.marks=[];mv.bok=[];mv.bars=[0,0];drawDots();}}          // these rounds start over, so their dots do too
-    Snd.breathe(Snd.ac.currentTime,.0,1);if(!quiet)line(tr('say.pause'),{keep:true});}
+    Snd.breathe(Snd.ac.currentTime,.0,1);if(!quiet)line.clear();}
   else{line.release();nextBarT=Snd.ac.currentTime+.35;Q=[{role:'count',bpm:mv?mv.bpm:84,style:0,notes:[]}];}
 }
 $('#rest').onclick=()=>{if(began)setRest(!resting);};
@@ -997,11 +997,12 @@ function frame(){
   if(cdTxt!==lastCd){lastCd=cdTxt;nextEl.textContent=cdTxt;nextEl.classList.toggle('on',!!cdTxt);nextEl.classList.toggle('you',!!nx&&ownerOf(nx.role)==='you');}
   const bothNow=!!(cur&&cur.two&&!resting);if(bothNow!==lastBoth){lastBoth=bothNow;if(bothNow)drawSides();sidesEl.classList.toggle('on',bothNow);}
   cdA+=(cdOn-cdA)*.25;if(cdOn)cdYou=nx&&ownerOf(nx.role)==='you'?1:0;
-  const L=vLevel();
+  const Lg=vLevel(),L=cur&&cur.intro?0:Lg;
   // stones from this bar and the last one, fading
   let ns=0,speak=0;const sz=clamp(Rp*.045,D*2.5,15);
   for(const b of bars){
     if(ns>=28)break;
+    const L=b.intro?0:Lg;   // a new Phases pattern is learnt with every cue, the stage's fade starts at the first shift
     const isCur=b===cur,fadeA=isCur?1:t>=b.end?clamp(1-(t-b.end)/.8,0,1):0;if(fadeA<=0)continue;
     for(const n of b.notes){if(ns>=28)break;
       const ang=n.k/TPB*TAU,[X,Y]=posOf(ang,ringR(n)),kind=n.shape||0;

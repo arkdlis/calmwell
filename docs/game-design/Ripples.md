@@ -87,7 +87,7 @@ There are no levels to pick. Each passed phrase or bar counts towards the mode's
 | 3 | 16 | The game's stones show only as they sound (the low Weave part is still shown in advance) |
 | 4 | 30 | The hand fades too: keep time inside |
 
-Each new stage is announced with one line. Practice passes don't count. Weave always stays at stage 1. Phases has many bars per level, so its stages follow levels cleared instead of passes: stage 2 from level 6, 3 from level 9, and the hand only fades in the mix after level 10. With sound muted, the hand never fades. Tempo stays unhurried (80–92 bpm), with more variety after the first rounds.
+Each new stage is announced with one line. Practice passes don't count. Weave always stays at stage 1. Phases has many bars per level, so its stages follow levels cleared instead of passes: stage 2 from level 4, 3 from level 7, 4 from level 10. Each Phases level still teaches its new pattern with every cue (the drum's opening bar and the first section played together); the stage's fade starts at the first shift. With sound muted, the hand never fades. Tempo stays unhurried (80–92 bpm), with more variety after the first rounds.
 
 ## Options
 
