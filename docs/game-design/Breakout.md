@@ -20,7 +20,7 @@ Each **round** is one mirrored pattern, followed by a gap of four brick rows and
 The scroll speed looks after the player:
 
 - It starts slow and eases up over the first 90 s. At full pace a brick takes about a minute to travel from the top to the dissolve line.
-- When the field thins out, the next bricks hurry in (up to six times as fast), so there is always something to hit.
+- When the field thins out, the next bricks hurry in (up to six times as fast), so there is always something to hit. While the lowest pattern is partly broken and can still be cleared whole, the hurry is much gentler (at most twice as fast), so finishing it off is not a race.
 - When the field gets packed, it slows to about a third until you have cleared some room.
 
 A faint dashed line well above the paddle marks where bricks dissolve, and brightens as they approach. Dissolved bricks score nothing and cost nothing.

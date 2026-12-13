@@ -439,7 +439,7 @@ function genBlock(m){
   for(let r=0;r<R;r++){const row=newRow();for(let c=0;c<C;c++)if(band[r][c]>=0){row.t[c]=NORM;row.h[c]=1;}out.push(row);}
   planSpecials(out,band,m);
   // one record per pattern: bricks left to break, and whether any has dissolved
-  const pat={rows:out,left:count,lost:false};for(const row of out)row.pat=pat;
+  const pat={rows:out,left:count,total:count,lost:false};for(const row of out)row.pat=pat;
   return out;
 }
 /* director, part one: special bricks are planned per pattern, always mirrored.
@@ -481,14 +481,16 @@ function startStream(){
   gt=rows[0].y;scrollV=scrollBase();crowd=0;phase='play';
 }
 function stream(h){
-  const vy=vanishY();let vis=0,cap=0,low=-1;
+  const vy=vanishY();let vis=0,cap=0,low=-1,lowPat=null;
   for(const row of rows){if(row.gone)continue;let n=0;for(let c=0;c<cols;c++)if(row.t[c]&&row.h[c]>0)n++;
-    if(row.y>=0){vis+=n;cap+=cols;}if(n)low=Math.max(low,row.y+BH);}
+    if(row.y>=0){vis+=n;cap+=cols;}if(n){low=Math.max(low,row.y+BH);lowPat=row.pat;}}
   // catch up when the field thins out, so the top never sits empty;
   // ease off as it packs up (an untouched field sits at 35-45% full), down to a third of the speed, until it clears
   const dens=cap?vis/cap:0,k=clamp(1-dens/.25,0,1);
   crowd+=(clamp((dens-.3)/.12,0,1)-crowd)*Math.min(1,h*.5);
-  const want=scrollBase()*(1+5*k*k)*(1-.65*crowd);
+  // but don't rush a pattern the player is working on and can still clear whole (rows run top down, so lowPat is the lowest)
+  const chasing=lowPat&&!lowPat.lost&&lowPat.left<lowPat.total;
+  const want=scrollBase()*(1+(chasing?1:5)*k*k)*(1-.65*crowd);
   scrollV+=(want-scrollV)*Math.min(1,h*.6);
   const dy=scrollV*h;for(const row of rows)row.y+=dy;
   while(rows[0].y>-BH*.5)spawnRow(rows[0].y-BH);
