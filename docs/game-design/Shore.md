@@ -1,6 +1,6 @@
 # Shore
 
-**Status: prototype of build step 2, with a first round of playtest changes.** Stones islands with walking, gusts, glyph voices, the counter, the poem, the sunset steps and the night hints. New island makes another at any time. Only the Stones archetype exists.
+**Status: prototype of build step 3.** All four archetypes, with walking, gusts, glyph voices, the counter, the poem, the sunset steps and the night hints. The game keeps hidden progress through the poems.
 
 *A first-person walk on a barren island at sunset.* Only ruins remain. Five glyphs are hidden on the island, and you find them mostly by ear as gusts of wind sound them. Each gives one line of a tanka and lowers the sun a step. The pleasure is in exploring, and in soaking up the view and the mood.
 
@@ -35,7 +35,7 @@ You land on a beach at golden hour, facing the sea, and turn yourself. Each glyp
 | 4 | Stars |
 | 5 | Aurora: the island is complete |
 
-With the fifth glyph the whole tanka appears and the island plays in full. About 25 seconds later a dissolve takes you to a new island.
+With the fifth glyph the whole tanka appears and the island plays in full. About 25 seconds later a dissolve takes you to a new island, of the next archetype in turn.
 
 After golden hour the light leaves the ember and rose ramps for a night ramp, from deep blue up to the aurora's teal.
 
@@ -59,7 +59,7 @@ Five small icons in the top bar, one for each glyph's shape, dim until found. Th
 
 ### The poem
 
-A tanka, five lines, shown as static text on the screen (not in the world), with the view darkened behind it. Lines appear in reading order, whichever glyph you find first. A single line fades after a few seconds; the full poem stays about 20 seconds. Each island draws one poem from a small set (six for now). Poems are written for the game, in English and Polish separately, not translated.
+A tanka, five lines, shown as static text on the screen (not in the world), with the view darkened behind it. Lines appear in reading order, whichever glyph you find first. A single line fades after a few seconds; the full poem stays about 20 seconds. Each archetype has its own six poems, touching on its place (stones, mills, water, dry wood and sand). Poems are written for the game, in English and Polish separately, not translated.
 
 ## Finding by ear
 
@@ -69,7 +69,15 @@ A gust crosses the island about every 8 seconds, and its front shows in the haze
 - muffled when land or rock is in the way,
 - brighter when you face it, since left and right panning alone is weak on a phone.
 
-On Stones a waiting glyph sounds like a struck stone, on a pentatonic scale over the room's hum: high spots ring high, hollows low. Found glyphs keep answering, softly and an octave up, like small bells, so the music grows with your progress but the stones you are still looking for stay clear. A held chord was considered and dropped: it would tire the ear and bury the cues.
+A waiting glyph sounds in its archetype's own voice, on a pentatonic scale over a hum in the same key: high spots ring high, hollows low.
+
+| Archetype | Voice | Key |
+| --- | --- | --- |
+| Stones | A struck stone | G major |
+| Mills | Hollow wood, like a bamboo chime | D major |
+| Drowned court | Glass bowls, long and still | E minor |
+| Dry grove | A plucked tine, short and dry | A minor |
+ Found glyphs keep answering, softly and an octave up, like small bells, so the music grows with your progress but the stones you are still looking for stay clear. A held chord was considered and dropped: it would tire the ear and bury the cues.
 
 The wind comes off the sea over the landing beach, varying only a little from gust to gust, so the order the glyphs ring in stays the same. A gust takes about 4 seconds to cross the island.
 
@@ -79,13 +87,13 @@ Each glyph found makes the next one harder (fewer to hear, more found ones answe
 
 - **The gust is faintly lit** after dark: a pale band crossing the land, and the dust in it glimmers as it passes you. Subtle, never sparkling.
 - **The bells** of found glyphs and the ember glow of waiting ones stand out more.
-- **Constellations:** at night, stand still and look up, and each glyph still waiting appears briefly as faint stars in its shape, in its direction, higher in the sky the nearer it is. Each comes with a soft glassy chime as it enters your view. Once each time you stand still; walk and stop again to see them again.
+- **Constellations:** at night, stand still and look up, and each glyph still waiting appears briefly as faint stars in its shape, in its direction, higher in the sky the nearer it is. Their stars are tinted ember, flicker each on its own and sway a little, so an attentive eye tells them from the real stars. Each comes with a soft glassy chime as it enters your view. Once each time you stand still; walk and stop again to see them again.
 
 ## Standing still
 
 After a few seconds without moving:
 
-- the text and controls fade,
+- the text and controls fade (the glyph counter stays); Esc or a tap at the top of the screen brings them back until you walk on,
 - the sea, wind and haze swell at a breathing pace, borrowed from Breath,
 - dust drifts toward the nearest unfound glyph,
 - a shy glyph in view shows itself,
@@ -110,38 +118,53 @@ Every glyph is reachable. Paths aren't drawn: they are just where the ground let
 
 ## Archetypes
 
-| Archetype | Land | Tint | Air |
-| --- | --- | --- | --- |
-| **Stones** | Flat-topped sandstone mesas in terraces, worn by water and wind, joined by ramps | Ember and rose | Warm dust rising slowly around you |
-| **Mills** | Long tilted wedges rising gently to a cliff, with a beach below; gullies between them lead up. A row of windmills, a few small ones, a river and a watermill | Olive and ochre | Long wind-blown clouds, and distant streaks of wind like the streams in Soar |
-| **Drowned court** | Low and flat: colonnades and still pools that mirror the view | Plum and rose | Low mist, with near-motionless motes around you |
-| **Dry grove** | Gullies and dead trees, with dunes along one side | Amber and cream | Blowing sand |
+| Archetype | Land | Landmark | Tint | Air |
+| --- | --- | --- | --- | --- |
+| **Stones** | Flat-topped sandstone mesas in terraces, worn by water and wind, joined by ramps; colonnades, walls, arches | A stepped tower, broken at the top | Ember and rose | Warm dust rising slowly around you |
+| **Mills** | Long wedges tilted up from the beach to a cliff over the sea, gullies between them leading up. A row of whitewashed windmills along the crest, a few small ones, old field walls. A river runs down the gullies to the sea, with a watermill on its bank | The great mill on the highest ground | Ochre and olive | Long wind-blown clouds; dust carried along by the wind |
+| **Drowned court** | Low and flat: paved courts, and still pools between them, all at one height, with colonnades standing in the water. You walk the causeways between the pools | A tall portico on wide steps | Rose and plum | Low mist, with near-motionless motes around you |
+| **Dry grove** | A raised plain cut by dry gullies, dunes along one side, dead trees along the walk and down in the gullies, a few old stones | A great dead tree | Amber and cream | Blowing sand, low over the ground |
 
-The sunset step decides how bright it is and what is in the sky; the archetype decides tint and haze. Each archetype will also have its own instruments and music.
+The sunset step decides how bright it is and what is in the sky; the archetype decides the land, tint, air and the glyphs' voice. Glyphs stay ember everywhere, so they read the same on every island. Windmill sails and the water wheel turn.
+
+You can wade the river, but not the pools.
 
 ## Look and sound
 
 - The Calmwell ordered dither over low-resolution 3D, with smooth untextured surfaces.
 - The sea is a centrepiece: the low sun reflected on it, gentle waves done in the shader with flat geometry.
 - The scene is drawn at twice the dither grid and averaged before dithering, so edges hold still when you turn.
-- Still pools sit at one shared height, so a single mirrored pass can reflect the view in all of them.
+- Still pools sit at one shared height and mirror the sky, the low sun and the stars.
 - Sea and wind stay well under the glyph voices.
 
 ## Devices and saves
 
-Tablets first; phones must be playable. Haptics, volumes, language and reduced motion follow the [design system](../design-system/README.md). Nothing is saved.
+Tablets first; phones must be playable. Haptics, volumes and reduced motion follow the [design system](../design-system/README.md). The language is chosen on the intro screen only, since each language has its own poems.
+
+### Progress
+
+The aim is a new poem every time, with the archetypes taking turns. Progress is hidden: there is no reset or count in the game's own UI. The launcher's "Reset saved progress" clears it.
+
+- Each player gets the archetypes in a random order and goes round it. Every island walked onto moves the turn on, so quitting and coming back starts the next archetype.
+- A finished poem is not given again. Only finishing counts; a poem left halfway can come back.
+- An archetype with no poems left is skipped, even on its turn.
+- Once every poem is finished, it all starts afresh: no poems done and a new random order.
+- English and Polish keep separate progress.
 
 ## Build order
 
 1. **Land:** the Stones generator with sea, sunset light and walking, and a tap to regenerate so many islands can be judged quickly. Check that it looks good, feels good to walk, and doesn't shimmer when turning.
 2. **Play:** gusts, sound, glyphs, the counter, the poem and the sunset steps. Check that finding by ear is fun.
-3. **More archetypes**, one at a time.
+3. **More archetypes**: Mills, Drowned court and Dry grove, with hidden progress through the poems.
 
 ## Next step ideas (for review)
 
 - A small bird seen at a distance, as a silhouette that sometimes lands ahead of you.
 - High ground as a lookout: watch a gust cross the island and see where it catches.
 - The counter icon could glint as its glyph rings, tying each sound to a shape.
+- Pools that mirror the ruins too, not only the sky (a second, mirrored pass).
+- Music per archetype beyond the glyphs' voices, and a footstep sound for each ground (grass, paving, sand).
+- Bridges or stepping stones over the river.
 
 ## Open questions
 

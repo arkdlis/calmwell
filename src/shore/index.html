@@ -11,9 +11,10 @@
 <style>
 /* VOICE: plain and short; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a first-person walk on a bare island at sunset, among ruins.
    PICTURE: WebGL 3D drawn at twice the dither grid, averaged down, then mapped through the palette with an ordered dither (less shimmer when turning).
-   COLOUR: Stones island: ember and glow in the light, plum and rose in the shade. TYPE: IBM Plex Sans light, spaced capitals.
-   Build step 2 of docs/game-design/Shore.md: the land, gusts, glyphs and their voices, the poem and the sunset steps.
-   Add #debug to the URL for window.__shore (find(i), tp(i), dusk(k), Gu.next=0 for a gust now). */
+   COLOUR: each archetype its own pair of ramps (Stones: ember and rose; Mills: ochre and olive; Drowned court: rose and plum; Dry grove: amber and cream);
+   the glyphs keep to ember everywhere. TYPE: IBM Plex Sans light, spaced capitals.
+   Build step 3 of docs/game-design/Shore.md: four archetypes, and the hidden progress through their poems.
+   Add #debug to the URL for window.__shore (island(kind, seed), find(i), tp(i), dusk(k), Gu.next=0 for a gust now). */
 /* the floating walking stick: where the finger landed, and where it is */
 #stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
 #stick{border:1px solid var(--rule);border-radius:50%}
@@ -32,8 +33,10 @@ body.walk #stick{opacity:.4}body.walk #nub{opacity:.75}
   text-shadow:0 0 14px rgba(20,10,12,.9),0 0 4px rgba(20,10,12,.7)}
 #poem p.on{opacity:1}
 /* standing still: the controls and messages fade, the poem stays */
-body.rest #hud>*{opacity:0;transition:opacity 2.5s;pointer-events:none}
+body.rest #hud>*:not(#glyphs){opacity:0;transition:opacity 2.5s;pointer-events:none}
 body.rest #line{color:transparent;transition:color 2s}
+/* the language is chosen on the intro only: each keeps its own poems and progress */
+body.began .cw-langs,body.began .cw-lab:has(+.cw-langs){display:none}
 </style>
 </head>
 <body data-game="shore">
@@ -44,7 +47,6 @@ body.rest #line{color:transparent;transition:color 2s}
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Shore</b></a>
   <span id="glyphs" role="img"></span>
-  <button id="newB" data-t="new"></button>
   <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
@@ -66,45 +68,101 @@ body.rest #line{color:transparent;transition:color 2s}
 (()=>{
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
-  how:'How to play', new:'New island',
+  how:'How to play',
   'how.1':'<b>Walk</b>: drag on the left side of the screen, or use WASD or the arrow keys. <b>Look</b>: drag on the right side; a quick drag turns you further. With a mouse, click the island to look around; Esc or a right click frees the pointer.',
   'how.2':'Five glyphs are hidden on the island. A gust of wind crosses it every few seconds, and each glyph rings as the gust reaches it: louder when you are near and facing it, muffled behind rock. The glyphs in the top bar are in the order the wind reaches them.',
   'how.3':'Walk up to a glyph to find it. Each one gives a line of a poem and takes the sun lower.',
-  'how.4':'Stand still for a moment to listen; after dark, look up as well. <b>New island</b> makes another.',
+  'how.4':'Stand still for a moment to listen; after dark, look up as well. Esc, or a tap at the top of the screen, brings back the controls.',
   'say.touch':'Drag on the left to walk, on the right to look.',
   'say.keys':'WASD to walk, the mouse to look. Esc frees the pointer.',
   'say.lock':'Click the island to look around.',
   'say.listen':'Listen as the wind passes. The glyphs ring.',
   found:'{n} of 5 glyphs found',
-  poems:[
+  'poems.stones':[
     'the wind finds the stones\nand says each one by its name\nolder than the sea\nI walk the way the wind went\nand the sun goes down with me',
     'who raised these columns\nand left them to the slow wind,\nto sand and to light?\nI rest my hand on the stone:\nit is still holding the day',
     'the tide comes and goes\nthe way a breath comes and goes\nnothing here hurries\neven the long shadows move\nslowly, the way old friends walk',
     'a tower of stone\nkeeps watch on the empty shore\nfor someone. For me?\nI came the long way around\nand it did not mind the wait',
     'the first star comes out\nabove the last warm boulder\nall that I carry\nweighs no more here than the dust\nthe wind lifts and sets back down',
     'listen: the stones hum\neach gust a hand on a harp\nstrung from cliff to cliff\nI am small, and that is good\nthe island sings without me'
+  ],
+  'poems.mills':[
+    'the sails turn slowly\nfor no one now, grinding wind\ninto finer wind\nI sit where the miller sat\nand the evening goes around',
+    'a river runs down\nto the sea it always knew\nturning the old wheel\nI too am going somewhere\nI too am already there',
+    'the grass leans one way\nall of it, the whole hillside\nlistening to wind\nI lean with it a little\nand nothing has to be held',
+    'long clouds from the west\ncarry the light up the hill\nto the windmill\'s door\nno one answers. It is fine.\nthe light lets itself inside',
+    'once, flour on the wind\nwarm bread in a stranger\'s hands\nnow only the wind\nstill it smells a bit like home\nstill the hill keeps its promise',
+    'up the gentle slope\nto the edge, and then the sea\nand then only sky\nhow far a small walk can go\nwhen nobody hurries it'
+  ],
+  'poems.court':[
+    'the court is flooded\nand the columns stand twice now\nonce up and once down\nwhich of us is the real one?\nthe water does not mind which',
+    'mist over the pools\nso low I walk above it\nlike a slow heron\nthe old steps go down to sleep\nI let them, and I go on',
+    'nobody hurries\nin a court full of water\nnot even the sky\nit comes down to see itself\nand forgets to leave again',
+    'the wind, then a ring\nspreading out across the pool\ntouching every stone\nso this is how it was built:\none quiet thing, then the next',
+    'the evening star sits\nin the pool as in the sky\ntwo lights, one quiet\nwhat I lost is somewhere too\nheld as gently as this one',
+    'the roof fell long since\nthe pools keep the sky instead\nas a roof of light\nI stand in a hall of air\nwhere nothing needs to be said'
+  ],
+  'poems.grove':[
+    'these trees grow no more\nyet they stand and keep the shape\nof the winds they knew\nI too was bent by weather\nand look, I am standing here',
+    'the sand moves slowly\nover the hill, grain by grain\nthe dune walks for years\nthere is time enough for me\nto take one step, then the next',
+    'dry bed of a stream\nthe stones remember water\nthe way hands do warmth\nI follow where it once went\nand find the sea, still waiting',
+    'a bare branch points west\nwhere the last light is going\nas if to say: there\nI look where it shows me to\nand the sun is there. Enough.',
+    'in the grey old wood\nthe grain runs like a river\nfrozen as it flowed\nI put my ear to the trunk:\nthe wind is still inside it',
+    'sand in my footprints\nfills them softly as I go\nleaving no trace here\nlight as I have rarely been\nthe grove lets me pass, and stays'
   ]
 },
  pl:{
-  how:'Jak grać', new:'Nowa wyspa',
+  how:'Jak grać',
   'how.1':'<b>Chodzenie</b>: przeciągnij po lewej stronie ekranu albo użyj WASD lub strzałek. <b>Rozglądanie</b>: przeciągnij po prawej stronie; szybkie przeciągnięcie obraca dalej. Myszą: kliknij wyspę, by się rozglądać; Esc albo prawy przycisk uwalnia kursor.',
   'how.2':'Na wyspie ukryto pięć znaków. Co kilka sekund przechodzi przez nią podmuch wiatru, a każdy znak dźwięczy, gdy podmuch do niego dotrze: głośniej, gdy jesteś blisko i patrzysz w jego stronę, ciszej zza skał. Znaki na górnym pasku są ułożone w kolejności, w jakiej dociera do nich wiatr.',
   'how.3':'Podejdź do znaku, by go znaleźć. Każdy daje jeden wers wiersza i obniża słońce.',
-  'how.4':'Zatrzymaj się na chwilę i posłuchaj; po zmroku spójrz też w górę. <b>Nowa wyspa</b> tworzy kolejną.',
+  'how.4':'Zatrzymaj się na chwilę i posłuchaj; po zmroku spójrz też w górę. Esc albo stuknięcie u góry ekranu przywraca przyciski.',
   'say.touch':'Przeciągnij po lewej, by iść, po prawej, by się rozglądać.',
   'say.keys':'WASD: chodzenie, mysz: rozglądanie. Esc uwalnia kursor.',
   'say.lock':'Kliknij wyspę, by się rozglądać.',
   'say.listen':'Słuchaj, gdy przechodzi wiatr. Znaki dźwięczą.',
   found:'Znalezione znaki: {n} z 5',
-  poems:[
+  'poems.stones':[
     'ciepły kamień ścian\npamięta czyjeś dłonie\ndawno ich nie ma\nkładę na nim swoją dłoń\njeszcze trzyma w sobie dzień',
     'fala przychodzi\ni odchodzi jak oddech\nnikt się nie śpieszy\nnawet długie cienie skał\nsuną wolno ku morzu',
     'wieża na wzgórzu\npatrzy na pusty już brzeg\nczeka. Na kogo?\nścieżka do niej kręci się\na ona umie czekać',
     'pierwsza gwiazda już\nnad ciepłym jeszcze głazem\nto, co ciąży mi,\ntu waży tyle co pył\nktóry wiatr unosi w dal',
     'posłuchaj: głazy\nbrzmią, gdy dotyka ich wiatr\njak struny harfy\nznikam przy nich, to dobrze\nwyspa śpiewa beze mnie',
     'piasek i kamień\ni nikogo, tylko ja\ni zachód słońca\nsamotność bywa ciepła\njak ten kamień pod dłonią'
+  ],
+  'poems.mills':[
+    'skrzydła wiatraka\nkręcą się dla nikogo\nmieląc tylko wiatr\nsiadam, gdzie siadał młynarz\nwieczór krąży razem z nim',
+    'rzeka biegnie w dół\ndo morza, które już zna\nporusza koło\nja też dokądś idę stąd\ni ja też już jestem tam',
+    'trawa się kładzie\ncały stok w jedną stronę\nsłuchając wiatru\npochylam się razem z nią\nnic nie trzeba trzymać już',
+    'chmury z zachodu\nniosą światło pod górę\ndo drzwi wiatraka\nnikt nie odpowie. Nic to.\nświatło samo wchodzi w próg',
+    'dawniej pył mąki\nciepły chleb w obcych dłoniach\nteraz tylko wiatr\na pachnie trochę jak dom\nwzgórze pamięta o mnie',
+    'łagodnym stokiem\nna skraj, a za nim morze\na dalej niebo\njak daleko można dojść\ngdy nikt cię nie pogania'
+  ],
+  'poems.court':[
+    'dziedziniec w wodzie\nstoją kolumny dwakroć\nraz w górę, raz w dół\nktóre z nas jest prawdziwe?\nwodzie jest wszystko jedno',
+    'mgła nad stawami\nniska, idę ponad nią\nwolno, jak czapla\nstare schody schodzą spać\nniech śpią. Ja idę dalej',
+    'nikt się nie spieszy\nw dziedzińcu pełnym wody\nnawet i niebo\nzeszło tu, by się przejrzeć\ni zapomniało odejść',
+    'podmuch, potem krąg\nrozchodzi się po stawie\nsięga kamieni\nwięc tak to zbudowano:\ncisza, a po niej cisza',
+    'wieczorna gwiazda\nw stawie, tak jak i w niebie\ndwa ciche światła\nco zgubione, też jest gdzieś\ntrzymane tak łagodnie',
+    'dach runął dawno\nstawy trzymają niebo\njak dach ze światła\nstoję w sali z wiatru\ngdzie nic nie trzeba mówić'
+  ],
+  'poems.grove':[
+    'drzewa nie rosną\nlecz stoją, pamiętając\nkształt dawnych wiatrów\nmnie też giął niejeden wiatr\na jednak stoję tu, patrz',
+    'piasek powoli\nsunie ziarnko po ziarnku\nwydma wędruje\nmam dość czasu, by zrobić\npierwszy krok, potem drugi',
+    'suche koryto\nkamień pamięta wodę\ntak jak dłoń ciepło\nidę, gdzie kiedyś biegła\na tam morze wciąż czeka',
+    'goła gałązka\nwskazuje, gdzie gaśnie dzień\njakby rzec: o, tam\npatrzę, gdzie wskazuje mi\na tam słońce. I już dość.',
+    'stary szary pień\nsłoje płyną jak rzeka\nzastygła w biegu\nprzykładam ucho do pnia\nw środku wciąż jeszcze jest wiatr',
+    'piasek w śladach stóp\nzasypuje je za mną\nnie zostawiam nic\nlekko, jak rzadko bywa\ngaj mnie przepuszcza i trwa'
   ]
 }});
+const SAVE=Calmwell.load('shore',{});            // per language: {order: the archetypes, at: the next in it, done: {archetype: [poems finished]}}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const fresh=()=>SAVE[Calmwell.settings.lang]={order:shuffle(Object.keys(ARCH)),at:0,done:{}};
+function prog(){
+  const p=SAVE[Calmwell.settings.lang],K=Object.keys(ARCH);
+  return p&&Array.isArray(p.order)&&p.order.length===K.length&&K.every(k=>p.order.includes(k))&&p.done?p:fresh();
+}
+const left=(p,k)=>tr.list('poems.'+k).map((_,i)=>i).filter(i=>!(p.done[k]||[]).includes(i));
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const debug=location.hash==='#debug';
 const cv=$('#gl'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
@@ -134,27 +192,97 @@ function sample(G,x,z){
   const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*N+i,a=G[k],b=G[k+1],c=G[k+N],d=G[k+N+1];
   return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
 }
-function shape(rng){
-  const P={R:106+rng()*14,beachA:rng()*TAU,ox:rng()*200,T:6.5+rng()*1.5};
+/* four archetypes. Each gives the land's shape (raw height, before the walk is carved in), and its own look and sound.
+   low: the lowest ground the walk keeps to (above the pools on the Drowned court) */
+const ARCH={
+  stones:{id:0,low:1.1,
+    shape(P){P.raw=(x,z)=>{
+      const th=Math.atan2(z,x),c=Math.cos(th),s=Math.sin(th),d=Math.hypot(x,z)/P.rc(th);
+      const bw=Math.exp(-((angD(th,P.beachA)/.42)**2));                         // the landing beach
+      const cliff=sm(.46,.66,vn(c*2.2+P.ox+5,s*2.2+5))*(1-bw);                    // mesas that end in a cliff over the sea
+      /* one field decides the level: low floors where it is low, flat-topped mesas in terraces where it is high */
+      let F=.5*vn(x*.017+P.ox,z*.017)+.26*vn(x*.045+P.ox,z*.045+4)+.36*(1-d)+.1;
+      F-=(.55-.4*cliff)*sm(.72,1.02,d);
+      F-=bw*.5*sm(.25,.9,d);
+      const T=P.T,w=.035;
+      let h=2+3*(1-d)+T*(sm(.5,.5+w,F)+sm(.64,.64+w,F)+sm(.76,.76+w,F)+sm(.87,.87+w,F)*.8);
+      h+=.6*vn(x*.08+P.ox,z*.08)+1.2*sm(.4,.6,F)*vn(x*.03,z*.03+P.ox);         // worn tops and floors
+      return h*sm(1.12,.9,d)-8.5*sm(.92,1.24,d);                                // a sandy shelf, then the seabed
+    };},
+    /* light: ember and glow; shade: plum and rose */
+    A:[.055,.04,.045, .106,.059,.094, .33,.15,.17, .80,.31,.13, .93,.66,.36, .91,.86,.75],
+    B:[.055,.04,.045, .106,.059,.094, .54,.31,.43, .79,.48,.42, .90,.72,.55, .91,.86,.75],
+    look:[0,0],air:[.32,1.2,.8,0],
+    notes:[293.66,329.63,392,440,493.88,587.33,659.25,783.99],             // G major pentatonic, over the hum's G and D
+    hum:[98,146.83],
+    tone:[[[1,1,3.6],[2.76,.22,1.3],[5.4,.07,.5]],[[1,1,4.5],[2,.22,3],[2.76,.16,1.6],[5.4,.05,.6]]]},   // a struck stone
+  mills:{id:1,low:1.1,
+    /* long wedges tilted up from the beach to a cliff on the far side, with gullies between them leading up */
+    shape(P){const ax=Math.cos(P.beachA),az=Math.sin(P.beachA);
+      P.raw=(x,z)=>{
+      const th=Math.atan2(z,x),d=Math.hypot(x,z)/P.rc(th);
+      const t=clamp(.5-.5*(x*ax+z*az)/P.R,0,1),s=(-x*az+z*ax)/P.R;             // t: 0 on the beach side, 1 at the far cliff; s: across
+      const w=.5+.5*Math.cos(s*TAU*1.55+3*(vn(x*.008+P.ox,z*.008)-.5)+P.ox);
+      let h=1.6+25*Math.pow(t,1.25)-(1+6.5*t)*w*w*w+.9*vn(x*.06+P.ox,z*.06)+.5*vn(x*.15,z*.15+P.ox);
+      const cl=sm(.5,.78,t);
+      return h*(cl*sm(1.03,.97,d)+(1-cl)*sm(1.12,.9,d))-8.5*sm(.94-.02*cl,1.24-.2*cl,d);
+    };},
+    /* light: ochre; shade: olive */
+    A:[.05,.05,.04, .11,.10,.06, .37,.29,.13, .78,.55,.19, .93,.78,.43, .93,.90,.77],
+    B:[.05,.05,.04, .10,.10,.07, .43,.44,.26, .60,.60,.33, .80,.78,.52, .93,.90,.77],
+    look:[1.4,0],air:[.1,1.4,.75,1.6],
+    notes:[293.66,329.63,369.99,440,493.88,587.33,659.25,739.99],          // D major pentatonic, over D and A
+    hum:[73.42,110],
+    tone:[[[1,1,1.4],[3.93,.32,.4],[9.2,.07,.12]],[[1,1,2.6],[2,.18,1.4],[3.93,.22,.5],[9.2,.04,.15]]]},  // hollow wood, like a bamboo chime
+  court:{id:2,low:1.65,pool:1.25,
+    /* low and flat: paved courts a little raised, and still pools between them, all at one height */
+    shape(P){P.raw=(x,z)=>{
+      const th=Math.atan2(z,x),d=Math.hypot(x,z)/P.rc(th);
+      const F=vn(x*.021+P.ox,z*.021)+.25*vn(x*.07,z*.07+P.ox)-.12*(1-d);
+      let h=1.95+.25*vn(x*.05+P.ox,z*.05)+.55*sm(.66,.69,vn(x*.013,z*.013+P.ox));
+      h-=1.45*sm(.47,.4,F)*sm(.9,.72,d);                                      // the pools
+      return h*sm(1.1,.97,d)-8.5*sm(.97,1.2,d);                               // a low sea wall, then the seabed
+    };},
+    /* light: rose; shade: plum */
+    A:[.05,.04,.05, .12,.06,.10, .40,.18,.26, .78,.40,.37, .92,.70,.58, .92,.87,.80],
+    B:[.05,.04,.06, .11,.06,.12, .47,.28,.44, .66,.42,.52, .82,.66,.68, .92,.87,.80],
+    look:[.5,1],air:[.02,.3,.7,0],
+    notes:[329.63,392,440,493.88,587.33,659.25,783.99,880],                // E minor pentatonic, over E and B
+    hum:[82.41,123.47],
+    tone:[[[1,1,5],[2.71,.2,2.6],[5.15,.05,1]],[[1,1,6.5],[2.01,.15,4],[2.71,.14,2.5],[5.15,.04,1]]]},  // glass bowls over water
+  grove:{id:3,low:1.1,
+    /* a raised plain cut by dry gullies, and a field of dunes along one side */
+    shape(P){const da=P.beachA+(P.ox>100?1:-1)*(1.6+P.ox%1*.6),dx=Math.cos(da),dz=Math.sin(da);
+      const wx=-Math.cos(P.beachA),wz=-Math.sin(P.beachA);
+      P.raw=(x,z)=>{
+      const th=Math.atan2(z,x),d=Math.hypot(x,z)/P.rc(th);
+      const bw=Math.exp(-((angD(th,P.beachA)/.45)**2));
+      let h=3+7*(1-d)+2.5*vn(x*.02+P.ox,z*.02)+.5*vn(x*.09,z*.09+P.ox);
+      const r=Math.abs(vn(x*.011+P.ox,z*.011+3)*2-1),r2=Math.abs(vn(x*.023,z*.023+P.ox)*2-1);
+      h-=(5.5*sm(.16,.02,r)+3*sm(.12,.02,r2))*sm(.95,.6,d)*(1-bw);           // dry gullies
+      const wd=sm(.15,.6,(x*dx+z*dz)/P.R+.1)*(1-bw);                         // the dunes' side
+      const u=((x*wx+z*wz)/24+1.3*vn(x*.02+5,z*.02+P.ox))%1,pr=u<.72?sm(0,.72,u):sm(1,.72,u);   // crests across the wind, the steep face downwind
+      h+=wd*(6*pr*(.6+.5*vn(x*.03,z*.03))-1);
+      return h*sm(1.12,.9,d)-8.5*sm(.92,1.24,d);
+    };},
+    /* light: amber; shade: cream */
+    A:[.055,.045,.035, .12,.08,.05, .42,.24,.10, .86,.52,.18, .96,.78,.46, .95,.91,.80],
+    B:[.055,.045,.04, .12,.09,.08, .50,.38,.30, .72,.58,.44, .88,.80,.66, .95,.91,.80],
+    look:[.3,0],air:[.05,.6,.75,3.5],
+    notes:[220,261.63,293.66,329.63,392,440,523.25,587.33],               // A minor pentatonic, over A and E
+    hum:[110,164.81],
+    tone:[[[1,1,1.8],[5.95,.2,.3],[2,.12,.8]],[[1,1,3],[2,.2,1.6],[5.95,.12,.3]]]}  // a plucked tine
+};
+const KINDS=Object.keys(ARCH);
+function shape(rng,kind){
+  const P={R:106+rng()*14,beachA:rng()*TAU,ox:rng()*200,T:6.5+rng()*1.5,kind};
   P.rc=th=>{const c=Math.cos(th),s=Math.sin(th);return P.R*(1+.26*(vn(c*1.5+P.ox,s*1.5+P.ox)-.5)+.12*(vn(c*4+P.ox+9,s*4+9)-.5));};
   P.d=(x,z)=>Math.hypot(x,z)/P.rc(Math.atan2(z,x));
-  P.raw=(x,z)=>{
-    const th=Math.atan2(z,x),c=Math.cos(th),s=Math.sin(th),d=Math.hypot(x,z)/P.rc(th);
-    const bw=Math.exp(-((angD(th,P.beachA)/.42)**2));                         // the landing beach
-    const cliff=sm(.46,.66,vn(c*2.2+P.ox+5,s*2.2+5))*(1-bw);                    // mesas that end in a cliff over the sea
-    /* one field decides the level: low floors where it is low, flat-topped mesas in terraces where it is high */
-    let F=.5*vn(x*.017+P.ox,z*.017)+.26*vn(x*.045+P.ox,z*.045+4)+.36*(1-d)+.1;
-    F-=(.55-.4*cliff)*sm(.72,1.02,d);
-    F-=bw*.5*sm(.25,.9,d);
-    const T=P.T,w=.035;
-    let h=2+3*(1-d)+T*(sm(.5,.5+w,F)+sm(.64,.64+w,F)+sm(.76,.76+w,F)+sm(.87,.87+w,F)*.8);
-    h+=.6*vn(x*.08+P.ox,z*.08)+1.2*sm(.4,.6,F)*vn(x*.03,z*.03+P.ox);         // worn tops and floors
-    return h*sm(1.12,.9,d)-8.5*sm(.92,1.24,d);                                // a sandy shelf, then the seabed
-  };
+  ARCH[kind].shape(P);
   return P;
 }
-function build(seed){
-  for(let k=0;;k++){const I=tryBuild(seed+k*7919);if(I){if(debug)console.log('island',seed,'tries',k+1);addGlyphs(I);return I;}}
+function build(seed,kind='stones'){
+  for(let k=0;;k++){const I=tryBuild(seed+k*7919,kind);if(I){if(debug)console.log('island',kind,seed,'tries',k+1);addGlyphs(I);return I;}}
 }
 /* ---------- glyphs: a few strokes of light, each one its own shape; notes from where they stand (high spots ring high) ---------- */
 function glyphShape(rng){
@@ -174,7 +302,6 @@ function glyphShape(rng){
   }
   return S;
 }
-const NOTES=[293.66,329.63,392,440,493.88,587.33,659.25,783.99];      // G major pentatonic, over the hum's G and D
 function addGlyphs(I){
   const rng=mul32(I.seed^0x5bd1e995);
   const shy=rng()<.33?(rng()*5|0):-1;                                // now and then one glyph is shy
@@ -184,14 +311,31 @@ function addGlyphs(I){
   I.order=I.glyphs.map(g=>g.i).sort((a,b)=>wp(I.glyphs[a])-wp(I.glyphs[b]));
   const hs=I.glyphs.map(g=>g.g),lo=Math.min(...hs),hi=Math.max(...hs);
   const rank=I.glyphs.map((_,i)=>i).sort((a,b)=>hs[a]-hs[b]);let prev=-1;
-  rank.forEach((gi,r)=>{let k=Math.round((hs[gi]-lo)/Math.max(hi-lo,1)*7);k=Math.min(Math.max(k,prev+1),3+r);prev=k;I.glyphs[gi].f=NOTES[k];});
+  rank.forEach((gi,r)=>{let k=Math.round((hs[gi]-lo)/Math.max(hi-lo,1)*7);k=Math.min(Math.max(k,prev+1),3+r);prev=k;I.glyphs[gi].f=ARCH[I.kind].notes[k];});
 }
-function tryBuild(seed){
-  SEED=seed;const rng=mul32(seed),P=shape(rng);
+/* a box with flat faces, as triangles with normals: emit(point, normal) six times a face. rz tilts it in its own x-y plane, ry turns it */
+function boxGeo(x,y,z,sx,sy,sz,rz,ry,emit){
+  const c=Math.cos(rz),s=Math.sin(rz),cy=Math.cos(ry),sy_=Math.sin(ry);
+  const rot=(a,b,d)=>{const x1=a*c-b*s,y1=a*s+b*c;return[x1*cy+d*sy_,y1,-x1*sy_+d*cy];};
+  const ex=rot(sx/2,0,0),ey=rot(0,sy/2,0),ez=rot(0,0,sz/2);
+  const Pt=(a,b,d)=>[x+ex[0]*a+ey[0]*b+ez[0]*d,y+ex[1]*a+ey[1]*b+ez[1]*d,z+ex[2]*a+ey[2]*b+ez[2]*d];
+  const nr=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l];};
+  const X=nr(ex),Y=nr(ey),Z=nr(ez),neg=v=>[-v[0],-v[1],-v[2]];
+  const face=(n,a,b,e,f)=>{for(const p of[a,b,e,a,e,f])emit(p,n);};
+  face(X,Pt(1,-1,-1),Pt(1,1,-1),Pt(1,1,1),Pt(1,-1,1));
+  face(neg(X),Pt(-1,-1,1),Pt(-1,1,1),Pt(-1,1,-1),Pt(-1,-1,-1));
+  face(Y,Pt(-1,1,-1),Pt(-1,1,1),Pt(1,1,1),Pt(1,1,-1));
+  face(neg(Y),Pt(-1,-1,-1),Pt(1,-1,-1),Pt(1,-1,1),Pt(-1,-1,1));
+  face(Z,Pt(-1,-1,1),Pt(1,-1,1),Pt(1,1,1),Pt(-1,1,1));
+  face(neg(Z),Pt(1,-1,-1),Pt(-1,-1,-1),Pt(-1,1,-1),Pt(1,1,-1));
+}
+function tryBuild(seed,kind){
+  SEED=seed;const rng=mul32(seed),P=shape(rng,kind),A=ARCH[kind],LOW=A.low;
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   /* the walk's places */
   const beach=(()=>{const c=Math.cos(P.beachA),s=Math.sin(P.beachA);let r=P.rc(P.beachA)*1.35;
-    while(r>10&&P.raw(c*r,s*r)<1.3)r-=1;r-=9;return{x:c*r,z:s*r};})();
+    while(r>10&&P.raw(c*r,s*r)<LOW+.2)r-=1;r-=9;return{x:c*r,z:s*r};})();
+  const windA=Math.atan2(-beach.z,-beach.x),wdx=Math.cos(windA),wdz=Math.sin(windA);   // off the sea, over the landing beach
   let lm=null,best=-1;
   for(let i=0;i<300;i++){const a=rng()*TAU,r=Math.sqrt(rng())*P.R*.45,x=Math.cos(a)*r,z=Math.sin(a)*r;
     const v=P.raw(x,z)-r*.03+rng()*2;if(v>best&&Math.hypot(x-beach.x,z-beach.z)>60){best=v;lm={x,z};}}
@@ -199,34 +343,34 @@ function tryBuild(seed){
   for(let tries=0;spots.length<5&&tries<5000;tries++){
     if(tries%900===899)sep-=6;
     const a=rng()*TAU,r=Math.sqrt(.03+rng()*.62)*P.rc(a)*.86,p={x:Math.cos(a)*r,z:Math.sin(a)*r};
-    if(P.raw(p.x,p.z)<1)continue;
+    if(P.raw(p.x,p.z)<LOW-.1)continue;
     if(dist(p,beach)<50||dist(p,lm)<34||spots.some(s=>dist(s,p)<sep))continue;
     spots.push(p);
   }
   if(!lm||spots.length<5)return null;
   /* the landmark's own place on the walk: at its foot, on the beach side */
-  const lb=Math.hypot(beach.x-lm.x,beach.z-lm.z),lmN={x:lm.x+(beach.x-lm.x)/lb*9,z:lm.z+(beach.z-lm.z)/lb*9};
-  const nodes=[beach,...spots,lmN];nodes.forEach(n=>n.h=Math.max(1.2,P.raw(n.x,n.z)));
+  const lb=Math.hypot(beach.x-lm.x,beach.z-lm.z),lmN={x:lm.x+(beach.x-lm.x)/lb*11,z:lm.z+(beach.z-lm.z)/lb*11};
+  const nodes=[beach,...spots,lmN];nodes.forEach(n=>n.h=Math.max(LOW+.1,P.raw(n.x,n.z)));
   const ring=[0,1,2,3,4,5].sort((a,b)=>Math.atan2(nodes[a].z,nodes[a].x)-Math.atan2(nodes[b].z,nodes[b].x));
   const edges=ring.map((a,i)=>[a,ring[(i+1)%ring.length]]);
   [...ring].sort((a,b)=>dist(nodes[a],lmN)-dist(nodes[b],lmN)).slice(0,2).forEach(a=>edges.push([a,6]));
   /* paths: meandering polylines whose height follows the land, smoothed and held to a gentle grade */
   const segs=[];
   for(const [ia,ib] of edges){
-    const A=nodes[ia],B=nodes[ib],dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz),n=Math.max(2,Math.ceil(L/4)),px=-dz/L,pz=dx/L;
+    const A_=nodes[ia],B_=nodes[ib],dx=B_.x-A_.x,dz=B_.z-A_.z,L=Math.hypot(dx,dz),n=Math.max(2,Math.ceil(L/4)),px=-dz/L,pz=dx/L;
     const amp=Math.min(14,L*.13)*(.4+rng()),f1=.8+rng()*1.6,p1=rng()*TAU,pts=[];
     for(let i=0;i<=n;i++){const s=i/n,off=amp*Math.sin(Math.PI*s)*Math.sin(f1*Math.PI*s+p1);
-      let x=A.x+dx*s+px*off,z=A.z+dz*s+pz*off;const d=P.d(x,z);if(d>.84){x*=.84/d;z*=.84/d;}
+      let x=A_.x+dx*s+px*off,z=A_.z+dz*s+pz*off;const d=P.d(x,z);if(d>.84){x*=.84/d;z*=.84/d;}
       pts.push({x,z,h:P.raw(x,z)});}
     const raw=pts.map(p=>p.h);
     for(let i=1;i<n;i++){let s=0,w=0;for(let k=-4;k<=4;k++){const q=raw[clamp(i+k,0,n)];s+=q;w++;}pts[i].h=s/w;}
-    pts[0].h=A.h;pts[n].h=B.h;
-    const g=Math.max(.22,Math.abs(B.h-A.h)/(L*.95)),ds=L/n;
+    pts[0].h=A_.h;pts[n].h=B_.h;
+    const g=Math.max(.22,Math.abs(B_.h-A_.h)/(L*.95)),ds=L/n;
     for(let it=0;it<4;it++){
       for(let i=1;i<n;i++)pts[i].h=clamp(pts[i].h,pts[i-1].h-g*ds,pts[i-1].h+g*ds);
       for(let i=n-1;i>0;i--)pts[i].h=clamp(pts[i].h,pts[i+1].h-g*ds,pts[i+1].h+g*ds);
     }
-    for(const p of pts)p.h=Math.max(p.h,1.1);
+    for(const p of pts)p.h=Math.max(p.h,LOW);
     for(let i=0;i<n;i++){const a=pts[i],b=pts[i+1];
       segs.push({ax:a.x,az:a.z,bx:b.x,bz:b.z,ha:a.h,hb:b.h,x0:Math.min(a.x,b.x)-9,x1:Math.max(a.x,b.x)+9,z0:Math.min(a.z,b.z)-9,z1:Math.max(a.z,b.z)+9});}
   }
@@ -245,34 +389,60 @@ function tryBuild(seed){
     for(const n of nodes){const w2=1-sm(5,10.5,Math.hypot(x-n.x,z-n.z));if(w2>w){w=w2;ht=n.h;}}
     H[j*N+i]=h+(ht-h)*w;
   }
+  const ground=(x,z)=>sample(H,x,z);
+  const WV=[];                                                           // still and running water: pools, the river
+  /* Mills: a river from high on the wedges, down the gullies to the sea; you can wade it */
+  let river=null;
+  if(kind==='mills'){
+    let src=null,bh=-1;
+    for(let i=0;i<240;i++){const a=rng()*TAU,r=Math.sqrt(rng())*P.R*.75,x=Math.cos(a)*r,z=Math.sin(a)*r,h=P.raw(x,z);
+      if(P.d(x,z)>.78||h>21||nodes.some(n=>Math.hypot(n.x-x,n.z-z)<18)||Math.hypot(x-lm.x,z-lm.z)<20)continue;
+      if(h>bh){bh=h;src={x,z};}}
+    if(src){const pts=[{x:src.x,z:src.z}];let vx=-wdx,vz=-wdz;
+      for(let i=0;i<260;i++){const p=pts[pts.length-1],e=3,gx=P.raw(p.x+e,p.z)-P.raw(p.x-e,p.z),gz=P.raw(p.x,p.z+e)-P.raw(p.x,p.z-e),gl=Math.hypot(gx,gz)||1;
+        vx=vx*.7-gx/gl*.3-wdx*.06;vz=vz*.7-gz/gl*.3-wdz*.06;const vl=Math.hypot(vx,vz);vx/=vl;vz/=vl;
+        pts.push({x:p.x+vx*2.5,z:p.z+vz*2.5});if(P.raw(p.x,p.z)<-1.5)break;}
+      if(P.raw(pts[pts.length-1].x,pts[pts.length-1].z)<0&&pts.length>30){
+        let w=ground(pts[0].x,pts[0].z)-.45;
+        for(const p of pts){w=Math.min(w-.015,ground(p.x,p.z)-.45);p.w=Math.max(w,-.05);}
+        river=pts;
+        for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-HALF+i*STEP,z=-HALF+j*STEP;let bd=1e9,bw=0;
+          for(let k=0;k<pts.length;k+=1){const d=Math.abs(pts[k].x-x)+Math.abs(pts[k].z-z);if(d<bd){bd=d;bw=pts[k].w;}}
+          if(bd>12)continue;
+          let d2=1e9;for(const p of pts){const d=Math.hypot(p.x-x,p.z-z);if(d<d2){d2=d;bw=p.w;}}
+          const k=j*N+i,bed=bw-.6;H[k]=Math.min(H[k],bed+(H[k]-bed)*sm(1.6,5.5,d2));}
+        for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz),nx=-dz/l*2.3,nz=dx/l*2.3,fx=dx/l,fz=dz/l;
+          const q=[[a.x-nx,a.w,a.z-nz],[a.x+nx,a.w,a.z+nz],[b.x-nx,b.w,b.z-nz],[b.x+nx,b.w,b.z+nz]];
+          for(const v of[q[0],q[1],q[2],q[2],q[1],q[3]])WV.push(v[0],v[1],v[2],fx,0,fz,0,0);}
+      }
+    }
+  }
+  /* Drowned court: still pools, all at one height; you walk the causeways between them */
+  let pool=null;
+  if(A.pool){pool=new Uint8Array(N*N);
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(H[k]<A.pool-.04&&P.d(-HALF+i*STEP,-HALF+j*STEP)<.9)pool[k]=1;}
+    for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const k=j*N+i;if(!(pool[k]||pool[k+1]||pool[k+N]||pool[k+N+1]))continue;
+      const x0=-HALF+i*STEP,z0=-HALF+j*STEP,x1=x0+STEP,z1=z0+STEP,y=A.pool;
+      for(const v of[[x0,z0],[x0,z1],[x1,z0],[x1,z0],[x0,z1],[x1,z1]])WV.push(v[0],y,v[1],0,0,0,0,0);}
+  }
   /* every spot reachable on foot, by the same grade rule as walking */
   const cell=p=>clamp(Math.round((p.z+HALF)/STEP),0,N-1)*N+clamp(Math.round((p.x+HALF)/STEP),0,N-1);
   const seen=new Uint8Array(N*N),q=[cell(beach)];seen[q[0]]=1;
   while(q.length){const k=q.pop(),i=k%N,j=(k/N)|0;
     for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=N||b>=N)continue;const m=b*N+a;
-      if(seen[m]||H[m]<-.3||Math.abs(H[m]-H[k])>MAXG*STEP)continue;seen[m]=1;q.push(m);}}
+      if(seen[m]||H[m]<-.3||(pool&&pool[m])||Math.abs(H[m]-H[k])>MAXG*STEP)continue;seen[m]=1;q.push(m);}}
   if(nodes.some(n=>!seen[cell(n)]))return null;
 
-  /* ruins: boxes with flat faces. Each also leaves a footprint to walk around and a height to cast a shadow */
-  const ground=(x,z)=>sample(H,x,z);
-  const R=[],B=[];
+  /* ruins and props: boxes with flat faces. Each also leaves a footprint to walk around and a height to cast a shadow.
+     MT: the material, 0 stone, 1 pale (marble, whitewash, sailcloth), 2 weathered wood. NOSH: thin and high, it casts no baked shadow */
+  const R=[],RM=[],B=[],SPV=[];let MT=0,NOSH=false;
   function box(x,y,z,sx,sy,sz,rz=0,ry=0){
-    const c=Math.cos(rz),s=Math.sin(rz),cy=Math.cos(ry),sy_=Math.sin(ry);
-    const rot=(a,b,d)=>{const x1=a*c-b*s,y1=a*s+b*c;return[x1*cy+d*sy_,y1,-x1*sy_+d*cy];};
-    const ex=rot(sx/2,0,0),ey=rot(0,sy/2,0),ez=rot(0,0,sz/2);
-    const Pt=(a,b,d)=>[x+ex[0]*a+ey[0]*b+ez[0]*d,y+ex[1]*a+ey[1]*b+ez[1]*d,z+ex[2]*a+ey[2]*b+ez[2]*d];
-    const nr=v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l];};
-    const X=nr(ex),Y=nr(ey),Z=nr(ez),neg=v=>[-v[0],-v[1],-v[2]];
-    const face=(n,a,b,e,f)=>{for(const p of[a,b,e,a,e,f])R.push(p[0],p[1],p[2],n[0],n[1],n[2]);};
-    face(X,Pt(1,-1,-1),Pt(1,1,-1),Pt(1,1,1),Pt(1,-1,1));
-    face(neg(X),Pt(-1,-1,1),Pt(-1,1,1),Pt(-1,1,-1),Pt(-1,-1,-1));
-    face(Y,Pt(-1,1,-1),Pt(-1,1,1),Pt(1,1,1),Pt(1,1,-1));
-    face(neg(Y),Pt(-1,-1,-1),Pt(1,-1,-1),Pt(1,-1,1),Pt(-1,-1,1));
-    face(Z,Pt(-1,-1,1),Pt(1,-1,1),Pt(1,1,1),Pt(-1,1,1));
-    face(neg(Z),Pt(1,-1,-1),Pt(-1,-1,-1),Pt(-1,1,-1),Pt(1,1,-1));
-    const hx=Math.abs(c)*sx/2+Math.abs(s)*sy/2,hy=Math.abs(s)*sx/2+Math.abs(c)*sy/2;
-    B.push({x,z,hx,hz:sz/2,c:Math.cos(ry),s:Math.sin(ry),bot:y-hy,top:y+hy});
+    boxGeo(x,y,z,sx,sy,sz,rz,ry,(p,n)=>{R.push(p[0],p[1],p[2],n[0],n[1],n[2]);RM.push(MT);});
+    const c=Math.cos(rz),s=Math.sin(rz),hx=Math.abs(c)*sx/2+Math.abs(s)*sy/2,hy=Math.abs(s)*sx/2+Math.abs(c)*sy/2;
+    B.push({x,z,hx,hz:sz/2,c:Math.cos(ry),s:Math.sin(ry),bot:y-hy,top:y+hy,sh:!NOSH});
   }
+  /* parts that turn (sails, a water wheel): built around a hub, in its own x-y plane, turned to face along yaw */
+  function spin(hub,yaw,spd,x,y,z,sx,sy,sz,rz){boxGeo(x,y,z,sx,sy,sz,rz,0,(p,n)=>SPV.push(p[0],p[1],p[2],n[0],n[1],n[2],hub[0],hub[1],hub[2],yaw,spd,MT));}
   const minH=(x,z,r)=>Math.min(ground(x-r,z-r),ground(x+r,z-r),ground(x-r,z+r),ground(x+r,z+r),ground(x,z));
   const J=a=>(rng()-.5)*a;
   function pillar(x,z,hgt,ry){
@@ -282,13 +452,13 @@ function tryBuild(seed){
   }
   function fallen(x,z,ry){const l=2.2+rng()*1.6,w=.9+rng()*.2;box(x,minH(x,z,1)+w*.35,z,l,w,w,J(.12),ry);}
   function block(x,z){const s=.8+rng()*1.4;box(x,minH(x,z,s*.5)+s*.3,z,s*(1+rng()*.5),s,s*(.8+rng()*.4),J(.5),rng()*TAU);}
-  function colonnade(x,z,ry){
-    const n=3+(rng()*4|0),gap=3+rng()*.6,dx=Math.sin(ry)*gap,dz=Math.cos(ry)*gap;
+  function colonnade(x,z,ry,n=3+(rng()*4|0)){
+    const gap=3+rng()*.6,dx=Math.sin(ry)*gap,dz=Math.cos(ry)*gap;
     for(let i=0;i<n;i++){const px=x+dx*(i-n/2),pz=z+dz*(i-n/2);
       if(rng()<.2)fallen(px+dz*.5,pz-dx*.5,ry+Math.PI/2+J(.6));else pillar(px,pz,rng()<.3?1+rng()*2:3.5+rng()*2.5,ry);}
   }
-  function wall(x,z,ry){
-    const len=5+rng()*9,hgt=1.2+rng()*2.2,n=3+(rng()*4|0),seg=len/n,dx=Math.sin(ry),dz=Math.cos(ry);
+  function wall(x,z,ry,len=5+rng()*9,hgt=1.2+rng()*2.2){
+    const n=Math.max(3,Math.round(len/3)),seg=len/n,dx=Math.sin(ry),dz=Math.cos(ry);
     for(let i=0;i<n;i++){if(rng()<.2)continue;                          // a gap where the wall fell
       const o=-len/2+seg*(i+.5),px=x+dx*o,pz=z+dz*o,hh=hgt*(.35+.65*rng()),base=minH(px,pz,seg/2)-.6;
       box(px,base+(hh+.6)/2,pz,.8,hh+.6,seg*1.02,0,ry);}
@@ -301,35 +471,116 @@ function tryBuild(seed){
       box(x+lx*cy,sp+Math.sin(th)*rc,z-lx*sy,T,2*rc*Math.sin(Math.PI/(2*K))*1.12,1,th,ry);}
   }
   function stele(x,z,ry){const h=2.2+rng()*2.4;box(x,minH(x,z,.6)+h/2-.4,z,1.2,h,.45,J(.15),ry);}
-  /* the landmark: a tall stepped tower on the highest ground, broken at the top */
-  {const g0=minH(lm.x,lm.z,4)-1;let y=g0,w=6.5+rng()*1.5,ry=rng()*TAU;const tiers=5+(rng()*3|0);
-    for(let i=0;i<tiers;i++){const th=(i===0?4+rng()*2:4.5+rng()*3);
-      box(lm.x+J(.4),y+th/2,lm.z+J(.4),w,th,w,0,ry+J(.08));y+=th;
-      if(i<tiers-1){box(lm.x,y+.25,lm.z,w+.9,.5,w+.9,0,ry);y+=.5;}w*=.84;}
-    box(lm.x+w*.2,y+1.4,lm.z,w*.5,2.8,w*.7,.05,ry);box(lm.x-w*.25,y+.6,lm.z+w*.2,w*.4,1.2,w*.4,0,ry);}
-  /* gateways on a few paths */
-  const gates=[];
-  for(let k=0;k<2+(rng()*2|0);k++){const s=segs[(rng()*segs.length)|0],mx=(s.ax+s.bx)/2,mz=(s.az+s.bz)/2;
-    if(nodes.some(n=>Math.hypot(n.x-mx,n.z-mz)<16)||gates.some(g=>Math.hypot(g.x-mx,g.z-mz)<40))continue;
-    gates.push({x:mx,z:mz});arch(mx,mz,Math.atan2(s.bx-s.ax,s.bz-s.az),2+rng()*.6);}
-  /* the rest beside the walk, on fairly flat ground */
-  const placed=[...gates];
-  for(let tries=0,n=0;n<30&&tries<1500;tries++){
-    const a=rng()*TAU,r=Math.sqrt(rng())*P.R*.95,x=Math.cos(a)*r,z=Math.sin(a)*r,h=ground(x,z);
-    if(h<1.3)continue;
-    const f=[ground(x+2.5,z),ground(x-2.5,z),ground(x,z+2.5),ground(x,z-2.5)];if(Math.max(...f)-Math.min(...f)>1.4)continue;
-    const pd=pathDist(x,z);if(pd<5||pd>(rng()<.75?20:70))continue;
-    if(Math.hypot(x-beach.x,z-beach.z)<14||Math.hypot(x-lm.x,z-lm.z)<12||spots.some(s=>Math.hypot(s.x-x,s.z-z)<8)||placed.some(p=>Math.hypot(p.x-x,p.z-z)<10))continue;
-    const ry=rng()*TAU,k=rng();
-    if(k<.22)pillar(x,z,2.5+rng()*4,ry);else if(k<.4)colonnade(x,z,ry);else if(k<.62)wall(x,z,ry);
-    else if(k<.72)arch(x,z,ry,1.4+rng()*.8);else if(k<.82)stele(x,z,ry);
-    else{block(x,z);if(rng()<.7)block(x+J(4),z+J(4));if(rng()<.4)fallen(x+J(5),z+J(5),rng()*TAU);}
-    placed.push({x,z});n++;
+  /* a windmill: a whitewashed tower in tiers, a wooden cap, four sails turning into the wind. A broken one has lost its cap */
+  function windmill(x,z,hgt,arm,broken){
+    const base=minH(x,z,hgt*.2)-.6;let y=base,w=hgt*.34;MT=1;
+    for(let i=0;i<3;i++){const th=(hgt+.6)/3*(broken&&i===2?.5+rng()*.3:1);
+      box(x,y+th/2,z,w,th,w,0,0);box(x,y+th/2,z,w,th,w,0,Math.PI/4);y+=th;w*=.86;}
+    if(broken){MT=0;return;}
+    const wy=Math.atan2(wdx,wdz),off=w*.62+.45,hub=[x-wdx*off,y+.9,z-wdz*off];
+    MT=2;box(x,y+.9,z,w*.95,1.8,w*1.2,0,wy);box(x,y+2,z,w*.6,.6,w*1.1,0,wy);
+    const spd=(.35+rng()*.3)*(rng()<.5?1:-1),a0=rng()*TAU;
+    spin(hub,wy,spd,0,0,0,.7,.7,.9,0);
+    MT=1;for(let k=0;k<4;k++){const th=a0+k*Math.PI/2,c=Math.cos(th),s=Math.sin(th);
+      MT=2;spin(hub,wy,spd,c*arm/2,s*arm/2,.15,arm,.2,.2,th);
+      MT=1;spin(hub,wy,spd,c*arm*.6-s*.6,s*arm*.6+c*.6,.2,arm*.72,1.05,.06,th);}
+    MT=0;
   }
-  const blockers=B.filter(b=>b.bot<ground(b.x,b.z)+1.9);                  // what you walk around (not arch tops)
+  /* a dead tree: a trunk that forks and forks again, grey wood */
+  function tree(x,z,size){
+    MT=2;const base=minH(x,z,.4)-.3;
+    const seg=(px,py,pz,th,ph,len,w,depth)=>{
+      const dx=Math.sin(th)*Math.cos(ph),dy=Math.cos(th),dz=Math.sin(th)*Math.sin(ph);
+      NOSH=depth>0;box(px+dx*len/2,py+dy*len/2,pz+dz*len/2,w,len,w,-th,-ph);
+      if(depth>=3||len<.7)return;
+      const ex=px+dx*len*.97,ey=py+dy*len*.97,ez=pz+dz*len*.97,k=depth===0?3:2+(rng()<.5?1:0);
+      for(let i=0;i<k;i++){if(depth>0&&rng()<.18)continue;                // a branch broken off
+        seg(ex,ey,ez,clamp(th*.5+.35+rng()*.55,.2,1.25),ph+(i/k)*TAU+J(1.2),len*(.55+rng()*.25),w*.62,depth+1);}
+    };
+    seg(x,base,z,rng()*.12,rng()*TAU,size*.42,size*.085,0);NOSH=false;MT=0;
+  }
+  /* things scattered beside the walk, on ground not too steep, clear of the walk's places and of each other */
+  const placed=[];
+  function scatter(n,{flat=1.4,pd=[5,20,70],gap=10,lowOk=false,far=.95},put){
+    for(let tries=0,k=0;k<n&&tries<n*60;tries++){
+      const a=rng()*TAU,r=Math.sqrt(rng())*P.R*far,x=Math.cos(a)*r,z=Math.sin(a)*r,h=ground(x,z);
+      if(h<(lowOk?.3:LOW+.2))continue;
+      const f=[ground(x+2.5,z),ground(x-2.5,z),ground(x,z+2.5),ground(x,z-2.5)];if(Math.max(...f)-Math.min(...f)>flat)continue;
+      const d=pathDist(x,z);if(d<pd[0]||d>(rng()<.75?pd[1]:pd[2]))continue;
+      if(dist({x,z},beach)<14||dist({x,z},lm)<12||spots.some(s=>dist(s,{x,z})<8)||placed.some(p=>dist(p,{x,z})<gap))continue;
+      put(x,z,rng()*TAU,h);placed.push({x,z});k++;
+    }
+  }
+  function gateways(n){
+    const gates=[];
+    for(let k=0;k<n;k++){const s=segs[(rng()*segs.length)|0],mx=(s.ax+s.bx)/2,mz=(s.az+s.bz)/2;
+      if(nodes.some(n=>Math.hypot(n.x-mx,n.z-mz)<16)||gates.some(g=>Math.hypot(g.x-mx,g.z-mz)<40))continue;
+      gates.push({x:mx,z:mz});arch(mx,mz,Math.atan2(s.bx-s.ax,s.bz-s.az),2+rng()*.6);}
+    placed.push(...gates);
+  }
+  if(kind==='stones'){
+    /* the landmark: a tall stepped tower on the highest ground, broken at the top */
+    {const g0=minH(lm.x,lm.z,4)-1;let y=g0,w=6.5+rng()*1.5,ry=rng()*TAU;const tiers=5+(rng()*3|0);
+      for(let i=0;i<tiers;i++){const th=(i===0?4+rng()*2:4.5+rng()*3);
+        box(lm.x+J(.4),y+th/2,lm.z+J(.4),w,th,w,0,ry+J(.08));y+=th;
+        if(i<tiers-1){box(lm.x,y+.25,lm.z,w+.9,.5,w+.9,0,ry);y+=.5;}w*=.84;}
+      box(lm.x+w*.2,y+1.4,lm.z,w*.5,2.8,w*.7,.05,ry);box(lm.x-w*.25,y+.6,lm.z+w*.2,w*.4,1.2,w*.4,0,ry);}
+    gateways(2+(rng()*2|0));
+    scatter(30,{},(x,z,ry)=>{const k=rng();
+      if(k<.22)pillar(x,z,2.5+rng()*4,ry);else if(k<.4)colonnade(x,z,ry);else if(k<.62)wall(x,z,ry);
+      else if(k<.72)arch(x,z,ry,1.4+rng()*.8);else if(k<.82)stele(x,z,ry);
+      else{block(x,z);if(rng()<.7)block(x+J(4),z+J(4));if(rng()<.4)fallen(x+J(5),z+J(5),rng()*TAU);}});
+  }else if(kind==='mills'){
+    /* the landmark: the great mill on the highest ground; a row of mills along the wedges; a few small ones; old field walls */
+    windmill(lm.x,lm.z,15+rng()*3,8.5,false);
+    const px=-Math.sin(P.beachA),pz=Math.cos(P.beachA),cx=-Math.cos(P.beachA)*P.R*.42,cz=-Math.sin(P.beachA)*P.R*.42;
+    for(let s=-P.R*.6;s<P.R*.6;s+=20+rng()*8){let x=cx+px*s,z=cz+pz*s,bh=-99;
+      for(let k=-4;k<=4;k++){const qx=x+px*k*2,qz=z+pz*k*2,h=P.raw(qx,qz);if(h>bh){bh=h;x=qx;z=qz;}}   // up onto the crest
+      if(P.d(x,z)>.84||bh<4||pathDist(x,z)<6||dist({x,z},lm)<22||nodes.some(n=>dist(n,{x,z})<14)||placed.some(p=>dist(p,{x,z})<16))continue;
+      windmill(x,z,8.5+rng()*3,5.5+rng()*1.2,rng()<.3);placed.push({x,z});}
+    scatter(3,{pd:[8,30,60],gap:30},(x,z)=>windmill(x,z,5+rng()*1.5,3.4,rng()<.25));
+    scatter(12,{flat:2.5,pd:[5,25,60]},(x,z,ry)=>{if(rng()<.75)wall(x,z,ry,12+rng()*16,.9+rng()*.6);else{block(x,z);if(rng()<.5)block(x+J(4),z+J(4));}});
+    if(river){                                                           // the watermill: a house on the bank, its wheel in the stream
+      for(let tries=0;tries<20;tries++){const k=(river.length*(.3+rng()*.4))|0,a=river[k],b=river[k+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);
+        const side=rng()<.5?1:-1,nx=-dz/l*side,nz=dx/l*side,hx=a.x+nx*6,hz=a.z+nz*6;
+        if(pathDist(hx,hz)<5||nodes.some(n=>dist(n,{x:hx,z:hz})<12)||a.w<1)continue;
+        const ry=Math.atan2(dx,dz),g=minH(hx,hz,2.5)-.5;
+        MT=0;box(hx,g+2.4,hz,4.4,4.8,6,0,ry);MT=2;
+        box(hx+nx*1.2,g+5.4,hz+nz*1.2,2.9,.35,6.6,.62*side,ry);box(hx-nx*1.2,g+5.4,hz-nz*1.2,2.9,.35,6.6,-.62*side,ry);
+        const hub=[a.x+nx*1.6,a.w+1.45,a.z+nz*1.6],wy=Math.atan2(nx,nz),spd=.5*side;
+        spin(hub,wy,spd,0,0,0,.5,.5,1.4,0);
+        for(let i=0;i<10;i++){const th=i/10*TAU,c=Math.cos(th),s=Math.sin(th);
+          spin(hub,wy,spd,c*2.05,s*2.05,0,.75,.18,1.1,th+Math.PI/2);     // the rim, and a paddle at each step
+          spin(hub,wy,spd,c*1.95,s*1.95,0,.5,.12,1.1,th);
+          if(i%2===0)spin(hub,wy,spd,c*1,s*1,0,2,.14,.14,th);}
+        MT=0;placed.push({x:hx,z:hz});break;}
+    }
+  }else if(kind==='court'){
+    /* the landmark: a tall portico, two rows of columns under a beam, on wide steps */
+    {MT=1;const ry=Math.atan2(beach.x-lm.x,beach.z-lm.z),cy=Math.cos(ry),sy=Math.sin(ry),g=minH(lm.x,lm.z,6)-.4,n=6,sp=2.8,h=9+rng()*2;
+      for(let i=0;i<3;i++)box(lm.x,g+.25+i*.5,lm.z,n*sp+4-i*1.4,.5+i*.5*0,10-i*1.4,0,ry);
+      const top=g+1.5+h;
+      for(const r of[-1,1])for(let i=0;i<n;i++){const o=(i-(n-1)/2)*sp,x=lm.x+o*cy+r*3*sy,z=lm.z-o*sy+r*3*cy;
+        if(r>0&&i===1)continue;                                         // one fallen
+        box(x,g+1.5+h/2,z,1.1,h,1.1,0,ry);box(x,top-.2,z,1.6,.4,1.6,0,ry);}
+      box(lm.x,top+.6,lm.z,n*sp+1.2,1.2,8,0,ry);box(lm.x+cy*2,top+1.6,lm.z-sy*2,n*sp*.6,.8,7,0,ry);
+      MT=0;}
+    MT=1;gateways(2+(rng()*2|0));
+    scatter(40,{lowOk:true,flat:2,pd:[4,22,60],gap:9},(x,z,ry,h)=>{const k=rng(),wet=h<A.pool;
+      if(wet||k<.38)colonnade(x,z,ry,4+(rng()*5|0));else if(k<.5)pillar(x,z,3+rng()*4,ry);else if(k<.62)wall(x,z,ry);
+      else if(k<.72)arch(x,z,ry,1.4+rng()*.8);else if(k<.82)stele(x,z,ry);
+      else{block(x,z);if(rng()<.6)fallen(x+J(5),z+J(5),rng()*TAU);}});
+    MT=0;
+  }else{
+    /* Dry grove: the landmark is a great dead tree; smaller ones along the walk and down in the gullies; a few old stones */
+    tree(lm.x,lm.z,19+rng()*4);
+    scatter(36,{flat:2.6,pd:[4,24,70],gap:8},(x,z)=>tree(x,z,6+rng()*6));
+    scatter(10,{},(x,z,ry)=>{const k=rng();if(k<.35)wall(x,z,ry);else if(k<.6)stele(x,z,ry);else{block(x,z);if(rng()<.5)block(x+J(4),z+J(4));}});
+  }
+  const blockers=B.filter(b=>b.bot<ground(b.x,b.z)+1.9);                  // what you walk around (not arch tops, nor branches)
   /* shadows and shade, baked once: a long low light, so every ruin and mesa leaves a long shadow */
   const SH=H.slice();let maxH=0;
-  for(const b of B){const r=Math.hypot(b.hx,b.hz),i0=Math.floor((b.x-r+HALF)/STEP),i1=Math.ceil((b.x+r+HALF)/STEP),j0=Math.floor((b.z-r+HALF)/STEP),j1=Math.ceil((b.z+r+HALF)/STEP);
+  for(const b of B){if(!b.sh)continue;const r=Math.hypot(b.hx,b.hz),i0=Math.floor((b.x-r+HALF)/STEP),i1=Math.ceil((b.x+r+HALF)/STEP),j0=Math.floor((b.z-r+HALF)/STEP),j1=Math.ceil((b.z+r+HALF)/STEP);
     for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(N-1,i1);i++){
       const dx=-HALF+i*STEP-b.x,dz=-HALF+j*STEP-b.z,u=dx*b.c-dz*b.s,v=dx*b.s+dz*b.c;
       if(Math.abs(u)<b.hx+.5&&Math.abs(v)<b.hz+.5)SH[j*N+i]=Math.max(SH[j*N+i],b.top);}}
@@ -353,11 +604,11 @@ function tryBuild(seed){
     V[o++]=x;V[o++]=h;V[o++]=z;V[o++]=nx;V[o++]=ny;V[o++]=nz;
     V[o++]=h<-1?1:lit(x+nx*.3,h+ny*.3+.05,z+nz*.3,.8);V[o++]=clamp(1-Math.max(blur[k]-h,0)*.075,.45,1);
   }
-  const RV=new Float32Array(R.length/6*8);
+  const RV=new Float32Array(R.length/6*8);                              // the shade carries the material: ao + 2 x material
   for(let a=0,b=0;a<R.length;a+=6){const x=R[a],y=R[a+1],z=R[a+2];RV.set(R.slice(a,a+6),b);
-    RV[b+6]=lit(x+R[a+3]*.3,y+R[a+4]*.3,z+R[a+5]*.3,2.5);RV[b+7]=.62+.38*sm(0,2.5,y-ground(x,z));b+=8;}
+    RV[b+6]=lit(x+R[a+3]*.3,y+R[a+4]*.3,z+R[a+5]*.3,2.5);RV[b+7]=.62+.38*sm(0,2.5,y-ground(x,z))+2*RM[a/6];b+=8;}
   const yaw0=Math.atan2(-beach.x,-beach.z);                             // facing inland
-  return{seed,P,H,V,RV,nodes,spots,lm,beach,blockers,SUN,sunAz,L:Ld,yaw0,seaYaw:Math.atan2(SUN[0],SUN[2]),windA:Math.atan2(-beach.z,-beach.x)};
+  return{seed,kind,P,H,V,RV,WV:new Float32Array(WV),SPV:new Float32Array(SPV),pool,nodes,spots,lm,beach,blockers,SUN,sunAz,L:Ld,yaw0,seaYaw:Math.atan2(SUN[0],SUN[2]),windA};
 }
 
 /* ---------- picture: 3D drawn at twice the grid, averaged down, mapped through two palette ramps with an ordered dither ---------- */
@@ -371,24 +622,27 @@ float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
 `;
 /* every pass writes three numbers: brightness, how far toward the rose ramp (shade, the sky away from the sun),
    and how far toward the night ramp (twilight blue, stars, aurora). The sunset step sets the light: day = (sunlight, cool, glow, sky),
-   day2 = (stars, aurora, red dusk, the breathing swell when you stand still); gust = (direction, front, strength) */
+   day2 = (stars, aurora, red dusk, the breathing swell when you stand still); gust = (direction, front, strength);
+   look = the archetype's air (cloud, low mist, which archetype, the pools' height). The fourth number, alpha, is 1 only for the glyphs'
+   own light, which keeps to the ember ramp on every island */
 const SKYF=HEAD+`
-uniform float time;uniform vec3 sun;uniform vec4 day,day2,gust;
+uniform float time;uniform vec3 sun;uniform vec4 day,day2,gust,look;
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 vec3 skyBase(vec3 d){                                   // a warm band along the horizon, brightest under the sun; blue creeps down from above
   vec2 hd=normalize(d.xz+1e-5),hs=normalize(sun.xz);
   float ah=.5+.5*dot(hd,hs),e=abs(d.y),g=day.z;
-  float v=(.24+.08*ah)*day.w+g*(.36*exp(-e*5.)*(.3+.7*ah*ah)+.14*exp(-e*1.5)*ah*ah);
+  float v=(.24+.08*ah)*day.w*(1.+.28*step(.5,look.z))+g*(.36*exp(-e*5.)*(.3+.7*ah*ah)+.14*exp(-e*1.5)*ah*ah);   // the new archetypes' tints are darker in the middle: a lighter sky
   float m=(.8*(1.-ah)*exp(-e*1.5)+.45*smoothstep(.15,.8,e))*(1.-.6*day.y)+day2.z*exp(-e*2.5)*(.5+.5*ah);
   float c=day.y*clamp(.7+.6*e-.9*g*exp(-e*4.)*ah*ah,0.,1.);
   return vec3(v,m,c);
 }
 float clouds(vec3 d,out float lit){                     // long bands of cloud low over the horizon
   lit=0.;if(d.y<.012)return 0.;
-  vec2 uv=d.xz/(d.y+.08)*1.1+vec2(time*.003,0.);
-  float n=n2(uv*vec2(1.,5.))*.55+n2(uv*vec2(2.3,11.)+3.1)*.3+n2(uv*vec2(5.,23.)+7.)*.15;
-  float band=smoothstep(.012,.05,d.y)*(1.-smoothstep(.16,.32,d.y));
+  vec2 uv=d.xz/(d.y+.08)*1.1+vec2(time*(.003+.004*look.x),0.);
+  float n=n2(uv*vec2(1.,5.+4.*look.x))*.55+n2(uv*vec2(2.3,11.+8.*look.x)+3.1)*.3+n2(uv*vec2(5.,23.)+7.)*.15;   // windier islands: longer, more streaked
+  n+=.045*look.x-.03;
+  float band=smoothstep(.012,.05,d.y)*(1.-smoothstep(.16+.08*look.x,.32+.2*look.x,d.y));
   float s=max(dot(normalize(d.xz),normalize(sun.xz)),0.);
   lit=.15+.65*pow(s,4.)+.2*smoothstep(.62,.8,n)*s*s;
   return smoothstep(.52,.72,n)*band;
@@ -423,7 +677,7 @@ float gustAt(vec2 p){                                   // the gust's front: a v
 `;
 const FS_SKY=SKYF+`
 uniform vec2 sres,tn;uniform vec3 cr,cu,cf;out vec4 o;
-void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);o=vec4(sky(d),1);}`;
+void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);o=vec4(sky(d),0);}`;
 const VS_MESH=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aS;
 uniform mat4 vp;out vec3 vP;out vec3 vN;out vec2 vS;
@@ -434,23 +688,61 @@ in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
 void main(){
   if(vP.y<0.)discard;                                    // under the sea, which draws its own shallows
   vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist,n=normalize(vN);
-  float dif=max(dot(n,L),0.)*vS.x*day.x,steep=1.-smoothstep(.55,.9,n.y);
-  float v=.07+.74*dif+(.15+.2*day.y)*(.5+.5*n.y)*vS.y;
+  float ao=vS.y,mt=0.;if(mat>.5){mt=floor(vS.y*.5);ao=vS.y-2.*mt;}       // ruins carry their material in the shade value
+  float dif=max(dot(n,L),0.)*vS.x*day.x,steep=1.-smoothstep(.55,.9,n.y),lev=smoothstep(.88,.97,n.y);
+  float v=.07+.74*dif+(.15+.2*day.y)*(.5+.5*n.y)*ao,mx=0.;
   if(mat<.5){
-    float band=sin(vP.y*2.4+1.5*sin(vP.x*.05+vP.z*.04));
-    v=v*(1.+.07*steep*band)+.035*steep*band+.02*steep*(n2(vP.xz*.6+vP.y*.3)-.5);   // bands in the sandstone, seen in the shade too
+    if(look.z<.5){                                                       // Stones: bands in the sandstone, seen in the shade too
+      float band=sin(vP.y*2.4+1.5*sin(vP.x*.05+vP.z*.04));
+      v=v*(1.+.07*steep*band)+.035*steep*band+.02*steep*(n2(vP.xz*.6+vP.y*.3)-.5);
+    }else if(look.z<1.5){                                                // Mills: grass on the slopes, chalk where it is steep
+      float tuft=n2(vP.xz*.7)*.6+n2(vP.xz*2.3)*.4;
+      v+=.05*steep+.03*(tuft-.5)*(1.-steep);mx=.45*(1.-steep)*smoothstep(2.,4.,vP.y);
+    }else if(look.z<2.5){                                                // Drowned court: worn paving in places, dark under the pools
+      vec2 tl=abs(fract(vP.xz/2.4+vec2(0.,.5*step(.5,fract(vP.x/4.8))))-.5);
+      float pave=smoothstep(.45,.6,n2(vP.xz*.035))*lev,joint=smoothstep(.44,.5,max(tl.x,tl.y));
+      v=v*(1.-.09*joint*pave)+.02*pave;v*=1.-.45*smoothstep(look.w,look.w-.5,vP.y);
+    }else{                                                               // Dry grove: ripples in the sand, across the wind
+      float rip=sin(dot(vP.xz,gust.xy)*2.4+3.*n2(vP.xz*.08));
+      v=v*1.04+.025*rip*lev-.03*steep;
+    }
     v+=.06*(1.-smoothstep(1.6,3.,vP.y))*smoothstep(.85,.97,n.y)*(.4+.6*vS.x);  // pale sand above the water
-    v*=mix(.8,1.,vS.y)*(1.+.06*(n2(vP.xz*.15)-.5));                          // faint mottling
-  }else v=v*.9+.05;
-  float m=.85*(1.-smoothstep(.04,.4,dif))*(1.-.75*day.y)+.3*day2.z;   // the shade turns rose; at dusk everything does
+    v*=mix(.8,1.,ao)*(1.+.06*(n2(vP.xz*.15)-.5));                            // faint mottling
+  }else if(mt<.5)v=v*.9+.05;                                               // stone
+  else if(mt<1.5)v=v*.92+.1;                                               // pale: marble, whitewash, sailcloth
+  else v=v*.62+.02;                                                        // weathered wood
+  float m=max(.85*(1.-smoothstep(.04,.4,dif)),mx)*(1.-.75*day.y)+.3*day2.z;   // the shade turns to the second ramp; at dusk everything does
   float c=day.y*(1.-.9*smoothstep(0.,.3,dif));                          // and after sunset, blue
   float lw=0.;for(int i=0;i<5;i++){vec2 e=vP.xz-GLW[i].xy;lw+=GLW[i].z*exp(-dot(e,e)/3.5)*(1.-smoothstep(1.,3.,abs(vP.y-GLW[i].w)));}
   v+=lw*.08;m*=1.-lw*.6;c*=1.-lw*.7;                                    // a glyph still waiting warms the ground under it, seen only in the dark
   float fog=smoothstep(25.,700.,dist)*.8*(1.+.5*day2.w);
+  fog=max(fog,look.y*.38*exp(-max(vP.y-look.w-.3,0.)/1.3)*smoothstep(12.,140.,dist));   // low mist over the court
   float gb=gustAt(vP.xz)*smoothstep(4.,40.,dist);fog=max(fog,gb*.4*(1.-.8*day.y));
   vec3 hz=haze(dir);hz.x+=gb*.06;
-  o=vec4(mix(vec3(v,m,c),hz,fog)+vec3(gb*day.y*.21,0.,0.),1);       // at night the veil carries a faint light of its own
+  o=vec4(mix(vec3(v,m,c),hz,fog)+vec3(gb*day.y*.21,0.,0.),0);       // at night the veil carries a faint light of its own
 }`;
+/* still pools and the river: the sky mirrored, a few ripples; running water's ripples travel with it (its direction comes in vN) */
+const FS_WATER=SKYF+`
+uniform vec3 eye;in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
+void main(){
+  vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist;vec2 p=vP.xz,fl=vN.xz;float run=length(fl);
+  vec2 q=p-fl*time*1.4,g=(vec2(n2(q*vec2(.9,.9)+vec2(0.,time*.05)),n2(q*.9+5.3))-.5)*(.03+.07*run)*(1.-smoothstep(8.,70.,dist));
+  vec3 n=normalize(vec3(g.x,1.,g.y)),r=reflect(dir,n);r.y=abs(r.y);
+  float fr=.3+.7*pow(1.-max(dot(-dir,n),0.),4.);vec3 s=sky(r);
+  float v=mix(.05,s.x*.92,fr),m=mix(.5*(1.-.6*day.y),s.y,fr),c=mix(day.y*.9,s.z,fr);
+  float sp=dot(r,sun);v+=(pow(max(sp,0.),600.)*1.5+.15*pow(max(sp,0.),50.))*day.x;
+  float fog=smoothstep(25.,700.,dist)*.8*(1.+.5*day2.w);
+  fog=max(fog,look.y*.38*exp(-max(vP.y-look.w-.3,0.)/1.3)*smoothstep(12.,140.,dist));
+  float gb=gustAt(p)*smoothstep(4.,40.,dist);fog=max(fog,gb*.4*(1.-.8*day.y));
+  vec3 hz=haze(dir);hz.x+=gb*.06;
+  o=vec4(mix(vec3(v,m,c),hz,fog)+vec3(gb*day.y*.21,0.,0.),0);
+}`;
+/* parts that turn: placed by their hub and turn (aH), spinning at aM.x, with material aM.y */
+const VS_SPIN=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aH;layout(location=3) in vec2 aM;
+uniform mat4 vp;uniform float spinT;out vec3 vP;out vec3 vN;out vec2 vS;
+vec3 rot(vec3 p,float a,float y){float c=cos(a),s=sin(a);p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c);float cy=cos(y),sy=sin(y);return vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);}
+void main(){float a=spinT*aM.x;vP=aH.xyz+rot(aP,a,aH.w);vN=rot(aN,a,aH.w);vS=vec2(.85,.95+2.*aM.y);gl_Position=vp*vec4(vP,1);}`;
 const FS_SEA=SKYF+`
 uniform vec3 eye;uniform float hw;uniform sampler2D hmap;
 in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
@@ -482,25 +774,25 @@ void main(){
   float fog=smoothstep(60.,1500.,dist)*.7*(1.+.5*day2.w);
   float gb=gustAt(p)*smoothstep(4.,40.,dist);fog=max(fog,gb*.4*(1.-.8*day.y));
   vec3 hz=haze(dir);hz.x+=gb*.06;
-  o=vec4(mix(vec3(v,m,c),hz,fog)+vec3(gb*day.y*.21,0.,0.),1);       // at night the veil carries a faint light of its own
+  o=vec4(mix(vec3(v,m,c),hz,fog)+vec3(gb*day.y*.21,0.,0.),0);       // at night the veil carries a faint light of its own
 }`;
 const VS_PT=`#version 300 es
 layout(location=0) in vec4 aA;
-uniform mat4 vp;uniform vec3 eye,drift;uniform vec4 gust;uniform float time,psz,cool;
+uniform mat4 vp;uniform vec3 eye,drift;uniform vec4 gust,air;uniform float time,psz,cool;
 out float vA,vG;
-void main(){                                              // warm dust, rising slowly around you; a gust sweeps it along
-  vec3 q=aA.xyz+vec3(sin(time*.21+aA.w*30.)*1.2,time*.32,cos(time*.17+aA.w*40.)*1.2)+drift;
-  vec3 p=eye+mod(q-eye,36.)-18.;
+void main(){                                              // the air: dust rising, sand blowing, motes hanging still (air = rise, sway, alpha, low); a gust sweeps it along
+  vec3 q=aA.xyz+vec3(sin(time*.21+aA.w*30.)*air.y,time*air.x,cos(time*.17+aA.w*40.)*air.y)+drift;
+  vec3 p=eye+mod(q-eye,36.)-18.;p.y=mix(p.y,eye.y-1.6+mod(p.y-eye.y+1.6,4.5),clamp(air.w/3.5,0.,1.)*.9);   // blown sand keeps low
   float x=dot(p.xz,gust.xy)-gust.z,gb=gust.w*exp(-x*x/80.);
   p.xz+=gust.xy*gb*3.;p.y+=gb*.6;
-  float d=length(p-eye);vA=.8*(1.-smoothstep(5.,18.,d))*smoothstep(.6,2.,d)*(1.+gb);
+  float d=length(p-eye);vA=air.z*(1.-smoothstep(5.,18.,d))*smoothstep(.6,2.,d)*(1.+gb);
   vG=min(gb*cool,1.);vA*=1.+vG*(.6+.6*sin(time*5.+aA.w*60.));          // at night the dust in the gust glimmers
   gl_Position=vp*vec4(p,1);
   gl_PointSize=clamp(psz*3./d,1.,3.);
 }`;
 const FS_PT=HEAD+`
 uniform float cool;in float vA,vG;out vec4 o;
-void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.82+.1*vG,.2*(1.-cool),cool*.6+.35*vG,1);}`;
+void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.82+.1*vG,.2*(1.-cool),cool*.6+.35*vG,0);}`;
 /* glyphs: ribbons of light in their own plane, turned toward you. G0 = position and turn, G1 = brightness, drawn part, size, shown,
    G3 = stroke width, silver (found), the bell's ring (strength, how far it has spread) */
 const VS_GL=`#version 300 es
@@ -529,31 +821,34 @@ void main(){vec2 q=gl_PointCoord*2.-1.;float l=length(q),r=4.*l*l,a=vA*exp(-r*3.
 /* constellations: a glyph not yet found, drawn in stars in its direction; higher in the sky the nearer it is */
 const VS_CS=`#version 300 es
 layout(location=0) in vec4 aC;
-uniform mat4 vp;uniform vec3 eye;uniform vec4 CS[5];uniform float psz;
+uniform mat4 vp;uniform vec3 eye;uniform vec4 CS[5];uniform float psz,time;
 out float vA;
 void main(){int i=int(aC.w+.5);vec3 D=CS[i].xyz,R=normalize(vec3(-D.z,0.,D.x)),U=cross(R,D);
-  vA=CS[i].w*aC.z;gl_Position=vp*vec4(eye+(D+(R*aC.x+U*aC.y)*.5)*1500.,1);gl_PointSize=clamp(psz*(1.+.8*aC.z),3.,8.);}`;
+  float ph=float(gl_VertexID)*1.7,a=.06*sin(time*.4+float(i)*2.);             // ember-tinted, each star flickering on its own, the shape swaying a little
+  vec2 l=mat2(cos(a),sin(a),-sin(a),cos(a))*aC.xy+.012*vec2(sin(time*.9+ph),cos(time*.7+ph*1.3));
+  vA=CS[i].w*aC.z*(.7+.3*sin(time*3.1+ph*2.3)*sin(time*1.7+ph));
+  gl_Position=vp*vec4(eye+(D+(R*l.x+U*l.y)*.5)*1500.,1);gl_PointSize=clamp(psz*(1.+.8*aC.z),3.,8.);}`;
 const FS_CS=HEAD+`
 in float vA;out vec4 o;
-void main(){vec2 q=gl_PointCoord*2.-1.;if(dot(q,q)>1.||vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.88,0.,.85,1);}`;
+void main(){vec2 q=gl_PointCoord*2.-1.;if(dot(q,q)>1.||vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.84,0.,.22,1);}`;
 const FS_COMP=HEAD+`
-uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform vec3 pv;uniform sampler2D scene;out vec4 o;
-vec3 ramp(float v,float m,float c){                     // A: ember and glow; B: plum and rose; C: night blue, rising to the aurora's teal
-  vec3 A[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
-  vec3 B[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.54,.31,.43),vec3(.79,.48,.42),vec3(.90,.72,.55),vec3(.91,.86,.75));
+uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform vec3 pv,RA[6],RB[6];uniform sampler2D scene;out vec4 o;
+vec3 ramp(float v,float m,float c,float g){             // RA, RB: the archetype's light and shade; E: the glyphs' ember; C: night blue, rising to the aurora's teal
+  vec3 E[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
   vec3 C[6]=vec3[6](vec3(.035,.04,.06),vec3(.07,.08,.14),vec3(.15,.2,.32),vec3(.26,.44,.5),vec3(.55,.8,.72),vec3(.88,.92,.86));
   float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
-  return mix(mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),clamp(m,0.,1.)),mix(C[i],C[i+1],f),clamp(c,0.,1.));
+  vec3 a=mix(mix(RA[i],RA[i+1],f),mix(E[i],E[i+1],f),g);
+  return mix(mix(a,mix(RB[i],RB[i+1],f),clamp(m,0.,1.)),mix(C[i],C[i+1],f),clamp(c,0.,1.));
 }
 void main(){
   vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
-  vec3 s=texture(scene,(vec2(dc.x,sres.y-1.-dc.y)+.5)/sres).rgb;         // the average of four scene pixels
+  vec4 s4=texture(scene,(vec2(dc.x,sres.y-1.-dc.y)+.5)/sres);vec3 s=s4.rgb;   // the average of four scene pixels
   float bay=bayer4(dc);
   vec2 q=(frag-res*.5)/vec2(min(res.x,res.y*1.5)*.5,res.y*.36);
   s.x*=1.-veil*.6*exp(-dot(q,q)*1.4);                                    // a dark oval behind the intro text, in the palette
   q=vec2((frag.x-res.x*.5)/(min(res.x,res.y*1.5)*.5),(frag.y/res.y-pv.x)/pv.y);
   s.x*=1.-pv.z*.55*exp(-dot(q,q)*1.6);                                   // and behind the poem while it shows
-  vec3 col=ramp(floor(s.x*9.+bay)/9.,s.y,s.z);
+  vec3 col=ramp(floor(s.x*9.+bay)/9.,s.y,s.z,s4.a);
   float rr=length(frag-res*.5)/length(res*.5);                           // 0 at the centre, 1 in the corners
   col*=dim*(1.-veil*.42*pow(length(frag/res-.5)*1.25,2.));               // vignette on the intro only
   col=mix(vec3(.09,.071,.055),col,step(bay+.001,clamp(shown*2.2-rr*1.1,0.,1.)));  // dithered reveal from the centre, reaching every corner
@@ -570,15 +865,17 @@ function program(vs,fs,names){
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SK=['time','sun','day','day2','gust'];
+const SK=['time','sun','day','day2','gust','look'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
 const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','GLW',...SK]);
+const SPIN=program(VS_SPIN,FS_MESH,['vp','eye','L','mat','GLW','spinT',...SK]);
 const SEA=program(VS_MESH,FS_SEA,['vp','eye','hw','hmap',...SK]);
-const PT=program(VS_PT,FS_PT,['vp','eye','time','psz','gust','drift','cool']);
+const WATER=program(VS_MESH,FS_WATER,['vp','eye',...SK]);
+const PT=program(VS_PT,FS_PT,['vp','eye','time','psz','gust','drift','cool','air']);
 const GLY=program(VS_GL,FS_GL,['vp','G0','G1','G3','cool']);
 const HALO=program(VS_HALO,FS_HALO,['vp','G0','G2','G3','eye']);
-const CST=program(VS_CS,FS_CS,['vp','eye','CS','psz']);
-const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','pv']);
+const CST=program(VS_CS,FS_CS,['vp','eye','CS','psz','time']);
+const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','pv','RA','RB']);
 const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges when you turn
 const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
 gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -631,13 +928,16 @@ function starMesh(G){                     // a few stars along each stroke, brig
     [0,.3,.65,1].forEach(u=>{const p=pts[Math.round(u*K)];a.push(p[0],p[1],u===0||u===1?1:.6,gi);});}));
   return new Float32Array(a);
 }
-let I=null,GT=null,GR=null,GG=null,GS=null;
+let I=null,GT=null,GR=null,GG=null,GS=null,GW=null,GP=null;
+const LOOK=new Float32Array(4),AIR=new Float32Array(4),RA=new Float32Array(18),RB=new Float32Array(18);
 function show(island){
-  freeVao(GT);freeVao(GR);freeVao(GG);freeVao(GS);I=island;
+  freeVao(GT);freeVao(GR);freeVao(GG);freeVao(GS);freeVao(GW);freeVao(GP);I=island;
   GT=vao(I.V,[3,3,2],GRID_I);GR=I.RV.length?vao(I.RV,[3,3,2]):null;GG=vao(glyphMesh(I.glyphs),[4,2]);GS=vao(starMesh(I.glyphs),[4]);
+  GW=I.WV.length?vao(I.WV,[3,3,2]):null;GP=I.SPV.length?vao(I.SPV,[3,3,4,2]):null;
+  const A=ARCH[I.kind];LOOK.set([A.look[0],A.look[1],A.id,A.pool||-9]);AIR.set(A.air);RA.set(A.A);RB.set(A.B);Snd.tune();
   found=0;complete=0;duskV=duskT=0;restT=0;drift.fill(0);
   Gu.on=false;Gu.front=-999;Gu.next=now()+2;
-  do poemI=(Math.random()*tr.list('poems').length)|0;while(poemI===lastPoem&&tr.list('poems').length>1);lastPoem=poemI;
+  poemI=I.poem||0;
   poemTm.forEach(clearTimeout);poemEl.textContent='';poemOn=false;hudGlyphs();
   gl.bindTexture(gl.TEXTURE_2D,htex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R16F,N,N,0,gl.RED,gl.FLOAT,I.H);
@@ -654,7 +954,7 @@ const Snd={ac:null,
     const ac=this.ac=Calmwell.audio.context();
     const master=Calmwell.audio.master(ac,{gain:.9,fade:3});
     const amb=this.amb=ac.createGain();amb.connect(master.ambient);           // the bed, which breathes when you stand still
-    Calmwell.audio.ambience(ac,amb,{wind:.55,hum:[98,146.83],humLevel:.25});
+    this.hum=Calmwell.audio.ambience(ac,amb,{wind:.55,hum:ARCH[I.kind].hum,humLevel:.25});
     const sr=ac.sampleRate,buf=ac.createBuffer(1,sr*4,sr),d=buf.getChannelData(0);let l=0;
     for(let i=0;i<d.length;i++){l+=.3*((Math.random()*2-1)-l);d[i]=l*1.8;}
     this.noise=buf;
@@ -676,6 +976,10 @@ const Snd={ac:null,
     this.vin=ac.createGain();this.vin.gain.value=.55;this.vin.connect(this.verb);
     setInterval(()=>this.tick(),200);
   },
+  tune(){                                                         // each archetype hums its own key
+    if(!this.ac)return;const t=this.ac.currentTime;
+    ARCH[I.kind].hum.forEach((f,i)=>this.hum[i]?.frequency.setTargetAtTime(Calmwell.audio.humFreq(f),t,1.5));
+  },
   tick(){
     const ac=this.ac;if(ac.state!=='running')return;
     if(ac.currentTime+.4>this.nextWave){                          // one wave: a rush up the sand, a long hiss back
@@ -691,14 +995,14 @@ const Snd={ac:null,
     this.amb.gain.setTargetAtTime(1+rest*(.6*br-.2),t,.3);              // sea and wind swell with a slow breath
     this.gg.gain.setTargetAtTime(gust*.11,t,.18);this.gbp.frequency.setTargetAtTime(300+700*gust,t,.2);this.gp.pan.setTargetAtTime(gpan,t,.3);
   },
-  /* a struck stone: the upper partials die first. Muffled through a low-pass, placed by a panner */
+  /* a glyph's voice, in the archetype's own timbre (stone, wood, glass, a plucked tine): the upper partials die first. Muffled through a low-pass, placed by a panner */
   voice(f,gain,cut,pan,rich,at=0){
     const ac=this.ac;if(!ac||ac.state!=='running')return;
     const t=ac.currentTime+.02+at;
     const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=cut;lp.Q.value=.2;
     const out=ac.createGain();out.gain.value=gain;const p=ac.createStereoPanner();p.pan.value=pan;
     lp.connect(out).connect(p);p.connect(this.fx);p.connect(this.vin);
-    const P=rich?[[1,1,4.5],[2,.22,3],[2.76,.16,1.6],[5.4,.05,.6]]:[[1,1,3.6],[2.76,.22,1.3],[5.4,.07,.5]];
+    const P=ARCH[I.kind].tone[rich?1:0];
     for(const[r,a,d]of P){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*r;o.detune.value=(Math.random()-.5)*8;
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);
       o.connect(g).connect(lp);o.start(t);o.stop(t+d+.05);}
@@ -744,7 +1048,7 @@ const EYE=1.6,SPEED=4;
 const S={x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0};
 let veilV=1,began=false,startT=0,turnTo=null,stride=0,foot=1,shownV=0,regen=false;
 /* play: glyphs found, the sunset step (eased), standing still, the gust */
-let found=0,complete=0,duskV=0,duskT=0,poemI=0,lastPoem=-1,restT=0,rest=0,sndT=0,lastFindT=0,fovV=1;
+let found=0,complete=0,duskV=0,duskT=0,poemI=0,restT=0,rest=0,sndT=0,lastFindT=0,fovV=1,uiWake=false;
 const Cn={t:-99,used:false,heard:new Set()};             // the constellations: once each time you stand still, at night, looking up
 const drift=new Float32Array(3),Gu={on:false,front:-999,dx:1,dz:0,amt:0,next:0},GSPEED=64;
 const DUSK=[                                   // sun height, sunlight, cool, glow, sky, stars, aurora, red dusk
@@ -760,6 +1064,7 @@ function free(x0,z0,x1,z1){
   const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz);if(l<1e-6)return true;
   const ux=dx/l,uz=dz/l,h0=sample(I.H,x0,z0),h1=sample(I.H,x0+ux*.9,z0+uz*.9),g=(h1-h0)/.9;
   if(g>MAXG||g<-1.3||h1<-.35)return false;
+  if(I.pool){const i=Math.round((x0+ux*.9+HALF)/STEP),j=Math.round((z0+uz*.9+HALF)/STEP);if(i>=0&&j>=0&&i<N&&j<N&&I.pool[j*N+i])return false;}
   for(const b of I.blockers){const ex=x1-b.x,ez=z1-b.z;if(ex*ex+ez*ez>(b.hx+b.hz+1)**2)continue;
     const u=ex*b.c-ez*b.s,v=ex*b.s+ez*b.c;if(Math.abs(u)<b.hx+.35&&Math.abs(v)<b.hz+.35)return false;}
   return true;
@@ -768,7 +1073,7 @@ const keys=new Set();
 let inX=0,inY=0;
 function step(dt,t){
   /* a new island: fade out, build it, fade back in */
-  if(regen){shownV=Math.max(0,shownV-dt*2.2);if(shownV===0){show(build((Math.random()*1e9)|0));regen=false;turnTo=null;}}
+  if(regen){shownV=Math.max(0,shownV-dt*2.2);if(shownV===0){next=pick();show(island(next));if(began)enter();regen=false;turnTo=null;}}
   else shownV=Math.min(1,shownV+dt*(began?.9:.5));
   veilV=began?Math.max(0,veilV-dt/1.4):1;                             // lifts with the intro text
   if(!I)return;
@@ -808,7 +1113,9 @@ function play(dt,t,mx,my){
   /* standing still */
   const moving=!began||Math.hypot(S.vx,S.vz)>.15||mx||my;
   restT=moving?0:restT+dt;rest+=(sm(3.5,6,restT)-rest)*Math.min(1,dt*1.2);
-  if(document.body.classList.contains('rest')!==(rest>.5))document.body.classList.toggle('rest',rest>.5);
+  if(moving&&began)uiWake=false;                                       // Esc or a tap at the top brings the controls back until you walk on
+  const quiet=rest>.5&&!uiWake;if(document.body.classList.contains('rest')!==quiet)document.body.classList.toggle('rest',quiet);
+  if(!still){const A=ARCH[I.kind].air[3]*dt;drift[0]+=Math.cos(I.windA)*A;drift[2]+=Math.sin(I.windA)*A;}   // the air blows along with the wind
   const ph=t%10,br=ph<4?sm(0,4,ph):1-sm(4,10,ph);                     // breathing in for 4 s, out for 6
   /* the sky of this step */
   duskV=duskT<duskV?duskT:Math.min(duskT,duskV+dt/7);
@@ -883,7 +1190,7 @@ function collect(g){
   const lines=poemLines();
   Snd.found(g.f);Hap.go([18,60,28]);hudGlyphs(g.i);
   if(found<5)showPoem([lines[found-1]],false);
-  else{complete=now();showPoem(lines,true);setTimeout(()=>Snd.whole(I.glyphs.map(g=>g.f)),2400);}
+  else{complete=now();done();showPoem(lines,true);setTimeout(()=>Snd.whole(I.glyphs.map(g=>g.f)),2400);}
 }
 
 /* ---------- drawing ---------- */
@@ -894,7 +1201,7 @@ function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=
 function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
 let fovH=0;
-const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform3fv(P.u.sun,SUNv);gl.uniform4fv(P.u.day,DAY);gl.uniform4fv(P.u.day2,DAY2);gl.uniform4fv(P.u.gust,GUST);};
+const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform3fv(P.u.sun,SUNv);gl.uniform4fv(P.u.day,DAY);gl.uniform4fv(P.u.day2,DAY2);gl.uniform4fv(P.u.gust,GUST);gl.uniform4fv(P.u.look,LOOK);};
 function render(t){
   const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(40*Math.PI/180)/asp),50*Math.PI/180,85*Math.PI/180),ty=Math.tan(fy/2);
   fovH=2*Math.atan(ty*asp);fovV=fy;
@@ -917,14 +1224,17 @@ function render(t){
   gl.uniform4fv(MESH.u.GLW,GLW);
   gl.uniform1f(MESH.u.mat,0);gl.bindVertexArray(GT.v);gl.drawElements(gl.TRIANGLES,GT.n,gl.UNSIGNED_SHORT,0);
   if(GR){gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(GR.v);gl.drawArrays(gl.TRIANGLES,0,GR.n);}
+  if(GP){gl.useProgram(SPIN.p);gl.uniformMatrix4fv(SPIN.u.vp,false,VP);gl.uniform3fv(SPIN.u.eye,e);gl.uniform3fv(SPIN.u.L,I.L);setSK(SPIN,tt);
+    gl.uniform4fv(SPIN.u.GLW,GLW);gl.uniform1f(SPIN.u.mat,1);gl.uniform1f(SPIN.u.spinT,tt);gl.bindVertexArray(GP.v);gl.drawArrays(gl.TRIANGLES,0,GP.n);}
+  if(GW){gl.useProgram(WATER.p);gl.uniformMatrix4fv(WATER.u.vp,false,VP);gl.uniform3fv(WATER.u.eye,e);setSK(WATER,tt);gl.bindVertexArray(GW.v);gl.drawArrays(gl.TRIANGLES,0,GW.n);}
   gl.useProgram(GLY.p);gl.uniformMatrix4fv(GLY.u.vp,false,VP);gl.uniform4fv(GLY.u.G0,G0);gl.uniform4fv(GLY.u.G1,G1);gl.uniform4fv(GLY.u.G3,G3);gl.uniform1f(GLY.u.cool,DAY[1]);
   gl.bindVertexArray(GG.v);gl.drawArrays(gl.TRIANGLES,0,GG.n);
   gl.depthMask(false);
   if(CS[3]+CS[7]+CS[11]+CS[15]+CS[19]>0){gl.useProgram(CST.p);gl.uniformMatrix4fv(CST.u.vp,false,VP);gl.uniform3fv(CST.u.eye,e);
-    gl.uniform4fv(CST.u.CS,CS);gl.uniform1f(CST.u.psz,sh*SS/220);gl.bindVertexArray(GS.v);gl.drawArrays(gl.POINTS,0,GS.n);}
+    gl.uniform4fv(CST.u.CS,CS);gl.uniform1f(CST.u.psz,sh*SS/220);gl.uniform1f(CST.u.time,tt);gl.bindVertexArray(GS.v);gl.drawArrays(gl.POINTS,0,GS.n);}
   gl.useProgram(PT.p);
   gl.uniformMatrix4fv(PT.u.vp,false,VP);gl.uniform3fv(PT.u.eye,e);gl.uniform1f(PT.u.time,tt);gl.uniform1f(PT.u.psz,sh*SS/270);
-  gl.uniform4fv(PT.u.gust,GUST);gl.uniform3fv(PT.u.drift,drift);gl.uniform1f(PT.u.cool,DAY[1]);
+  gl.uniform4fv(PT.u.gust,GUST);gl.uniform3fv(PT.u.drift,drift);gl.uniform1f(PT.u.cool,DAY[1]);gl.uniform4fv(PT.u.air,AIR);
   gl.bindVertexArray(DUST.v);gl.drawArrays(gl.POINTS,0,DUST.n);
   for(let i=0;i<5;i++)G2[i*4+1]=sh*SS/(2*ty)*2.6;                     // the halo's size: about 2.6 m across
   gl.useProgram(HALO.p);gl.uniformMatrix4fv(HALO.u.vp,false,VP);gl.uniform4fv(HALO.u.G0,G0);gl.uniform4fv(HALO.u.G2,G2);gl.uniform4fv(HALO.u.G3,G3);gl.uniform3fv(HALO.u.eye,e);
@@ -933,7 +1243,7 @@ function render(t){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
-  gl.uniform1f(CP.u.shown,still&&!regen?Math.ceil(shownV):shownV);gl.uniform1f(CP.u.dim,.6+.4*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform3fv(CP.u.pv,PV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
+  gl.uniform1f(CP.u.shown,still&&!regen?Math.ceil(shownV):shownV);gl.uniform1f(CP.u.dim,.6+.4*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform3fv(CP.u.pv,PV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);gl.uniform3fv(CP.u.RA,RA);gl.uniform3fv(CP.u.RB,RB);
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 
@@ -966,7 +1276,7 @@ function lock(){
 let lockT=0;
 document.addEventListener('pointerlockchange',()=>{
   lockT=performance.now();
-  if(!locked()&&began&&!regen)say(tr('say.lock'));
+  if(!locked()&&began){uiWake=true;if(!regen)say(tr('say.lock'));}      // Esc frees the pointer and brings the controls back
 });
 document.addEventListener('mousemove',e=>{
   if(!locked()||performance.now()-lockT<150)return;                   // browsers can send a jump as the lock starts
@@ -974,8 +1284,10 @@ document.addEventListener('mousemove',e=>{
   const k=.0022*Math.min(1.6,fovH);                                   // steady, like a first-person game; the OS adds its own acceleration
   S.yaw-=dx*k;S.pitch=clamp(S.pitch-dy*k,-1.2,1.2);turnTo=null;
 });
+const hudH=()=>hud.getBoundingClientRect().bottom+12;
 cv.addEventListener('pointerdown',e=>{
   if(!began)return;
+  if(e.clientY<hudH())uiWake=true;                                     // a tap at the top brings the controls back
   if(e.pointerType==='mouse'){
     if(e.button===2){if(locked())document.exitPointerLock();return;}
     if(locked())return;
@@ -1001,23 +1313,39 @@ const release=e=>{
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 const KEY={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
-addEventListener('keydown',e=>{const k=KEY[e.code];if(k&&began){keys.add(k);e.preventDefault();}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&began)uiWake=true;const k=KEY[e.code];if(k&&began){keys.add(k);e.preventDefault();}});
 addEventListener('keyup',e=>{const k=KEY[e.code];if(k)keys.delete(k);});
 addEventListener('blur',()=>keys.clear());
 
 /* ---------- shared UI ---------- */
-Calmwell.menu($('#cog'),{hap:Hap});                                  // nothing is saved
+Calmwell.menu($('#cog'),{hap:Hap});                                  // no reset here: the progress is hidden; the launcher's reset clears it
 Calmwell.panel($('#howB'),$('#how'));
 Calmwell.homeTitle($('#brand'));
 const touch=matchMedia('(pointer:coarse)').matches;
 $('#go').onclick=e=>{
   try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
-  began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');
+  began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');document.body.classList.add('began');enter();
   if(e.pointerType==='mouse'||(!touch&&!e.pointerType))lock();          // a mouse goes straight into looking
   turnTo=I.yaw0;S.pitch=-.04;say(tr(touch?'say.touch':'say.keys'));
   setTimeout(()=>{if(!found&&!regen)say(tr('say.listen'));},10000);
 };
-$('#newB').onclick=()=>{if(!regen)regen=true;};
+/* ---------- progress, hidden from the player. Each language keeps its own, since its poems are its own. The archetypes come round
+   in an order drawn for this player; quitting and coming back moves on to the next. A poem finished is not given again until
+   every one has been; an archetype with none left is skipped. When all are done it starts afresh, in a new order.
+   The launcher's "Reset saved progress" clears it ---------- */
+function pick(){                                    // the next archetype in the order with a poem left, and one of its poems
+  const p=prog();
+  for(let s=0;s<KINDS.length;s++){const ix=(p.at+s)%KINDS.length,k=p.order[ix],l=left(p,k);
+    if(l.length)return{kind:k,ix,poem:l[Math.random()*l.length|0]};}
+  return{kind:KINDS[0],ix:0,poem:0};
+}
+function enter(){const p=prog();p.at=(next.ix+1)%KINDS.length;Calmwell.save('shore',SAVE);}   // this island is being walked: next time, the next one
+function done(){
+  const p=prog(),d=p.done[I.kind]=p.done[I.kind]||[];if(!d.includes(I.poem))d.push(I.poem);
+  if(KINDS.every(k=>!left(p,k).length))fresh();
+  Calmwell.save('shore',SAVE);
+}
+function island(n){const i=build((Math.random()*1e9)|0,n.kind);i.poem=n.poem;return i;}
 /* the counter and the poem */
 const glyphsEl=$('#glyphs'),poemEl=$('#poem');
 const svgOf=g=>`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${g.strokes.map(st=>'M'+st.map(p=>`${(10+p[0]*8.6).toFixed(1)} ${(10-p[1]*8.6).toFixed(1)}`).join('L')).join('')}"/></svg>`;
@@ -1026,7 +1354,7 @@ function hudGlyphs(fresh=-1){
   [...glyphsEl.children].forEach((el,n)=>{const i=I.order[n];el.classList.toggle('on',I.glyphs[i].found);if(i===fresh)el.classList.add('new');});
   glyphsEl.setAttribute('aria-label',tr('found',{n:found}));
 }
-const poemLines=()=>tr.list('poems')[poemI].split('\n');
+const poemLines=()=>tr.list('poems.'+I.kind)[poemI].split('\n');
 let poemTm=[];
 function showPoem(lines,full){
   poemTm.forEach(clearTimeout);poemTm=[];poemEl.textContent='';
@@ -1035,7 +1363,8 @@ function showPoem(lines,full){
   ps.forEach((p,i)=>poemTm.push(setTimeout(()=>p.classList.add('on'),80+i*(full?1100:0))));
   poemTm.push(setTimeout(()=>{ps.forEach(p=>p.classList.remove('on'));poemOn=false;},full?21000:7000));   // a line fades after a few seconds; the whole poem stays longer
 }
-tr.on(()=>{if(I)hudGlyphs(-2);});
+tr.on(()=>{if(!I)return;hudGlyphs(-2);
+  if(!began){next=pick();if(next.kind!==I.kind){if(!regen)regen=true;}else I.poem=poemI=next.poem;}});   // on the intro: the other language's own next island
 
 let last=now();
 function frame(){
@@ -1044,9 +1373,10 @@ function frame(){
   requestAnimationFrame(frame);
 }
 resize();addEventListener('resize',resize);
-show(build((Math.random()*1e9)|0));
-if(debug)window.__shore={S,get I(){return I;},build,show,sample,begin:()=>$('#go').click(),renew:s=>show(build(s)),
-  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render,Gu,Snd,Cn,get rest(){return rest;},
+let next=pick();show(island(next));
+if(debug)window.__shore={S,get I(){return I;},build,show,sample,begin:()=>$('#go').click(),renew:s=>{const i=build(s,I.kind);i.poem=I.poem;show(i);},
+  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render,Gu,Snd,Cn,get rest(){return rest;},SAVE,pick,prog,
+  island:(kind,seed)=>{const i=build(seed??(Math.random()*1e9|0),kind);i.poem=0;show(i);},
   find:i=>collect(I.glyphs[i]),dusk:k=>{duskT=duskV=k;},
   tp:(i,back=6)=>{const g=I.glyphs[i],a=Math.atan2(g.x,g.z);S.x=g.x-Math.sin(a)*back;S.z=g.z-Math.cos(a)*back;S.y=sample(I.H,S.x,S.z)+EYE;S.yaw=a;S.pitch=0;turnTo=null;}};
 requestAnimationFrame(frame);
