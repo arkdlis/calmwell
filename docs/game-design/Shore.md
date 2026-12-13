@@ -142,7 +142,7 @@ You can wade the river, but not the pools.
 - The Calmwell ordered dither over low-resolution 3D, with smooth untextured surfaces.
 - The sea is a centrepiece: the low sun reflected on it, gentle waves done in the shader with flat geometry.
 - The scene is drawn at twice the dither grid and averaged before dithering, so edges hold still when you turn.
-- Still pools sit at one shared height and mirror the sky, the low sun, the stars and the glyphs. They favour the bright sky low down, so they never read as dark puddles.
+- Still pools sit at one shared height and mirror the sky, the low sun, the stars, the glyphs and the ruins and banks around them. They favour the bright sky low down, so they never read as dark puddles.
 - The violet of the braziers is a fire ramp of its own, like the glyphs' ember: it reads the same at any hour.
 - Sea and wind stay well under the glyph voices.
 
@@ -170,5 +170,4 @@ The aim is a new poem every time, with the archetypes taking turns. Progress is 
 ## Next step ideas (for review)
 
 - A small bird seen at a distance, as a silhouette that sometimes lands ahead of you.
-- Pools that mirror the ruins too, not only the sky and the glyphs.
 - Music per archetype beyond the glyphs' voices, and a footstep sound for each ground (grass, paving, sand).

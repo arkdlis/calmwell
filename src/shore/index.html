@@ -753,10 +753,10 @@ layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) i
 uniform mat4 vp;out vec3 vP;out vec3 vN;out vec2 vS;
 void main(){vP=aP;vN=aN;vS=aS;gl_Position=vp*vec4(aP,1);}`;
 const FS_MESH=SKYF+`
-uniform vec3 eye,L;uniform float mat;uniform vec4 GLW[5],TCH[6];
+uniform vec3 eye,L;uniform float mat,clipY;uniform vec4 GLW[5],TCH[6];
 in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
 void main(){
-  if(vP.y<0.)discard;                                    // under the sea, which draws its own shallows
+  if(vP.y<clipY)discard;                                 // under the sea, which draws its own shallows (or, mirrored, under the pools)
   vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist,n=normalize(vN);
   float ao=vS.y,mt=0.;if(mat>.5){mt=floor(vS.y*.5);ao=vS.y-2.*mt;}       // ruins carry their material in the shade value
   float dif=max(dot(n,L),0.)*vS.x*day.x,steep=1.-smoothstep(.55,.9,n.y),lev=smoothstep(.88,.97,n.y);
@@ -792,7 +792,7 @@ void main(){
 }`;
 /* still pools and the river: the sky mirrored, a few ripples; running water's ripples travel with it (its direction comes in vN) */
 const FS_WATER=SKYF+`
-uniform vec3 eye;in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
+uniform vec3 eye;uniform sampler2D refl;uniform vec2 rres;in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
 void main(){
   vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist;vec2 p=vP.xz,fl=vN.xz;float run=length(fl);
   vec2 q=p-fl*time*1.4,g=(vec2(n2(q*vec2(.9,.9)+vec2(0.,time*.05)),n2(q*.9+5.3))-.5)*(.03+.07*run)*(1.-smoothstep(8.,70.,dist));
@@ -800,6 +800,8 @@ void main(){
   float fr=mix(.3,.6,st)+.4*pow(1.-max(dot(-dir,n),0.),4.);vec3 s=sky(r);   // still pools are mirrors even looked down on
   float v=mix(.12+.1*run+.2*st*day.w,max(s.x*.92,.38*day.w*st),fr),m=mix(.5*(1.-.6*day.y),s.y,fr)*(1.-.35*st*day.w),c=mix(day.y*.9,s.z,fr);   // the river is shallow: its bed shows
   float sp=dot(r,sun);v+=(pow(max(sp,0.),600.)*1.5+.15*pow(max(sp,0.),50.))*day.x;
+  if(st>.5){vec4 R=texture(refl,gl_FragCoord.xy/rres+g*vec2(.35,.5));       // the ruins and banks mirrored in the still pools, shivering a little
+    float k=(1.-R.a)*min(fr*1.25,.85);v=mix(v,R.x*.88,k);m=mix(m,R.y,k);c=mix(c,R.z,k);}
   float fog=smoothstep(25.,700.,dist)*.8*(1.+.5*day2.w);
   o=vec4(veil(vec3(v,m,c),vP,dist,dir,fog,gustAt(p)*smoothstep(4.,40.,dist)),0);
 }`;
@@ -1015,10 +1017,10 @@ function program(vs,fs,names){
 }
 const SK=['time','sun','cdir','day','day2','gust','look','mist','hmap','hw'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
-const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','GLW','TCH',...SK]);
-const SPIN=program(VS_SPIN,FS_MESH,['vp','eye','L','mat','GLW','TCH','spinT',...SK]);
+const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','clipY','GLW','TCH',...SK]);
+const SPIN=program(VS_SPIN,FS_MESH,['vp','eye','L','mat','clipY','GLW','TCH','spinT',...SK]);
 const SEA=program(VS_MESH,FS_SEA,['vp','eye',...SK]);
-const WATER=program(VS_MESH,FS_WATER,['vp','eye',...SK]);
+const WATER=program(VS_MESH,FS_WATER,['vp','eye','refl','rres',...SK]);
 const PT=program(VS_PT,FS_PT,['vp','eye','time','psz','gust','drift','cool','air']);
 const GLY=program(VS_GL,FS_GL,['vp','G0','G1','G3','cool']);
 const HALO=program(VS_HALO,FS_HALO,['vp','G0','G2','G3','eye']);
@@ -1034,6 +1036,11 @@ gl.bindTexture(gl.TEXTURE_2D,tex);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const htex=gl.createTexture();
+/* the pools' mirror: the land and the ruins drawn upside down about the water, at the grid's own size; alpha 1 where only sky shows */
+const rtex=gl.createTexture(),rfbo=gl.createFramebuffer(),rrb=gl.createRenderbuffer();
+gl.bindTexture(gl.TEXTURE_2D,rtex);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 let W,H_,D,px,sw,sh;
 function resize(){                       // re-lay out only; never lose the player's state here
   W=innerWidth;H_=innerHeight;const d=Math.min(devicePixelRatio||1,2);
@@ -1044,6 +1051,10 @@ function resize(){                       // re-lay out only; never lose the play
   gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,sw*SS,sh*SS);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
   gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
+  gl.bindTexture(gl.TEXTURE_2D,rtex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,rrb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,sw,sh);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,rfbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,rtex,0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rrb);
 }
 function vao(data,layout,idx){
   const v=gl.createVertexArray();gl.bindVertexArray(v);
@@ -1383,9 +1394,19 @@ function render(t){
   const cp=Math.cos(S.pitch),f=[Math.sin(S.yaw)*cp,Math.sin(S.pitch),Math.cos(S.yaw)*cp];
   const r=norm(cross(f,[0,1,0])),u=cross(r,f),e=[S.x,S.y,S.z],tt=still?0:t;
   const VP=mul(persp(fy,asp,.08,3000),look(e,r,u,f));
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,htex);     // the height map, for every pass that reads the land or its mist
+  const mirror=I.pool&&e[1]>LOOK[3];
+  if(mirror){                                                           // the pools' mirror: the same view, the world flipped about the water
+    const y0=LOOK[3],MV=mul(VP,new Float32Array([1,0,0,0, 0,-1,0,0, 0,0,1,0, 0,2*y0,0,1]));
+    gl.bindFramebuffer(gl.FRAMEBUFFER,rfbo);gl.viewport(0,0,sw,sh);gl.clearColor(0,0,0,1);
+    gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(MESH.p);gl.uniformMatrix4fv(MESH.u.vp,false,MV);gl.uniform3fv(MESH.u.eye,e);gl.uniform3fv(MESH.u.L,I.L);setSK(MESH,tt);
+    gl.uniform4fv(MESH.u.GLW,GLW);gl.uniform4fv(MESH.u.TCH,TCH);gl.uniform1f(MESH.u.clipY,y0);
+    gl.uniform1f(MESH.u.mat,0);gl.bindVertexArray(GT.v);gl.drawElements(gl.TRIANGLES,GT.n,gl.UNSIGNED_SHORT,0);
+    if(GR){gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(GR.v);gl.drawArrays(gl.TRIANGLES,0,GR.n);}
+  }
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw*SS,sh*SS);
   gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,htex);     // the height map, for every pass that reads the land or its mist
   gl.bindVertexArray(null);gl.useProgram(SKY.p);
   gl.uniform2f(SKY.u.sres,sw*SS,sh*SS);gl.uniform2f(SKY.u.tn,ty*asp,ty);gl.uniform3fv(SKY.u.cr,r);gl.uniform3fv(SKY.u.cu,u);gl.uniform3fv(SKY.u.cf,f);
   setSK(SKY,tt);
@@ -1396,12 +1417,14 @@ function render(t){
   gl.bindVertexArray(SEA_V.v);gl.drawArrays(gl.TRIANGLES,0,SEA_V.n);
   gl.enable(gl.DEPTH_TEST);gl.useProgram(MESH.p);
   gl.uniformMatrix4fv(MESH.u.vp,false,VP);gl.uniform3fv(MESH.u.eye,e);gl.uniform3fv(MESH.u.L,I.L);setSK(MESH,tt);
-  gl.uniform4fv(MESH.u.GLW,GLW);gl.uniform4fv(MESH.u.TCH,TCH);
+  gl.uniform4fv(MESH.u.GLW,GLW);gl.uniform4fv(MESH.u.TCH,TCH);gl.uniform1f(MESH.u.clipY,0);
   gl.uniform1f(MESH.u.mat,0);gl.bindVertexArray(GT.v);gl.drawElements(gl.TRIANGLES,GT.n,gl.UNSIGNED_SHORT,0);
   if(GR){gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(GR.v);gl.drawArrays(gl.TRIANGLES,0,GR.n);}
   if(GP){gl.useProgram(SPIN.p);gl.uniformMatrix4fv(SPIN.u.vp,false,VP);gl.uniform3fv(SPIN.u.eye,e);gl.uniform3fv(SPIN.u.L,I.L);setSK(SPIN,tt);
-    gl.uniform4fv(SPIN.u.GLW,GLW);gl.uniform4fv(SPIN.u.TCH,TCH);gl.uniform1f(SPIN.u.mat,1);gl.uniform1f(SPIN.u.spinT,tt);gl.bindVertexArray(GP.v);gl.drawArrays(gl.TRIANGLES,0,GP.n);}
-  if(GW){gl.useProgram(WATER.p);gl.uniformMatrix4fv(WATER.u.vp,false,VP);gl.uniform3fv(WATER.u.eye,e);setSK(WATER,tt);gl.bindVertexArray(GW.v);gl.drawArrays(gl.TRIANGLES,0,GW.n);}
+    gl.uniform4fv(SPIN.u.GLW,GLW);gl.uniform4fv(SPIN.u.TCH,TCH);gl.uniform1f(SPIN.u.clipY,0);gl.uniform1f(SPIN.u.mat,1);gl.uniform1f(SPIN.u.spinT,tt);gl.bindVertexArray(GP.v);gl.drawArrays(gl.TRIANGLES,0,GP.n);}
+  if(GW){gl.useProgram(WATER.p);gl.uniformMatrix4fv(WATER.u.vp,false,VP);gl.uniform3fv(WATER.u.eye,e);setSK(WATER,tt);
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mirror?rtex:null);gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(WATER.u.refl,1);gl.uniform2f(WATER.u.rres,sw*SS,sh*SS);gl.bindVertexArray(GW.v);gl.drawArrays(gl.TRIANGLES,0,GW.n);}
   if(I.pool){gl.depthMask(false);gl.useProgram(GLM.p);gl.uniformMatrix4fv(GLM.u.vp,false,VP);gl.uniform4fv(GLM.u.G0,G0);gl.uniform4fv(GLM.u.G1,GM);gl.uniform4fv(GLM.u.G3,G3);
     gl.uniform1f(GLM.u.pool,LOOK[3]);gl.uniform1f(GLM.u.cool,DAY[1]);gl.uniform1f(GLM.u.hw,HALF+STEP/2);gl.uniform1f(GLM.u.time,tt);gl.uniform3fv(GLM.u.eye,e);gl.uniform1i(GLM.u.hmap,0);
     gl.bindVertexArray(GG.v);gl.drawArrays(gl.TRIANGLES,0,GG.n);gl.depthMask(true);}
