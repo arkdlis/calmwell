@@ -355,7 +355,7 @@ function bloom(kind,x,y,lvl,tperf){const [fx,fy]=fold(x,y);blooms[bi]=[fx,fy,tpe
 const deposits=[];      // light waiting for its note to be heard
 function voice(e,w,lvl){
   if(e.type==='t'){Snd.tongue(pickT(e.r),w,.11*lvl,e.pan);bloom(0,e.x,e.y,lvl,toPerf(w));}
-  else if(e.type==='c'){Snd.chime(pickC(e.r),w,.045*lvl,e.pan);bloom(1,e.x,e.y,lvl,toPerf(w));}
+  else if(e.type==='c'){Snd.chime(pickC(e.r),w,.028*(1-.4*e.r)*lvl,e.pan);   // quiet, and more so towards the high edgebloom(1,e.x,e.y,lvl,toPerf(w));}
   else if(e.type==='h'){Snd.sing(VOWELS[clamp(Math.floor(e.r*4),0,3)],w,.05*lvl)(w+e.len*SD);
     holds.push({x:e.x,y:e.y,t0:toPerf(w),t1:toPerf(w+e.len*SD),lvl});}
 }

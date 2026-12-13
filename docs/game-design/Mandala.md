@@ -62,7 +62,7 @@ Phones give a short buzz on each touch and another when the voice starts. The sh
 ## Sound
 
 - **Tongue drum:** soft strike, long round bloom.
-- **Chimes:** quiet, bell-like, with more reverb than the drum.
+- **Chimes:** quiet and bell-like, softer still toward the high edge so they sit behind the drum, with more reverb than it.
 - **Voice:** a low two-part chant (G with the D above) with slow vibrato, gliding between vowels.
 - A long reverb and a bass lift give the low chant and drums body.
 - A quiet wind sits underneath, with no drone, leaving room for what you play.
