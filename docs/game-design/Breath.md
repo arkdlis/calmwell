@@ -49,7 +49,7 @@ The shared gear menu adds haptics, mute, effects and ambient volume, language (E
 - **The light** is a single round, warm glow in the Calmwell ember palette, cut by ordered dither at its edge. It is abstract on purpose: embers and glow, never a literal fire.
 - Faint dotted rings trail behind it like an echo of each breath, sparse sparks drift around it, and each bell sends a ring outward.
 - Over a session the sparks thin out and the light settles smaller and dimmer, most of all in the sleep plan.
-- **Closed eyes:** the light thins to a dim dotted lattice, still readable as a rhythm through half-open lids. Text and clock fade back.
+- **Closed eyes:** the light sinks to a soft, dim glow that keeps its textured surface and jagged edge, still readable as a rhythm through half-open lids. Text and clock fade back.
 - Controls and text stay out of the way: one calm column on the intro, almost nothing during practice.
 - With reduced motion, the light holds its size and breathes in brightness instead.
 

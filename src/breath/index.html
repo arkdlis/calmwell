@@ -266,8 +266,8 @@ vec3 scene(vec2 p,float bay){                                       // bay: this
  vec3 L=mix(EMBER*.62,GLOW*.95,pow(smoothstep(0.,1.,k),1.6)*(.5+.45*v))*(.85+.2*v);
  L*=.86+.3*fv;                                                       // the fog, faint: a sheen, not a second shape
  L+=CREAM*.12*v*exp(-u*u*5.)+GLOW*.16*exp(-dot(w/R-vec2(-.28,-.3),w/R-vec2(-.28,-.3))*5.);   // a soft reflection, upper left
- L*=mix(1.,.75,burn)*mix(1.,.45+.65*v,rm)*mix(1.,.45,dimk);
- float cov=smoothstep(R,R-ew*1.25,r)*mix(1.,.4,dimk);   // the dithered edge lies wholly inside the rim, as on the launcher; closed eyes: the light thins to a dotted lattice
+ L*=mix(1.,.75,burn)*mix(1.,.45+.65*v,rm)*mix(1.,.34,dimk);
+ float cov=smoothstep(R,R-ew*1.25,r);   // the dithered edge lies wholly inside the rim, as on the launcher; solid inside even when dimmed, or the dither reads as a grid
  col=mix(col,L,step(bay+.001,cov));
  // embers: single cells in a slow field that opens with the breath
  float s=mix(.8,1.25,mix(vb.y,.5,rm)),a=t*.006,ca=cos(a),sa=sin(a);
