@@ -12,7 +12,7 @@ A small loop-based music room: five instruments around a turning wheel, lit as i
 - **No blank page.** Kindle writes a complete song to start from.
 - **Dialled, not rolled.** Generated patterns come from numbered seeds, so turning the dial back returns what you heard.
 - **Few controls, good ranges.** Each instrument has three sounds, one tone control and a level. Every setting sounds good.
-- **Performing is the arrangement.** There is no song timeline or scenes: you set up patterns, then play the song by switching and mixing them.
+- **Performing is the arrangement.** There is no song timeline: you set up patterns, then play the song by switching slots and scenes and mixing them.
 
 ## The song
 
@@ -42,6 +42,8 @@ Each track has four slots, **A to D**, each 1, 2 or 4 bars. Tapping the playing 
 
 All loops share one four-bar cycle, so patterns stay in step: a tapped slot waits for the bar its length starts on (any bar for 1, bar 1 or 3 for 2, bar 1 for 4), pulsing until then, and the message line names the bar if it isn't the next one. Grow and Steps on a silent track are heard from the next bar, already in step. Kindle starts a new cycle.
 
+**Scenes:** an **All** column (in Create's stations, as a sixth Mix strip and in Jam's Patterns drawer) switches every instrument to the same letter at once. While playing it waits for the bar where every pattern, playing or coming in, starts over together (usually bar 1 of the cycle), pulsing until then, and then changes them all on that bar; an instrument with that slot empty goes quiet. Each instrument's selected slot follows at once. Picking one instrument's slot while a scene waits takes it out of the scene; picking the waiting letter again calls the scene off. A letter is lit when every instrument is on it, or quiet with that slot empty. Stopped, it changes at once. Scenes are performance: not undone, nothing extra saved.
+
 ## Three views
 
 Create, Mix and Jam are three views of the same song and transport, switched from a menu in the top bar without stopping playback.
@@ -61,7 +63,7 @@ Generators are musical templates with seeded variation, with separate material f
 
 ### Mix: play the song
 
-Five tall strips, each with its name (tap to mute, hold to solo) and slots. A switch turns all strips into one of:
+Five tall strips, each with its name (tap to mute, hold to solo) and slots, then the All column of scenes. A switch turns all strips into one of:
 
 - **Level:** volume faders.
 - **Tone:** each instrument's tone control (the only place it can be changed).

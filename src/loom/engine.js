@@ -12,6 +12,8 @@
    - Keep works only while playing (nothing is captured while stopped) and is heard at once. Notes stay on the bars of the cycle they
      were played on, so a phrase started on bar 3 sits in the second half of a 4-bar pattern.
    - Chords hold at most one chord per beat (Steps, Keep, loading).
+   - A scene (scene(k)) queues slot k on every track as one group: it changes on the first bar where every pattern, playing or coming
+     in, starts over; an empty slot k stops its track. Picking a track's slot on its own takes it out of the group.
    - Undo restores everything but `on`/`sel` (launching is performance), except undoing a Kindle, which restores the whole song.
    - A slot may have a bar count (len: 1, 2, 4; 0 = auto). Keep then writes exactly that many bars, Grow and Steps fit to it.
    - Kindle while playing starts the new song at the top of a cycle, on the next bar.
@@ -66,7 +68,7 @@ if(typeof addEventListener==='function'){addEventListener('pagehide',flush);
 
 /* ---------- transport ---------- */
 let playing=false,next=0,aS=0,aT=0,sd=.25,bS=0,bN=0,frozen={t:0,bar:0,step:0,a:0},cur=0,prevV=null,metro=false,silent=-1;   // silent: a part the player plays themselves (Jam), not scheduled
-const R=TR.map(()=>({q:null,now:false,pat:null}));   // queued slot (-1 stop), whether it starts at the very next bar, pattern of this bar
+const R=TR.map(()=>({q:null,now:false,pat:null,g:false}));   // queued slot (-1 stop), whether it starts at the very next bar, pattern of this bar, part of a scene
 let top=false;   // the next bar line starts a new cycle (Kindle)
 const stepT=k=>aT+(k-aS)*sd,absAt=t=>aS+(t-aT)/sd;
 const nextBar=()=>bS+Math.ceil((next-bS)/S_())*S_();
@@ -74,8 +76,12 @@ const nextBar=()=>bS+Math.ceil((next-bS)/S_())*S_();
 const origin=()=>bS-(bN%4)*S_(),barNo=s=>bN+(s-bS)/S_();
 /* may slot q of track i start on this bar? Stopping (-1) never waits */
 const due=(i,q,bar)=>q<0||!T(i).slots[q]||bar%T(i).slots[q].bars===0;
+/* a scene changes every track in it on one bar: where the longest pattern, playing or coming in, starts over */
+const span=()=>{let G=1;R.forEach((r,i)=>{const t=T(i),p=t.on>=0&&t.slots[t.on],q=r.g&&r.q>=0&&t.slots[r.q];if(p)G=Math.max(G,p.bars);if(q)G=Math.max(G,q.bars);});return G;};
+const gdue=bar=>bar%span()===0;
 /* bars the queued slot waits beyond the next one */
-const waits=i=>{const r=R[i];let n=0;if(r.q!==null&&!r.now&&!top){const b=barNo(nextBar());while(!due(i,r.q,b+n))n++;}return n;};
+const waits=i=>{const r=R[i];let n=0;if(r.q!==null&&!r.now&&!top){const b=barNo(nextBar()),ok=r.g?gdue:x=>due(i,r.q,x);while(!ok(b+n))n++;}return n;};
+const unqueue=()=>R.forEach(r=>{r.q=null;r.now=false;r.g=false;});
 function heard(ms=pnow()){
   const ac=SN()&&SN().ac;if(!ac)return ms/1000;
   if(ac.getOutputTimestamp){const ts=ac.getOutputTimestamp();if(ts.contextTime>0&&ts.performanceTime>0)return ts.contextTime+(ms-ts.performanceTime)/1000;}
@@ -93,9 +99,9 @@ function step(k,t,mute){
   const S=S_();
   if((k-bS)%S===0){
     if(top){top=false;bN+=(4-barNo(k)%4)%4;}
-    const bar=barNo(k);emit('bar',{bar,when:t});
+    const bar=barNo(k),gd=gdue(bar);emit('bar',{bar,when:t});
     R.forEach((r,i)=>{const tr=T(i);
-      if(r.q!==null&&(r.now||due(i,r.q,bar))){tr.on=r.q;r.q=null;r.now=false;emit('launch',{track:i,slot:tr.on,when:t});save();}
+      if(r.q!==null&&(r.now||(r.g?gd:due(i,r.q,bar)))){tr.on=r.q;r.q=null;r.now=false;r.g=false;emit('launch',{track:i,slot:tr.on,when:t});save();}
       r.pat=tr.on>=0?tr.slots[tr.on]:null;});}
   if(mute)return;
   if(metro)clickAt(k,t);
@@ -145,13 +151,13 @@ function applySound(){const s=SN();if(!s)return;s.setTempo(song.bpm,song.metre);
 // after the whole song was swapped (kindle, undo): sound, tempo, and where the loops restart
 function swapped(was,S0,fresh){applySound();retime();
   if(was.metre!==song.metre){drop();rebar(S0);}
-  else if(fresh&&playing){top=true;R.forEach(r=>{r.q=null;});}
-  R.forEach((r,i)=>{if(r.q>=0&&!T(i).slots[r.q])r.q=null;});}
+  else if(fresh&&playing){top=true;unqueue();}
+  R.forEach((r,i)=>{if(r.q>=0&&!T(i).slots[r.q]){r.q=null;r.g=false;}});}
 /* open position n with song s (or what is saved there, or an empty song): playback stops, Undo is cleared */
 function load(n,s){
   flush();if(playing)E.stop();
   current=n;song=s?fix(s):readSong(n)||TH.newSong();hist.clear();kin=false;gest=null;cur=0;prevV=null;sd=stepDur();
-  R.forEach(r=>{r.q=r.pat=null;r.now=false;});drop();bS=bN=0;top=false;frozen={t:0,bar:0,step:0,a:0};
+  unqueue();R.forEach(r=>{r.pat=null;});drop();bS=bN=0;top=false;frozen={t:0,bar:0,step:0,a:0};
   savePtr();if(s)save();applySound();
   emit('songs',{});emit('change',{label:'open',track:-1});emit('clock',{});
 }
@@ -166,7 +172,7 @@ const gen=(i,seed)=>{const p=TH.grow(i,seed,{mood:song.mood,metre:song.metre,den
 // a silent track starts the sel slot: at the next bar while playing, at once when stopped
 function arm(i){const tr=T(i),r=R[i];if(tr.on===tr.sel)return;
   if(tr.on>=0&&tr.slots[tr.on])return;
-  if(playing){r.q=tr.sel;r.now=true;}else{tr.on=tr.sel;save();}}
+  if(playing){r.q=tr.sel;r.now=true;r.g=false;}else{tr.on=tr.sel;save();}}
 function edit(i,s,n,acc){
   const tr=T(i),k=tr.sel,S=S_(),b=tr.len[k];s|=0;n|=0;if(s<0||s>=(b||4)*S||n<0||n>=(i===4?16:8))return;
   const was=!tr.slots[k];
@@ -227,10 +233,10 @@ const E={
     for(let n=0;n<NSONG;n++){if(n===current)continue;const s=readSong(n);if(!s||isEmpty(s))return n;}return -1;},
   /* count: one bar of clicks first (Jam); the clock then runs from minus one bar */
   play(o={}){const ac=SN()&&SN().ac;if(playing||!ac)return;if(ac.state==='suspended')ac.resume();
-    playing=true;sd=stepDur();aS=next=bS=bN=0;top=false;aT=ac.currentTime+.06;drop();R.forEach(r=>{r.q=r.pat=null;r.now=false;});
+    playing=true;sd=stepDur();aS=next=bS=bN=0;top=false;aT=ac.currentTime+.06;drop();unqueue();R.forEach(r=>{r.pat=null;});
     if(o.count){const S=S_();aT+=S*sd;for(let k=-S;k<0;k+=4)clickAt(k,stepT(k));}
     tick();emit('transport',{playing});},
-  stop(){if(!playing)return;frozen=E.clock();playing=false;drop();R.forEach(r=>{r.q=null;});
+  stop(){if(!playing)return;frozen=E.clock();playing=false;drop();unqueue();
     const s=SN();if(s&&s.stop)try{s.stop();}catch(e){console.warn(e);}
     emit('transport',{playing});},
   clock(){const S=S_();if(!playing)return{t:frozen.t,bar:frozen.bar,step:frozen.step,spb:S,beat:Math.floor(frozen.step/4)};
@@ -286,7 +292,7 @@ const E={
   clear(i){const tr=T(i),k=tr.sel;if(!tr.slots[k]&&!tr.len[k])return;change('clear',i,()=>{tr.slots[k]=null;tr.seeds[k]=null;tr.len[k]=0;});},
   clearAll(){if(!song.tracks.some(t=>t.slots.some(p=>p)||t.len.some(n=>n)))return;
     change('clearAll',-1,()=>song.tracks.forEach(t=>{t.slots=[null,null,null,null];t.seeds=[null,null,null,null];t.len=[0,0,0,0];}));
-    R.forEach(r=>{r.q=null;});drop();emit('songs',{});},
+    unqueue();drop();emit('songs',{});},
   forget(i){cap[i].ev=[];},
   /* what Keep holds for track i, on the slot's bars: N bars, the bar the hand is in (-1 stopped), the notes by bar and step */
   /* where track i's loop lies on the transport, for bar numbers: origin step O, N bars (from step 0 while stopped) */
@@ -301,9 +307,27 @@ const E={
   chordLoop(){const tr=T(2),p=tr.on>=0&&tr.slots[tr.on]?(playing&&R[2].pat)||tr.slots[tr.on]:null;if(!p||!p.notes.length)return null;
     const st=E.state(2);return{notes:p.notes,L:p.bars*S_(),pos:st.pos,spb:S_()};},
   select(i,k){const tr=T(i),r=R[i];k=clamp(k|0,0,3);tr.sel=k;
+    if(r.g){r.g=false;r.q=null;r.now=false;}   // picked on its own: out of the scene, then as any pick
     if(playing){if(k===tr.on){r.q=r.q===null?-1:null;r.now=false;}else if(tr.slots[k]){r.q=r.q===k?null:k;r.now=false;}}
     else{const on=k===tr.on?-1:tr.slots[k]?k:tr.on;if(on!==tr.on){tr.on=on;emit('launch',{track:i,slot:on,when:heard()});}}
     save();},
+  /* Scenes: slot k on every track at once. While playing it waits for the bar every pattern, playing or coming in, starts on
+     together; a track with slot k empty goes quiet. Picking the queued scene again calls it off. Returns sceneState(). */
+  scene(k){k=clamp(k|0,0,3);
+    if(!playing){song.tracks.forEach((tr,i)=>{tr.sel=k;const on=tr.slots[k]?k:-1;if(on!==tr.on){tr.on=on;emit('launch',{track:i,slot:on,when:heard()});}});save();return E.sceneState();}
+    const st=E.sceneState();
+    if(st.queued===k){R.forEach(r=>{if(r.g){r.q=null;r.g=false;}});return E.sceneState();}
+    song.tracks.forEach((tr,i)=>{const r=R[i],to=tr.slots[k]?k:-1;tr.sel=k;
+      if(to===tr.on){if(r.g||r.q!==null){r.q=null;r.g=false;r.now=false;}return;}
+      r.q=to;r.now=false;r.g=true;});
+    save();return E.sceneState();},
+  /* on: the scene every track is on (or quiet with that slot empty), -1 if none; queued: the scene waiting, -1 if none; at: the bar of
+     the cycle it starts on, 0 for the next bar (or at once) */
+  sceneState(){let on=-1;
+    for(let k=0;k<4&&on<0;k++)if(song.tracks.some(t=>t.on===k)&&song.tracks.every(t=>t.on===k||(t.on<0&&!t.slots[k])))on=k;
+    let queued=-1,at=0;const g=R.findIndex(r=>r.g&&r.q!==null);
+    if(g>=0){const tr=T(g);queued=R[g].q>=0?R[g].q:tr.sel;const w=waits(g);at=w?(barNo(nextBar())+w)%4+1:0;}
+    return{on,queued,at};},
   state(i){const tr=T(i),r=R[i],p=tr.on>=0&&tr.slots[tr.on]?(playing&&r.pat)||tr.slots[tr.on]:null,L=p?p.bars*S_():0;let pos=-1;
     if(p){const a=playing?absAt(heard()):frozen.a;pos=(((a-origin())%L)+L)%L;}
     const w=playing?waits(i):0,at=w?(barNo(nextBar())+w)%4+1:0;   // at: the bar of the cycle a waiting slot starts on

@@ -43,6 +43,10 @@
 .st .mu[aria-pressed=true]{color:#ffedc7;border-color:var(--glow);background:#eda85c22}
 .st .nm{margin:-7px -7px 0;padding:12px 0 9px .1em;font-size:14px;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:var(--rule);cursor:pointer;white-space:nowrap;overflow:hidden}
 .st.focus .nm{color:var(--ink)}
+/* the scene column (All): every instrument's slot at once; no fader, a little narrower */
+.st.sc{flex:.62}.st.sc .nm{cursor:default}.mcol.sc{flex:.7}.jg.sc{flex:.8}
+.mcol.sc .nm{display:flex;align-items:center;justify-content:center;border:1px solid transparent;text-transform:uppercase}
+.slot.scn.full{color:var(--ink)}
 .slots{flex:1;min-width:0;display:grid;grid-template-columns:1fr;gap:3px}
 .slot{height:26px;padding:0;font-size:11px;letter-spacing:.1em;position:relative;overflow:hidden;color:var(--rule);border-color:#8a795c33}
 .slot.full{color:var(--muted);border-color:#8a795c88}
@@ -418,7 +422,7 @@ const tr=Calmwell.i18n({en:{
   'tr.0':'Drums','tr.1':'Bass','tr.2':'Chords','tr.3':'Arp','tr.4':'Lead',
   'knob.0':'Body','knob.1':'Warmth','knob.2':'Bloom','knob.3':'Shimmer','knob.4':'Air',
   seed:'Seed',density:'Density',level:'Level',pads:'Pads',steps:'Steps',keep:'Keep',clear:'Clear',
-  bars:'Bars',auto:'Auto',fresh:'Fresh',freshT:'Forget what you played and start fresh',growIt:'Grow new pattern',copyFrom:'Copy from',copyBar:'{s} · 1 bar',copyBars:'{s} · {n} bars',patCopied:'Copied slot {f} into {s}.',
+  bars:'Bars',auto:'Auto',fresh:'Fresh',freshT:'Forget what you played and start fresh',scAll:'All','scene.next':'Scene {s} from the next bar.','scene.at':'Scene {s} waits for bar {n}.','scene.now':'Scene {s}.','scene.off':'Scene {s} called off.','scene.empty':'Slot {s} is empty on every instrument.',growIt:'Grow new pattern',copyFrom:'Copy from',copyBar:'{s} · 1 bar',copyBars:'{s} · {n} bars',patCopied:'Copied slot {f} into {s}.',
   clearAll:'Clear all',rekindle:'Rekindle',clearedAll:'Cleared every slot. Undo brings them back.',freshSaid:'Fresh start: Keep forgot what you played.',
   barOf:'Bar {b} of {n}',barsSet:['{t}: {n} bar.','{t}: {n} bars.'],barsAuto:'{t}: Keep picks 1, 2 or 4 bars.',
   kindle:'Kindle',kindleAgain:'Kindle again',keepThis:'Keep this',kBack:'Back','k.title':'Kindle a song',
@@ -470,7 +474,7 @@ const tr=Calmwell.i18n({en:{
   'tr.0':'Perkusja','tr.1':'Bas','tr.2':'Akordy','tr.3':'Arpeggio','tr.4':'Melodia',
   'knob.0':'Ciało','knob.1':'Ciepło','knob.2':'Rozkwit','knob.3':'Połysk','knob.4':'Powietrze',
   seed:'Ziarno',density:'Gęstość',level:'Głośność',pads:'Pady',steps:'Kroki',keep:'Zachowaj',clear:'Wyczyść',
-  bars:'Takty',auto:'Auto',fresh:'Od nowa',freshT:'Zapomnij zagrane nuty i zacznij od nowa',growIt:'Wyhoduj nowy wzór',copyFrom:'Kopiuj z',copyBar:'{s} · 1 takt',copyBars:'{s} · {n} takty',patCopied:'Skopiowano slot {f} do {s}.',
+  bars:'Takty',auto:'Auto',fresh:'Od nowa',freshT:'Zapomnij zagrane nuty i zacznij od nowa',scAll:'Razem','scene.next':'Scena {s} od następnego taktu.','scene.at':'Scena {s} czeka na takt {n}.','scene.now':'Scena {s}.','scene.off':'Scena {s} odwołana.','scene.empty':'Slot {s} jest pusty we wszystkich instrumentach.',growIt:'Wyhoduj nowy wzór',copyFrom:'Kopiuj z',copyBar:'{s} · 1 takt',copyBars:'{s} · {n} takty',patCopied:'Skopiowano slot {f} do {s}.',
   clearAll:'Wyczyść wszystko',rekindle:'Rozpal na nowo',clearedAll:'Wyczyszczono wszystkie sloty. Cofnij je przywraca.',freshSaid:'Od nowa: Zachowaj nie pamięta już zagranych nut.',
   barOf:'Takt {b} z {n}',barsSet:['{t}: {n} takt.','{t}: {n} takty.','{t}: {n} taktów.'],barsAuto:'{t}: Zachowaj wybiera 1, 2 lub 4 takty.',
   kindle:'Rozpal',kindleAgain:'Rozpal jeszcze raz',keepThis:'Zostaw tę',kBack:'Wróć','k.title':'Rozpal piosenkę',
@@ -637,6 +641,16 @@ for(let i=0;i<5;i++){
   stEls.push(s);
 }
 for(const i of ORDER)$('#stations').append(stEls[i]);
+/* scenes: one A to D for all five, in Create's stations, Mix's strips and Jam's drawer */
+const sceneEls=[];
+function sceneBtns(){return [0,1,2,3].map(k=>{const b=document.createElement('button');b.className='slot scn';b.innerHTML=LETTER[k]+'<i></i>';
+  b.onclick=()=>pickScene(k);sceneEls.push({k,b});return b;});}
+function sceneCol(cls,nmTag){const c=document.createElement('div');c.className=cls+' sc';
+  const n=document.createElement(nmTag);n.className='nm';n.dataset.t='scAll';
+  const sl=document.createElement('div');sl.className='slots';sl.append(...sceneBtns());
+  if(cls==='st'){const b=document.createElement('div');b.className='body';b.append(sl);c.append(n,b);}else c.append(n,sl);
+  return c;}
+$('#stations').append(sceneCol('st','div'));
 tr.apply($('#stations'));
 
 /* ---------- layout: CSS places the boxes; we read them ---------- */
@@ -969,6 +983,13 @@ function pickSlot(i,k){
   else if(st.on===k)say(tr(E.playing?'slot.stay':'slot.now',{s:S,t}));
   else if(st.on<0)say(tr('slot.off',{t}));
 }
+function pickScene(k){
+  const S=LETTER[k],was=E.sceneState().queued,st=E.scene(k);Hap.go(6);
+  if(!E.song.tracks.some(t=>t.slots[k]))say(tr('scene.empty',{s:S}));
+  else if(was===k&&st.queued<0)say(tr('scene.off',{s:S}));
+  else if(st.queued===k)say(tr(st.at?'scene.at':'scene.next',{s:S,n:st.at}));
+  else say(tr('scene.now',{s:S}));
+}
 stEls.forEach((s,i)=>{
   s.querySelector('.nm').onclick=()=>focusTrack(i);
   fader(s.querySelector('.fad'),()=>i);
@@ -1258,6 +1279,9 @@ function pollDom(){
     const cls='slot'+(E.pattern(i,k)?' full':'')+(st.on===k?' on':'')+(st.queued===k||(st.queued===-1&&st.on===k)?' q':'')+(st.sel===k&&pane==='create'?' sel':'');
     if(b.className!==cls)b.className=cls;
     const p=st.on===k&&st.len>0&&st.pos>=0?(st.pos/st.len).toFixed(3):'0';if(b.style.getPropertyValue('--p')!==p)b.style.setProperty('--p',p);}
+  const sc=E.sceneState();
+  for(const {k,b} of sceneEls){if(!b.offsetParent)continue;
+    const cls='slot scn'+(E.song.tracks.some(t=>t.slots[k])?' full':'')+(sc.on===k?' on':'')+(sc.queued===k?' q':'');if(b.className!==cls)b.className=cls;}
   setIf($('#metB'),'m',E.metro,v=>$('#metB').setAttribute('aria-pressed',String(v)));
   if(pane==='mix'){MX.poll();return;}
   if(pane==='jam'){JM.poll();return;}
@@ -1355,6 +1379,7 @@ const ctx={E,tr,$,$$,clamp,PI,TAU,pnow,still,HUE,TONE,CREAM,INK,rgba,toneK,text,
   slotBtns,lightGrad,drawDial,dialInput,popMenu,M,ui,saveUi,inst,keyShort,doUndo,
   get D(){return D;},get phone(){return phone;},get W(){return W;},get H(){return H;},get pane(){return pane;},LT};
 const MX=Loom.mixView(ctx),JM=Loom.jamView(ctx);
+$('#mCols').append(sceneCol('mcol','div'));$('#jPats').append(sceneCol('jg','span'));tr.apply($('#mCols'));tr.apply($('#jPats'));
 tr.apply($('#mix'));tr.apply($('#jam'));
 tr.on(()=>{syncView();buildKindle();buildSong();buildBars();listKey='';syncSong();refreshLabels();domCache.clear();});
 resize();addEventListener('resize',resize);
