@@ -25,6 +25,9 @@ body.steer #stick{opacity:.45}body.steer #nub{opacity:.8}
 body.flying #stam{opacity:1}
 #stam i{width:16px;height:3px;background:var(--glow);opacity:.8;transition:opacity .4s,background .4s}
 #stam i.off{background:var(--rule);opacity:.3}
+/* the combo clock: a thin line under the top-bar count that shrinks as the 3 s run out */
+#cnt{position:relative}
+#clk{position:absolute;left:0;right:0;bottom:-5px;height:1px;background:var(--glow);opacity:.7;transform-origin:left;transform:scaleX(0)}
 #pop.go{animation:pop 1.6s ease-out}
 @keyframes pop{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(-28px)}}
 </style>
@@ -38,7 +41,7 @@ body.flying #stam{opacity:1}
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Soar</b></a>
-  <span id="cnt" class="count"></span>
+  <span id="cnt" class="count"><span id="cntT"></span><i id="clk"></i></span>
   <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
@@ -62,20 +65,20 @@ const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   how:'How to play',
   'how.1':'<b>Drag</b> to steer, or use the arrow keys. <b>Double-tap</b> or press Space to beat your wings. Dive to gain speed, climb to spend it.',
-  'how.2':'Fly through <b>arches</b> for points, more through the centre. <b>Thermals</b> lift you and <b>wind streams</b> carry you.',
-  'say.start':'Drag to steer. Double-tap to flap.', 'say.row':'Row complete.', 'say.needle':'Through the centre.',
-  'say.thermal':'Thermal. It lifts you.', 'say.stream':'Wind stream. It carries you.',
-  points:['{n} point','{n} points'], stats:'Best flight: {n}'
+  'how.2':'Link <b>arches</b>, <b>thermals</b>, <b>wind streams</b> and <b>dives</b> from height into a <b>combo</b>. It ends after 3 seconds with nothing new. Speed, arch centres, whole rows and long chains score most.',
+  'say.start':'Drag to steer. Double-tap to flap.', 'say.needle':'Through the centre.',
+  'say.thermal':'Thermal. It lifts you.', 'say.stream':'Wind stream. It carries you.', 'say.best':'New best combo.',
+  combo:'Combo {p} × {n}', best:'Best {n}', stats:'Best combo: {n}'
 },
  pl:{
   how:'Jak grać',
   'how.1':'<b>Przeciągnij</b>, by sterować, albo użyj strzałek. <b>Stuknij dwa razy</b> albo naciśnij spację, by machnąć skrzydłami. Nurkuj, by nabrać prędkości, wznoś się, by ją wydać.',
-  'how.2':'Przelatuj przez <b>łuki</b> po punkty, więcej przez sam środek. <b>Kominy termiczne</b> cię unoszą, a <b>strugi wiatru</b> niosą.',
-  'say.start':'Przeciągnij, by sterować. Stuknij dwa razy, by machnąć skrzydłami.', 'say.row':'Rząd ukończony.', 'say.needle':'Przez sam środek.',
-  'say.thermal':'Komin termiczny. Unosi cię.', 'say.stream':'Struga wiatru. Niesie cię.',
-  points:['{n} punkt','{n} punkty','{n} punktów'], stats:'Najlepszy lot: {n}'
+  'how.2':'Łącz <b>łuki</b>, <b>kominy termiczne</b>, <b>strugi wiatru</b> i <b>nurkowania</b> z wysoka w <b>kombo</b>. Kończy się po 3 sekundach bez niczego nowego. Najwięcej dają prędkość, środki łuków, całe rzędy i długie serie.',
+  'say.start':'Przeciągnij, by sterować. Stuknij dwa razy, by machnąć skrzydłami.', 'say.needle':'Przez sam środek.',
+  'say.thermal':'Komin termiczny. Unosi cię.', 'say.stream':'Struga wiatru. Niesie cię.', 'say.best':'Nowe najlepsze kombo.',
+  combo:'Kombo {p} × {n}', best:'Rekord {n}', stats:'Najlepsze kombo: {n}'
 }});
-const store=Calmwell.load('soar',{arches:0,rows:0,best:0});
+const store={combo:Calmwell.load('soar',{combo:0}).combo};   // only the best combo is kept
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cv=$('#gl'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
@@ -343,7 +346,7 @@ function makeChunk(k){
       const y=terr(x,z);thermals.push({x,z,y,r:24,top:y+240});
       for(let j=0;j<320;j++)P.push(x,y,z,rng(),0,24,240);i++;
     }
-    if(rng()<(arches.length?.58:1)){
+    if(rng()<(arches.length?.8:1))for(let tries=0;tries<3&&!streams.length;tries++){   // a stream in most sections, so links are easier to chain
       const zc=z0+CL/2,off=laneX(zc)-cx(zc),za=z0+5,len=CL-10;
       let ok=true;for(let z=za;z<=za+len;z+=19)if(!low(cx(z)+off,z))ok=false;
       if(ok){const y0=ground(cx(zc)+off,zc)+14+rng()*26;streams.push({off,y0,z0:za,len});
@@ -498,7 +501,7 @@ const Hap={on:true,lab:null,
   }catch(e){}}
 };
 
-/* ---------- message line and points ---------- */
+/* ---------- message line and combo ---------- */
 const say=Calmwell.line(lineEl);
 const popEl=$('#pop');
 function pop(s){popEl.textContent=s;popEl.classList.remove('go');void popEl.offsetWidth;popEl.classList.add('go');}
@@ -506,12 +509,13 @@ function pop(s){popEl.textContent=s;popEl.classList.remove('go');void popEl.offs
 /* ---------- flight: free within a wide cone northward; every change of direction is eased, nothing snaps ---------- */
 const S={x:cx(0),y:0,z:0,yaw:0,pitch:-.05,spd:30,roll:0,sx:0,sy:0,lift:0};S.y=ground(S.x,0)+95;
 const glow=new Float32Array(48),seen={};
-let began=false,startT=0,score=0,brushCd=0,flapCd=0,inTh=false,inSt=false,inX=0,inY=0,pid=null,ax0=0,ay0=0;
+let began=false,startT=0,brushCd=0,flapCd=0,inTh=false,inSt=false,inX=0,inY=0,pid=null,ax0=0,ay0=0;
 const keys=new Set();
 const now=()=>performance.now()/1000;
 const once=(k,s)=>{if(!seen[k]){seen[k]=true;say(tr(s));}};
 /* a wing beat: some speed (never past 42 m/s, slower than dives and streams) and a lift that fades; three beats, one back every 3.5 s */
 let stam=3,stamT=0,flapLock=0,beatP=1,fov=60;
+const clkEl=$('#clk');
 const stamEl=[...document.querySelectorAll('#stam i')];
 const showStam=()=>stamEl.forEach((e,i)=>e.classList.toggle('off',i>=stam));
 function beat(){
@@ -520,15 +524,55 @@ function beat(){
   Snd.beat_();Hap.go(12);showStam();
 }
 function brush(){if(brushCd>0)return;brushCd=.8;S.spd*=.95;Snd.brush();Hap.go(6);}
-function gain(n){score+=n;if(score>store.best)store.best=score;showCount();}
+/* combos: each arch, thermal, wind stream or dive is a link worth its points times a speed factor (x1 at cruise, x2 at 80 m/s);
+   a combo scores points x links, and ends COMBO_T seconds after its last link. The clock waits inside a thermal or stream and during a deep dive. */
+const COMBO_T=3;
+let cPts=0,cLinks=0,clock=0;
+const spdX=()=>clamp(1+(S.spd-30)/50,1,2);
+function link(base){
+  if(!began)return;
+  const p=Math.max(1,Math.round(base*spdX()));
+  cPts+=p;cLinks++;clock=COMBO_T;pop('+'+p);showCount();
+}
+function endCombo(){
+  const total=cPts*cLinks;
+  if(cLinks>1)pop(String(total));
+  if(total>store.combo){
+    const first=!store.combo;store.combo=total;Calmwell.save('soar',store);
+    if(!first&&cLinks>1){say(tr('say.best'));setTimeout(()=>Snd.rowChord([2,4,6,7]),400);}
+  }
+  cPts=cLinks=clock=0;showCount();
+}
+/* a dive: a descent of at least 40 m that gains at least 12 m/s pays 1 per 20 m (up to 10) on the pull-out;
+   the next one counts only after climbing 25 m, so small nose-down moves can't keep a combo going */
+const DV={on:false,y0:0,s0:0,low:0,top:0,up:0,armed:true,py:0};
+function dive(dt){
+  const vy=(S.y-DV.py)/Math.max(dt,1e-3);DV.py=S.y;
+  if(!DV.armed){if(S.y>DV.low+25)DV.armed=true;else{DV.low=Math.min(DV.low,S.y);return false;}}
+  if(!DV.on){
+    if(vy<-4){Object.assign(DV,{on:true,y0:Math.max(S.y,DV.top),s0:Math.min(S.spd,DV.ts??S.spd),low:S.y,up:0});}
+    else{DV.top=S.y;DV.ts=S.spd;return false;}                 // where a dive would start from
+  }
+  DV.low=Math.min(DV.low,S.y);
+  DV.up=vy>-1?DV.up+dt:0;
+  const drop=DV.y0-DV.low;
+  if(DV.up>.4||S.y>DV.low+4){                                 // pulled out
+    DV.on=false;DV.top=S.y;DV.ts=S.spd;
+    if(drop>=40&&S.spd-DV.s0>=12){link(Math.min(10,Math.floor(drop/20)));DV.armed=false;DV.low=S.y;}
+    return false;
+  }
+  return drop>=40;
+}
 function pass(a,centre){
-  a.rung=true;a.flash=1;store.arches++;
-  const pts=centre?3:1;gain(pts);pop('+'+pts);
+  a.rung=true;a.flash=1;
+  link(centre?3:1);
   Snd.note(a.note,(S.x-a.x)*.03);if(centre)setTimeout(()=>Snd.note(Math.min(a.note+2,7),0,.045),Snd.beat*500);
   Hap.go(centre?[8,40,8]:8);if(centre)once('needle','say.needle');
   const r=a.row;r.hit++;
-  if(r.n>1&&r.hit===r.n&&!r.done){r.done=true;store.rows++;gain(r.n);setTimeout(()=>{Snd.rowChord(r.notes);pop('+'+r.n);},700);say(tr('say.row'));}
-  Calmwell.save('soar',store);
+  if(r.n>1&&r.hit===r.n&&!r.done){                           // a whole row: 2 per arch, at its speed, on top of the arches
+    r.done=true;const p=Math.round(2*r.n*spdX());cPts+=p;showCount();
+    setTimeout(()=>{Snd.rowChord(r.notes);pop('+'+p);},700);
+  }
 }
 function step(dt,t){
   let ix=0,iy=0;
@@ -550,16 +594,20 @@ function step(dt,t){
   if(flapping){S.spd+=(17-S.spd)*Math.min(1,dt*2);flapCd-=dt;if(flapCd<=0&&began){flapCd=.85;Snd.flap();}}
   brushCd-=dt;flapLock-=dt;
   if(stam<3&&(stamT+=dt)>=3.5){stamT=0;stam++;showStam();}
-  let lift=0,th=false,st=false;
+  let lift=0,th=false,st=false,thO=null,stO=null;
   const kc=Math.floor(S.z/CL),near=[chunks.get(kc-1),chunks.get(kc),chunks.get(kc+1)].filter(Boolean);
   for(const c of near){
     for(const h of c.thermals){const r=Math.hypot(S.x-h.x,S.z-h.z);
-      if(r<h.r*1.3&&S.y<h.top){lift+=12*(1-sm(.4*h.r,1.3*h.r,r))*sm(0,60,h.top-S.y);th=th||r<h.r;}}
-    for(const s of c.streams)if(S.z>s.z0&&S.z<s.z0+s.len&&Math.abs(S.x-cx(S.z)-s.off)<10&&Math.abs(S.y-s.y0)<9){st=true;if(S.spd<58)S.spd+=(58-S.spd)*dt*1.2;}
+      if(r<h.r*1.3&&S.y<h.top){lift+=12*(1-sm(.4*h.r,1.3*h.r,r))*sm(0,60,h.top-S.y);if(r<h.r){th=true;thO=h;}}}
+    for(const s of c.streams)if(S.z>s.z0&&S.z<s.z0+s.len&&Math.abs(S.x-cx(S.z)-s.off)<10&&Math.abs(S.y-s.y0)<9){st=true;stO=s;if(S.spd<58)S.spd+=(58-S.spd)*dt*1.2;}
   }
   S.lift+=(lift-S.lift)*Math.min(1,dt*1.2);                   // lift fades in and out, it never kicks
   if(th&&!inTh&&began){Snd.thermal();once('th','say.thermal');}
   if(st&&!inSt&&began){Snd.stream();once('st','say.stream');}
+  if(began){
+    if(thO&&!thO.used){thO.used=true;link(2);}
+    if(stO&&!stO.used){stO.used=true;link(2);}
+  }
   inTh=th;inSt=st;
   const cp=Math.cos(S.pitch),pz0=S.z;
   let vy=S.spd*Math.sin(S.pitch)-1+S.lift;
@@ -593,6 +641,9 @@ function step(dt,t){
   const c0=cx(S.z),w=hw(S.z),wallD=Math.max(2,w+20-Math.abs(S.x-c0)),rim=terr(c0+w+WALL,S.z);
   const echo=clamp(1-wallD/150,0,1)*.7+.2,inside=S.y<rim?1:clamp(1-(S.y-rim)/40,0,1);
   Snd.update(S.spd,echo*inside);
+  const deep=began&&dive(dt);
+  if(cLinks){if(!(th||st||deep))clock-=dt;if(clock<=0)endCombo();}
+  clkEl.style.transform=`scaleX(${cLinks?clock/COMBO_T:0})`;
 }
 
 /* ---------- drawing ---------- */
@@ -666,8 +717,8 @@ addEventListener('keyup',e=>{const k=KEY[e.code];if(k)keys.delete(k);});
 addEventListener('blur',()=>keys.clear());
 
 /* ---------- shared UI ---------- */
-const showCount=()=>{$('#cnt').textContent=tr.n('points',score);};
-const showStats=()=>{$('#stats').textContent=store.best?tr('stats',{n:store.best}):'';};
+const showCount=()=>{$('#cntT').textContent=cLinks?tr('combo',{p:cPts,n:cLinks}):store.combo?tr('best',{n:store.combo}):'';};
+const showStats=()=>{$('#stats').textContent=store.combo?tr('stats',{n:store.combo}):'';};
 Calmwell.menu($('#cog'),{app:'soar',hap:Hap});
 Calmwell.panel($('#howB'),$('#how'));
 Calmwell.homeTitle($('#brand'));
@@ -675,7 +726,7 @@ showStats();showCount();
 tr.on(()=>{showStats();showCount();});
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
-  began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');document.body.classList.add('flying');showStam();say(tr('say.start'));
+  began=true;startT=now();DV.py=DV.top=S.y;DV.ts=S.spd;intro.classList.add('gone');hud.classList.add('on');document.body.classList.add('flying');showStam();say(tr('say.start'));
 };
 
 let last=now();

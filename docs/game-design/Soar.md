@@ -1,6 +1,6 @@
 # Soar
 
-*Arcade.* A first-person glide, as an eagle, over a desert canyon at dusk, threading old stone arches. It is an endless free flight with no timer, no fail state and no way to crash. The pleasure is in the movement, the low sun and a soundtrack that your flying joins in with. Points are a light layer on top. Polish title: Wzlot.
+*Arcade.* A first-person glide, as an eagle, over a desert canyon at dusk, threading old stone arches. It is an endless free flight with no timer, no fail state and no way to crash. The pleasure is in the movement, the low sun and a soundtrack that your flying joins in with. Combos are a light layer on top: spotting a chance for a long one and keeping it going. Polish title: Wzlot.
 
 ## How to play
 
@@ -37,23 +37,34 @@ Arches, thermals and wind streams appear only over the canyon floor, never on me
 | **Arch row** | 2 to 4 arches in a line. Their heights follow the melody they play. | 39% |
 | **Single arch** | One arch, one note. | 30% |
 | **Thermal** | A column of rising motes that lifts you high. | Only in sections without arches: one, sometimes two |
-| **Wind stream** | A ribbon of motes along the canyon that carries you up to 58 m/s. | Nearly every open section, about half of those with arches |
+| **Wind stream** | A ribbon of motes along the canyon that carries you up to 58 m/s. | Nearly every open section, most of those with arches (they make links easier to chain) |
 
 **Ruins** (pillars, colonnades, broken walls) are scenery. They and the arch stonework aren't solid: touching one is a soft brush that costs a little speed.
 
-## Points
+## Combos
 
-- Through an arch: **1**. Through its centre: **3**.
-- Every arch in a row: a **bonus equal to the number of arches** in it.
-- Missing an arch costs nothing.
+Arches, thermals, wind streams and dives are **links**. A combo is a chain of links where each comes within **3 s** of the last. It scores **its points × its number of links**, so long chains count far more than single moments. Things to fly through come in clusters with occasional gaps, so the play is spotting a good stretch and carrying speed through it. A combo can't go on forever.
 
-The top bar counts this flight's points. The only record shown is the best flight, on the intro screen.
+| Link | Points |
+| --- | --- |
+| Arch | 1, or 3 through its centre |
+| Thermal | 2, on entering its core |
+| Wind stream | 2, on entering it |
+| Dive | 1 per 20 m dropped (up to 10), paid on the pull-out |
+| Whole arch row | 2 per arch, on top of the arches; not a link of its own |
+
+- **Speed multiplies** each link's points: ×1 at cruise up to ×2 at 80 m/s.
+- **A dive** must lose at least 40 m and gain at least 12 m/s. The next one counts only after climbing 25 m, so small nose-down moves can't keep a combo going.
+- **The clock waits** while you're inside a thermal or a stream, and during a dive past 40 m. Riding a thermal to the top doesn't break the chain.
+- **Nothing is lost** by missing an arch, brushing stone or beating your wings. Only time ends a combo.
+
+The top bar shows the live combo ("Combo 18 × 3") with a thin line under it that shrinks as the 3 s run out, and otherwise the best combo. Only the best combo is saved; the intro shows it.
 
 ## Feedback to the player
 
 - Unflown arches glow faintly and breathe, so they can be spotted from afar; a flown one flares and fades.
-- Points rise and fade in the middle of the view.
-- A single message line gives the controls at the start, names the first thermal, wind stream and centre pass, and notes each completed row.
+- Each link's points rise and fade in the middle of the view. When a chain of two or more ends, its total shows there.
+- A single message line gives the controls at the start, names the first thermal, wind stream and centre pass, and notes a new best combo.
 - Phones vibrate on arch passes (twice for the centre), wing beats and brushes.
 
 ## Look
@@ -69,7 +80,7 @@ The view banks into turns and widens with speed. With reduced motion turned on, 
 Everything is meant to sound like one composition for a majestic flight at sundown: same key (G lydian), same tempo (72 bpm), same reverberant space.
 
 - **Music:** slow warm synth chords (Gmaj9, Bm11, Em9, D6/9) that fade in, joined by a soft frame drum and shaker, with an occasional high bell.
-- **Arches:** clean bells, pitched by the arch's height, so a row plays a short melody. A centre pass adds a second, higher bell; completing a row swells its notes into a chord.
+- **Arches:** clean bells, pitched by the arch's height, so a row plays a short melody. A centre pass adds a second, higher bell; completing a row swells its notes into a chord, and so does a new best combo.
 - **Thermals:** a warm synth swell on the current chord.
 - **Wind streams:** a wind swoop that crosses from left to right.
 - **Flight:** wind that rises with speed, soft wingbeats, a muted whoosh on a brush, and a canyon echo that grows near the walls and fades once you rise above them. The echo stays in time and in tune.
@@ -78,4 +89,4 @@ Music and wind follow the Ambient volume; the sounds you trigger follow Effects.
 
 ## Next step ideas (for review)
 
-- **Give a flight a goal**, such as a set flight length or a valley to reach, so that points lead somewhere.
+- **Targets in the air** (orbs or rings) as extra links, if streams and thermals turn out not to be enough.
