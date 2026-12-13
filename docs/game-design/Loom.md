@@ -48,7 +48,7 @@ Create, Mix and Jam are three views of the same song and transport, switched fro
 
 ### Create: write patterns
 
-The wheel and the five instruments (name, slots A to D, volume fader), with a **bench** for the selected instrument: sound chooser, **Bars** (Auto, 1, 2, 4), **Clear**, and **Pads / Steps**.
+The wheel and the five instruments (name, slots A to D, volume fader with a mute button under it), with a **bench** for the selected instrument: sound chooser, **Bars** (Auto, 1, 2, 4), **Clear**, and **Pads / Steps**.
 
 - **Pads:** play live; sliding across pads plays each one. Notes the pattern plays glow softly on their pads, distinct from your own presses.
 - **Keep:** you don't arm recording. Play while the song runs, and if you liked it, press Keep (it glows when there is something to keep). It *overdubs* into the selected slot and plays at once. Notes stay on the bars of the cycle you played them on, so a phrase begun on bar 3 sits in the second half of a 4-bar pattern. On an empty slot with Bars on Auto it picks 1, 2 or 4 bars from the phrase. It remembers up to the last four bars played on the current instrument; a full bar of silence or switching instrument starts a fresh take. **Fresh** forgets it by hand.
@@ -70,7 +70,7 @@ Five tall strips, each with its name (tap to mute, hold to solo) and slots. A sw
   - **Space:** higher adds a bigger, longer reverb.
   - **Stutter:** chops on the beat; higher is faster (1/4, 1/8, 1/16).
 
-Three master dials: **Room** (reverb), **Echo** and **Tilt** (dark to bright). Levels, tone and dials are saved with the song; mutes, solo and effects are performance only.
+Three master dials: **Room** (reverb), **Echo** and **Tilt** (dark to bright). Levels, tone and dials are saved with the song; mutes (shared with Create's buttons), solo and effects are performance only.
 
 ### Jam: play along
 

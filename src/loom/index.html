@@ -33,7 +33,14 @@
 .st{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding:7px;border:1px solid transparent;transition:border-color .4s}
 .st.focus{border-color:var(--edge)}
 .st .body{display:flex;gap:6px}
-.st .fad{width:20px;flex:none;cursor:ns-resize}
+.st .fcol{width:20px;flex:none;display:flex;flex-direction:column;gap:3px}
+.st .fad{flex:1;min-height:0;cursor:ns-resize}
+/* mute, under the slider and level with slot D; its touch area is wider than it looks */
+.st .mu{height:26px;padding:0;position:relative;color:var(--rule);border-color:#8a795c33}
+.st .mu::after{content:'';position:absolute;inset:-4px}
+.st .mu svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.2}
+.st .mu .x,.st .mu[aria-pressed=true] .w{display:none}.st .mu[aria-pressed=true] .x{display:inline}
+.st .mu[aria-pressed=true]{color:#ffedc7;border-color:var(--glow);background:#eda85c22}
 .st .nm{margin:-7px -7px 0;padding:12px 0 9px .1em;font-size:14px;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:var(--rule);cursor:pointer;white-space:nowrap;overflow:hidden}
 .st.focus .nm{color:var(--ink)}
 .slots{flex:1;min-width:0;display:grid;grid-template-columns:1fr;gap:3px}
@@ -136,7 +143,7 @@ body.boot #intro,body.boot #room,body.boot #hud>*{transition:none}
 /* phone: smaller type and controls; the stations as a tab row */
 @media (max-width:600px) and (max-aspect-ratio:23/20){
   #room{gap:10px;padding-bottom:calc(52px + env(safe-area-inset-bottom));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
-  #stations{gap:4px}.st{padding:4px 2px;gap:4px}.st .body{gap:3px}.st .fad{width:14px}.st .nm{margin:-4px -2px 0;padding:11px 0 8px;font-size:12px;letter-spacing:0}
+  #stations{gap:4px}.st{padding:4px 2px;gap:4px}.st .body{gap:3px}.st .fcol{width:16px;gap:2px}.st .mu{height:20px}.st .mu svg{width:12px;height:12px}.st .nm{margin:-4px -2px 0;padding:11px 0 8px;font-size:12px;letter-spacing:0}
   .slots{gap:2px}.slot{height:20px;font-size:10px}
   #bench{gap:8px}
   .bopts .barsS .lab{display:none}
@@ -429,7 +436,7 @@ const tr=Calmwell.i18n({en:{
   'how.6':'<b>Mix</b> plays the song: tap a name to mute it, hold it for solo, and turn the strips into Level, Tone or FX. On FX, pick an effect and hold a strip: higher is more, except for Muffle, where lower is more. <b>Jam</b> scrolls what is coming, so you can play along on a real instrument; <b>I\'ll play it</b> silences that part. Played something good on its keys? <b>Keep</b> adds it to the part; with I\'ll play it on, it replaces the part.',
   vCreate:'Create',vMix:'Mix',vJam:'Jam',metro:'Metronome',metroOn:'Metronome on.',metroOff:'Metronome off.',
   tone:'Tone',fx:'FX','fx.muffle':'Muffle','fx.echo':'Echo','fx.space':'Space','fx.stutter':'Stutter',echo:'Echo',tilt:'Tilt',
-  mMuted:'{t} muted.',mBack:'{t} back on.',soloOn:'Solo: {t}.',soloOff:'Solo off.',fxHint:'Hold a strip: higher is more (Muffle: lower).',
+  mute:'Mute {t}',mMuted:'{t} muted.',mBack:'{t} back on.',soloOn:'Solo: {t}.',soloOff:'Solo off.',fxHint:'Hold a strip: higher is more (Muffle: lower).',
   'fxSay.muffle':'Muffle: hold a strip to close it in.','fxSay.echo':'Echo: hold a strip to throw it into the echo.','fxSay.space':'Space: hold a strip to send it far away.','fxSay.stutter':'Stutter: hold a strip; higher chops faster.','fxSay.mixed':'Hold a strip to punch in its effect.',
   part:'Part',iplay:'I\'ll play it',iplayOn:'{t} is silent: the part is yours.',iplayOff:'{t} plays again.',patterns:'Patterns',
   key:'Key',myInst:'My instrument',easyKey:'Easy key',keyCap:'{t} {m} · {a}',noAcc:'no \u266f or \u266d',keySet:'Key: {k}.',nextC:'next {c}',jHow:'How',
@@ -481,7 +488,7 @@ const tr=Calmwell.i18n({en:{
   'how.6':'<b>Miks</b> to granie piosenki: stuknij nazwę, by wyciszyć instrument, przytrzymaj, by grał solo, a paski przełączaj między Głośnością, Barwą i Efektami. W Efektach wybierz efekt i przytrzymaj pasek: wyżej znaczy mocniej, tylko przy Stłum mocniej jest niżej. <b>Dżem</b> przewija to, co nadchodzi, żebyś mógł grać razem na prawdziwym instrumencie; <b>Zagram to</b> wycisza tę partię. Zagrało się coś dobrego na klawiszach? <b>Zachowaj</b> dokłada to do partii, a przy włączonym Zagram to zastępuje nią partię.',
   vCreate:'Stwórz',vMix:'Miks',vJam:'Dżem',metro:'Metronom',metroOn:'Metronom włączony.',metroOff:'Metronom wyłączony.',
   tone:'Barwa',fx:'Efekty','fx.muffle':'Stłum','fx.echo':'Echo','fx.space':'Głębia','fx.stutter':'Szatkuj',echo:'Echo',tilt:'Jasność',
-  mMuted:'{t}: wyciszone.',mBack:'{t}: znowu gra.',soloOn:'Solo: {t}.',soloOff:'Koniec solo.',fxHint:'Przytrzymaj pasek: wyżej znaczy mocniej (Stłum: niżej).',
+  mute:'Wycisz: {t}',mMuted:'{t}: wyciszone.',mBack:'{t}: znowu gra.',soloOn:'Solo: {t}.',soloOff:'Koniec solo.',fxHint:'Przytrzymaj pasek: wyżej znaczy mocniej (Stłum: niżej).',
   'fxSay.muffle':'Stłum: przytrzymaj pasek, by go przygasić.','fxSay.echo':'Echo: przytrzymaj pasek, by rzucić go w echo.','fxSay.space':'Głębia: przytrzymaj pasek, by odesłać go daleko.','fxSay.stutter':'Szatkuj: przytrzymaj pasek; wyżej tnie szybciej.','fxSay.mixed':'Przytrzymaj pasek, by włączyć jego efekt.',
   part:'Partia',iplay:'Zagram to',iplayOn:'{t} milknie: ta partia jest twoja.',iplayOff:'{t} znowu gra.',patterns:'Wzory',
   key:'Tonacja',myInst:'Mój instrument',easyKey:'Łatwa tonacja',keyCap:'{t} {m} · {a}',noAcc:'bez znaków',keySet:'Tonacja: {k}.',nextC:'potem {c}',jHow:'Jak',
@@ -622,7 +629,7 @@ function slotBtns(i){return [0,1,2,3].map(k=>{const b=document.createElement('bu
 const stEls=[];
 for(let i=0;i<5;i++){
   const s=document.createElement('div');s.className='st';s.dataset.i=i;
-  s.innerHTML=`<div class="nm" data-t="tr.${i}"></div><div class="body"><div class="slots"></div><div class="fad"></div></div>`;
+  s.innerHTML=`<div class="nm" data-t="tr.${i}"></div><div class="body"><div class="slots"></div><div class="fcol"><div class="fad"></div><button class="mu" aria-pressed="false"><svg viewBox="0 0 14 14"><path d="M1.5 5h2.5l3-2.8v9.6L4 9H1.5z"/><path class="w" d="M9.5 4.5q2 2.5 0 5"/><path class="x" d="M9 5l4 4M13 5l-4 4"/></svg></button></div></div>`;
   s.querySelector('.slots').append(...slotBtns(i));
   stEls.push(s);
 }
@@ -957,6 +964,8 @@ function pickSlot(i,k){
 stEls.forEach((s,i)=>{
   s.querySelector('.nm').onclick=()=>focusTrack(i);
   fader(s.querySelector('.fad'),()=>i);
+  /* mute is performance, as in Mix; here it also lifts a solo that is silencing this one */
+  s.querySelector('.mu').onclick=()=>{const was=M.muted(i);M.mute[i]=was?0:1;if(was&&M.solo!==i)M.solo=-1;M.apply();Hap.go(5);say(tr(was?'mBack':'mMuted',{t:tname(i)}));};
 });
 function fader(el,track){
   let d=null;
@@ -1239,7 +1248,8 @@ function pollDom(){
   setIf($('#metB'),'m',E.metro,v=>$('#metB').setAttribute('aria-pressed',String(v)));
   if(pane==='mix'){MX.poll();return;}
   if(pane==='jam'){JM.poll();return;}
-  stEls.forEach((s,i)=>{s.classList.toggle('focus',i===E.focus);s.classList.toggle('mute',M.muted(i));});
+  stEls.forEach((s,i)=>{const m=M.muted(i),b=s.querySelector('.mu'),lab=tr('mute',{t:tname(i)});s.classList.toggle('focus',i===E.focus);s.classList.toggle('mute',m);
+    if(b.getAttribute('aria-pressed')!==String(m))b.setAttribute('aria-pressed',m);if(b.getAttribute('aria-label')!==lab){b.setAttribute('aria-label',lab);b.title=lab;}});
   const f=E.focus;
   setIf($('#bName'),'t',tname(f),v=>$('#bName').textContent=v);
   if(!slid.densR){const v=String(Math.round(E.song.tracks[f].density*100));if($('#densR').value!==v)$('#densR').value=v;}

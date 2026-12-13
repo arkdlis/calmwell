@@ -62,7 +62,7 @@ const now=()=>(performance.now()-T0)/1000;
 
 /* ---------- palette: six warm-leaning hues pulled well apart in hue and lightness; rose runs to pink, plum to violet, olive to green ---------- */
 // The first six pairs are each a hue of their own. Later pairs repeat a hue and carry a sign on their lights
-// (1 cross, 2 ring, 3 saltire, 4 diamond) and a shaded core along their thread.
+// (1 spark, 2 ringed dot, 3 eight-point star, 4 crescent) and a shaded core along their thread.
 const HUE={ember:'#c2381c',cream:'#efe9da',rose:'#d9869f',glow:'#f2bc42',plum:'#7d5598',olive:'#6e8f4e'};
 const KIND=[['glow',0],['ember',0],['plum',0],['cream',0],['olive',0],['rose',0],['glow',1],['plum',2],['ember',3],['cream',4]];
 const PAL=KIND.map(k=>HUE[k[0]]),SIGN=KIND.map(k=>k[1]);
@@ -108,14 +108,15 @@ vec3 fog(vec2 p,vec2 bc,float R,float turb,out float rw){
 }
 float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
 const vec3 SHADE=vec3(.66,.5,.44);
-// the sign of a repeated hue, u in light radii
+// the sign of a repeated hue, a solid star shape; u in light radii
 float sign_(float k,vec2 u){
   if(k<.5)return 0.;
-  if(k>2.5&&k<3.5)u=vec2(u.x+u.y,u.x-u.y)*.7071;
-  vec2 a=abs(u);
-  if(k<1.5||(k>2.5&&k<3.5))return step(min(max(a.x-.17,a.y-.66),max(a.y-.17,a.x-.66)),0.);
-  if(k<2.5)return step(abs(length(u)-.47),.15);
-  return step(a.x+a.y,.62);
+  vec2 a=abs(u);float r=length(u);
+  if(k<1.5)return step(pow(a.x,.6)+pow(a.y,.6),pow(.86,.6));                  // four-point spark
+  if(k<2.5)return max(step(abs(r-.52),.11),step(r,.19));                       // ring round a dot
+  if(k<3.5){float t=atan(u.y,u.x)*2.;                                          // eight points, four long and four short
+    return step(r,.27+.47*pow(abs(cos(t)),8.)+.25*pow(abs(sin(t)),8.));}
+  return step(r,.64)*step(.52,length(u-vec2(.3,-.22)));                        // crescent
 }
 float threadD(vec2 f,int bits){
   vec2 c=vec2(.5);float d=bits==0?9.:length(f-c);
