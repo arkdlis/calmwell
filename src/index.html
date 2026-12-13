@@ -631,7 +631,7 @@ vec3 m11(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   o+=GLOW*.22*exp(-dot(u,u)/.025)*(1.+.15*sin(t*.9));
   return o;
 }
-/* 12 Soar: an eagle gliding across the sundown, long strips of fiery cloud round a low sun.
+/* 12 Soar: the sundown, long strips of fiery cloud round a low sun.
    Drawn as one brightness per pixel through the game's stone ramp. */
 vec3 sRamp(float v){   // night, ember, glow, cream
   vec3 A[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
@@ -655,15 +655,6 @@ vec3 m12(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   v=mix(v,.22+.50*lit+.30*smoothstep(.68,.82,cn),cl*.92);
   v=mix(v,max(v,.74),exp(-ds*ds*55.));
   v=mix(v,.97,step(ds,.13)*(1.-.35*cl));
-  /* the eagle: banking slowly, a lazy wingbeat now and then */
-  {vec2 c=vec2(-.12+.10*sin(t*.21),-.56+.04*sin(t*.37));
-   float bk=.14*cos(t*.21),cs=cos(bk),sn=sin(bk);vec2 q=mat2(cs,-sn,sn,cs)*(u-c);
-   float x=abs(q.x),sp=x/.22,flap=pow(max(sin(t*.5),0.),12.)*sin(t*7.);
-   float mid=-.07*sin(min(sp,1.)*2.1)*(1.+.7*flap)+.012*sp;
-   float up=mid-.017*(1.-.4*sp),dn=mid+.040*(1.-.65*sp);
-   bool wing=sp<1.&&q.y>up&&q.y<max(dn,up+e*1.2)&&!(sp>.74&&q.y>mid&&fract(x/(e*2.))>.55);
-   bool body=length(q*vec2(2.3,1.))<.045||length(q+vec2(0.,.05))<.017||(q.y>0.&&q.y<.082&&x<q.y*.36);
-   if(wing||body)v=.04;}
   vec3 pic=sRamp(floor(v*10.+bay)/10.);
   return mix(col,pic,step(bay+.001,edge));
 }
