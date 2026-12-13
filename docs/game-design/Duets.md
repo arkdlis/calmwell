@@ -16,17 +16,19 @@ A cue is a disc growing from a pad's centre at an even speed; play when it fills
 
 ## The groove
 
-Each groove is two interlocking lines plus a ground. You play the hand drum; your partner answers in your gaps on a tongue drum, so together you make one richer rhythm (as in Balinese kotekan). The partner's ground (low drum, bell, seeds) never stops and stays off your bass notes.
+Each groove is two interlocking lines plus a ground. You play the hand drum; your partner answers in your gaps on a tongue drum, so together you make one richer rhythm (as in Balinese kotekan).
 
-Your parts are meant to be fun on their own: each starts with a bass on the one, has only a few notes, and leaves room for yours.
+The three grooves are meant to sound like parts of one piece: the same ground runs under all of them (low drum on steps 3 and 11, bell on quarters, seeds), and the tongue lines open and close the same way. Your parts are meant to be fun on their own: each starts with a bass on the one, has only a few notes, and leaves room for yours.
 
 Steps are 0–15 within the bar. B bass, T tone, L low, H high, S slap.
 
-| Groove | Your part | Partner's tongue line | Ground |
-| --- | --- | --- | --- |
-| A: the djembe's home figure ("boom, tak-taka, boom, tak") | B0 T4 T6 B8 T12 | B3@2 D4@10 A4@14 F#4@15 | low drum 3, 11; bell on quarters |
-| B: 3-3-2 feel | B0 L6 H12 T14 | D4@3 A4@4 B3@8 D4@10 | low drum 4, 8; bell on off-beats |
-| C: a backbeat, second bass pushed late | B0 H4 B10 H12 L14 | D4@2 A4@6 F#4@8 D5@9 | low drum 6, 8; bell on eighths |
+| Groove | Your part | Partner's tongue line |
+| --- | --- | --- |
+| A: the djembe's home figure ("boom, tak-taka, boom, tak") | B0 T4 T6 B8 T12 | B3@2 D4@10 A4@14 F#4@15 |
+| B: 3-3-2 feel | B0 L6 H12 T14 | B3@2 D4@8 A4@10 F#4@15 |
+| C: B with low and high swapped, its second note on the beat | B0 H4 L12 T14 | as B |
+
+Two other pattern sets can be tried with `?set=2` (all three share one start and one ending) and `?set=3` (fewer notes), until one set is chosen.
 
 How the partner listens:
 

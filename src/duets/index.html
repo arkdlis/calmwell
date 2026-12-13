@@ -133,23 +133,34 @@ const HUE={ember:'#cc4f21',cream:'#e8dcc0',rose:'#c97b6b',glow:'#eda85c',plum:'#
 /* ---------- music ---------- */
 /* 16 steps to the bar. Parts are short figures with rests, never a steady pulse: your partner keeps that. */
 const BASE_BPM=88;
-/* Three short grooves, easy to keep, each two interlocking lines: your part on the hand drum, your partner's on the tongue drum, in each
-   other's gaps, so together they make one richer rhythm (as kotekan does). The ground (low drum, bell, seeds) avoids
-   your notes, so nothing doubles you. */
+/* Three short grooves from one piece. Each is two interlocking lines: your part on the hand drum, your partner's on the
+   tongue drum, in your gaps, so together they make one richer rhythm (as kotekan does). One ground runs under all
+   three (low drum, bell, seeds) and stays off your bass notes. Your parts stand on their own: each starts on the one
+   with a bass, keeps to a few notes you can feel, and leaves room to add your own. */
 const SECS=['A','B','C'];
-/* Your parts stand on their own: each starts on the one with a bass, keeps to a few notes you can feel, and leaves
-   room to add your own. Your partner's tongue line answers in the gaps, on the chord's notes. */
-const PARTS={
-  A:[['B',0],['T',4],['T',6],['B',8],['T',12]],                  // boom, tak-taka, boom, tak: the djembe's home figure
-  B:[['B',0],['L',6],['H',12],['T',14]],                         // boom on one, then low and high on the 3-3-2, a tone leading home
-  C:[['B',0],['H',4],['B',10],['H',12],['L',14]]                 // a backbeat: highs on two and four, the second bass pushed late
-};
 const NOTE={G3:196,B3:246.94,D4:293.66,Fs4:369.99,A4:440,Cs5:554.37,D5:587.33};
-const TONGUE={
-  A:[[NOTE.B3,2],[NOTE.D4,10],[NOTE.A4,14],[NOTE.Fs4,15]],
-  B:[[NOTE.D4,3],[NOTE.A4,4],[NOTE.B3,8],[NOTE.D4,10]],
-  C:[[NOTE.D4,2],[NOTE.A4,6],[NOTE.Fs4,8],[NOTE.D5,9]]
+/* the tongue lines open and close the same way, so the grooves sound related */
+const line4=(a,i,b,j)=>[[NOTE.B3,2],[a,i],[b,j],[NOTE.Fs4,15]];
+/* TRIAL: three pattern sets to compare, picked with ?set=1|2|3. Keep one and drop the rest. */
+const TRIALS={
+  1:{ // C is B with low and high swapped, its second note on the beat
+    A:[['B',0],['T',4],['T',6],['B',8],['T',12]],
+    B:[['B',0],['L',6],['H',12],['T',14]],
+    C:[['B',0],['H',4],['L',12],['T',14]],
+    tongue:{A:line4(NOTE.D4,10,NOTE.A4,14),B:line4(NOTE.D4,8,NOTE.A4,10),C:line4(NOTE.D4,8,NOTE.A4,10)}},
+  2:{ // one start and one ending (tone, tone); only the middle changes
+    A:[['B',0],['T',4],['T',6],['T',12],['T',14]],
+    B:[['B',0],['L',6],['T',12],['T',14]],
+    C:[['B',0],['H',4],['T',12],['T',14]],
+    tongue:{A:line4(NOTE.D4,8,NOTE.A4,10),B:line4(NOTE.D4,8,NOTE.A4,10),C:line4(NOTE.D4,8,NOTE.A4,10)}},
+  3:{ // roomier: the most space to add your own
+    A:[['B',0],['T',6],['B',8],['T',12]],
+    B:[['B',0],['L',6],['H',12]],
+    C:[['B',0],['H',8],['L',12]],
+    tongue:{A:line4(NOTE.D4,10,NOTE.A4,14),B:line4(NOTE.D4,8,NOTE.A4,10),C:line4(NOTE.D4,6,NOTE.A4,10)}}
 };
+const PARTS=TRIALS[new URLSearchParams(location.search).get('set')]||TRIALS[1];
+const TONGUE=PARTS.tongue;
 /* the calls: next groove, previous groove, solos. Each pair shares at most three notes, so they are hard to mix up. */
 const CALL=[['S',0],['S',3],['S',6],['S',8],['S',10],['B',12]];
 const PREV_CALL=[['B',0],['S',3],['S',6],['B',8],['S',10],['S',12]];
@@ -157,11 +168,10 @@ const SOLO_CALL=[['B',0],['B',3],['B',6],['S',8],['S',10],['S',12]];
 /* the record call: five tones, then a slap. The next bar you play becomes a groove your partner keeps. */
 const REC_CALL=[['T',0],['T',3],['T',6],['T',8],['T',10],['S',12]];
 const CALLS={next:CALL,prev:PREV_CALL,solo:SOLO_CALL,end:SOLO_CALL,rec:REC_CALL};
+const PULSE={doum:[[3,.045],[11,.05]],bell:[[0,.022],[4,.013],[8,.018],[12,.013]]};
 const GROUND={
   W:{doum:[[0,.05]],bell:[[0,.02],[8,.013]]},
-  A:{doum:[[3,.045],[11,.05]],bell:[[0,.022],[4,.013],[8,.018],[12,.013]]},
-  B:{doum:[[4,.04],[8,.06]],bell:[[2,.016],[6,.016],[10,.016],[14,.02]]},
-  C:{doum:[[6,.045],[8,.06]],bell:[[0,.02],[2,.01],[4,.014],[6,.01],[8,.018],[10,.01],[12,.014],[14,.01]]},
+  A:PULSE,B:PULSE,C:PULSE,
   X:{doum:[[0,.05],[8,.04]],bell:[[0,.02],[4,.012],[8,.016],[12,.012]]}
 };
 const WP=.05,WG=.10,WN=.16;            // perfect, good, near windows (s): generous
