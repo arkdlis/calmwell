@@ -314,6 +314,11 @@ const E={
   grow(i,d=1){const tr=T(i),k=tr.sel,seed=(tr.seeds[k]??(1+Math.random()*99999|0))+(d|0);
     change('grow',i,()=>{tr.slots[k]=gen(i,seed);tr.seeds[k]=seed;});arm(i);},
   seed(i){const t=T(i);return t.seeds[t.sel];},
+  /* Copy from: another slot's pattern (and its seed, so Grow's dial goes on from it) into the empty sel slot; a Bars set on it wins */
+  copy(i,from){const tr=T(i),k=tr.sel,p=tr.slots[from];if(from===k||!p||tr.slots[k])return false;
+    change('copy',i,()=>{const b=tr.len[k];tr.slots[k]=b&&p.bars!==b?fit(p,b):{bars:p.bars,notes:p.notes.map(x=>x.slice())};
+      tr.seeds[k]=b&&p.bars!==b?null:tr.seeds[from];if(!b)tr.len[k]=tr.len[from];});
+    arm(i);return true;},
   setDensity(i,v){setT('density',i,'density',v,tr=>{if(tr.seeds[tr.sel]!=null)tr.slots[tr.sel]=gen(i,tr.seeds[tr.sel]);});},
   setKnob(i,v){setT('knob',i,'knob',v,tr=>SN().setKnob(i,tr.knob));},
   setLevel(i,v){setT('level',i,'level',v,tr=>SN().setLevel(i,tr.level));},

@@ -55,6 +55,7 @@ The wheel and the five instruments (name, slots A to D, volume fader with a mute
 - **Clear** is held briefly, to avoid accidents; it empties the slot and returns Bars to Auto. To replace a pattern, Clear and Keep again.
 - **Steps:** a grid for placing notes by hand: tap to add or remove, hold to accent. Longer patterns are paged by bar, and the page follows playback.
 - **Grow new pattern** (in Steps) writes a pattern if the slot has no grown one and opens a **Seed** dial and **Density** slider. Each click of the dial is another variation; Density thins or fills the same idea.
+- **Copy from** (in Steps, beside Grow, on an empty slot) copies another slot of the same instrument, A to D, with its seed, so Grow's dial goes on varying the copy. A Bars already set on the empty slot wins.
 
 Generators are musical templates with seeded variation, with separate material for 4/4 and 6/4: drum grooves; progressions picked per mood; bass that follows the kick and walks into chord changes; arp shapes; and a lead that states a motif, answers it and returns, resting and landing on chord tones.
 

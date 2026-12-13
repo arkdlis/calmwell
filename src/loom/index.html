@@ -80,9 +80,11 @@
 @keyframes inv{50%{box-shadow:0 0 18px 2px #eda85c44;color:#fff}}
 @keyframes rip{0%{opacity:.7;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.18,1.5)}}
 #freshB,#growB{font-size:10px;letter-spacing:.2em;padding:0 10px 0 calc(10px + .2em);height:34px;color:var(--muted)}
-#growB{height:42px;padding:0 16px 0 calc(16px + .2em);font-size:11px;color:var(--ink);gap:8px}
-#growB::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
-#growB[aria-expanded=true]{border-color:var(--glow);color:#ffedc7}
+#growB,#copyB{height:42px;padding:0 16px 0 calc(16px + .2em);font-size:11px;color:var(--ink);gap:8px}
+#copyB{color:var(--muted)}
+#copyB[hidden]{display:none}
+#growB::after,#copyB::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+#growB[aria-expanded=true],#copyB[aria-expanded=true]{border-color:var(--glow);color:#ffedc7}
 /* Grow's popup: the seed dial and the density, dropping from the button like the sound list */
 #growP{position:fixed;z-index:9;background:var(--panel);border:1px solid var(--edge);padding:16px 18px 14px;display:flex;gap:22px;align-items:flex-end}
 #growP[hidden]{display:none}
@@ -150,6 +152,7 @@ body.boot #intro,body.boot #room,body.boot #hud>*{transition:none}
   #line{font-size:12px;letter-spacing:.08em;line-height:1.4;bottom:calc(10px + env(safe-area-inset-bottom))}
   .bopts button,#octG button{letter-spacing:.1em;padding:0 8px 0 calc(8px + .1em)}
   #bName{font-size:12px;letter-spacing:.24em}
+  #growB,#copyB{padding:0 10px 0 calc(10px + .1em);letter-spacing:.1em;font-size:10px}
   #kindle .seg button{font-size:10px;letter-spacing:.1em;padding:0 8px 0 calc(8px + .1em)}
 }
 /* a tight top bar: just "Loom", then no title at all, Undo as an arrow and closer buttons */
@@ -295,7 +298,7 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
     </div>
     <div class="bact">
       <div class="side" id="keepS"><button id="freshB" data-t="fresh" data-t-title="freshT"></button><button id="keepB" data-t="keep"></button></div>
-      <div class="side" id="growS" hidden><button id="growB" data-t="growIt" aria-haspopup="true"></button></div>
+      <div class="side" id="growS" hidden><button id="copyB" data-t="copyFrom" aria-haspopup="true" hidden></button><button id="growB" data-t="growIt" aria-haspopup="true"></button></div>
     </div>
     <div id="surf"></div>
     <div id="pages" hidden></div>
@@ -415,7 +418,7 @@ const tr=Calmwell.i18n({en:{
   'tr.0':'Drums','tr.1':'Bass','tr.2':'Chords','tr.3':'Arp','tr.4':'Lead',
   'knob.0':'Body','knob.1':'Warmth','knob.2':'Bloom','knob.3':'Shimmer','knob.4':'Air',
   seed:'Seed',density:'Density',level:'Level',pads:'Pads',steps:'Steps',keep:'Keep',clear:'Clear',
-  bars:'Bars',auto:'Auto',fresh:'Fresh',freshT:'Forget what you played and start fresh',growIt:'Grow new pattern',
+  bars:'Bars',auto:'Auto',fresh:'Fresh',freshT:'Forget what you played and start fresh',growIt:'Grow new pattern',copyFrom:'Copy from',copyBar:'{s} · 1 bar',copyBars:'{s} · {n} bars',patCopied:'Copied slot {f} into {s}.',
   clearAll:'Clear all',rekindle:'Rekindle',clearedAll:'Cleared every slot. Undo brings them back.',freshSaid:'Fresh start: Keep forgot what you played.',
   barOf:'Bar {b} of {n}',barsSet:['{t}: {n} bar.','{t}: {n} bars.'],barsAuto:'{t}: Keep picks 1, 2 or 4 bars.',
   kindle:'Kindle',kindleAgain:'Kindle again',keepThis:'Keep this',kBack:'Back','k.title':'Kindle a song',
@@ -430,7 +433,7 @@ const tr=Calmwell.i18n({en:{
   cleared:'Cleared slot {s} on {t}.',holdClear:'Hold Clear to empty the slot.',
   undid:'Undid {what} on {t}.',undidSong:'Undid {what}.',
   'u.keep':'Keep','u.clear':'Clear','u.steps':'a step','u.grow':'Grow','u.sound':'the sound','u.level':'the level','u.room':'Room','u.bars':'Bars','u.clearAll':'Clear all',
-  'u.density':'Density','u.wander':'Wander','u.mood':'the mood','u.metre':'the metre','u.tempo':'the tempo','u.kindle':'Kindle',
+  'u.density':'Density','u.wander':'Wander','u.mood':'the mood','u.metre':'the metre','u.tempo':'the tempo','u.kindle':'Kindle','u.copy':'Copy',
   kindled:'A new start: {mood}, {metre}, {bpm} a minute.',empty:'An empty loom. Play the pads and keep, or grow one in Steps.',
   welcome:'Welcome back. Press play.',
   'how.6':'<b>Mix</b> plays the song: tap a name to mute it, hold it for solo, and turn the strips into Level, Tone or FX. On FX, pick an effect and hold a strip: higher is more, except for Muffle, where lower is more. <b>Jam</b> scrolls what is coming, so you can play along on a real instrument; <b>I\'ll play it</b> silences that part. Played something good on its keys? <b>Keep</b> adds it to the part; with I\'ll play it on, it replaces the part.',
@@ -467,7 +470,7 @@ const tr=Calmwell.i18n({en:{
   'tr.0':'Perkusja','tr.1':'Bas','tr.2':'Akordy','tr.3':'Arpeggio','tr.4':'Melodia',
   'knob.0':'Ciało','knob.1':'Ciepło','knob.2':'Rozkwit','knob.3':'Połysk','knob.4':'Powietrze',
   seed:'Ziarno',density:'Gęstość',level:'Głośność',pads:'Pady',steps:'Kroki',keep:'Zachowaj',clear:'Wyczyść',
-  bars:'Takty',auto:'Auto',fresh:'Od nowa',freshT:'Zapomnij zagrane nuty i zacznij od nowa',growIt:'Wyhoduj nowy wzór',
+  bars:'Takty',auto:'Auto',fresh:'Od nowa',freshT:'Zapomnij zagrane nuty i zacznij od nowa',growIt:'Wyhoduj nowy wzór',copyFrom:'Kopiuj z',copyBar:'{s} · 1 takt',copyBars:'{s} · {n} takty',patCopied:'Skopiowano slot {f} do {s}.',
   clearAll:'Wyczyść wszystko',rekindle:'Rozpal na nowo',clearedAll:'Wyczyszczono wszystkie sloty. Cofnij je przywraca.',freshSaid:'Od nowa: Zachowaj nie pamięta już zagranych nut.',
   barOf:'Takt {b} z {n}',barsSet:['{t}: {n} takt.','{t}: {n} takty.','{t}: {n} taktów.'],barsAuto:'{t}: Zachowaj wybiera 1, 2 lub 4 takty.',
   kindle:'Rozpal',kindleAgain:'Rozpal jeszcze raz',keepThis:'Zostaw tę',kBack:'Wróć','k.title':'Rozpal piosenkę',
@@ -482,7 +485,7 @@ const tr=Calmwell.i18n({en:{
   cleared:'Wyczyszczono slot {s} ({t}).',holdClear:'Przytrzymaj Wyczyść, by opróżnić slot.',
   undid:'Cofnięto: {what} ({t}).',undidSong:'Cofnięto: {what}.',
   'u.keep':'zachowanie','u.clear':'czyszczenie','u.steps':'krok','u.grow':'wzrost','u.sound':'brzmienie','u.level':'głośność','u.room':'przestrzeń','u.bars':'liczba taktów','u.clearAll':'czyszczenie wszystkiego',
-  'u.density':'gęstość','u.wander':'wędrówka','u.mood':'nastrój','u.metre':'metrum','u.tempo':'tempo','u.kindle':'rozpalenie',
+  'u.density':'gęstość','u.wander':'wędrówka','u.mood':'nastrój','u.metre':'metrum','u.tempo':'tempo','u.kindle':'rozpalenie','u.copy':'kopiowanie',
   kindled:'Nowy początek: {mood}, {metre}, {bpm} na minutę.',empty:'Puste krosno. Zagraj na padach i zachowaj albo wyhoduj wzór w Krokach.',
   welcome:'Witaj z powrotem. Wciśnij Graj.',
   'how.6':'<b>Miks</b> to granie piosenki: stuknij nazwę, by wyciszyć instrument, przytrzymaj, by grał solo, a paski przełączaj między Głośnością, Barwą i Efektami. W Efektach wybierz efekt i przytrzymaj pasek: wyżej znaczy mocniej, tylko przy Stłum mocniej jest niżej. <b>Dżem</b> przewija to, co nadchodzi, żebyś mógł grać razem na prawdziwym instrumencie; <b>Zagram to</b> wycisza tę partię. Zagrało się coś dobrego na klawiszach? <b>Zachowaj</b> dokłada to do partii, a przy włączonym Zagram to zastępuje nią partię.',
@@ -990,6 +993,11 @@ $('#growB').onclick=()=>{const P=$('#growP'),b=$('#growB');if(!P.hidden){closeGr
   P.hidden=false;const r=b.getBoundingClientRect(),h=P.offsetHeight,w=P.offsetWidth;
   P.style.left=clamp(r.right-w,8,innerWidth-w-8)+'px';P.style.top=(r.top-6-h<8?r.bottom+6:r.top-6-h)+'px';
   b.setAttribute('aria-expanded','true');pop(closeGrow);};
+/* Copy from: on an empty slot, another slot of the same instrument */
+const copyFrom=()=>{const i=E.focus,k=E.state(i).sel;return [0,1,2,3].filter(j=>j!==k&&E.pattern(i,j));};
+$('#copyB').onclick=()=>{const i=E.focus,k=E.state(i).sel,L=copyFrom();
+  popMenu($('#copyB'),L.map(j=>{const n=E.pattern(i,j).bars;return tr(n===1?'copyBar':'copyBars',{s:LETTER[j],n});}),-1,x=>{
+    if(E.copy(i,L[x])){Hap.go(6);flareGo(.3);say(tr('patCopied',{f:LETTER[L[x]],s:LETTER[k]}));}});};
 /* the sound: a small list under the name, three sounds a track */
 const SND0=[['hand','soft','wood'],['round','pluck','hum'],['pad','keys','choir'],['tongue','kalimba','glass'],['reed','softlead','chime']];
 const sounds=i=>(Loom.sound.SOUNDS&&Loom.sound.SOUNDS[i])||SND0[i];
@@ -1255,6 +1263,7 @@ function pollDom(){
   if(!slid.densR){const v=String(Math.round(E.song.tracks[f].density*100));if($('#densR').value!==v)$('#densR').value=v;}
   /* above the surface: Keep with the pads, Grow with the steps */
   setIf($('#growS'),'side',view,()=>{$('#keepS').hidden=view!=='pads';$('#growS').hidden=view!=='steps';if(view!=='steps')closeGrow();});
+  const cp=view==='steps'&&!E.pattern(f,E.state(f).sel)&&copyFrom().length>0;setIf($('#copyB'),'cp',cp,v=>{$('#copyB').hidden=!v;if(!v&&$('#sndP')._btn===$('#copyB'))closeSnd();});
   const nb=E.bars(f)||E.pattern(f,E.state(f).sel)?.bars||0;for(const b of $('#barsG').children){const v=String(+b.dataset.v===nb);if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v);}
   setIf($('#sndB'),'t',soundName(f),v=>$('#sndB').textContent=v);
   const oc=f===4&&padCount(4)===8;setIf($('#octG'),'o',oc+'|'+oct,()=>{$('#octG').hidden=!oc;for(const b of $$('#octG button'))b.setAttribute('aria-pressed',String(+b.dataset.o===oct));});
