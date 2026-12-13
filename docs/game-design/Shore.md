@@ -20,7 +20,7 @@
 | Look | Right side: drag like a trackpad | Mouse, as in first-person games: a click on the island captures the pointer; Esc or a right click frees it |
 | Collect | Walk up to a glyph, within a few steps | The same |
 
-Looking follows the finger one to one, with slight acceleration: slow drags aim precisely, quick flicks turn 90 or 180 degrees. The mouse turns at a steady rate, with no extra acceleration. Begin captures the pointer straight away, so a mouse player is looking around from the first moment.
+A drag across the screen's width turns about 150 degrees, a little further on a quick swipe but never into a spin. Drag the look finger to the screen's edge and hold it there to keep turning smoothly, for as long as you like. The mouse turns at a steady rate, with no extra acceleration. Begin captures the pointer straight away, so a mouse player is looking around from the first moment.
 
 ## An island's arc
 
@@ -170,14 +170,5 @@ The aim is a new poem every time, with the archetypes taking turns. Progress is 
 ## Next step ideas (for review)
 
 - A small bird seen at a distance, as a silhouette that sometimes lands ahead of you.
-- High ground as a lookout: watch a gust cross the island and see where it catches.
-- The counter icon could glint as its glyph rings, tying each sound to a shape.
 - Pools that mirror the ruins too, not only the sky and the glyphs.
-- Mills: the nearest mill's sails slow down when you are close to a glyph.
 - Music per archetype beyond the glyphs' voices, and a footstep sound for each ground (grass, paving, sand).
-- Bridges or stepping stones over the river.
-
-## Open questions
-
-- Should the move to a new island wait for a tap, so you can stay and look around?
-- Polish title: "Brzeg"?
