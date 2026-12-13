@@ -123,6 +123,7 @@ Breath is a practice rather than a game and has its own layout, using only `calm
 - **Tablets are the main target.** Phones (Android Chrome) must be playable and look good, but may leave out a mode that doesn't suit a small screen. Desktop should work well too.
 - Pointer Events for all input, comfortable touch targets, no hover-only features. Mouse and keys are extras.
 - Holding (about 360 ms) can be a second action, with a visible button as the alternative.
+- No page zooms: pinch and double tap are off everywhere (shared CSS and JS), so text and targets must be big enough as they are.
 - Respect safe areas, block browser gestures over the play area, cap device pixel ratio at 2.
 - Render the scene at the dither grid, not at full resolution.
 - Check tablets in both orientations, then narrow (360 px) and short (landscape) phone screens. Resize and rotation keep the player's state.

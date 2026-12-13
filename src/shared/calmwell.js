@@ -43,6 +43,11 @@ const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const drop = k => { try { localStorage.removeItem(k); } catch (e) {} };
 
+/* ---------- no zoom ---------- */
+/* iOS Safari ignores touch-action for pinch, so its gesture events are cancelled; a trackpad pinch arrives as ctrl+wheel */
+for (const type of ['gesturestart', 'gesturechange']) addEventListener(type, e => e.preventDefault(), { passive: false });
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+
 /* ---------- per-app saves ---------- */
 function load(app, defaults = {}, legacy) {
   let saved = read(PREFIX + app);
