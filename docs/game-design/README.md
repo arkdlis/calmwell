@@ -11,8 +11,8 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Ripples | Listening | [Ripples.md](Ripples.md) |
 | Duets | Listening | [Duets.md](Duets.md) |
 | Resonance | Listening | [Resonance.md](Resonance.md) |
-| Umbra | Listening | [Umbra.md](Umbra.md) |
 | Grove | Thinking | [Grove.md](Grove.md) |
+| Umbra | Thinking | [Umbra.md](Umbra.md) |
 | Nonogram | Thinking | [Nonogram.md](Nonogram.md) |
 | Sweeper | Thinking | [Sweeper.md](Sweeper.md) |
 | Chains | Thinking | [Chains.md](Chains.md) |
