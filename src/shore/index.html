@@ -417,9 +417,9 @@ void main(){
   vec2 q=(frag-res*.5)/vec2(min(res.x,res.y*1.5)*.5,res.y*.36);
   s.x*=1.-veil*.6*exp(-dot(q,q)*1.4);                                    // a dark oval behind the intro text, in the palette
   vec3 col=ramp(floor(s.x*9.+bay)/9.,s.y);
-  float rr=length(frag-res*.5)/(min(res.x,res.y)*.62);
-  col*=dim*(1.-.42*pow(length(frag/res-.5)*1.25,2.));                    // vignette
-  col=mix(vec3(.09,.071,.055),col,step(bay+.001,clamp(shown*2.4-rr*.9,0.,1.)));   // dithered reveal from the centre
+  float rr=length(frag-res*.5)/length(res*.5);                           // 0 at the centre, 1 in the corners
+  col*=dim*(1.-veil*.42*pow(length(frag/res-.5)*1.25,2.));               // vignette on the intro only
+  col=mix(vec3(.09,.071,.055),col,step(bay+.001,clamp(shown*2.2-rr*1.1,0.,1.)));  // dithered reveal from the centre, reaching every corner
   col+=(hash(dc+fract(time))-.5)*.02;                                     // faint grain
   o=vec4(col,1);
 }`;
