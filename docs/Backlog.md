@@ -96,8 +96,8 @@ In suggested order. Each starts with a short written (in chat) spec you approve.
 
 ## Step 6: words (Solo, two runs)
 
-- [ ] **Message audit** (M): a table of every in-game message with keep, reword or drop. You approve it, then it's applied.
-- [ ] **Copy and Polish review** (M–L): descriptions, How to play and labels, rewritten to sound natural in Polish. Review as an English / Polish table before applying.
+- [x] **Message audit** (M): a table of every in-game message with keep, reword or drop. You approve it, then it's applied.
+- [x] **Copy and Polish review** (M–L): descriptions, How to play and labels, rewritten to sound natural in Polish. Review as an English / Polish table before applying.
 
 ## Step 7: experiments and research
 

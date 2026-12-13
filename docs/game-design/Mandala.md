@@ -48,7 +48,7 @@ Marks dim as their notes fade and flash as the playhead crosses them.
 
 ## Guidance
 
-The intro explains the three gestures. In play, a single line at the bottom says a few short things: to touch anywhere, then (after the first touch) that sliding and holding do something else, "It comes back around" on the first return, and "Cleared". While Hold is on, a line that stays says to turn it off to play.
+The intro explains the three gestures. In play, a single line at the bottom says a few short things: to touch anywhere, then (after the first touch) that sliding and holding do something else, and "It comes back around" on the first return. While Hold is on, a line that stays says to turn it off to play.
 
 Phones give a short buzz on each touch and another when the voice starts. The shared gear menu has haptics, mute, effects and ambient volume, and language (English / Polish).
 

@@ -11,7 +11,7 @@ The pond is a clock: one turn of the hand around the rim is one bar of four beat
 | Tap a note | Tap anywhere | Space |
 | Tap the low or high drum (Weave, two hands) | Left or right half of the screen | F or D / J or K |
 
-A word in the middle of the pond says whose turn it is (Listen, Echo, Play along, Keep going, Your part, Both hands, Together, Hold yours, Moved, Breathe). In the last two beats before the turn changes it counts down ("Echo in 2"), with a click leading into your turn.
+A word in the middle of the pond says whose turn it is (Listen, Echo, Play along, Keep going, Your part, Both hands, Together, Hold yours, Shifted, Breathe). In the last two beats before the turn changes it counts down ("Echo in 2"), with a click leading into your turn.
 
 The beat never stops between turns. **Pause** is in the top bar, and **Leave** appears while paused. Tapping the title also returns to the intro. Opening the settings or Timing, or hiding the tab, pauses too; resuming starts with a "Ready" bar, and an interrupted Keep going or Weave round starts over.
 
@@ -56,7 +56,7 @@ With one hand, your drum changes between levels so that both the slow and the bu
 
 Steve Reich style phasing. The bar has 12 even pulses (the clock shows 12 dots instead of eighths; about 300 ms apart, 62–68 bpm), and a seed shaker ticks each pulse. You and the drum play the same pattern: yours as circles on the outer ring, the drum's as squares on the inner one. Tap anywhere.
 
-A level opens with one bar of the drum alone, then runs in sections of two bars. In the first section you play together; at each new section the drum's copy moves one pulse later while you hold yours ("Shift in 2" counts it in, and its squares step round the ring). When the copies meet again, the level ends. How long that takes depends on the pattern: one that repeats every 3 pulses closes after 3 shifts, a full 12-pulse pattern after 12 (about 1½ minutes). Pitches repeat with the rhythm, so the meeting is a true unison.
+A level opens with one bar of the drum alone, then runs in sections of two bars. In the first section you play together; at each new section the drum's copy moves one pulse later while you hold yours ("Drum shifts in 2" counts it in, and its squares step round the ring). When the copies meet again, the level ends. How long that takes depends on the pattern: one that repeats every 3 pulses closes after 3 shifts, a full 12-pulse pattern after 12 (about 1½ minutes). Pitches repeat with the rhythm, so the meeting is a true unison.
 
 **Levels:** three short-cycle patterns, four 12-pulse patterns from sparse to dense, a melody on every pulse, then "you move" levels: the drum holds and you move one pulse later each section, with your stones always shown in advance. After the last, a quicker mix of the later ones. The dots under the pond are sections (lit if at least one of its two bars passed). At least 70% of bars in time opens the next level; otherwise it comes again 3 bpm slower (up to 8).
 

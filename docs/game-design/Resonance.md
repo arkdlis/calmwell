@@ -38,8 +38,8 @@ Every note on the plate rings and forms its figure, not only the target, so expl
 |---|---|---|
 | 0–2 | Target pattern shown as a dashed outline from the start | |
 | 3–8 | Outline appears only after 14 s | "No picture this time. Listen first." |
-| 9–14 | Outline only when you press Pattern | "The picture waits until you ask." |
-| 15+ | Same, and the pitch markers on the strip are hidden | "The markers fade. Trust your ear." |
+| 9–14 | Outline only when you press Pattern | "Tap Pattern if you want the picture." |
+| 15+ | Same, and the pitch markers on the strip are hidden | "The pitch markers are fading. Trust your ear." |
 
 The range also widens: targets are first drawn from the five lowest notes, with one more added for every two notes found, until all fourteen are in play at 18. The same note is never asked twice in a row.
 

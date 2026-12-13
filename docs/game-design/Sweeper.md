@@ -32,7 +32,7 @@ Clear every tile that isn't a mine. A number shows how many of the eight surroun
 ## Features
 
 - **Top bar:** back to the launcher, title, mines still unflagged (◌), the Mark toggle and settings.
-- **Message line** at the bottom: the opening prompt, mine hits, board clears (with its own line for a board with no mines hit) and new boards. The wording is deliberately reassuring.
+- **Message line** at the bottom: the opening prompt, mine hits, and board clears (with its own line for a board with no mines hit). The wording is deliberately reassuring.
 - **Nothing is saved.** No records, no board count; an unfinished board and the gentle ramp start over on each visit.
 - **Settings:** the shared Calmwell menu (haptics, sound, volumes, language).
 - **Haptics:** on supporting phones, light taps for clearing and flagging, a stronger buzz for a mine and a short pattern for a cleared board.

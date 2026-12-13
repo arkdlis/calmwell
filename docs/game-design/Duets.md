@@ -49,7 +49,7 @@ A call is a one-bar phrase. The change happens on the next one, marked by a deep
 - Recognition is forgiving: 5 of the 6 notes, each roughly in place. The calls share few notes so they are hard to confuse.
 - Calls work during the jam, but not during the count-in, the partner's own call, or the first bar after a change.
 - **The partner calls too**, so the music moves even if you never do: Next after 16 or 24 bars. Once you have called Next or Back yourself, it sometimes (40%) offers solos instead, never twice running. It plays its call on the tongue drum while your pads cue it so you can join in.
-- Announcements count down inside the circle ("Groove C in 4, 3, 2, 1"), or confirm your own call ("Groove C on the one"), with an arc closing toward the top.
+- Announcements count down inside the circle ("Groove C in 4, 3, 2, 1"), or confirm your own call ("Groove C next bar"), with an arc closing toward the top.
 
 ## Solos
 

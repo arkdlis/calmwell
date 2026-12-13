@@ -62,7 +62,7 @@ There are no counters, records or saves: nothing to keep up, only the game in fr
 
 ## Words
 
-The message line gives the controls at the start, says when the ball is lost, and every other round adds a short remark such as "New pattern. Take your time."
+The message line only gives the controls at the start; the screen shows the rest.
 
 ## Look
 

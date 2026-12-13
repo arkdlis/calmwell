@@ -53,9 +53,39 @@ Preview with `mise run serve`. Pushing to `main` deploys `src/` to GitHub Pages.
 
 - Plain, short, second person. Use the real names of things: tile, brick, row, ball.
 - Copy makes sense to someone who knows nothing about the project's history.
-- Feedback says what happened ("Puzzle solved.", "New note."), not how the player feels.
+- Feedback says what happened ("Puzzle solved.", "In tune."), not how the player feels.
 - Sentence case with periods; CSS sets titles and buttons in capitals.
 - All text goes through `Calmwell.i18n`, in English and Polish. Polish runs longer, so check narrow bars.
+
+**Vibe words.** A metaphor stays when the player can guess it from context or learns something from it: Kindle, Keep, Grow, Fresh, the spark and the empty loom, Loom's sound and pace names. Otherwise say what it does. Don't carry brainstorming language into the game ("The phases closed.", "Nicely woven.").
+
+**Messages** (the line at the bottom). A message earns its place only if it:
+
+- teaches a rule or control, at the moment it first matters;
+- explains a wait, or a change the player can't see;
+- warns of something they may not be looking at;
+- marks a real achievement, or closes a round.
+
+If the screen or a button already shows it (a muted icon, a filled dot, a new board), say nothing. One wording per message: no random variants.
+
+**Polish** is written as Polish, not translated word for word. Read it without the English beside it.
+
+- Say it the way a player would: "Teraz ty przesuwasz wzór", not "Przesuń się" (which means "move out of the way").
+- Never "gra gra". The program is "komputer".
+- No gendered forms about the player ("Rytm utrzymany.", not "Utrzymałeś rytm.").
+- Keep the English loanword where Polish players use it: Jam, slot, groove, pad.
+- One word per thing across a game, matching its name (Grove's "zagajnik", never also "gaj").
+
+| English | Polish |
+| --- | --- |
+| Tap | Stuknij |
+| Timing (correction) | Synchronizacja |
+| call (Duets) | zawołanie |
+| next bar | od następnego taktu (not "jedynka") |
+| brick layout (Breakout) | układ (wzór is a pattern to copy or match) |
+| Arcade | Zręcznościowe |
+| Fresh · Keep · Kindle | Od nowa · Zachowaj · Rozpal |
+| Loom | Krosno |
 
 ## Look
 

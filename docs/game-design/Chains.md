@@ -52,7 +52,7 @@ The grid adapts to the screen, from 5×6 up to 9×12, keeping orbs big enough fo
 
 ## Teaching
 
-The How to play sheet on the intro covers the rules. In play, a single message line at the bottom gives the basic instruction at the start, explains the first bloom and the first frost once each, and notes loops, shuffles and round changes.
+The How to play sheet on the intro covers the rules. In play, a single message line at the bottom gives the basic instruction at the start, explains the first bloom and the first frost once each, and says when it shuffles or a round is complete.
 
 ## Look
 
