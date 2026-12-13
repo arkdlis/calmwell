@@ -338,9 +338,7 @@ const Hap={on:true,lab:null,last:0,busy:0,
 Calmwell.menu($('#cog'),{hap:Hap,onMute:m=>Snd.muted=m});
 Calmwell.homeTitle($('#brand'));
 
-let sayT;
-function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
-  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+const say=Calmwell.line(lineEl);
 
 /* ---------- the loop ---------- */
 let began=false,paused=false,LT0=0,nextStep=0,events=[],layerId=0,firstReturn=false,lastPulse=-9,density=0;

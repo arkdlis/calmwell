@@ -86,7 +86,6 @@ body.session #hud{display:block}
 #word.on{opacity:.9}body.dim #word.on{opacity:.28}
 #line{top:calc(30% + env(safe-area-inset-top));font-size:clamp(14px,2.2vmin,17px);letter-spacing:.14em;line-height:1.4;text-wrap:balance}
 #word,#line{text-shadow:0 0 14px rgba(23,18,14,.95),0 0 4px rgba(23,18,14,.8)}
-#line.on{opacity:1}#line.half{opacity:.45}
 #clock{position:absolute;top:calc(18px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:var(--ink);font-size:12px;letter-spacing:.24em;opacity:.45;font-variant-numeric:tabular-nums;transition:opacity 2s}
 body.dim #clock{opacity:.22}
 #note{position:fixed;top:calc(46px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:12px;letter-spacing:.1em;color:var(--muted);opacity:0;transition:opacity 1s;pointer-events:none;padding:0 20px;z-index:6}
@@ -388,8 +387,8 @@ async function wake(on){
 let S=null;
 const V={dim:0,dimT:0,dimD:4,fade:1,fadeT:1,fadeD:3,end:0,endT:0,endD:6,mode:0,modeT:0,modeD:2.5};
 const to=(k,v,d)=>{V[k+'T']=v;V[k+'D']=d;};
-let lineT=[];
-function say(k){const l=$('#line');lineT.forEach(clearTimeout);l.textContent=t(k);l.className='on';lineT=[setTimeout(()=>l.className='half',4500),setTimeout(()=>l.className='',16000)];}
+const line=Calmwell.line($('#line'),{swap:0});
+const say=k=>line(t(k));
 function genBreaths(t0,tEnd,c,plan){
  const [i,h1,o,h2]=c.pat,P=i+h1+o+h2,oEnd=PLANS[plan].ease?o+1:o,out=[];let t=t0,n=0;
  for(;;){const f=c.ramp&&P>7.5&&n<5?7.5/P+(1-7.5/P)*n/5:1,p=Math.min(1,(t-t0)/(tEnd-t0)),oo=o+(oEnd-o)*p;
@@ -440,7 +439,7 @@ function show(id){['pausedO','endO','tap'].forEach(o=>$('#'+o).classList.toggle(
 function toIntro(){
  if(S){const s=S;teardown(s);S=null;}
  wake(0);show('');document.body.classList.remove('session','dim','touched');$('#intro').classList.remove('gone');$('#intro').inert=false;
- lineT.forEach(clearTimeout);$('#line').className='';to('fade',1,2);to('mode',0,2.5);to('dim',0,1.5);to('end',0,2);render();
+ line.clear();to('fade',1,2);to('mode',0,2.5);to('dim',0,1.5);to('end',0,2);render();
 }
 function stop(){
  if(!S)return;const s=S;

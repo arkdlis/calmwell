@@ -577,10 +577,7 @@ const Hap={on:true,lab:null,
 };
 
 /* ---------- the message line: shown for four seconds, dimmed for four, then gone. Each hint is said once ---------- */
-let sayT;
-function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
-  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;
-    sayT=setTimeout(()=>{lineEl.style.opacity=.45;sayT=setTimeout(()=>lineEl.style.opacity=0,4000);},4000);},300);}
+const say=Calmwell.line(lineEl,{swap:300});
 const seen={},once=k=>{if(!seen[k]){seen[k]=true;say(tr('say.'+k));}};
 
 /* ---------- travel: on rails, slow and steady, a few metres above the dunes. The view turns a little toward where you aim;
@@ -1002,7 +999,7 @@ function updateSky(dt,tc){
   sky.aur=aur;sky.ecl=ecl;sky.trail=trail;sky.trl=trl;sky.com=com;sky.day=day;linkAll=ecl>.4||N.phase==='great';
 }
 function onBar(e){
-  if(N.phase==='play'&&N.meter>=1&&!(stroke&&stroke.stars.length)){N.phase='great';N.gMade=false;ev=null;greatBegin(now());say(tr('say.great'));}
+  if(N.phase==='play'&&N.meter>=1&&!(stroke&&stroke.stars.length)){N.phase='great';N.gMade=false;ev=null;greatBegin(now());say(tr('say.great'),{keep:true});}
   else if(N.phase==='fade'&&e.at>=N.fadeT+BAR*2){                       // a new night, in a new key
     N.n++;N.meter=0;N.phase='play';N.half=false;N.combo=0;KEY=KEYS[N.n%KEYS.length];if(Snd.ac)Snd.retune();say(tr('say.night'));}
   if(N.phase==='sun')sky.flash=Math.max(sky.flash,still?.3:.8);        // light washes over the sand on each downbeat
@@ -1112,7 +1109,7 @@ function frame(){
   const t=now(),dt=Math.min(.05,t-last);last=t;
   const tc=Snd.clock();
   events.sort((a,b)=>a.at-b.at);while(events.length&&events[0].at<=tc)onBar(events.shift());
-  if(N.phase==='great'&&N.gMade&&!field.some(s=>s.con)){N.phase='sun';N.finBar=-1;skyEvent(true);replayFigure();}   // the figure is complete: the sun
+  if(N.phase==='great'&&N.gMade&&!field.some(s=>s.con)){N.phase='sun';N.finBar=-1;say.release();skyEvent(true);replayFigure();}   // the figure is complete: the sun
   else if(N.phase==='sun'&&!ev){N.phase='fade';N.fadeT=tc;}
   step(dt,t);ensureChunks(false);updateSky(dt,tc);render(t);
   updateField(dt,t);drawOverlay(t,tc,dt);

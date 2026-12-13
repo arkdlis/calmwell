@@ -34,7 +34,7 @@ In launcher order.
 No build step: a game is one `src/<id>/index.html` with inline CSS and JS (split into local scripts if it grows large, as Loom does).
 
 1. **Copy the closest game.** [`sweeper`](../../src/sweeper/index.html) or [`threads`](../../src/threads/index.html) for a flat board, [`soar`](../../src/soar/index.html) or [`umbra`](../../src/umbra/index.html) for a 3D scene. Keep the shell: the font link, the three shared files, `<body data-game="<id>">`, `#hud`, `#intro`, `#line`, `#nogl`, and the `Hap` (haptics) object, which each page carries itself.
-2. **Wire the shared parts:** `Calmwell.i18n`, `Calmwell.load` / `save`, `Calmwell.menu(gear, {app: '<id>', hap: Hap})`, `Calmwell.homeTitle(brand)`, and `Calmwell.panel` if there is a How to play sheet. Begin adds `gone` to `#intro` and `on` to `#hud`.
+2. **Wire the shared parts:** `Calmwell.i18n`, `Calmwell.load` / `save`, `Calmwell.menu(gear, {app: '<id>', hap: Hap})`, `Calmwell.homeTitle(brand)`, `Calmwell.line(lineEl)` for messages, and `Calmwell.panel` if there is a How to play sheet. Begin adds `gone` to `#intro` and `on` to `#hud`.
 3. **Name it** in `COMMON` in `calmwell.js`: `game.<id>.name`, `.kind` and `.desc`, in English and Polish. Kinds so far: Practice, Making, Listening, Thinking, Arcade.
 4. **Add it to the launcher** (`src/index.html`): an entry in `GAMES` (`id`, preview number `m`, tile note `f`, `zoom` for scene-like previews, `path`), a tile icon in `GLYPH[m]`, and a preview shader `m<m>()` with its branch in `motif()`.
 5. **Write its design doc** in `docs/game-design/<Game>.md` and add it to the table above.
@@ -98,6 +98,7 @@ IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and control
 - **Top bar:** back to the launcher, game title (returns to the game's intro), counters, a few game buttons, settings. Back and settings show on the intro too.
 - **Settings menu** (shared): haptics, sound, effects and ambient volume, language, reset progress. Don't duplicate these in the bar.
 - **Play area** centred and fitted between the bar and a short message line at the bottom. Fit, don't scroll.
+- **Message line** (`Calmwell.line`): full for 4 s, dimmed for 4 s, then gone. Only a goal or turn state stays until it no longer applies (the game passes `keep`).
 - **Popups and menus:** pressing the button that opened one closes it, unless the popup covers the button; its Close button is the way out then.
 
 Breath is a practice rather than a game and has its own layout, using only `calmwell.css`.

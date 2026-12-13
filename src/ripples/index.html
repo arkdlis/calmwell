@@ -366,9 +366,8 @@ let store=Calmwell.load('ripples',{total:0,echoed:0,bestRun:0,move:0,off:0},'cal
 const save=()=>{Calmwell.save('ripples',store);};
 
 /* ---------- words ---------- */
-let sayT;
-function say(s,delay=0){if(!s)return;setTimeout(()=>{lineEl.style.opacity=0;clearTimeout(sayT);
-  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);},Math.max(0,delay));}
+const line=Calmwell.line(lineEl);
+function say(s,delay=0){if(s)setTimeout(()=>line(s),Math.max(0,delay));}
 
 /* ---------- sound: the suite's sines and noise reverb, plus a tongue drum, chimes, a frame drum and a chant ---------- */
 const VOW={u:[[320,90,1],[800,110,.3],[2240,170,.1]],o:[[480,90,1],[830,110,.55],[2600,170,.1]],
@@ -731,8 +730,8 @@ function setRest(r,quiet){
   if(r){evQ=evQ.filter(e=>e.t<Snd.ac.currentTime+.02);expQ=[];Q=[];
     bars=bars.filter(b=>b.t0<hNow());if(mv){mv.last=null;mv.stage=0;mv.line=null;
       if(mv.type!=='echo'){mv.marks=[];drawDots();}}          // these rounds start over, so their dots do too
-    Snd.breathe(Snd.ac.currentTime,.0,1);if(!quiet)say(tr('say.pause'));}
-  else{nextBarT=Snd.ac.currentTime+.35;Q=[{role:'count',bpm:mv?mv.bpm:84,style:0,notes:[]}];}
+    Snd.breathe(Snd.ac.currentTime,.0,1);if(!quiet)line(tr('say.pause'),{keep:true});}
+  else{line.release();nextBarT=Snd.ac.currentTime+.35;Q=[{role:'count',bpm:mv?mv.bpm:84,style:0,notes:[]}];}
 }
 $('#rest').onclick=()=>{if(began)setRest(!resting);};
 
@@ -797,7 +796,7 @@ function toStart(){
   if(!began)return;
   if(!resting)setRest(true,1);
   began=false;calibrating=false;mv=null;bars=[];Q=[];expQ=[];evQ=[];run=0;$('#run').textContent=tr('run',{n:0});
-  $('#how').hidden=true;$('#tune').hidden=true;lineEl.style.opacity=0;
+  $('#how').hidden=true;$('#tune').hidden=true;line.clear();
   intro.classList.remove('gone');hud.classList.remove('on');underEl.classList.remove('on');fade(0,1.2);
   drawDots();showStats();$('#go').focus();
 }

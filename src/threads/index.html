@@ -498,9 +498,7 @@ function finish(){
   say(pick(tr.list('say.solved')));
   setTimeout(()=>{fade(0,1.4);setTimeout(()=>{loadPuzzle(store.n);fade(1,1.8);say(tr('say.new'));},1500);},3800);
 }
-let sayT;
-function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
-  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+const say=Calmwell.line(lineEl);
 
 $('#reset').onclick=()=>{if(!canPlay())return;drag=null;const any=paths.some(p=>p.length);paths=pairs.map(()=>[]);tC=pairs.map(()=>-99);hintC=-1;commit();if(any)Snd.cut();};
 $('#hint').onclick=()=>{

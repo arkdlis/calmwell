@@ -357,16 +357,8 @@ let call={notes:[],i:0,at:0,replayAt:0,ghost:0,showUntil:0,hintDelay:18};
 let dotFlash=-99,sealT=-99;
 const ripples=new Float32Array(16).fill(-99);let ripI=0;
 const pick=a=>a[(Math.random()*a.length)|0];
-/* a line stays fully readable for at least 5 s (longer for longer lines) before the next may replace it */
-let sayT,dimT,shownAt=-99,shownHold=0;
-function say(s){
-  clearTimeout(sayT);
-  const wait=Math.max(0,shownAt+shownHold-now());
-  sayT=setTimeout(()=>{
-    lineEl.style.opacity=0;
-    sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;shownAt=now();shownHold=Math.max(5,s.length*.11);
-      clearTimeout(dimT);dimT=setTimeout(()=>lineEl.style.opacity=.55,(shownHold+4)*1000);},500);
-  },wait*1000);}
+/* a line is left in full before the next may replace it, so a stage change isn't written over at once */
+const say=Calmwell.line(lineEl,{dim:.55,swap:500,settle:4});
 function addRipple(x,y,s){if(still)return;ripples.set([x,y,now(),s],ripI*4);ripI=(ripI+1)%4;}
 /* a step that comes due while the tab is hidden waits, and gets its delay again on return */
 let waiting=[];

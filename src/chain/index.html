@@ -663,11 +663,9 @@ function seedFrost(n){
 }
 
 /* ---------- words ---------- */
-let sayT;
 const seen={};
 function hintOnce(k,t){if(seen[k])return;seen[k]=1;setTimeout(()=>say(tr(t)),1800);}
-function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
-  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+const say=Calmwell.line(lineEl);
 
 /* ---------- animation ---------- */
 let busy=false,lastT=0;

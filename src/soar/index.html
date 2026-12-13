@@ -499,9 +499,7 @@ const Hap={on:true,lab:null,
 };
 
 /* ---------- message line and points ---------- */
-let sayT;
-function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
-  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+const say=Calmwell.line(lineEl);
 const popEl=$('#pop');
 function pop(s){popEl.textContent=s;popEl.classList.remove('go');void popEl.offsetWidth;popEl.classList.add('go');}
 

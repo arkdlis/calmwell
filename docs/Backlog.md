@@ -49,7 +49,7 @@ Shared to all: no stats left on the intro, and no "Reset progress" in the menu w
 ## Step 2: shared behaviour (Solo)
 
 - [x] **Menus close on a second press of their button** (S–M). Settings is the reference. Audit every menu, dropdown and sheet: Loom (view, sound, grow, part, FX, song), Nonogram size, Grove plant menu, How to play, Ripples Timing.
-- [ ] **Message line in three phases** (M): full (up to 4 s) → dimmed (up to 4 s) → hidden. Each page has its own `say()`, so move one version into `calmwell.js`. Lines that must stay (a goal or turn state) are marked as persistent. Behaviour only; dropping or rewording messages is step 6.
+- [x] **Message line in three phases** (M): full (up to 4 s) → dimmed (up to 4 s) → hidden. Each page has its own `say()`, so move one version into `calmwell.js`. Lines that must stay (a goal or turn state) are marked as persistent. Behaviour only; dropping or rewording messages is step 6.
 
 ## Step 3: curated games
 

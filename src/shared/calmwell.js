@@ -33,6 +33,8 @@
    UI         Calmwell.panel(btn, sheetEl, onChange?) wires a How-to-play sheet (.panel with a .close button) -> open(bool).
               Calmwell.menu(btn, options) turns btn (class .gear) into the settings menu every page shares -> open(bool),
               with open.isOpen(). Options are listed above menu().
+              Calmwell.line(el, options?) -> say(text, {keep}?) for a page's message line: full 4 s, dimmed 4 s, hidden.
+              keep: a goal or turn state, stays full until the next line, say.release() or say.clear().
               Calmwell.homeTitle(link, beforeLeave?) makes the HUD's game title lead back to the intro. */
 (() => {
 const PREFIX = 'calmwell:';
@@ -440,5 +442,24 @@ function panel(btn, el, onChange) {
   return open;
 }
 
-window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, menu, homeTitle, panel };
+/* ---------- message line ---------- */
+/* dim: opacity of the second phase. swap: ms to fade the old line out before the new one. settle: seconds a line is
+   left in full before the next may replace it (the next waits). The element needs its own opacity transition. */
+function line(el, { dim = .45, swap = 350, settle = 0 } = {}) {
+  let timer, shownAt = -Infinity, kept = false;
+  const set = o => el.style.opacity = o;
+  const fade = () => { timer = setTimeout(() => { set(dim); timer = setTimeout(() => set(0), 4000); }, 4000); };
+  function say(s, { keep = false } = {}) {
+    clearTimeout(timer); kept = keep;
+    timer = setTimeout(() => {
+      set(0);
+      timer = setTimeout(() => { el.textContent = s; set(1); shownAt = performance.now(); if (!keep) fade(); }, swap);
+    }, Math.max(0, shownAt + settle * 1000 - performance.now()));
+  }
+  say.clear = () => { clearTimeout(timer); kept = false; set(0); };
+  say.release = () => { if (kept) say.clear(); };
+  return say;
+}
+
+window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, menu, homeTitle, panel, line };
 })();

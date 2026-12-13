@@ -320,9 +320,7 @@ function finish(){
 
 /* ---------- words ---------- */
 const pick=a=>a[(Math.random()*a.length)|0];
-let sayT;
-function say(s){lineEl.style.opacity=0;clearTimeout(sayT);
-  sayT=setTimeout(()=>{lineEl.textContent=s;lineEl.style.opacity=1;sayT=setTimeout(()=>lineEl.style.opacity=.45,5000);},350);}
+const say=Calmwell.line(lineEl);
 function hudCount(){let f=0;if(st)for(let i=0;i<total;i++)if(st[i]>=2&&st[i]!==4)f++;
   $('#left').textContent=done&&generated?tx('left'):'◌ '+Math.max(0,mines-f);}
 
