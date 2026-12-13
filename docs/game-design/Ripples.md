@@ -9,7 +9,7 @@ The pond is a clock: one turn of the hand around the rim is one bar of four beat
 | Action | Touch / mouse | Keyboard |
 | --- | --- | --- |
 | Tap a note | Tap anywhere | Space |
-| Tap the left or right part (Weave, both hands) | Left or right half of the screen | F or D / J or K |
+| Tap the low or high drum (Weave, two hands) | Left or right half of the screen | F or D / J or K |
 
 A word in the middle of the pond says whose turn it is (Listen, Echo, Play along, Keep going, Your part, Both hands, Together, Hold yours, Moved, Breathe). In the last two beats before the turn changes it counts down ("Echo in 2"), with a click leading into your turn.
 
@@ -37,16 +37,16 @@ Play is a chain of numbered rounds, separated by one bar of rest with a rolled c
 
 ## Weave
 
-Two rhythms run at once on two drums, a low one and a high one, with the level's name ("3 against 4") said as it starts. The left-hand part sits on the inner ring and the right-hand part on the outer ring (so Swapped moves the high part inside). Your taps sound as the same drum the game played in Listen, so what you heard is what you play. With one hand the turn word names your drum ("Low drum", "High drum").
+Two rhythms run at once on two drums, a low one and a high one, with the level's name ("3 against 4") said as it starts. The low drum sits on the inner ring and the high drum on the outer ring. Your taps sound as the same drum the game played in Listen, so what you heard is what you play. With one hand the turn word names your drum ("Low drum", "High drum").
 
 Polyrhythms are harder than echoing, so Weave keeps every visual cue at all levels: your stones light up ahead of time, including in the Listen bar, while the game's upcoming stones stay dim; the hand never fades, and instead of the comet it is a line sweeping across both rings (Phases uses the same line). Under it the groove is only one soft drum beat a bar, with no shaker or rim clicks to pull against the two rhythms. **Hands**, on the intro under the mode cards with a line saying what it means, picks who plays what:
 
 | Hands | You play | The game plays |
 | --- | --- | --- |
-| Left | The low part, tapping anywhere | The high part |
-| Right (default) | The high part, tapping anywhere | The low part |
-| Both | Low on the left side, high on the right | Only a soft low part in your first bar, to help |
-| Swapped | High on the left side, low on the right | As Both |
+| One hand (default) | One drum, tapping anywhere; each level sets which | The other drum |
+| Two hands | Low drum with the left hand (left side), high with the right | Only a soft low part in your first bar, to help |
+
+With one hand, your drum changes between levels so that both the slow and the busy counts (the 5s and 6s too) come to you; a retried level keeps the same drum. Two hands get no Swapped option because the level list already flips most pairings (2:3 then 3:2, 3:4 then 4:3), which moves each count between your hands. Two hands also get slightly wider timing windows (see Judging).
 
 **Levels:** 2:3, 3:2, 3:4, a 2:3 figure, 4:3, a 3:4 figure, a 4:6 figure, 2:5, 3:5, a 3:5 figure, 4:5; after that a mix of the later ones at a quicker tempo. A figure keeps the two pulse grids but leaves notes out or adds a pickup, so the pairing sounds like a groove. Three good bars of four open the next level; otherwise the same level comes again, 4 bpm slower each time (up to 12). Tempo is 74–84 bpm by level.
 
@@ -69,7 +69,7 @@ A missed phrase in Echo is played again. After three tries it is skipped and a s
 - **Timing windows** are wide: within about 50 ms is perfect, 95 ms good, 165 ms near. Near still counts for partial credit and sounds muffled.
 - A phrase or bar passes at roughly 70%. One stray tap is free; more cost points.
 - Perfect taps add a faint shimmer to the chime, and a clean answer gets a brighter flourish.
-- With both hands in Weave, a well-timed tap on the wrong side still counts, as near.
+- With two hands in Weave every window is a quarter wider, since keeping two rhythms apart is harder and a near miss there would otherwise sound muffled too often. A well-timed tap on the wrong side still counts, as near.
 - The game leans slightly towards your own feel as you play, so a consistent small lag is absorbed.
 
 ## Timing offset
@@ -87,7 +87,7 @@ There are no levels to pick. Each passed phrase or bar counts towards the mode's
 | 3 | 16 | The game's stones show only as they sound (the low Weave part is still shown in advance) |
 | 4 | 30 | The hand fades too: keep time inside |
 
-Each new stage is announced with one line. Practice passes don't count. Weave always stays at stage 1. With sound muted, the hand never fades. Tempo stays unhurried (80–92 bpm), with more variety after the first rounds.
+Each new stage is announced with one line. Practice passes don't count. Weave always stays at stage 1. Phases has many bars per level, so its stages follow levels cleared instead of passes: stage 2 from level 6, 3 from level 9, and the hand only fades in the mix after level 10. With sound muted, the hand never fades. Tempo stays unhurried (80–92 bpm), with more variety after the first rounds.
 
 ## Options
 
