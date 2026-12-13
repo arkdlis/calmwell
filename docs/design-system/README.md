@@ -83,7 +83,7 @@ CSS variables, from `calmwell.css`:
 | `--edge` | `#8a795c55` | Quiet borders: buttons, panels |
 | `--panel` | `#17120ef2` | Menus and sheets over the scene |
 
-Where a game needs several kinds of thing (orbs, threads, drums), it takes them from these hues, defined in the page's JS rather than as CSS variables: `ember`, `glow`, cream `#e8dcc0`, rose `#c97b6b`, plum `#8a4f6e`, olive `#857f45`. Duets and Loom lighten plum to `#a8627f` and olive to `#9a9350`. Warm white `#ffedc7` is the brightest highlight.
+Where a game needs several kinds of thing (orbs, threads, drums), it takes them from these hues, defined in the page's JS rather than as CSS variables: `ember`, `glow`, cream `#e8dcc0`, rose `#c97b6b`, plum `#8a4f6e`, olive `#857f45`. Duets and Loom lighten plum to `#a8627f` and olive to `#9a9350`, and Threads pushes its hues further apart. Warm white `#ffedc7` is the brightest highlight.
 
 Stay within this family. Tell kinds apart by texture, shape and lightness together, not hue alone, and don't let one stand out much brighter than the rest.
 

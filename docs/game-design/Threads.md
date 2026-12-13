@@ -45,7 +45,7 @@ Shows one correct thread as a faint ghost for about two seconds, preferring a pa
 The whole screen is one dithered picture: a slow fog of night, ember and glow rings behind a square board of dark, softly rimmed cells. The fog is restless on an empty board and settles as squares fill.
 
 - **Lights** are glass beads that bend and reflect the fog behind them, breathing gently.
-- **Pairs** use warm hues only (glow, ember, rose, plum, cream, olive), so they are told apart by hue, lightness and a texture together: solid, grain (fine checker) or dusk (shaded). The most distinct combinations are used first, since small boards need only those.
+- **Pairs** use six hues pulled well apart: gold, ember, violet, cream, green and pink (rose runs to pink, plum to violet and olive to green, a step outside the usual warm family so that a full board stays readable). The first six pairs each have a hue of their own, and small boards need only those. Later pairs repeat a hue and are marked with a sign on both lights (cross, ring, saltire or diamond) and a shaded core along the thread.
 - **A joined thread** brightens, sends ripples through the fog from both lights, and carries a pulse of light along its length.
 - **Solving** lights up every thread and sends a ring of light outward, then the board dissolves and the next one fades in.
 

@@ -42,14 +42,14 @@
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   'reset.btn':'Reset', 'reset.title':'Remove every thread from this puzzle', hint:'Hint', 'hint.title':'Show one correct thread',
-  how:'Drag from a light to its partner of the same colour.<br>Threads can’t cross: drawing over another thread cuts it.<br>The puzzle is done when every square holds a thread. Hint shows one correct thread.',
+  how:'Drag from a light to its partner: the same colour and sign.<br>Threads can’t cross: drawing over another thread cuts it.<br>The puzzle is done when every square holds a thread. Hint shows one correct thread.',
   'say.empty':'Every pair is joined, but some squares are still empty.', 'say.solved':['Puzzle solved.','All squares covered.','Every thread in place.'],
   'say.new':'New puzzle.', 'say.hint':['Hint: one correct thread.'], 'say.start':'Drag from a light to its partner.',
   stats:'Puzzles solved {n}'
 },
  pl:{
   'reset.btn':'Wyczyść', 'reset.title':'Usuń wszystkie nici z tej łamigłówki', hint:'Podpowiedź', 'hint.title':'Pokaż jedną poprawną nić',
-  how:'Przeciągnij od światła do jego pary w tym samym kolorze.<br>Nici nie mogą się krzyżować: przeciągnięcie po innej nici ją przecina.<br>Łamigłówka jest gotowa, gdy każde pole ma nić. Podpowiedź pokazuje jedną poprawną nić.',
+  how:'Przeciągnij od światła do jego pary: ten sam kolor i znak.<br>Nici nie mogą się krzyżować: przeciągnięcie po innej nici ją przecina.<br>Łamigłówka jest gotowa, gdy każde pole ma nić. Podpowiedź pokazuje jedną poprawną nić.',
   'say.empty':'Wszystkie pary są połączone, ale niektóre pola są wciąż puste.', 'say.solved':['Łamigłówka rozwiązana.','Wszystkie pola zapełnione.','Każda nić na miejscu.'],
   'say.new':'Nowa łamigłówka.', 'say.hint':['Podpowiedź: jedna poprawna nić.'], 'say.start':'Przeciągnij od światła do jego pary.',
   stats:'Rozwiązane łamigłówki {n}'
@@ -60,13 +60,12 @@ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0=performance.now();
 const now=()=>(performance.now()-T0)/1000;
 
-/* ---------- palette: the warm Calmwell hues of Chain, spread in lightness (L* about 40 to 87; olive sits low and leans green so it never reads as a dim cream) ---------- */
-// Pairs are told apart by hue, lightness and a dither texture together: hues close in lightness never share a texture.
-// Texture: 0 solid, 1 grain (a fine two-tone checker), 2 dusk (lights: the lower half dissolves into shade; threads: a shaded core).
-// The first kinds are the most distinct, since small weaves use only those.
-const HUE={ember:'#cc4f21',cream:'#e8dcc0',rose:'#c97b6b',glow:'#eda85c',plum:'#8a4f6e',olive:'#857f45'};
-const KIND=[['glow',0],['ember',1],['rose',2],['plum',0],['cream',1],['olive',0],['glow',2],['plum',2],['glow',1],['cream',2]];
-const PAL=KIND.map(k=>HUE[k[0]]),TEX=KIND.map(k=>k[1]);
+/* ---------- palette: six warm-leaning hues pulled well apart in hue and lightness; rose runs to pink, plum to violet, olive to green ---------- */
+// The first six pairs are each a hue of their own. Later pairs repeat a hue and carry a sign on their lights
+// (1 cross, 2 ring, 3 saltire, 4 diamond) and a shaded core along their thread.
+const HUE={ember:'#c2381c',cream:'#efe9da',rose:'#d9869f',glow:'#f2bc42',plum:'#7d5598',olive:'#6e8f4e'};
+const KIND=[['glow',0],['ember',0],['plum',0],['cream',0],['olive',0],['rose',0],['glow',1],['plum',2],['ember',3],['cream',4]];
+const PAL=KIND.map(k=>HUE[k[0]]),SIGN=KIND.map(k=>k[1]);
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);   // the shader works in display values, like the fog constants
 
 /* ---------- shaders ---------- */
@@ -84,7 +83,7 @@ uniform vec2 sres,org;
 uniform float D,C,N,gap,time,ftime,mot,shown,calm,solvedT,hintC,hintT;
 uniform vec4 tip,rip[4];
 uniform vec3 pal[10];
-uniform float tex[10];
+uniform float sgn[10];
 uniform float emptyT;
 uniform highp sampler2D st,sol;
 out vec4 o;
@@ -108,13 +107,15 @@ vec3 fog(vec2 p,vec2 bc,float R,float turb,out float rw){
   return f+GLOW*rw*.4;
 }
 float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
-// a kind's texture: 1 where a dither cell takes the warm shade. dusk is the lower half on a light (u in radii, y down)
-// and the inner half of a thread (core: 0 at its axis, 1 at its edge)
 const vec3 SHADE=vec3(.66,.5,.44);
-float pat(float k,vec2 dc,float bay,vec2 u,float core,bool light){
+// the sign of a repeated hue, u in light radii
+float sign_(float k,vec2 u){
   if(k<.5)return 0.;
-  if(k<1.5)return step(.5,mod(dc.x+dc.y,2.));
-  return light?step(bay+.001,smoothstep(-.15,.75,u.y)):step(core,.5)*step(bay+.001,.6);
+  if(k>2.5&&k<3.5)u=vec2(u.x+u.y,u.x-u.y)*.7071;
+  vec2 a=abs(u);
+  if(k<1.5||(k>2.5&&k<3.5))return step(min(max(a.x-.17,a.y-.66),max(a.y-.17,a.x-.66)),0.);
+  if(k<2.5)return step(abs(length(u)-.47),.15);
+  return step(a.x+a.y,.62);
 }
 float threadD(vec2 f,int bits){
   vec2 c=vec2(.5);float d=bits==0?9.:length(f-c);
@@ -130,9 +131,9 @@ float fogLum(vec3 F){return smoothstep(.06,.72,dot(F,vec3(.2126,.7152,.0722)));}
 vec3 glass(vec3 c,vec3 pc,vec2 u,float d,vec3 F,vec3 Fi,vec3 Fo){
   float li=fogLum(Fi),dl=li-fogLum(F),lp=smoothstep(.6,.85,dot(pc,vec3(.2126,.7152,.0722)));
   if(dl<0.)dl*=1.-.8*lp;                        // light kinds (cream) barely darken, so they never drift toward olive
-  c*=1.+.6*dl+.1*(li-.5)*(1.-lp);
+  c*=1.+.25*dl+.04*(li-.5)*(1.-lp);
   float fr=pow(smoothstep(.45,1.,d),2.)*(.55-.45*u.y);
-  return c+Fo*.3*fr;
+  return c+Fo*.14*fr;
 }
 void main(){
   vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y));
@@ -161,7 +162,7 @@ void main(){
     vec3 cell=vec3(.125,.088,.076)+F*.10+GLOW*.03*(1.-d0);
     cell+=GLOW*.12*smoothstep(-D*1.7,0.,sd);
     cell+=GLOW*.10*exp(-pow((d0-.5)*5.,2.))*rw;
-    vec3 pc=cid>0?pal[cid-1]:vec3(0);float tk=cid>0?tex[cid-1]:0.;
+    vec3 pc=cid>0?pal[cid-1]:vec3(0);float sk=cid>0?sgn[cid-1]:0.;
     if(cid==0){float ea=time-emptyT;if(ea>0.&&ea<4.)cell+=GLOW*.22*(.5+.5*cos(ea*4.7))*exp(-ea*.9)*(1.-d0);}
     if(cid>0&&!ep)cell+=pc*.05;
     vec3 cc=mix(mix(col,BG,.6),cell,step(sd,0.));
@@ -188,7 +189,7 @@ void main(){
         float appear=step(bay+.001,clamp((time-tP)*9.,0.,1.));
         float a=clamp((w-dd)/e+.5,0.,1.)*appear;
         float sh=floor((.66+.34*clamp(1.-dd/w,0.,1.))*4.+bay)/4.;
-        vec3 core=pc*sh*lit*mix(vec3(1),SHADE,pat(tk,dc,bay,vec2(0),dd/w,false));
+        vec3 core=pc*sh*lit*mix(vec3(1),SHADE,step(.5,sk)*step(dd/w,.5)*step(bay+.001,.7));
         core+=(GLOW*.45+pc*.3)*fl+pc*.42*pulse+GLOW*.12*pulse;
         core+=GLOW*.3*exp(-max(time-tP,0.)*7.)*appear;
         core*=.9+.2*fogLum(F);                          // the fog's light runs along the thread too
@@ -199,13 +200,16 @@ void main(){
         float br=1.+.06*sin(time*1.1*mot+float(cid)*1.7);
         vec2 u=(f-.5)/.31;float z=sqrt(max(1.-dot(u,u),0.));
         float sh=floor((.5+.5*z)*4.+bay)/4.;                                  // shading in four dithered tones, as in Chain
-        vec3 orb=pc*sh*br*(1.+.25*fl+.3*sb)*mix(vec3(1),SHADE,pat(tk,dc,bay,u,0.,true));
+        vec3 orb=pc*sh*br*(1.+.25*fl+.3*sb);
         orb+=pc*.28*smoothstep(.7,.97,length(u));                             // lit inner rim
         vec2 op=(f-.5)*C,oc=p-op;float rw2;
         vec3 Fi=fog(oc-op*4.,bc,R,1.-.75*calm,rw2),Fo=fog(oc+op*2.2,bc,R,1.-.75*calm,rw2);
         orb+=vec3(1.,.95,.86)*.12*(.4+1.2*fogLum(Fo))*exp(-dot(u+vec2(.34,.4),u+vec2(.34,.4))*7.);
         orb=glass(orb,pc,u,length(u),F,Fi,Fo);
         orb/=max(1.,max(orb.r,max(orb.g,orb.b)));
+        // the sign sits on top, flat: dark on a light hue, cream on a deep one
+        vec3 ink=dot(pc,vec3(.2126,.7152,.0722))>.5?BG:vec3(.98,.95,.87);
+        orb=mix(orb,ink,sign_(sk,u));
         float a=clamp((.31-d0)/e+.5,0.,1.);
         cc=mix(cc,orb,a);
       }
@@ -244,10 +248,10 @@ function program(fs,names){
   }
   gl.linkProgram(p);const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SC=program(FS_SCENE,['sres','org','D','C','N','gap','time','ftime','mot','shown','calm','solvedT','hintC','hintT','tip','rip','pal','tex','emptyT','st','sol']);
+const SC=program(FS_SCENE,['sres','org','D','C','N','gap','time','ftime','mot','shown','calm','solvedT','hintC','hintT','tip','rip','pal','sgn','emptyT','st','sol']);
 const CP=program(FS_COMP,['res','sres','px','D','scene']);
 gl.useProgram(SC.p);gl.uniform1i(SC.u.st,0);gl.uniform1i(SC.u.sol,1);
-gl.uniform3fv(SC.u.pal,new Float32Array(PAL.flatMap(rgb)));gl.uniform1fv(SC.u.tex,new Float32Array(TEX));
+gl.uniform3fv(SC.u.pal,new Float32Array(PAL.flatMap(rgb)));gl.uniform1fv(SC.u.sgn,new Float32Array(SIGN));
 gl.useProgram(CP.p);gl.uniform1i(CP.u.scene,2);
 const mkTex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
   for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);return t;};
