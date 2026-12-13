@@ -66,7 +66,7 @@ Domination is checked by game rules rather than by handing the player more seeds
 
 - Each island a side holds beyond three slows all of that side's growth. The same applies to rivals.
 - Seeds orbiting a grower speed it up a little, so massing and spending is a real choice.
-- Each island caps how many seeds it supports; a swarm larger than your land can feed slowly fades.
+- Each island caps how many seeds it supports; a swarm larger than your land can feed slowly fades. This keeps a level left running bounded: in a simulated 10 minutes an idle player held about 30 seeds against about 80 rival seeds (rivals settle every free island, including the home row's), and a strong player given 200 extra seeds settled back to about 65.
 - When rivals hold twice your land, they raid less and put off expanding and the tide.
 - A fallen island lies fallow for a while: rivals can't resettle it, and a tree planted there stays dormant until it recovers.
 - **Heart warm-up:** when you are badly outnumbered (rivals have more seeds and you are nearly out, or you just lost an island while holding little), a "Warm the Heart" button appears beside it for a while. Pressing it sends three warm waves across the map, 1.4 s apart, taking 20%, 20% and then 35% of the rival seeds they reach; your own seeds are untouched and planets cast gaps in the waves, as with novas. Then for 30 s the Heart grows three times faster and wears rivals down harder. It can be offered again 80 s after it ends. When the rivals are the ones losing, nothing helps them.
