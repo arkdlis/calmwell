@@ -47,17 +47,20 @@ Arches, thermals and wind streams are **links**. A combo is a chain of links whe
 
 | Link | Points |
 | --- | --- |
-| Arch | 1, or 3 through its centre |
-| Thermal | 2, on entering its core |
-| Wind stream | 2, on entering it |
-| Whole arch row | 2 per arch, on top of the arches; not a link of its own |
+| Arch | 10, or 30 through its centre |
+| Thermal | 20, on entering its core |
+| Wind stream | 20, on entering it |
+| Whole arch row | 20 per arch, on top of the arches; not a link of its own |
+| Stream ride | 20 for each second held in the same stream, which takes some steering; not a link of its own |
 
-- **Speed multiplies** each link's points: ×1 at cruise up to ×2 at 80 m/s.
+- **Speed multiplies** all points: ×1 at cruise up to ×2 at 80 m/s, rounded to steps of 5 so the numbers stay round.
 - **The clock waits** while you're inside a thermal or a stream. Riding a thermal to the top doesn't break the chain.
 - **Dives don't score.** In later flight, big drops are rare and long slow ones are hard to tell from cruising. Dives are still how you gain speed, and speed multiplies.
 - **Nothing is lost** by missing an arch, brushing stone or beating your wings. Only time ends a combo.
 
-The top bar always shows the best combo. Right below it, slightly larger, are the live combo ("Combo 18 × 3"), a thin line that shrinks as the 3 s run out, and a short log of what scored and why ("+3 Arch centre", "+8 Whole row", "Combo 54", "New best"). The log sits at the edge of the view, where its movement catches the eye without pulling it from the flight. Only the best combo is saved; the intro shows it too.
+The top bar always shows the best combo. Right below it, slightly larger, are the live combo ("Combo 18 × 3"), a thin line that shrinks as the 3 s run out, and a short log of what scored and why ("+30 Arch centre", "+80 Whole row", "+20 Stream ride"). The log sits at the edge of the view, where its movement catches the eye without pulling it from the flight.
+
+When a chain of two or more ends, its total shows large above the wing beats ("Combo 540", or "New best"), then fades after a few seconds. It is kept apart from the live combo so a new chain starting at once doesn't hide it. Only the best combo is saved; the intro shows it too.
 
 ## Feedback to the player
 

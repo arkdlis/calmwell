@@ -31,6 +31,14 @@ body.flying #stam{opacity:1}
 #clk{display:block;width:100%;min-width:60px;height:1px;background:var(--glow);opacity:.7;transform-origin:right;transform:scaleX(0)}
 #log{display:flex;flex-direction:column;align-items:flex-end;gap:3px;color:var(--glow)}
 #log span{animation:logline 2.4s ease-out forwards}
+/* the combo that just ended, above the wing beats, so a new combo starting at once doesn't hide it */
+#last{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;
+  pointer-events:none;z-index:1;opacity:0}
+#last small{font-size:11px;letter-spacing:.24em;padding-left:.24em;text-transform:uppercase;color:var(--muted)}
+#last b{font-weight:300;font-size:clamp(30px,5vmin,40px);letter-spacing:.12em;padding-left:.12em;color:var(--glow);font-variant-numeric:tabular-nums}
+#last.best small{color:var(--glow)}
+#last.go{animation:last 4.5s ease-out forwards}
+@keyframes last{0%{opacity:0;transform:translateY(6px)}8%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
 @keyframes logline{0%{opacity:0;transform:translateY(-6px)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
 </style>
 </head>
@@ -38,6 +46,7 @@ body.flying #stam{opacity:1}
 <canvas id="gl"></canvas>
 <div id="probe"></div>
 <div id="stick"></div><div id="nub"></div>
+<div id="last" aria-hidden="true"><small></small><b></b></div>
 <div id="stam" aria-hidden="true"><i></i><i></i><i></i></div>
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
@@ -70,8 +79,8 @@ const tr=Calmwell.i18n({en:{
   'say.start':'Drag to steer. Double-tap to flap.', 'say.needle':'Through the centre.',
   'say.thermal':'Thermal. It lifts you.', 'say.stream':'Wind stream. It carries you.',
   combo:'Combo {p} × {n}', best:'Best {n}', stats:'Best combo: {n}',
-  'log.arch':'Arch', 'log.centre':'Arch centre', 'log.thermal':'Thermal', 'log.stream':'Wind stream', 'log.row':'Whole row',
-  'log.end':'Combo {n}', 'log.best':'New best'
+  'log.arch':'Arch', 'log.centre':'Arch centre', 'log.thermal':'Thermal', 'log.stream':'Wind stream', 'log.row':'Whole row', 'log.ride':'Stream ride',
+  'last.end':'Combo', 'last.best':'New best'
 },
  pl:{
   how:'Jak grać',
@@ -80,8 +89,8 @@ const tr=Calmwell.i18n({en:{
   'say.start':'Przeciągnij, by sterować. Stuknij dwa razy, by machnąć skrzydłami.', 'say.needle':'Przez sam środek.',
   'say.thermal':'Komin termiczny. Unosi cię.', 'say.stream':'Struga wiatru. Niesie cię.',
   combo:'Kombo {p} × {n}', best:'Rekord {n}', stats:'Najlepsze kombo: {n}',
-  'log.arch':'Łuk', 'log.centre':'Środek łuku', 'log.thermal':'Komin termiczny', 'log.stream':'Struga wiatru', 'log.row':'Cały rząd',
-  'log.end':'Kombo {n}', 'log.best':'Nowy rekord'
+  'log.arch':'Łuk', 'log.centre':'Środek łuku', 'log.thermal':'Komin termiczny', 'log.stream':'Struga wiatru', 'log.row':'Cały rząd', 'log.ride':'Lot w strudze',
+  'last.end':'Kombo', 'last.best':'Nowy rekord'
 }});
 const store={combo:Calmwell.load('soar',{combo:0}).combo};   // only the best combo is kept
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -531,33 +540,40 @@ function beat(){
 }
 function brush(){if(brushCd>0)return;brushCd=.8;S.spd*=.95;Snd.brush();Hap.go(6);}
 /* combos: each arch, thermal or wind stream is a link worth its points times a speed factor (x1 at cruise, x2 at 80 m/s);
-   a combo scores points x links, and ends COMBO_T seconds after its last link. The clock waits inside a thermal or stream. */
+   a combo scores points x links, and ends COMBO_T seconds after its last link. The clock waits inside a thermal or stream.
+   Points come in steps of 5, so the numbers stay round. */
 const COMBO_T=3;
-let cPts=0,cLinks=0,clock=0;
+let cPts=0,cLinks=0,clock=0,rideS=null,rideT=0;
 const spdX=()=>clamp(1+(S.spd-30)/50,1,2);
+const worth=base=>Math.max(5,Math.round(base*spdX()/5)*5);
 function link(base,why){
   if(!began)return;
-  const p=Math.max(1,Math.round(base*spdX()));
+  const p=worth(base);
   cPts+=p;cLinks++;clock=COMBO_T;log('+'+p+' '+tr(why));showCount();
 }
+function bonus(base,why,delay=0){                             // points for the combo that are not a link of their own
+  const p=worth(base);cPts+=p;showCount();
+  setTimeout(()=>log('+'+p+' '+tr(why)),delay);return p;
+}
+const lastEl=$('#last');
 function endCombo(){
-  const total=cPts*cLinks;
-  if(cLinks>1)log(tr('log.end',{n:total}));
-  if(total>store.combo){
-    const first=!store.combo;store.combo=total;Calmwell.save('soar',store);
-    if(!first&&cLinks>1){log(tr('log.best'));setTimeout(()=>Snd.rowChord([2,4,6,7]),400);}
+  const total=cPts*cLinks,best=total>store.combo&&store.combo>0;
+  if(total>store.combo){store.combo=total;Calmwell.save('soar',store);}
+  if(cLinks>1){
+    lastEl.querySelector('small').textContent=tr(best?'last.best':'last.end');lastEl.querySelector('b').textContent=total;
+    lastEl.classList.toggle('best',best);lastEl.classList.remove('go');void lastEl.offsetWidth;lastEl.classList.add('go');
+    if(best)setTimeout(()=>Snd.rowChord([2,4,6,7]),400);
   }
   cPts=cLinks=clock=0;showCount();
 }
 function pass(a,centre){
   a.rung=true;a.flash=1;
-  link(centre?3:1,centre?'log.centre':'log.arch');
+  link(centre?30:10,centre?'log.centre':'log.arch');
   Snd.note(a.note,(S.x-a.x)*.03);if(centre)setTimeout(()=>Snd.note(Math.min(a.note+2,7),0,.045),Snd.beat*500);
   Hap.go(centre?[8,40,8]:8);if(centre)once('needle','say.needle');
   const r=a.row;r.hit++;
   if(r.n>1&&r.hit===r.n&&!r.done){                           // a whole row: 2 per arch, at its speed, on top of the arches
-    r.done=true;const p=Math.round(2*r.n*spdX());cPts+=p;showCount();
-    setTimeout(()=>{Snd.rowChord(r.notes);log('+'+p+' '+tr('log.row'));},700);
+    r.done=true;bonus(20*r.n,'log.row',700);setTimeout(()=>Snd.rowChord(r.notes),700);
   }
 }
 function step(dt,t){
@@ -591,8 +607,10 @@ function step(dt,t){
   if(th&&!inTh&&began){Snd.thermal();once('th','say.thermal');}
   if(st&&!inSt&&began){Snd.stream();once('st','say.stream');}
   if(began){
-    if(thO&&!thO.used){thO.used=true;link(2,'log.thermal');}
-    if(stO&&!stO.used){stO.used=true;link(2,'log.stream');}
+    if(thO&&!thO.used){thO.used=true;link(20,'log.thermal');}
+    if(stO&&!stO.used){stO.used=true;link(20,'log.stream');}
+    if(stO&&stO===rideS){if((rideT+=dt)>=1){rideT-=1;bonus(20,'log.ride');}}   // each second held in the same stream: it takes some steering
+    else{rideS=stO;rideT=0;}
   }
   inTh=th;inSt=st;
   const cp=Math.cos(S.pitch),pz0=S.z;
