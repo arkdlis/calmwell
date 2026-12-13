@@ -16,7 +16,6 @@
 #hud.on{opacity:1}#hud.on button{pointer-events:auto}
 /* narrow bar: "Calmwell ·" goes first, then (while paused) the counter makes way for Leave, then the name (the empty brand still pushes the rest right) */
 @media (max-width:760px){#brand .w{display:none}}
-@media (max-width:640px){#hud:has(#leave:not([hidden])) #run{display:none}}
 @media (max-width:540px){#brand{font-size:0}}
 /* the turn word sits in the middle of the pond, where the eyes already are */
 #turn{position:fixed;transform:translate(-50%,-50%);font-size:clamp(11px,1.7vmin,14px);letter-spacing:.32em;padding-left:.32em;text-transform:uppercase;
@@ -57,7 +56,6 @@ input[type=range]{flex:1;width:auto;height:44px;touch-action:none}
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Ripples</b></a>
   <span id="moveNo" class="count no">no. 01</span>
-  <span id="run" class="count" aria-live="off"></span>
   <button id="tim" data-t="timing" data-t-title="timingTitle"></button>
   <button id="leave" hidden data-t="leave"></button>
   <button id="rest" aria-pressed="false" data-t="pause"></button>
@@ -124,7 +122,7 @@ const tr=Calmwell.i18n({en:{
   'how.timing':'Timing (top bar) corrects for taps that land early or late.',
   'role.count':'Ready','role.call':'Listen','role.echo':'Echo','role.play':'Play along','role.keep':'Keep going','role.wcall':'Listen','role.weave':'Your part','role.breath':'Breathe',
   'role.both':'Both parts', paused:'Paused', countdown:'{word} in {n}',
-  stats:'Phrases echoed {a} · longest run {b} · rounds {c}', run:'in time {n}',
+  stats:'Rounds played {n}',
   'hint.1':'When you answer, the stones stay hidden.', 'hint.2':'Now the stones show only as they sound.', 'hint.3':'The hand fades. Keep time inside.',
   'say.first':'Listen first, then tap it back in time.', 'say.grow':'This phrase is longer.', 'say.echo':['New phrase.','Listen.','Listen to this one.'],
   'say.keep':'The game plays along, then goes quiet. Keep it going.',
@@ -154,7 +152,7 @@ const tr=Calmwell.i18n({en:{
   'how.timing':'Czas (górny pasek) koryguje stuknięcia, które wypadają za wcześnie lub za późno.',
   'role.count':'Gotowi','role.call':'Słuchaj','role.echo':'Echo','role.play':'Graj razem','role.keep':'Trzymaj rytm','role.wcall':'Słuchaj','role.weave':'Twoja partia','role.breath':'Oddychaj',
   'role.both':'Obie partie', paused:'Pauza', countdown:'{word} za {n}',
-  stats:'Powtórzone frazy {a} · najdłuższa seria {b} · rundy {c}', run:'w rytmie {n}',
+  stats:'Rozegrane rundy: {n}',
   'hint.1':'Gdy odpowiadasz, kamienie pozostają ukryte.', 'hint.2':'Teraz kamienie pokazują się tylko w trakcie dźwięku.', 'hint.3':'Wskazówka znika. Trzymaj rytm w głowie.',
   'say.first':'Najpierw posłuchaj, potem odtwórz to w rytmie.', 'say.grow':'Ta fraza jest dłuższa.', 'say.echo':['Nowa fraza.','Słuchaj.','Posłuchaj tej.'],
   'say.keep':'Gra gra z tobą, potem milknie. Trzymaj rytm.',
@@ -361,8 +359,8 @@ function geometry(){
 }
 const posOf=(ang,tr)=>[cx+Math.sin(ang)*tr,cy-Math.cos(ang)*tr];
 
-/* ---------- record ---------- */
-let store=Calmwell.load('ripples',{total:0,echoed:0,bestRun:0,move:0,off:0},'calmwell-ripples');
+/* ---------- saved progress ---------- */
+let store=Calmwell.load('ripples',{total:0,move:0,off:0},'calmwell-ripples');
 const save=()=>{Calmwell.save('ripples',store);};
 
 /* ---------- words ---------- */
@@ -570,7 +568,7 @@ function refill(){
   const M=mv;
   if(M.type==='echo'){
     if(M.last&&M.last.bar){const b=M.last.bar;M.last=null;const r=score(b,true);
-      if(r.ok){M.done++;M.marks.push(1);M.tries=0;store.total++;store.echoed++;save();
+      if(r.ok){M.done++;M.marks.push(1);M.tries=0;store.total++;save();
         success(b.end,r.perfect,M.P);
         if(M.done>=M.goal){endMovement();return refill();}
         const len=M.P.length;M.P=M.grow?grow(M.P,M.d):vary(M.P,M.d);
@@ -616,7 +614,7 @@ function success(t,perfect,P){
   bump(1);
 }
 function disturb(t){fxDist=t;Snd.swell(t);bump(0);setTimeout(()=>Hap.go([18,70,26]),audioDelayMs(t));}
-function bump(ok){run=ok?run+1:0;if(run>store.bestRun){store.bestRun=run;save();}$('#run').textContent=tr('run',{n:run});}
+function bump(ok){run=ok?run+1:0;}   // passes in a row: only calms the water
 
 /* ---------- planning bars on the audio clock ---------- */
 const STY=[{doum:[[0,.072],[24,.048]],tek:[[12,.018],[36,.018]],shk:[.006,.012,.007,.013,.006,.012,.007,.015]},
@@ -777,7 +775,7 @@ syncOpts();
 let menuWas=false;
 /* opening the menu rests the groove, as How to play does; clearing progress keeps the options (timing, which movements) */
 Calmwell.menu($('#cog'),{app:'ripples',hap:Hap,onMute:m=>Snd.muted=m,
-  reset:()=>{Object.assign(store,{total:0,echoed:0,bestRun:0,move:0,leanSaid:0});save();},
+  reset:()=>{Object.assign(store,{total:0,move:0,leanSaid:0});save();},
   onToggle:v=>{if(!began)return;if(v){menuWas=resting;if(!resting)setRest(true,1);}else if(!menuWas)setRest(false);}});
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(document.hidden&&began&&!resting)setRest(true);});
 
@@ -786,17 +784,15 @@ function drawDots(){const el=$('#dots');if(!mv){el.innerHTML='';return;}
   let h='';for(let i=0;i<mv.goal;i++){const m=mv.marks[i];h+=`<i class="dot ${m===1?'ok':m===2?'gone':i===mv.marks.length?'cur':''}"></i>`;}el.innerHTML=h;}
 
 /* ---------- start ---------- */
-function showStats(){const any=store.echoed||store.move||store.total;
-  $('#stats').textContent=any?tr('stats',{a:store.echoed,b:store.bestRun,c:store.move}):'';}
-$('#run').textContent=tr('run',{n:0});
+function showStats(){$('#stats').textContent=store.move?tr('stats',{n:store.move}):'';}
 showStats();
-tr.on(()=>{showStats();$('#run').textContent=tr('run',{n:run});$('#moveNo').textContent=tr('round',{n:String(store.move+1).padStart(2,'0')});
+tr.on(()=>{showStats();$('#moveNo').textContent=tr('round',{n:String(store.move+1).padStart(2,'0')});
   $('#rest').textContent=tr(resting?'resume':'pause');$('#pad').textContent=tr('pad.idle');});
-/* back to the start screen: the groove stops, the record stays */
+/* back to the start screen: the groove stops, progress stays */
 function toStart(){
   if(!began)return;
   if(!resting)setRest(true,1);
-  began=false;calibrating=false;mv=null;bars=[];Q=[];expQ=[];evQ=[];run=0;$('#run').textContent=tr('run',{n:0});
+  began=false;calibrating=false;mv=null;bars=[];Q=[];expQ=[];evQ=[];run=0;
   $('#how').hidden=true;$('#tune').hidden=true;line.clear();
   intro.classList.remove('gone');hud.classList.remove('on');underEl.classList.remove('on');fade(0,1.2);
   drawDots();showStats();$('#go').focus();

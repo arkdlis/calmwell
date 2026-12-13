@@ -65,7 +65,7 @@ The shared gear menu adds haptics, sound, volumes, language (English / Polish) a
 
 ## Records
 
-The top bar shows the round number and "in time N", the current streak of passes. The intro shows phrases echoed, longest streak and rounds played.
+There are none: no scores or streaks. The top bar shows the round number, and the intro how many rounds have been played.
 
 ## Look
 
@@ -73,7 +73,7 @@ The top bar shows the round number and "in time N", the current streak of passes
 - **Every note makes a ripple.** Your ripple starts where the hand was when you actually tapped, brighter the better the timing.
 - Parts are told apart by shape, not colour: circles for echo phrases and your Weave part, squares for the game's Weave part, diamonds for your low part in two-part play. Weave's circles sit on an inner ring.
 - A hit stone fills with light; a missed one is left as a dashed outline. A failed phrase sends an ember halo round the pond.
-- The fog grows calmer as your total and streak build.
+- The fog grows calmer as you play and as passes come in a row.
 - Text is sparse: the turn word in the pond, and one quiet line of encouragement at the bottom.
 - With reduced motion, the fog holds still and ripples are fainter.
 

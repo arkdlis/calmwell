@@ -60,8 +60,8 @@ Shared to all: no stats left on the intro, and no "Reset progress" in the menu w
 - [x] **Loom: Pads/Steps switch stays under the finger** (S–M): reproduce first, then fix.
 - [x] **Loom: mute button under each volume slider** in Create (S).
 - [x] **Loom: sounds** (S): softer lead synth,  softer lower and more harmonic pluck bass, quieter slap in the Soft kit.
-- [ ] **Ripples: remove records** (S): "in time" in the top bar, and phrases echoed and longest streak on the intro. The round number and today's saved progression stay.
-- [ ] **Ripples:** fix the missing count-in after "Breathe" from [bugs.md](bugs.md) (S).
+- [x] **Ripples: remove records** (S): "in time" in the top bar, and phrases echoed and longest streak on the intro. The round number and today's saved progression stay.
+- [x] **Ripples:** fix the missing count-in after "Breathe" from [bugs.md](bugs.md) (S). Ruled out: the countdown and click play as they should, so no code change.
 
 ### Batch D: sound, tuned by ear (Solo per game, expect 2–3 rounds)
 
