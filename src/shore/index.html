@@ -231,7 +231,7 @@ const ARCH={
     A:[.05,.05,.04, .11,.10,.06, .37,.29,.13, .78,.55,.19, .93,.78,.43, .93,.90,.77],
     B:[.05,.05,.04, .10,.10,.07, .43,.44,.26, .60,.60,.33, .80,.78,.52, .93,.90,.77],
     cloud:1.4,air:[.1,1.4,.75,1.6],far:140,shy:r=>1+(r()<.5?1:0),
-    mist:[1,4,55,2.6],                                                     // valley mist: thickness, from and to how far, how it thins upward
+    mist:[.72,6,85,2],                                                     // valley mist: thickness, from and to how far, how it thins upward
     notes:[293.66,329.63,369.99,440,493.88,587.33,659.25,739.99],          // D major pentatonic, over D and A
     hum:[73.42,110],
     tone:[[[1,1,1.4],[3.93,.32,.4],[9.2,.07,.12]],[[1,1,2.6],[2,.18,1.4],[3.93,.22,.5],[9.2,.04,.15]]]},  // hollow wood, like a bamboo chime
@@ -652,13 +652,13 @@ function tryBuild(seed,kind){
   const RV=new Float32Array(R.length/6*8);                              // the shade carries the material: ao + 2 x material
   for(let a=0,b=0;a<R.length;a+=6){const x=R[a],y=R[a+1],z=R[a+2];RV.set(R.slice(a,a+6),b);
     RV[b+6]=lit(x+R[a+3]*.3,y+R[a+4]*.3,z+R[a+5]*.3,2.5);RV[b+7]=.62+.38*sm(0,2.5,y-ground(x,z))+2*RM[a/6];b+=8;}
-  /* where mist lies: its ceiling, as a height for each point. The court's over the pools; the mills' in the valleys, up to half their depth */
+  /* where mist lies: its ceiling, as a height for each point. The court's over the pools; the mills' in the valleys, a little under half their depth */
   const MC=new Float32Array(N*N).fill(-99);
   if(A.pool)MC.fill(A.pool+.3);
   else if(A.mist){const r=10,mn=new Float32Array(N*N),mx=new Float32Array(N*N),t1=new Float32Array(N*N),t2=new Float32Array(N*N);
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=1e9,b=-1e9;for(let k=-r;k<=r;k++){const h=H[j*N+clamp(i+k,0,N-1)];a=Math.min(a,h);b=Math.max(b,h);}t1[j*N+i]=a;t2[j*N+i]=b;}
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=1e9,b=-1e9;for(let k=-r;k<=r;k++){const m=clamp(j+k,0,N-1)*N+i;a=Math.min(a,t1[m]);b=Math.max(b,t2[m]);}mn[j*N+i]=a;mx[j*N+i]=b;}
-    for(let k=0;k<N*N;k++){const dd=mx[k]-mn[k];t1[k]=mn[k]+.5*dd-6*(1-sm(3,8,dd));}
+    for(let k=0;k<N*N;k++){const dd=mx[k]-mn[k];t1[k]=mn[k]+.4*dd-6*(1-sm(3,8,dd));}
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=0;for(let k=-4;k<=4;k++)a+=t1[j*N+clamp(i+k,0,N-1)];t2[j*N+i]=a/9;}
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=0;for(let k=-4;k<=4;k++)a+=t2[clamp(j+k,0,N-1)*N+i];MC[j*N+i]=a/9;}
     for(let j=0;j<N;j++)for(let i=0;i<N;i++){const sd=P.d(-HALF+i*STEP,-HALF+j*STEP),k=j*N+i;            // and a low bank along the shore
