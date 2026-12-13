@@ -90,7 +90,7 @@ const KITS = {
   soft: [
     [r => { r.o(118, 50, .06, 1, .005, .5); r.o(170, 80, .04, .22, .003, .12); r.n(.3, 160, .7, .05, 'lowpass', .005); }, .078, .5, 0, .8],
     [r => { r.o(200, 165, .04, 1, .004, .24); r.o(330, 300, .02, .18, .003, .08); r.n(.12, 900, 1, .025); }, .048, .26, 1, .5],
-    [r => { r.n(1, 3000, .55, .17, 'bandpass', .03); r.n(.45, 1300, .8, .07, 'bandpass', .004); r.o(220, 195, .02, .22, .002, .08); }, .06, .2, 0, .45],
+    [r => { r.n(1, 2200, .55, .17, 'bandpass', .03); r.n(.45, 1100, .8, .07, 'bandpass', .004); r.o(220, 195, .02, .22, .002, .08); }, .038, .2, 0, .45],
     [r => { r.o(118, 100, .06, 1, .005, .55); r.o(236, 210, .04, .12, .004, .15); r.n(.12, 500, .8, .03, 'lowpass'); }, .05, .55, 1, .85],
     [r => { r.o(168, 148, .05, 1, .005, .45); r.o(336, 300, .03, .12, .004, .12); r.n(.12, 700, .8, .03, 'lowpass'); }, .045, .45, 2, .7],
     [r => { r.n(1, 5200, .6, .045, 'bandpass', .004); r.n(.5, 7500, 1, .03); }, .02, .05, 2, .14],
@@ -113,6 +113,10 @@ const KITS = {
 const BASS = [[1, 1], [2, .3], [3, .08]], BASS_LO = [[1, 1], [2, .42], [3, .14]], BASS_ACC = [[1, 1], [2, .42], [3, .16], [4, .05]];
 const PAD = [[1, 1], [2, .45], [3, .25], [4, .15], [5, .09], [6, .05]], PAD_ACC = [[1, 1], [2, .5], [3, .32], [4, .22], [5, .14], [6, .09], [7, .05]];
 /* the reed: mostly odd harmonics, as a clarinet's closed pipe gives, with a trace of the even ones so it isn't hollow */
+/* the plucked string's starting shape, harmonic by harmonic: a strong fundamental, the next few to speak on a small speaker */
+const PLUCK = [1, .55, .3, .15, .08, .04];
+/* the soft lead: a near-sine with a few gentle harmonics */
+const SOFT = [0, 1, .28, .12, .05, .025];
 const REED = [0, 1, .05, .34, .035, .16, .02, .075, 0, .035, 0, .015];
 /* per track: pans of its panners, and the knob's two ends for filter cutoff, reverb send, echo send */
 const TK = [
@@ -152,12 +156,13 @@ function make() {
   // pitched sets: a sample every 4 semitones covers +-2 by playbackRate
   const pset = (name, ms, dur) => once(name, () => { buf[name] = ms.map(m => ({ m, b: null }));
     return Promise.all(buf[name].map(s => mk(dur, r => r[name](mf(s.m))).then(b => s.b = b))); });
-  /* the pluck: a Karplus-Strong string computed straight into a buffer. The loop filter is a soft 3-tap average (a gut
-     string, not a steel one); its delay makes the true pitch sr/(N+.7), so each sample keeps the pitch it really has. */
+  /* the pluck: a Karplus-Strong string computed straight into a buffer, set off by a few clean harmonics (no noise, so every
+     note rings the same and in tune with itself). The loop filter is a soft 3-tap average (a gut string, not a steel one);
+     its delay makes the true pitch sr/(N+.7), so each sample keeps the pitch it really has. */
   const pluck = () => once('pluck', async () => {
     const sr = ac.sampleRate; buf.pluck = BASSM.map(m => {
       const f = mf(m), N = Math.max(4, Math.round(sr / f - .7)), L = Math.ceil(sr * 2.4), b = new AudioBuffer({ length: L, sampleRate: sr }), y = b.getChannelData(0);
-      let lp = 0; for (let i = 0; i < N; i++) { lp += .14 * ((Math.random() * 2 - 1) - lp); y[i] = lp * Math.sin(Math.PI * i / N); }   // a soft, rounded pluck (a thumb, not a pick)
+      for (let i = 0; i < N; i++) y[i] = PLUCK.reduce((a, v, h) => a + v * Math.sin(2 * Math.PI * (h + 1) * i / N), 0);
       const rho = Math.pow(.001, N / (2.6 * sr));                                                     // about 2.6 s to -60 dB from the loop gain alone
       for (let i = N; i < L; i++) y[i] = rho * (.5 * y[i - N] + .3 * (y[i - N - 1] || 0) + .2 * (y[i - N - 2] || 0));
       let dc = 0, prev = 0; for (let i = 0; i < L; i++) { const x = y[i]; dc = x - prev + .995 * dc; prev = x; y[i] = dc; }   // DC blocker
@@ -217,9 +222,9 @@ function make() {
         g.gain.setTargetAtTime(pk * mix(.3, .8, k), when + .012, mix(.15, 1.2, k)); g.gain.setTargetAtTime(0, end, rel);
         g.connect(T[1].p[0]); live({ g, os: A.partials(ac, f, o.accent ? BASS_ACC : m < 43 ? BASS_LO : BASS, g, when, end + rel * 7, 4), t: when, end: end + rel * 7 }); } },
       // pluck: a plucked gut string; Warmth: a short muted thump -> a long open ring
-      { render: pluck, tk: { lp: [700, 2600], rv: [.02, .1] }, play: (m, when, o, k) => {
+      { render: pluck, tk: { lp: [600, 1900], rv: [.02, .1] }, play: (m, when, o, k) => {
         const [b, r] = pitched('pluck', m), len = Math.min(o.dur ?? beat * 2, beat * mix(.5, 2.4, k));
-        bv(1, b, r, .09 * (o.accent ? 1.3 : 1) * (m < 40 ? 1.1 : 1), when, [Math.max(.06, len), mix(.04, .14, k)], o.accent); } },
+        bv(1, b, r, .06 * (o.accent ? 1.3 : 1) * (m < 40 ? 1.1 : 1), when, [Math.max(.06, len), mix(.04, .14, k)], o.accent); } },
       // hum: a filtered saw that opens a little as it starts; Warmth: dark and short -> a rounder, longer hum
       { tk: { lp: [500, 1500], rv: [.02, .08] }, play: (m, when, o, k) => {
         const f = mf(m), len = Math.min(o.dur ?? beat * 2, beat * mix(.6, 2, k)), end = when + Math.max(.1, len), rel = mix(.06, .16, k);
@@ -295,18 +300,19 @@ function make() {
         br.connect(bp).connect(bg).connect(g);
         const stop = end + rel * 3; for (const s of [x, vib, br]) { s.start(when, ...(s === br ? [Math.random()] : [])); s.stop(stop); }
         mono = live({ g, os: [x, vib, br], t: when, end: stop }); } },
-      /* soft lead: a gentle pair of detuned saws, lowpassed, gliding from the last note; Air: dark and close -> brighter,
+      /* soft lead: a detuned pair of soft waves, lowpassed, gliding from the last note; Air: dark and close -> brighter,
          wider, with a longer tail */
-      { tk: { lp: [2200, 6000], rv: [.3, .62], ec: [.08, .3] }, play: (m, when, o, k) => {
-        const f = mf(m), dur = lenOf(o, k), end = when + dur, rel = mix(.1, .32, k), pk = .02 * (o.accent ? 1.25 : 1) * tilt(m, 74);
+      { tk: { lp: [1600, 3800], rv: [.3, .62], ec: [.08, .3] }, play: (m, when, o, k) => {
+        const f = mf(m), dur = lenOf(o, k), end = when + dur, rel = mix(.1, .32, k), pk = .013 * (o.accent ? 1.25 : 1) * tilt(m, 74);
         const p = legato(when, .05), from = p && p.f && when - p.end < beat * 1.5 ? p.f : f;
         const g = ac.createGain(), lp = ac.createBiquadFilter(), os = [];
-        lp.type = 'lowpass'; lp.Q.value = .9; lp.frequency.setValueAtTime(f * 1.4, when); lp.frequency.linearRampToValueAtTime(f * mix(2.4, 4.6, k) * (o.accent ? 1.3 : 1), when + .08);
-        lp.frequency.setTargetAtTime(f * mix(2, 3.6, k), when + .08, .4);
-        for (const s of [-1, 1]) { const x = ac.createOscillator(); x.type = 'sawtooth'; x.detune.value = s * mix(4, 10, k);
+        const wave = ac.createPeriodicWave(new Float32Array(SOFT.length), new Float32Array(SOFT));
+        lp.type = 'lowpass'; lp.Q.value = .5; lp.frequency.setValueAtTime(f * 1.4, when); lp.frequency.linearRampToValueAtTime(f * mix(2, 3.4, k) * (o.accent ? 1.3 : 1), when + .08);
+        lp.frequency.setTargetAtTime(f * mix(1.7, 2.8, k), when + .08, .4);
+        for (const s of [-1, 1]) { const x = ac.createOscillator(); x.setPeriodicWave(wave); x.detune.value = s * mix(3, 8, k);
           x.frequency.setValueAtTime(from, when); if (from !== f) x.frequency.exponentialRampToValueAtTime(f, when + mix(.06, .11, k));
           x.connect(lp); x.start(when); x.stop(end + rel * 7); os.push(x); }
-        g.gain.value = 0; g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(pk, when + .03); g.gain.setTargetAtTime(pk * .85, when + .03, .4);
+        g.gain.value = 0; g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(pk, when + .05); g.gain.setTargetAtTime(pk * .85, when + .05, .4);
         g.gain.setTargetAtTime(0, end, rel); lp.connect(g).connect(T[4].p[0]);
         mono = live({ g, os, t: when, end: end + rel * 7, f }); } },
       // chime (rendered with a long tail); Air keeps more of the tail and adds a breath in a band round the note
