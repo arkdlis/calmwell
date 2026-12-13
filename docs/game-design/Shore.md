@@ -1,6 +1,6 @@
 # Shore
 
-**Status: prototype of build step 1.** Stones islands with sea, sunset light and walking, and New island to make another. Gusts, sound cues, glyphs and the sunset steps are not built yet.
+**Status: prototype of build step 2.** Stones islands with walking, gusts, glyph voices, the counter, the poem and the sunset steps. New island makes another at any time. Only the Stones archetype exists.
 
 *A first-person walk on a barren island at sunset.* Only ruins remain. Five glyphs are hidden on the island, and you find them mostly by ear as gusts of wind sound them. Each gives one line of a tanka and lowers the sun a step. The pleasure is in exploring, and in soaking up the view and the mood.
 
@@ -35,19 +35,23 @@ You land on a beach at golden hour. Each glyph moves the sunset one step, with a
 | 4 | Stars |
 | 5 | Aurora: the island is complete |
 
-With the fifth glyph the whole tanka appears and the island plays in full. A dissolve then takes you to a new island.
+With the fifth glyph the whole tanka appears and the island plays in full. About 25 seconds later a dissolve takes you to a new island.
+
+After golden hour the light leaves the ember and rose ramps for a night ramp, from deep blue up to the aurora's teal.
 
 ## Glyphs
 
 A glyph is a sign drawn in light: a few strokes hanging at chest height, like calligraphy in the air. Each of the five on an island has its own shape.
 
 - **Waiting:** dim and slowly turning. It flares and sounds when a gust reaches it.
-- **Found:** the strokes unfold and a line of the poem appears. A quieter light stays behind as that glyph's voice.
+- **Found:** the strokes unfold and rise above your head, and a line of the poem appears. A quieter light stays behind as that glyph's voice.
+
+From afar a glyph also shows as a soft halo, which flares with it; up close the halo fades and the strokes speak for themselves.
 
 There are two kinds:
 
 - **Open:** the usual one. It can be seen and heard, unless the land hides it.
-- **Shy** (rare): not visible from afar. It shows when you are very close or standing still.
+- **Shy** (rare): not visible from afar. It shows when you are very close or standing still. At most one per island, on about one island in three. It can still be heard.
 
 ### Counter
 
@@ -55,7 +59,7 @@ Five small icons in a corner of the screen, one for each glyph's shape, dim unti
 
 ### The poem
 
-A tanka, five lines, shown as static text on the screen (not in the world). Lines appear in reading order, whichever glyph you find first. A single line fades after a few seconds; the full poem stays longer. Poems are written for the game, in English and Polish separately, not translated.
+A tanka, five lines, shown as static text on the screen (not in the world), with the view darkened behind it. Lines appear in reading order, whichever glyph you find first. A single line fades after a few seconds; the full poem stays about 20 seconds. Each island draws one poem from a small set (six for now). Poems are written for the game, in English and Polish separately, not translated.
 
 ## Finding by ear
 
@@ -65,7 +69,9 @@ A gust crosses the island about every 8 seconds, and its front shows in the haze
 - muffled when land or rock is in the way,
 - brighter when you face it, since left and right panning alone is weak on a phone.
 
-Found glyphs keep answering, so the music grows with your progress, and height and place shape it: high spots ring high, hollows low.
+Found glyphs keep answering, so the music grows with your progress, and height and place shape it: high spots ring high, hollows low. On Stones a glyph sounds like a struck stone, on a pentatonic scale over the room's hum.
+
+The wind comes off the sea over the landing beach, varying a little from gust to gust. A gust takes about 4 seconds to cross the island.
 
 ## Standing still
 
@@ -127,6 +133,5 @@ Tablets first; phones must be playable. Haptics, volumes, language and reduced m
 
 ## Open questions
 
-- How often is a glyph shy? A starting point: at most one per island, on about one island in three.
 - Should the move to a new island wait for a tap, so you can stay and look around?
 - Polish title: "Brzeg"?

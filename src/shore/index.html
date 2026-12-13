@@ -12,12 +12,28 @@
 /* VOICE: plain and short; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a first-person walk on a bare island at sunset, among ruins.
    PICTURE: WebGL 3D drawn at twice the dither grid, averaged down, then mapped through the palette with an ordered dither (less shimmer when turning).
    COLOUR: Stones island: ember and glow in the light, plum and rose in the shade. TYPE: IBM Plex Sans light, spaced capitals.
-   This is build step 1 of docs/game-design/Shore.md: the land, sea, light and walking. Add #debug to the URL for window.__shore and the glyph spots. */
+   Build step 2 of docs/game-design/Shore.md: the land, gusts, glyphs and their voices, the poem and the sunset steps.
+   Add #debug to the URL for window.__shore (find(i), tp(i), dusk(k), Gu.next=0 for a gust now). */
 /* the floating walking stick: where the finger landed, and where it is */
 #stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
 #stick{border:1px solid var(--rule);border-radius:50%}
 #nub{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink)}
 body.walk #stick{opacity:.4}body.walk #nub{opacity:.75}
+/* the counter: each glyph's own shape, drawn sharp, dim until found */
+#glyphs{display:flex;gap:5px;align-items:center}
+#glyphs svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:var(--rule);opacity:.5;transition:color 1.5s,opacity 1.5s}
+#glyphs svg.on{color:var(--ink);opacity:1}
+#glyphs svg.new{animation:gnew 3s ease-out}
+@keyframes gnew{0%{color:var(--glow);filter:drop-shadow(0 0 0 var(--glow))}25%{color:var(--glow);filter:drop-shadow(0 0 5px var(--glow))}100%{filter:none}}
+@media (max-width:420px){#glyphs{gap:3px}#glyphs svg{width:17px;height:17px}#brand b{display:none}}
+/* the poem: static text over the view, a line at a time, then all five */
+#poem{position:fixed;left:0;right:0;top:22%;text-align:center;pointer-events:none;padding:0 24px;z-index:1}
+#poem p{font-weight:300;font-size:clamp(16px,2.6vmin,22px);letter-spacing:.08em;line-height:2;color:var(--ink);opacity:0;transition:opacity 2.4s;
+  text-shadow:0 0 14px rgba(20,10,12,.9),0 0 4px rgba(20,10,12,.7)}
+#poem p.on{opacity:1}
+/* standing still: the controls and messages fade, the poem stays */
+body.rest #hud>*{opacity:0;transition:opacity 2.5s;pointer-events:none}
+body.rest #line{color:transparent;transition:color 2s}
 </style>
 </head>
 <body data-game="shore">
@@ -27,10 +43,12 @@ body.walk #stick{opacity:.4}body.walk #nub{opacity:.75}
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Shore</b></a>
+  <span id="glyphs" role="img"></span>
   <button id="newB" data-t="new"></button>
   <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
+<div id="poem" aria-live="polite"></div>
 <main id="intro">
   <p class="kind" data-g="kind"></p>
   <h1 data-g="name"></h1>
@@ -39,7 +57,7 @@ body.walk #stick{opacity:.4}body.walk #nub{opacity:.75}
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
-  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li></ul>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li></ul>
   <button class="close" data-t="close"></button>
 </section>
 <p id="nogl" data-t="nogl"></p>
@@ -49,21 +67,43 @@ body.walk #stick{opacity:.4}body.walk #nub{opacity:.75}
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   how:'How to play', new:'New island',
-  'how.1':'<b>Walk</b>: drag on the left side of the screen, or use WASD or the arrow keys. <b>Look</b>: drag on the right side. With a mouse, click the island to look around; Esc or a right click frees the pointer.',
-  'how.2':'A quick drag turns you further, so a flick turns you right round. Steep slopes and cliffs stop you.',
-  'how.3':'An early version: the island only, no glyphs yet. <b>New island</b> makes another.',
+  'how.1':'<b>Walk</b>: drag on the left side of the screen, or use WASD or the arrow keys. <b>Look</b>: drag on the right side; a quick drag turns you further. With a mouse, click the island to look around; Esc or a right click frees the pointer.',
+  'how.2':'Five glyphs are hidden on the island. A gust of wind crosses it every few seconds, and each glyph rings as the gust reaches it: louder when you are near and facing it, muffled behind rock.',
+  'how.3':'Walk into a glyph to find it. Each one gives a line of a poem and takes the sun lower.',
+  'how.4':'Stand still for a moment to listen. <b>New island</b> makes another.',
   'say.touch':'Drag on the left to walk, on the right to look.',
   'say.keys':'WASD to walk, the mouse to look. Esc frees the pointer.',
-  'say.lock':'Click the island to look around.'
+  'say.lock':'Click the island to look around.',
+  'say.listen':'Listen as the wind passes. The glyphs ring.',
+  found:'{n} of 5 glyphs found',
+  poems:[
+    'the wind finds the stones\nand says each one by its name\nolder than the sea\nI walk the way the wind went\nand the sun goes down with me',
+    'who raised these columns\nand left them to the slow wind,\nto sand and to light?\nI rest my hand on the stone:\nit is still holding the day',
+    'the tide comes and goes\nthe way a breath comes and goes\nnothing here hurries\neven the long shadows move\nslowly, the way old friends walk',
+    'a tower of stone\nkeeps watch on the empty shore\nfor someone. For me?\nI came the long way around\nand it did not mind the wait',
+    'the first star comes out\nabove the last warm boulder\nall that I carry\nweighs no more here than the dust\nthe wind lifts and sets back down',
+    'listen: the stones hum\neach gust a hand on a harp\nstrung from cliff to cliff\nI am small, and that is good\nthe island sings without me'
+  ]
 },
  pl:{
   how:'Jak grać', new:'Nowa wyspa',
-  'how.1':'<b>Chodzenie</b>: przeciągnij po lewej stronie ekranu albo użyj WASD lub strzałek. <b>Rozglądanie</b>: przeciągnij po prawej stronie. Myszą: kliknij wyspę, by się rozglądać; Esc albo prawy przycisk uwalnia kursor.',
-  'how.2':'Szybkie przeciągnięcie obraca dalej, więc jednym ruchem odwrócisz się w miejscu. Strome zbocza i klify zatrzymują.',
-  'how.3':'Wczesna wersja: na razie tylko wyspa, bez znaków. <b>Nowa wyspa</b> tworzy kolejną.',
+  'how.1':'<b>Chodzenie</b>: przeciągnij po lewej stronie ekranu albo użyj WASD lub strzałek. <b>Rozglądanie</b>: przeciągnij po prawej stronie; szybkie przeciągnięcie obraca dalej. Myszą: kliknij wyspę, by się rozglądać; Esc albo prawy przycisk uwalnia kursor.',
+  'how.2':'Na wyspie ukryto pięć znaków. Co kilka sekund przechodzi przez nią podmuch wiatru, a każdy znak dźwięczy, gdy podmuch do niego dotrze: głośniej, gdy jesteś blisko i patrzysz w jego stronę, ciszej zza skał.',
+  'how.3':'Wejdź w znak, by go znaleźć. Każdy daje jeden wers wiersza i obniża słońce.',
+  'how.4':'Zatrzymaj się na chwilę i posłuchaj. <b>Nowa wyspa</b> tworzy kolejną.',
   'say.touch':'Przeciągnij po lewej, by iść, po prawej, by się rozglądać.',
   'say.keys':'WASD: chodzenie, mysz: rozglądanie. Esc uwalnia kursor.',
-  'say.lock':'Kliknij wyspę, by się rozglądać.'
+  'say.lock':'Kliknij wyspę, by się rozglądać.',
+  'say.listen':'Słuchaj, gdy przechodzi wiatr. Znaki dźwięczą.',
+  found:'Znalezione znaki: {n} z 5',
+  poems:[
+    'ciepły kamień ścian\npamięta czyjeś dłonie\ndawno ich nie ma\nkładę na nim swoją dłoń\njeszcze trzyma w sobie dzień',
+    'fala przychodzi\ni odchodzi jak oddech\nnikt się nie śpieszy\nnawet długie cienie skał\nsuną wolno ku morzu',
+    'wieża na wzgórzu\npatrzy na pusty już brzeg\nczeka. Na kogo?\nścieżka do niej kręci się\na ona umie czekać',
+    'pierwsza gwiazda już\nnad ciepłym jeszcze głazem\nto, co ciąży mi,\ntu waży tyle co pył\nktóry wiatr unosi w dal',
+    'posłuchaj: głazy\nbrzmią, gdy dotyka ich wiatr\njak struny harfy\nznikam przy nich, to dobrze\nwyspa śpiewa beze mnie',
+    'piasek i kamień\ni nikogo, tylko ja\ni zachód słońca\nsamotność bywa ciepła\njak ten kamień pod dłonią'
+  ]
 }});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const debug=location.hash==='#debug';
@@ -114,7 +154,35 @@ function shape(rng){
   return P;
 }
 function build(seed){
-  for(let k=0;;k++){const I=tryBuild(seed+k*7919);if(I){if(debug)console.log('island',seed,'tries',k+1);return I;}}
+  for(let k=0;;k++){const I=tryBuild(seed+k*7919);if(I){if(debug)console.log('island',seed,'tries',k+1);addGlyphs(I);return I;}}
+}
+/* ---------- glyphs: a few strokes of light, each one its own shape; notes from where they stand (high spots ring high) ---------- */
+function glyphShape(rng){
+  const S=[],K=14;
+  const bez=(a,b,c,d,t)=>{const u=1-t;return[u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]];};
+  const n=3+(rng()*3|0);
+  for(let k=0;k<n;k++)for(let tries=0;tries<60;tries++){
+    let p0,ang,len;
+    if(k===0){ang=rng()*TAU;p0=[-Math.cos(ang)*.72,-Math.sin(ang)*.72];len=1.25+rng()*.3;}   // the main stroke, across the middle
+    else{const st=S[(rng()*S.length)|0],i=(rng()*(K+1))|0,q=st[i],a=st[Math.min(i+1,K)],b=st[Math.max(i-1,0)];
+      p0=[q[0],q[1]];ang=Math.atan2(a[1]-b[1],a[0]-b[0])+(rng()<.5?1:-1)*(1.1+rng()*.9);   // the rest grow from an earlier stroke
+      len=rng()<.22?.2+rng()*.12:.45+rng()*.6;}
+    const bend=(rng()-.5)*1.5*len,px=-Math.sin(ang),py=Math.cos(ang),c=Math.cos(ang),sn=Math.sin(ang);
+    const p3=[p0[0]+c*len,p0[1]+sn*len],p1=[p0[0]+c*len/3+px*bend,p0[1]+sn*len/3+py*bend],p2=[p0[0]+c*len*2/3+px*bend*(rng()*1.4-.3),p0[1]+sn*len*2/3+py*bend*(rng()*1.4-.3)];
+    const pts=[];for(let i=0;i<=K;i++)pts.push(bez(p0,p1,p2,p3,i/K));
+    if(pts.every(p=>Math.hypot(p[0],p[1])<.95)){S.push(pts);break;}
+  }
+  return S;
+}
+const NOTES=[293.66,329.63,392,440,493.88,587.33,659.25,783.99];      // G major pentatonic, over the hum's G and D
+function addGlyphs(I){
+  const rng=mul32(I.seed^0x5bd1e995);
+  const shy=rng()<.33?(rng()*5|0):-1;                                // now and then one glyph is shy
+  I.glyphs=I.spots.map((sp,i)=>{const g=sample(I.H,sp.x,sp.z);
+    return{i,x:sp.x,z:sp.z,g,y:g+1.35,strokes:glyphShape(rng),shy:i===shy,found:false,flare:0,unfold:0,vis:i===shy?0:1,ph:rng()*TAU};});
+  const hs=I.glyphs.map(g=>g.g),lo=Math.min(...hs),hi=Math.max(...hs);
+  const rank=I.glyphs.map((_,i)=>i).sort((a,b)=>hs[a]-hs[b]);let prev=-1;
+  rank.forEach((gi,r)=>{let k=Math.round((hs[gi]-lo)/Math.max(hi-lo,1)*7);k=Math.min(Math.max(k,prev+1),3+r);prev=k;I.glyphs[gi].f=NOTES[k];});
 }
 function tryBuild(seed){
   SEED=seed;const rng=mul32(seed),P=shape(rng);
@@ -287,7 +355,7 @@ function tryBuild(seed){
   for(let a=0,b=0;a<R.length;a+=6){const x=R[a],y=R[a+1],z=R[a+2];RV.set(R.slice(a,a+6),b);
     RV[b+6]=lit(x+R[a+3]*.3,y+R[a+4]*.3,z+R[a+5]*.3,2.5);RV[b+7]=.62+.38*sm(0,2.5,y-ground(x,z));b+=8;}
   const yaw0=Math.atan2(-beach.x,-beach.z);                             // facing inland
-  return{seed,P,H,V,RV,nodes,spots,lm,beach,blockers,SUN,L:Ld,yaw0,seaYaw:Math.atan2(SUN[0],SUN[2])};
+  return{seed,P,H,V,RV,nodes,spots,lm,beach,blockers,SUN,sunAz,L:Ld,yaw0,seaYaw:Math.atan2(SUN[0],SUN[2]),windA:Math.atan2(-beach.z,-beach.x)};
 }
 
 /* ---------- picture: 3D drawn at twice the grid, averaged down, mapped through two palette ramps with an ordered dither ---------- */
@@ -299,17 +367,20 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
 float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
 `;
-/* every pass writes two numbers: brightness, and how far toward the rose ramp (shade, the sky away from the sun) */
+/* every pass writes three numbers: brightness, how far toward the rose ramp (shade, the sky away from the sun),
+   and how far toward the night ramp (twilight blue, stars, aurora). The sunset step sets the light: day = (sunlight, cool, glow, sky),
+   day2 = (stars, aurora, red dusk, the breathing swell when you stand still); gust = (direction, front, strength) */
 const SKYF=HEAD+`
-uniform float time;uniform vec3 sun;
+uniform float time;uniform vec3 sun;uniform vec4 day,day2,gust;
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-vec2 skyBase(vec3 d){                                   // golden hour: a warm band along the horizon, brightest under the sun
+vec3 skyBase(vec3 d){                                   // a warm band along the horizon, brightest under the sun; blue creeps down from above
   vec2 hd=normalize(d.xz+1e-5),hs=normalize(sun.xz);
-  float ah=.5+.5*dot(hd,hs),e=abs(d.y);
-  float v=.24+.08*ah+.36*exp(-e*5.)*(.3+.7*ah*ah)+.14*exp(-e*1.5)*ah*ah;
-  float m=.8*(1.-ah)*exp(-e*1.5)+.45*smoothstep(.15,.8,e);
-  return vec2(v,m);
+  float ah=.5+.5*dot(hd,hs),e=abs(d.y),g=day.z;
+  float v=(.24+.08*ah)*day.w+g*(.36*exp(-e*5.)*(.3+.7*ah*ah)+.14*exp(-e*1.5)*ah*ah);
+  float m=(.8*(1.-ah)*exp(-e*1.5)+.45*smoothstep(.15,.8,e))*(1.-.6*day.y)+day2.z*exp(-e*2.5)*(.5+.5*ah);
+  float c=day.y*clamp(.7+.6*e-.9*g*exp(-e*4.)*ah*ah,0.,1.);
+  return vec3(v,m,c);
 }
 float clouds(vec3 d,out float lit){                     // long bands of cloud low over the horizon
   lit=0.;if(d.y<.012)return 0.;
@@ -320,18 +391,37 @@ float clouds(vec3 d,out float lit){                     // long bands of cloud l
   lit=.15+.65*pow(s,4.)+.2*smoothstep(.62,.8,n)*s*s;
   return smoothstep(.52,.72,n)*band;
 }
-vec2 sky(vec3 d){
-  vec2 b=skyBase(d);float s=dot(d,sun),lit;
-  b.x+=.18*smoothstep(.95,.9993,s)+.22*pow(max(s,0.),300.);
-  float c=clouds(d,lit);b=mix(b,vec2(.26+.6*lit,.75*(1.-lit)),c*.9);
+vec3 sky(vec3 d){
+  vec3 b=skyBase(d);float s=dot(d,sun),lit;
+  b.x+=(.18*smoothstep(.95,.9993,s)+.22*pow(max(s,0.),300.))*day.z;
+  float c=clouds(d,lit);lit*=.2+.8*day.x;
+  b=mix(b,vec3(.26*day.w+.6*lit,.75*(1.-lit)*(1.-.5*day.y),day.y*(1.-lit)),c*.9);
+  if(day2.x>0.&&d.y>.01){                                // stars: small, but never smaller than a pixel, so they hold still when you turn
+    vec2 a=vec2(atan(d.z,d.x),asin(d.y))*30.,cell=floor(a),f=fract(a)-.5-(vec2(hash(cell+3.1),hash(cell+7.7))-.5)*.5;
+    float st=step(.972,hash(cell))*smoothstep(.16,.09,length(f))*smoothstep(.02,.12,d.y)*(1.-c);
+    b.x+=st*day2.x*(.45+.4*hash(cell+1.3));b.z=mix(b.z,.85,st*day2.x);b.y*=1.-st;
+  }
+  if(day2.y>0.&&d.y>.03){                                // aurora: slow curtains on the side away from the sun
+    float az=atan(d.z,d.x),away=.5-.5*dot(normalize(d.xz+1e-5),normalize(sun.xz));
+    float y0=.1+.05*sin(az*3.+time*.03)+.05*n2(vec2(az*6.,time*.05)),h=d.y-y0;   // a folded lower edge, fading upward
+    float body=smoothstep(-.015,0.,h)*exp(-max(h,0.)/.14);
+    float rays=.5+.5*n2(vec2(az*34.,time*.12));
+    float pz=smoothstep(.3,.7,n2(vec2(az*2.2+time*.02,1.7)));
+    float A=day2.y*body*rays*pz*smoothstep(.15,.6,away);
+    b.x+=A*.55;b.z=mix(b.z,1.,min(A*2.,1.));b.y*=1.-A;
+  }
   float disc=smoothstep(.99935,.9996,s)*(1.-.5*c);
-  return mix(b,vec2(1.,0.),disc);
+  return mix(b,vec3(1.,0.,0.),disc);
 }
-vec2 haze(vec3 dir){vec3 h=normalize(vec3(dir.x,.025,dir.z));vec2 b=skyBase(h);b.x+=.14*smoothstep(.9,1.,dot(h,sun));return b;}
+vec3 haze(vec3 dir){vec3 h=normalize(vec3(dir.x,.025,dir.z));vec3 b=skyBase(h);b.x+=.14*smoothstep(.9,1.,dot(h,sun))*day.z;return b;}
+float gustAt(vec2 p){                                   // the gust's front: a veil of lifted dust sweeping across
+  float x=dot(p,gust.xy)-gust.z;
+  return gust.w*exp(-x*x/60.)*(.5+.5*n2(vec2(dot(p,vec2(-gust.y,gust.x))*.06,time*.6)));
+}
 `;
 const FS_SKY=SKYF+`
 uniform vec2 sres,tn;uniform vec3 cr,cu,cf;out vec4 o;
-void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);o=vec4(sky(d),0,1);}`;
+void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);o=vec4(sky(d),1);}`;
 const VS_MESH=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aS;
 uniform mat4 vp;out vec3 vP;out vec3 vN;out vec2 vS;
@@ -342,18 +432,20 @@ in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
 void main(){
   if(vP.y<0.)discard;                                    // under the sea, which draws its own shallows
   vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist,n=normalize(vN);
-  float dif=max(dot(n,L),0.)*vS.x,steep=1.-smoothstep(.55,.9,n.y);
-  float v=.07+.74*dif+.15*(.5+.5*n.y)*vS.y;
+  float dif=max(dot(n,L),0.)*vS.x*day.x,steep=1.-smoothstep(.55,.9,n.y);
+  float v=.07+.74*dif+(.15+.2*day.y)*(.5+.5*n.y)*vS.y;
   if(mat<.5){
     float band=sin(vP.y*2.4+1.5*sin(vP.x*.05+vP.z*.04));
     v=v*(1.+.07*steep*band)+.035*steep*band+.02*steep*(n2(vP.xz*.6+vP.y*.3)-.5);   // bands in the sandstone, seen in the shade too
     v+=.06*(1.-smoothstep(1.6,3.,vP.y))*smoothstep(.85,.97,n.y)*(.4+.6*vS.x);  // pale sand above the water
     v*=mix(.8,1.,vS.y)*(1.+.06*(n2(vP.xz*.15)-.5));                          // faint mottling
   }else v=v*.9+.05;
-  float m=.85*(1.-smoothstep(.04,.4,dif));               // the shade turns rose
-  float fog=smoothstep(25.,700.,dist)*.8;
-  vec2 hz=haze(dir);
-  o=vec4(mix(vec2(v,m),hz,fog),0,1);
+  float m=.85*(1.-smoothstep(.04,.4,dif))*(1.-.75*day.y)+.3*day2.z;   // the shade turns rose; at dusk everything does
+  float c=day.y*(1.-.9*smoothstep(0.,.3,dif));                          // and after sunset, blue
+  float fog=smoothstep(25.,700.,dist)*.8*(1.+.5*day2.w);
+  float gb=gustAt(vP.xz)*smoothstep(4.,40.,dist);fog=max(fog,gb*.4);
+  vec3 hz=haze(dir);hz.x+=gb*.06;
+  o=vec4(mix(vec3(v,m,c),hz,fog),1);
 }`;
 const FS_SEA=SKYF+`
 uniform vec3 eye;uniform float hw;uniform sampler2D hmap;
@@ -370,53 +462,81 @@ void main(){
   vec3 n=normalize(vec3(-g.x,1.,-g.y));
   vec3 r=reflect(dir,n);r.y=abs(r.y);
   float fr=.3+.7*pow(1.-max(dot(-dir,n),0.),4.);
-  vec2 s=sky(r);
-  float v=mix(.07,s.x*.92,fr),m=mix(.55,s.y,fr);
-  float sp=dot(r,sun),glint=pow(max(sp,0.),700.)*1.6+.18*pow(max(sp,0.),60.);   // the sun's road across the water
+  vec3 s=sky(r);
+  float v=mix(.07,s.x*.92,fr),m=mix(.55*(1.-.6*day.y),s.y,fr),c=mix(day.y*.9,s.z,fr);
+  float sp=dot(r,sun),glint=(pow(max(sp,0.),700.)*1.6+.18*pow(max(sp,0.),60.))*day.x;   // the sun's road across the water
   v+=glint;m*=1.-clamp(glint*2.,0.,1.);
   /* shallows: the sand shows through near the shore, and foam laps at the edge */
   vec2 uv=(p+hw)/(2.*hw);float h=-9.;
   if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.)h=texture(hmap,uv).r;
   float depth=-h,sh=1.-smoothstep(0.,3.,depth);
-  v=mix(v,.4+.1*fr,sh*.55);m=mix(m,.25,sh*.5);
+  float lt=.45+.55*day.w;
+  v=mix(v,(.4+.1*fr)*lt,sh*.55);m=mix(m,.25,sh*.5);
   float lap=.5+.5*sin(t*.75-depth*2.4+n2(p*.08)*4.);
   float foam=(1.-smoothstep(.0,.25+.45*lap,depth))*(.55+.45*n2(p*.9+vec2(t*.3,0.)));
-  v=mix(v,.9,foam*.75);m*=1.-foam*.7;
-  float fog=smoothstep(60.,1500.,dist)*.7;
-  o=vec4(mix(vec2(v,m),haze(dir),fog),0,1);
+  v=mix(v,.9*lt,foam*.75);m*=1.-foam*.7;
+  float fog=smoothstep(60.,1500.,dist)*.7*(1.+.5*day2.w);
+  float gb=gustAt(p)*smoothstep(4.,40.,dist);fog=max(fog,gb*.4);
+  vec3 hz=haze(dir);hz.x+=gb*.06;
+  o=vec4(mix(vec3(v,m,c),hz,fog),1);
 }`;
 const VS_PT=`#version 300 es
 layout(location=0) in vec4 aA;
-uniform mat4 vp;uniform vec3 eye;uniform float time,psz;
-out float vA;flat out float vK;
-void main(){
-  vec3 p;vK=aA.w>=2.?1.:0.;
-  if(aA.w<2.){                                            // warm dust, rising slowly around you
-    vec3 q=aA.xyz+vec3(sin(time*.21+aA.w*30.)*1.2,time*.32,cos(time*.17+aA.w*40.)*1.2);
-    p=eye+mod(q-eye,36.)-18.;
-    float d=length(p-eye);vA=.8*(1.-smoothstep(5.,18.,d))*smoothstep(.6,2.,d);
-  }else{p=aA.xyz+vec3(0,1.3+.15*sin(time*1.3),0);vA=1.;}  // debug: a glyph spot
+uniform mat4 vp;uniform vec3 eye,drift;uniform vec4 gust;uniform float time,psz;
+out float vA;
+void main(){                                              // warm dust, rising slowly around you; a gust sweeps it along
+  vec3 q=aA.xyz+vec3(sin(time*.21+aA.w*30.)*1.2,time*.32,cos(time*.17+aA.w*40.)*1.2)+drift;
+  vec3 p=eye+mod(q-eye,36.)-18.;
+  float x=dot(p.xz,gust.xy)-gust.z,gb=gust.w*exp(-x*x/80.);
+  p.xz+=gust.xy*gb*3.;p.y+=gb*.6;
+  float d=length(p-eye);vA=.8*(1.-smoothstep(5.,18.,d))*smoothstep(.6,2.,d)*(1.+gb);
   gl_Position=vp*vec4(p,1);
-  float d=length(p-eye);gl_PointSize=vK>.5?clamp(psz*40./d,3.,14.):clamp(psz*3./d,1.,3.);
+  gl_PointSize=clamp(psz*3./d,1.,3.);
 }`;
 const FS_PT=HEAD+`
-in float vA;flat in float vK;out vec4 o;
-void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(vK>.5?1.:.82,vK>.5?0.:.2,0,1);}`;
+uniform float cool;in float vA;out vec4 o;
+void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.82,.2*(1.-cool),cool*.6,1);}`;
+/* glyphs: ribbons of light in their own plane, turned toward you; G0 = position and turn, G1 = brightness, drawn part, size, shown */
+const VS_GL=`#version 300 es
+layout(location=0) in vec4 aG;
+uniform mat4 vp;uniform vec4 G0[5],G1[5];
+out float vO;flat out int vI;
+void main(){
+  int i=int(aG.w+.5);vec4 a=G0[i];float c=cos(a.w),s=sin(a.w);vec2 l=aG.xy*G1[i].z;
+  vO=aG.z;vI=i;gl_Position=vp*vec4(a.xyz+vec3(l.x*c,l.y,-l.x*s),1);
+}`;
+const FS_GL=HEAD+`
+uniform vec4 G1[5];uniform float cool;in float vO;flat in int vI;out vec4 o;
+void main(){vec4 b=G1[vI];if(vO>b.y||b.w<=bayer4(gl_FragCoord.xy)+.01)discard;o=vec4(b.x,0.,cool*.15,1);}`;
+/* and a soft halo around each, the sign you see from afar; it fades as you come close and the strokes speak for themselves */
+const VS_HALO=`#version 300 es
+layout(location=0) in float aI;
+uniform mat4 vp;uniform vec4 G0[5],G2[5];uniform vec3 eye;
+out float vA;
+void main(){int i=int(aI+.5);vec3 p=G0[i].xyz;float d=max(length(p-eye),1.);vA=G2[i].x;
+  gl_Position=vp*vec4(p,1);gl_PointSize=clamp(G2[i].y/d,5.,90.);}`;
+const FS_HALO=HEAD+`
+in float vA;out vec4 o;
+void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),a=vA*exp(-r*3.5)*(1.-r);
+  if(r>1.||a<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.96,0,0,1);}`;
 const FS_COMP=HEAD+`
-uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform sampler2D scene;out vec4 o;
-vec3 ramp(float v,float m){
+uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform vec3 pv;uniform sampler2D scene;out vec4 o;
+vec3 ramp(float v,float m,float c){                     // A: ember and glow; B: plum and rose; C: night blue, rising to the aurora's teal
   vec3 A[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
   vec3 B[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.54,.31,.43),vec3(.79,.48,.42),vec3(.90,.72,.55),vec3(.91,.86,.75));
+  vec3 C[6]=vec3[6](vec3(.035,.04,.06),vec3(.07,.08,.14),vec3(.15,.2,.32),vec3(.26,.44,.5),vec3(.55,.8,.72),vec3(.88,.92,.86));
   float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
-  return mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),clamp(m,0.,1.));
+  return mix(mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),clamp(m,0.,1.)),mix(C[i],C[i+1],f),clamp(c,0.,1.));
 }
 void main(){
   vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
-  vec2 s=texture(scene,(vec2(dc.x,sres.y-1.-dc.y)+.5)/sres).rg;          // the average of four scene pixels
+  vec3 s=texture(scene,(vec2(dc.x,sres.y-1.-dc.y)+.5)/sres).rgb;         // the average of four scene pixels
   float bay=bayer4(dc);
   vec2 q=(frag-res*.5)/vec2(min(res.x,res.y*1.5)*.5,res.y*.36);
   s.x*=1.-veil*.6*exp(-dot(q,q)*1.4);                                    // a dark oval behind the intro text, in the palette
-  vec3 col=ramp(floor(s.x*9.+bay)/9.,s.y);
+  q=vec2((frag.x-res.x*.5)/(min(res.x,res.y*1.5)*.5),(frag.y/res.y-pv.x)/pv.y);
+  s.x*=1.-pv.z*.55*exp(-dot(q,q)*1.6);                                   // and behind the poem while it shows
+  vec3 col=ramp(floor(s.x*9.+bay)/9.,s.y,s.z);
   float rr=length(frag-res*.5)/length(res*.5);                           // 0 at the centre, 1 in the corners
   col*=dim*(1.-veil*.42*pow(length(frag/res-.5)*1.25,2.));               // vignette on the intro only
   col=mix(vec3(.09,.071,.055),col,step(bay+.001,clamp(shown*2.2-rr*1.1,0.,1.)));  // dithered reveal from the centre, reaching every corner
@@ -433,11 +553,14 @@ function program(vs,fs,names){
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf','time','sun']);
-const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','time','sun']);
-const SEA=program(VS_MESH,FS_SEA,['vp','eye','time','sun','hw','hmap']);
-const PT=program(VS_PT,FS_PT,['vp','eye','time','psz']);
-const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene']);
+const SK=['time','sun','day','day2','gust'];
+const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
+const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat',...SK]);
+const SEA=program(VS_MESH,FS_SEA,['vp','eye','hw','hmap',...SK]);
+const PT=program(VS_PT,FS_PT,['vp','eye','time','psz','gust','drift','cool']);
+const GLY=program(VS_GL,FS_GL,['vp','G0','G1','cool']);
+const HALO=program(VS_HALO,FS_HALO,['vp','G0','G2','eye']);
+const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','pv']);
 const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges when you turn
 const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
 gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -472,11 +595,26 @@ const GRID_I=(()=>{const I=new Uint16Array((N-1)*(N-1)*6);let o=0;
   return I;})();
 const SEA_V=(()=>{const E=30000;return vao(new Float32Array([-E,0,-E,0,1,0,1,1, E,0,-E,0,1,0,1,1, E,0,E,0,1,0,1,1, -E,0,-E,0,1,0,1,1, E,0,E,0,1,0,1,1, -E,0,E,0,1,0,1,1]),[3,3,2]);})();
 const DUST=(()=>{const a=[];for(let i=0;i<340;i++)a.push(Math.random()*36,Math.random()*36,Math.random()*36,Math.random());return vao(new Float32Array(a),[4]);})();
-let I=null,GT=null,GR=null,GS=null;
+const HV=vao(new Float32Array([0,1,2,3,4]),[1]);
+function glyphMesh(G){                    // ribbons, tapered at the ends; each vertex knows how far along the glyph it is drawn
+  const a=[];
+  G.forEach((g,gi)=>{const ns=g.strokes.length;
+    g.strokes.forEach((pts,si)=>{const K=pts.length-1,w0=si===0?.095:.075;
+      const side=j=>{const p=pts[j],q=pts[Math.min(j+1,K)],b=pts[Math.max(j-1,0)],tx=q[0]-b[0],ty=q[1]-b[1],l=Math.hypot(tx,ty)||1,u=j/K;
+        const w=w0*(.35+.65*Math.sin(Math.PI*(.08+.84*u))),o=(si+u)/ns;
+        return[[p[0]-ty/l*w,p[1]+tx/l*w,o,gi],[p[0]+ty/l*w,p[1]-tx/l*w,o,gi]];};
+      for(let j=0;j<K;j++){const[A,B]=side(j),[C,D]=side(j+1);a.push(...A,...B,...C,...C,...B,...D);}
+    });});
+  return new Float32Array(a);
+}
+let I=null,GT=null,GR=null,GG=null;
 function show(island){
-  freeVao(GT);freeVao(GR);freeVao(GS);I=island;
-  GT=vao(I.V,[3,3,2],GRID_I);GR=I.RV.length?vao(I.RV,[3,3,2]):null;
-  GS=vao(new Float32Array(I.spots.flatMap(s=>[s.x,sample(I.H,s.x,s.z),s.z,2])),[4]);
+  freeVao(GT);freeVao(GR);freeVao(GG);I=island;
+  GT=vao(I.V,[3,3,2],GRID_I);GR=I.RV.length?vao(I.RV,[3,3,2]):null;GG=vao(glyphMesh(I.glyphs),[4]);
+  found=0;complete=0;duskV=duskT=0;restT=0;drift.fill(0);
+  Gu.on=false;Gu.front=-999;Gu.next=now()+2;
+  do poemI=(Math.random()*tr.list('poems').length)|0;while(poemI===lastPoem&&tr.list('poems').length>1);lastPoem=poemI;
+  poemTm.forEach(clearTimeout);poemEl.textContent='';poemOn=false;hudGlyphs();
   gl.bindTexture(gl.TEXTURE_2D,htex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R16F,N,N,0,gl.RED,gl.FLOAT,I.H);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -491,7 +629,8 @@ const Snd={ac:null,
     if(this.ac)return;
     const ac=this.ac=Calmwell.audio.context();
     const master=Calmwell.audio.master(ac,{gain:.9,fade:3});
-    Calmwell.audio.ambience(ac,master.ambient,{wind:.55,hum:[98,146.83],humLevel:.25});
+    const amb=this.amb=ac.createGain();amb.connect(master.ambient);           // the bed, which breathes when you stand still
+    Calmwell.audio.ambience(ac,amb,{wind:.55,hum:[98,146.83],humLevel:.25});
     const sr=ac.sampleRate,buf=ac.createBuffer(1,sr*4,sr),d=buf.getChannelData(0);let l=0;
     for(let i=0;i<d.length;i++){l+=.3*((Math.random()*2-1)-l);d[i]=l*1.8;}
     this.noise=buf;
@@ -499,9 +638,18 @@ const Snd={ac:null,
     const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
     const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=400;lp.Q.value=.4;
     const sw=ac.createGain(),near=ac.createGain();sw.gain.value=.25;near.gain.value=0;
-    src.connect(lp).connect(sw).connect(near).connect(master.ambient);src.start();
+    src.connect(lp).connect(sw).connect(near).connect(amb);src.start();
     this.lp=lp;this.sw=sw;this.near=near;this.nextWave=ac.currentTime+.5;
     this.fx=master.effects;
+    /* the gust: a band of noise that rises as the front passes you */
+    const gs=ac.createBufferSource();gs.buffer=buf;gs.loop=true;
+    const gbp=ac.createBiquadFilter();gbp.type='bandpass';gbp.frequency.value=400;gbp.Q.value=.7;
+    const gg=ac.createGain();gg.gain.value=0;const gp=ac.createStereoPanner();
+    gs.connect(gbp).connect(gg).connect(gp).connect(amb);gs.start(0,1.3);
+    this.gbp=gbp;this.gg=gg;this.gp=gp;
+    /* the glyphs' voices, with a long stone room around them */
+    this.verb=Calmwell.audio.reverb(ac,5,2.4);const vr=ac.createGain();vr.gain.value=.7;this.verb.connect(vr).connect(this.fx);
+    this.vin=ac.createGain();this.vin.gain.value=.55;this.vin.connect(this.verb);
     setInterval(()=>this.tick(),200);
   },
   tick(){
@@ -513,7 +661,27 @@ const Snd={ac:null,
       this.nextWave=t+up+dn+Math.random()*1.5;
     }
   },
-  update(seaNear){if(this.ac)this.near.gain.setTargetAtTime(.05+.3*seaNear,this.ac.currentTime,.8);},
+  update(seaNear,rest,br,gust,gpan){
+    if(!this.ac)return;const t=this.ac.currentTime;
+    this.near.gain.setTargetAtTime(.05+.3*seaNear,t,.8);
+    this.amb.gain.setTargetAtTime(1+rest*(.6*br-.2),t,.3);              // sea and wind swell with a slow breath
+    this.gg.gain.setTargetAtTime(gust*.11,t,.18);this.gbp.frequency.setTargetAtTime(300+700*gust,t,.2);this.gp.pan.setTargetAtTime(gpan,t,.3);
+  },
+  /* a struck stone: the upper partials die first. Muffled through a low-pass, placed by a panner */
+  voice(f,gain,cut,pan,rich,at=0){
+    const ac=this.ac;if(!ac||ac.state!=='running')return;
+    const t=ac.currentTime+.02+at;
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=cut;lp.Q.value=.2;
+    const out=ac.createGain();out.gain.value=gain;const p=ac.createStereoPanner();p.pan.value=pan;
+    lp.connect(out).connect(p);p.connect(this.fx);p.connect(this.vin);
+    const P=rich?[[1,1,4.5],[2,.22,3],[2.76,.16,1.6],[5.4,.05,.6]]:[[1,1,3.6],[2.76,.22,1.3],[5.4,.07,.5]];
+    for(const[r,a,d]of P){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*r;o.detune.value=(Math.random()-.5)*8;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(lp);o.start(t);o.stop(t+d+.05);}
+  },
+  found(f){this.voice(f,.07,3200,0,true);this.voice(f*1.5,.04,3200,-.3,true,.35);this.voice(f*2,.035,3200,.3,true,.7);},
+  whole(fs){const a=[...fs].sort((x,y)=>x-y);                       // the island plays in full
+    for(let k=0;k<2;k++)a.forEach((f,i)=>this.voice(f,.05,2800,(i-2)*.25,true,k*3.4+i*.45));},
   step(stone,pan){                                                // a soft footfall: sand hisses, stone clicks a little
     const ac=this.ac;if(!ac||ac.state!=='running')return;
     const t=ac.currentTime+.01,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createStereoPanner();
@@ -541,6 +709,16 @@ const Hap={on:true,lab:null,
 const EYE=1.6,SPEED=4;
 const S={x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0};
 let veilV=1,began=false,startT=0,turnTo=null,stride=0,foot=1,shownV=0,regen=false;
+/* play: glyphs found, the sunset step (eased), standing still, the gust */
+let found=0,complete=0,duskV=0,duskT=0,poemI=0,lastPoem=-1,restT=0,rest=0,sndT=0;
+const drift=new Float32Array(3),Gu={on:false,front:-999,dx:1,dz:0,amt:0,next:0},GSPEED=64;
+const DUSK=[                                   // sun height, sunlight, cool, glow, sky, stars, aurora, red dusk
+  [.115,1,0,1,1,0,0,0],[.06,.85,.03,1.08,.95,0,0,.12],[.015,.55,.12,1.12,.8,0,0,.38],
+  [-.05,.15,.72,.6,.85,.25,0,.1],[-.13,0,.88,.2,.55,1,0,0],[-.16,0,.9,.15,.55,1,1,0]];
+const duskAt=k=>{const i=Math.min(4,Math.floor(k)),f=sm(0,1,k-i);return DUSK[i].map((v,j)=>v+(DUSK[i+1][j]-v)*f);};
+const SUNv=new Float32Array(3),DAY=new Float32Array(4),DAY2=new Float32Array(4),GUST=new Float32Array(4);
+const PV=new Float32Array([.3,.2,0]);let poemOn=false;
+const G0=new Float32Array(20),G1=new Float32Array(20),G2=new Float32Array(20);
 const now=()=>performance.now()/1000;
 const say=Calmwell.line(lineEl);
 function free(x0,z0,x1,z1){
@@ -583,7 +761,67 @@ function step(dt,t){
     if(stride>1.45){stride=0;foot=-foot;const g=sample(I.H,S.x,S.z);Snd.step(g>3.2,foot*.12);}
   }
   if(!S.fly){const gy=sample(I.H,S.x,S.z)+EYE;S.y+=(gy-S.y)*Math.min(1,dt*10);}
-  Snd.update(sm(.55,1,I.P.d(S.x,S.z)));
+  play(dt,t,mx,my);
+}
+/* the gust crosses, the glyphs answer, you find them, the sun goes down */
+function play(dt,t,mx,my){
+  if(!Gu.on&&t>Gu.next){const a=I.windA+(Math.random()-.5)*.9;Gu.on=true;Gu.dx=Math.cos(a);Gu.dz=Math.sin(a);Gu.front=-250;Gu.amt=.7+.3*Math.random();}
+  if(Gu.on){const f0=Gu.front;Gu.front+=GSPEED*dt;
+    for(const g of I.glyphs){const sg=g.x*Gu.dx+g.z*Gu.dz;if(f0<sg&&sg<=Gu.front)ring(g);}
+    if(Gu.front>250){Gu.on=false;Gu.next=t+.3+Math.random()*1.2;}}
+  const ex=S.x*Gu.dx+S.z*Gu.dz-Gu.front,gNear=Gu.on?Gu.amt*Math.exp(-((ex/(ex>0?35:22))**2)):0;
+  /* standing still */
+  const moving=!began||Math.hypot(S.vx,S.vz)>.15||mx||my;
+  restT=moving?0:restT+dt;rest+=(sm(3.5,6,restT)-rest)*Math.min(1,dt*1.2);
+  if(document.body.classList.contains('rest')!==(rest>.5))document.body.classList.toggle('rest',rest>.5);
+  const ph=t%10,br=ph<4?sm(0,4,ph):1-sm(4,10,ph);                     // breathing in for 4 s, out for 6
+  let near=null,nd=1e9;
+  for(const g of I.glyphs){
+    const dx=g.x-S.x,dz=g.z-S.z,dh=Math.hypot(dx,dz);
+    if(!g.found&&dh<nd){nd=dh;near=g;}
+    g.flare*=Math.exp(-dt*1.1);
+    if(g.found)g.unfold=Math.min(1,g.unfold+dt/2.6);
+    const vt=g.found||!g.shy?1:Math.max(sm(9,4,dh),rest*sm(40,22,dh));     // a shy glyph shows when you are close, or still
+    g.vis+=(vt-g.vis)*Math.min(1,dt*1.5);
+    if(began&&!g.found&&!regen&&dh<2.4&&Math.abs(S.y-EYE-g.g)<2.5&&g.vis>.3)collect(g);
+  }
+  if(near&&rest>0){drift[0]+=(near.x-S.x)/nd*dt*1.4*rest;drift[2]+=(near.z-S.z)/nd*dt*1.4*rest;}   // dust drifts toward the nearest glyph
+  if(complete&&t-complete>26&&!regen)regen=true;                        // after the whole poem, on to a new island
+  PV[2]+=((poemOn?1:0)-PV[2])*Math.min(1,dt*1.2);
+  /* the sky of this step */
+  duskV=duskT<duskV?duskT:Math.min(duskT,duskV+dt/7);
+  const k=duskAt(duskV),az=I.sunAz;
+  SUNv.set([Math.cos(az)*Math.cos(k[0]),Math.sin(k[0]),Math.sin(az)*Math.cos(k[0])]);
+  DAY.set([k[1],k[2],k[3],k[4]]);DAY2.set([k[5],k[6],k[7],rest*br]);
+  GUST.set([Gu.dx,Gu.dz,Gu.front,Gu.on?Gu.amt:0]);
+  /* each glyph turned toward you, swaying a little; flaring when the gust reaches it, unfolding when found */
+  for(const g of I.glyphs){const i=g.i*4,u=sm(0,1,g.unfold);
+    const yaw=Math.atan2(S.x-g.x,S.z-g.z)+(still?0:(g.found?.25:.55)*Math.sin(t*.22+g.ph));
+    G0.set([g.x,g.y+1.5*u+(still?0:.06*Math.sin(t*.8+g.ph)),g.z,yaw],i);   // once found, it rises above your head
+    G1.set([g.found?.8+.4*(1-u):.68+.4*g.flare, g.found?Math.min(1.01,g.unfold*1.15):1.01, .75*(g.found?1+.3*u:1+.06*g.flare), g.vis],i);
+    const d=Math.hypot(g.x-S.x,g.y-S.y,g.z-S.z);
+    G2[i]=g.vis*(g.found?.1+.8*(1-u):.2+.75*g.flare)*sm(5,22,d);
+  }
+  if(t-sndT>.066){sndT=t;Snd.update(sm(.55,1,I.P.d(S.x,S.z)),rest,br,gNear,clamp(-(Gu.dx*-Math.cos(S.yaw)+Gu.dz*Math.sin(S.yaw)),-1,1)*.5);}
+}
+/* a glyph answers the gust: louder near, brighter when you face it, muffled when land is in the way */
+function ring(g){
+  g.flare=1;
+  if(!Snd.ac||!began)return;
+  const dx=g.x-S.x,dz=g.z-S.z,dy=g.y-S.y,d=Math.hypot(dx,dy,dz),dh=Math.hypot(dx,dz)||1;
+  const face=sm(.2,.95,(dx*Math.sin(S.yaw)+dz*Math.cos(S.yaw))/dh);
+  const pan=clamp((-dx*Math.cos(S.yaw)+dz*Math.sin(S.yaw))/dh,-1,1)*.75;
+  let occ=0;for(let k=1;k<24;k++){const u=k/24;occ=Math.max(occ,clamp((sample(I.H,S.x+dx*u,S.z+dz*u)-(S.y+dy*u)+.3)/2,0,1));}
+  const near=1/(1+Math.pow(d/22,1.3));
+  if(g.found)Snd.voice(g.f,.022+.03*near,2600,pan*.6,true);              // found ones keep answering: the music grows
+  else Snd.voice(g.f,.075*near*(.55+.45*face)*(1-.55*occ),(700+3800*face*Math.sqrt(near))*(1-.7*occ)+250,pan,false);
+}
+function collect(g){
+  g.found=true;g.unfold=0;found++;duskT=found;
+  const lines=poemLines();
+  Snd.found(g.f);Hap.go([18,60,28]);hudGlyphs(g.i);
+  if(found<5)showPoem([lines[found-1]],false);
+  else{complete=now();showPoem(lines,true);setTimeout(()=>Snd.whole(I.glyphs.map(g=>g.f)),2400);}
 }
 
 /* ---------- drawing ---------- */
@@ -594,6 +832,7 @@ function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=
 function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
 let fovH=0;
+const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform3fv(P.u.sun,SUNv);gl.uniform4fv(P.u.day,DAY);gl.uniform4fv(P.u.day2,DAY2);gl.uniform4fv(P.u.gust,GUST);};
 function render(t){
   const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(40*Math.PI/180)/asp),50*Math.PI/180,85*Math.PI/180),ty=Math.tan(fy/2);
   fovH=2*Math.atan(ty*asp);
@@ -604,26 +843,31 @@ function render(t){
   gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
   gl.bindVertexArray(null);gl.useProgram(SKY.p);
   gl.uniform2f(SKY.u.sres,sw*SS,sh*SS);gl.uniform2f(SKY.u.tn,ty*asp,ty);gl.uniform3fv(SKY.u.cr,r);gl.uniform3fv(SKY.u.cu,u);gl.uniform3fv(SKY.u.cf,f);
-  gl.uniform1f(SKY.u.time,tt);gl.uniform3fv(SKY.u.sun,I.SUN);
+  setSK(SKY,tt);
   gl.drawArrays(gl.TRIANGLES,0,3);
   /* the sea first, with no depth: everything above the water is drawn over it, and the land under it is left out */
   gl.useProgram(SEA.p);
-  gl.uniformMatrix4fv(SEA.u.vp,false,VP);gl.uniform3fv(SEA.u.eye,e);gl.uniform1f(SEA.u.time,tt);gl.uniform3fv(SEA.u.sun,I.SUN);gl.uniform1f(SEA.u.hw,HALF+STEP/2);
+  gl.uniformMatrix4fv(SEA.u.vp,false,VP);gl.uniform3fv(SEA.u.eye,e);setSK(SEA,tt);gl.uniform1f(SEA.u.hw,HALF+STEP/2);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,htex);gl.uniform1i(SEA.u.hmap,0);
   gl.bindVertexArray(SEA_V.v);gl.drawArrays(gl.TRIANGLES,0,SEA_V.n);
   gl.enable(gl.DEPTH_TEST);gl.useProgram(MESH.p);
-  gl.uniformMatrix4fv(MESH.u.vp,false,VP);gl.uniform3fv(MESH.u.eye,e);gl.uniform3fv(MESH.u.L,I.L);gl.uniform3fv(MESH.u.sun,I.SUN);gl.uniform1f(MESH.u.time,tt);
+  gl.uniformMatrix4fv(MESH.u.vp,false,VP);gl.uniform3fv(MESH.u.eye,e);gl.uniform3fv(MESH.u.L,I.L);setSK(MESH,tt);
   gl.uniform1f(MESH.u.mat,0);gl.bindVertexArray(GT.v);gl.drawElements(gl.TRIANGLES,GT.n,gl.UNSIGNED_SHORT,0);
   if(GR){gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(GR.v);gl.drawArrays(gl.TRIANGLES,0,GR.n);}
+  gl.useProgram(GLY.p);gl.uniformMatrix4fv(GLY.u.vp,false,VP);gl.uniform4fv(GLY.u.G0,G0);gl.uniform4fv(GLY.u.G1,G1);gl.uniform1f(GLY.u.cool,DAY[1]);
+  gl.bindVertexArray(GG.v);gl.drawArrays(gl.TRIANGLES,0,GG.n);
   gl.depthMask(false);gl.useProgram(PT.p);
   gl.uniformMatrix4fv(PT.u.vp,false,VP);gl.uniform3fv(PT.u.eye,e);gl.uniform1f(PT.u.time,tt);gl.uniform1f(PT.u.psz,sh*SS/270);
+  gl.uniform4fv(PT.u.gust,GUST);gl.uniform3fv(PT.u.drift,drift);gl.uniform1f(PT.u.cool,DAY[1]);
   gl.bindVertexArray(DUST.v);gl.drawArrays(gl.POINTS,0,DUST.n);
-  if(debug){gl.bindVertexArray(GS.v);gl.drawArrays(gl.POINTS,0,GS.n);}
+  for(let i=0;i<5;i++)G2[i*4+1]=sh*SS/(2*ty)*2.6;                     // the halo's size: about 2.6 m across
+  gl.useProgram(HALO.p);gl.uniformMatrix4fv(HALO.u.vp,false,VP);gl.uniform4fv(HALO.u.G0,G0);gl.uniform4fv(HALO.u.G2,G2);gl.uniform3fv(HALO.u.eye,e);
+  gl.bindVertexArray(HV.v);gl.drawArrays(gl.POINTS,0,5);
   gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
-  gl.uniform1f(CP.u.shown,still&&!regen?Math.ceil(shownV):shownV);gl.uniform1f(CP.u.dim,.6+.4*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
+  gl.uniform1f(CP.u.shown,still&&!regen?Math.ceil(shownV):shownV);gl.uniform1f(CP.u.dim,.6+.4*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform3fv(CP.u.pv,PV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 
@@ -705,8 +949,27 @@ $('#go').onclick=e=>{
   began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');
   if(e.pointerType==='mouse'||(!touch&&!e.pointerType))lock();          // a mouse goes straight into looking
   turnTo=I.yaw0;S.pitch=-.04;say(tr(touch?'say.touch':'say.keys'));
+  setTimeout(()=>{if(!found&&!regen)say(tr('say.listen'));},10000);
 };
 $('#newB').onclick=()=>{if(!regen)regen=true;};
+/* the counter and the poem */
+const glyphsEl=$('#glyphs'),poemEl=$('#poem');
+const svgOf=g=>`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${g.strokes.map(st=>'M'+st.map(p=>`${(10+p[0]*8.6).toFixed(1)} ${(10-p[1]*8.6).toFixed(1)}`).join('L')).join('')}"/></svg>`;
+function hudGlyphs(fresh=-1){
+  if(fresh===-1)glyphsEl.innerHTML=I.glyphs.map(svgOf).join('');
+  [...glyphsEl.children].forEach((el,i)=>{el.classList.toggle('on',I.glyphs[i].found);if(i===fresh)el.classList.add('new');});
+  glyphsEl.setAttribute('aria-label',tr('found',{n:found}));
+}
+const poemLines=()=>tr.list('poems')[poemI].split('\n');
+let poemTm=[];
+function showPoem(lines,full){
+  poemTm.forEach(clearTimeout);poemTm=[];poemEl.textContent='';
+  const ps=lines.map(l=>{const p=document.createElement('p');p.textContent=l;poemEl.append(p);return p;});
+  const b=poemEl.getBoundingClientRect();PV[0]=(b.top+b.height/2)/H_;PV[1]=b.height/H_+.08;poemOn=true;
+  ps.forEach((p,i)=>poemTm.push(setTimeout(()=>p.classList.add('on'),80+i*(full?1100:0))));
+  poemTm.push(setTimeout(()=>{ps.forEach(p=>p.classList.remove('on'));poemOn=false;},full?21000:7000));   // a line fades after a few seconds; the whole poem stays longer
+}
+tr.on(()=>{if(I)hudGlyphs(-2);});
 
 let last=now();
 function frame(){
@@ -717,7 +980,9 @@ function frame(){
 resize();addEventListener('resize',resize);
 show(build((Math.random()*1e9)|0));
 if(debug)window.__shore={S,get I(){return I;},build,show,sample,begin:()=>$('#go').click(),renew:s=>show(build(s)),
-  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render};
+  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render,Gu,Snd,
+  find:i=>collect(I.glyphs[i]),dusk:k=>{duskT=duskV=k;},
+  tp:(i,back=6)=>{const g=I.glyphs[i],a=Math.atan2(g.x,g.z);S.x=g.x-Math.sin(a)*back;S.z=g.z-Math.cos(a)*back;S.y=sample(I.H,S.x,S.z)+EYE;S.yaw=a;S.pitch=0;turnTo=null;}};
 requestAnimationFrame(frame);
 })();
 </script>
