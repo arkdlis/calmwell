@@ -368,7 +368,7 @@ body.inroom.v-mix #mix,body.inroom.v-jam #jam{display:flex}
   <div class="acts"><button id="songsB" class="lnk" data-t="songsT"></button><button id="howB" class="lnk" data-t="how"></button></div>
 </main>
 <section class="panel" id="song" hidden data-t-label="songT">
-  <div class="seg tabs"><button data-tab="this" data-t="thisSong"></button><button data-tab="list" data-t="songsT"></button></div>
+  <div class="seg tabs"><button data-tab="this" data-t="thisSong"></button><button data-tab="list" data-t="allSongs"></button></div>
   <div class="pane" id="paneThis">
     <p class="cap" id="sCap"></p>
     <div class="row"><span class="lab" data-t="mood"></span><div class="seg" id="sMood"></div></div>
@@ -411,7 +411,7 @@ const tr=Calmwell.i18n({en:{
   'how.3':'<b>Slots A to D</b> hold four patterns for each instrument. Tap one to play it: a 2-bar pattern waits for bar 1 or 3 of four, a 4-bar one for bar 1, so they all stay in step. Tap the playing one to stop it.',
   'how.4':'<b>Steps</b> lets you place notes by hand: tap to add, hold to accent. <b>Grow new pattern</b> writes one for you and opens its Seed dial: turn it through numbered variations, and back for the one you heard. Density thins it or fills it in.',
   'how.5':'<b>Kindle</b> starts a whole song at once. <b>Song</b> holds its settings and up to eight songs. The button by an instrument\'s name changes its sound. <b>Undo</b> takes back any change. Keys: space plays, Z undoes, 1 to 8 play the pads.',
-  spark:'Start with a spark',undo:'Undo',play:'Play',stop:'Stop',songT:'Song',songsT:'Songs',thisSong:'This song',
+  spark:'Start with a spark',undo:'Undo',play:'Play',stop:'Stop',songT:'Song',songsT:'Songs',thisSong:'This song',allSongs:'All',
   emptySong:'Empty',newS:'New',copyS:'Copy',delS:'Delete',sureS:'Sure?',cancel:'Cancel',low:'Low',high:'High',
   pickT:'All eight are full',pickP:'Pick a song to make way for the new one.',
   opened:'Song {n}: {cap}.',openedEmpty:'Song {n}: an empty loom.',copied:'Copied to song {n}.',deleted:'Song {n} deleted.',noRoom:'All eight songs are full.',
@@ -463,7 +463,7 @@ const tr=Calmwell.i18n({en:{
   'how.3':'<b>Sloty od A do D</b> mieszczą po cztery wzory dla każdego instrumentu. Stuknij jeden, by zagrał: wzór na 2 takty czeka na takt 1 lub 3 z czterech, wzór na 4 takty na takt 1, więc wszystkie idą równo. Stuknij grający, by go zatrzymać.',
   'how.4':'<b>Kroki</b> pozwalają układać nuty ręcznie: stuknij, by dodać, przytrzymaj, by zaakcentować. <b>Wyhoduj nowy wzór</b> napisze go za ciebie i otworzy pokrętło Ziarna: obracaj je przez ponumerowane wariacje i wróć do tej, która ci się spodobała. Gęstość przerzedza wzór albo go zagęszcza.',
   'how.5':'<b>Rozpal</b> zaczyna od razu całą piosenkę. <b>Piosenka</b> trzyma jej ustawienia i do ośmiu piosenek. Przycisk przy nazwie instrumentu zmienia jego brzmienie. <b>Cofnij</b> wycofuje każdą zmianę. Klawisze: spacja gra, Z cofa, 1 do 8 grają pady.',
-  spark:'Zacznij od iskry',undo:'Cofnij',play:'Graj',stop:'Stop',songT:'Piosenka',songsT:'Piosenki',thisSong:'Ta piosenka',
+  spark:'Zacznij od iskry',undo:'Cofnij',play:'Graj',stop:'Stop',songT:'Piosenka',songsT:'Piosenki',thisSong:'Ta piosenka',allSongs:'Wszystkie',
   emptySong:'Pusta',newS:'Nowa',copyS:'Kopiuj',delS:'Usuń',sureS:'Na pewno?',cancel:'Anuluj',low:'Nisko',high:'Wysoko',
   pickT:'Wszystkie osiem miejsc zajęte',pickP:'Wybierz piosenkę, która ustąpi miejsca nowej.',
   opened:'Piosenka {n}: {cap}.',openedEmpty:'Piosenka {n}: puste krosno.',copied:'Skopiowano do piosenki {n}.',deleted:'Usunięto piosenkę {n}.',noRoom:'Wszystkie osiem piosenek jest zajętych.',
