@@ -137,26 +137,29 @@ const T0=performance.now(),now=()=>(performance.now()-T0)/1000;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const DUR=3.8;
 
-/* m = preview drawn by the shader; f = the room's note, climbing the Gmaj9#11 family (G B C# D F# A, B C# D, F# A B D F#);
+/* m = preview drawn by the shader;
    zoom = the preview opens into the room on Enter (room-like scenes); boards and plates only dither out */
 const GAMES=[
- {id:'breath',m:7,f:196,zoom:1,path:'breath/'},
- {id:'loom',m:11,f:246.94,zoom:1,path:'loom/'},
- {id:'soar',m:12,f:277.18,zoom:1,path:'soar/'},
- {id:'mandala',m:8,f:293.66,zoom:1,path:'mandala/'},
- {id:'ripples',m:6,f:369.99,zoom:1,path:'ripples/'},
- {id:'duets',m:9,f:440,zoom:1,path:'duets/'},
- {id:'resonance',m:5,f:493.88,path:'resonance/'},
- {id:'grove',m:10,f:554.37,zoom:1,path:'grove/'},
- {id:'umbra',m:13,f:587.33,zoom:1,path:'umbra/'},
- {id:'nonogram',m:3,f:739.99,path:'nonogram/'},
- {id:'sweeper',m:0,f:880,path:'sweeper/'},
- {id:'chain',m:4,f:987.77,path:'chain/'},
- {id:'threads',m:2,f:1174.66,path:'threads/'},
- {id:'breakout',m:1,f:1479.98,path:'breakout/'}
+ {id:'breath',m:7,zoom:1,path:'breath/'},
+ {id:'loom',m:11,zoom:1,path:'loom/'},
+ {id:'soar',m:12,zoom:1,path:'soar/'},
+ {id:'mandala',m:8,zoom:1,path:'mandala/'},
+ {id:'ripples',m:6,zoom:1,path:'ripples/'},
+ {id:'duets',m:9,zoom:1,path:'duets/'},
+ {id:'resonance',m:5,path:'resonance/'},
+ {id:'grove',m:10,zoom:1,path:'grove/'},
+ {id:'umbra',m:13,zoom:1,path:'umbra/'},
+ {id:'nonogram',m:3,path:'nonogram/'},
+ {id:'sweeper',m:0,path:'sweeper/'},
+ {id:'chain',m:4,path:'chain/'},
+ {id:'threads',m:2,path:'threads/'},
+ {id:'breakout',m:1,path:'breakout/'}
 ];
 const gname=g=>tr('game.'+g.id+'.name');
 const gi=id=>GAMES.findIndex(g=>g.id===id);
+/* a tile's note comes from its place in the row, climbing the Gmaj9#11 family (G B C# D F# A B C#),
+   so every row rises in order and a new row starts low again */
+const NOTES=[196,246.94,277.18,293.66,369.99,440,493.88,554.37];
 
 /* categories: Featured first, then one per kind. Every game except Breath lives in exactly one kind category;
    Breath (Practice) is only in Featured. Browsing runs through them as one loop: Featured → Music → Puzzles → Arcade → Featured. */
@@ -170,6 +173,7 @@ const SEQ=CATS.flatMap((c,ci)=>c.g.map((id,k)=>({c:ci,k,g:gi(id)})));   // every
 const L=SEQ.length;
 const homeCat=id=>CATS.findIndex((c,ci)=>ci>0&&c.g.includes(id));       // the game's own category; -1 for Breath
 const posOf=(c,id)=>SEQ.findIndex(s=>s.c===c&&GAMES[s.g].id===id);
+const noteAt=p=>NOTES[SEQ[p].k%NOTES.length];
 
 /* ---------- glyphs for the tile row ---------- */
 const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
@@ -932,10 +936,10 @@ function show(p,{sound=true,first=false,dir=1}={}){
   info.classList.remove('off');
   countEl.textContent=`${s.k+1} / ${CATS[s.c].g.length}`;
   enter.href=g.path;enter.setAttribute('aria-label',tr('enter.aria',{name:gname(g)}));
-  if(!newGame){kindEl.innerHTML=kindHTML(g);if(sound)pluck(g.f,.06);return}   // same game, another category: only the row and the kind link change
+  if(!newGame){kindEl.innerHTML=kindHTML(g);if(sound)pluck(noteAt(p),.06);return}   // same game, another category: only the row and the kind link change
   txt.classList.remove('in');clearTimeout(show.t);
   show.t=setTimeout(()=>{nameText(g);void txt.offsetWidth;txt.classList.add('in')},first?0:220);
-  if(sound)pluck(g.f,.11);
+  if(sound)pluck(noteAt(p),.11);
 }
 const step=d=>show(pos+d,{dir:d});
 function toCat(c){   // keep the game if the category has it, else its first game
@@ -950,7 +954,7 @@ kindEl.addEventListener('click',e=>{const b=e.target.closest('.kindlink');if(!b)
 $('#prev').addEventListener('click',()=>{audio();step(-1)});
 $('#next').addEventListener('click',()=>{audio();step(1)});
 enter.addEventListener('click',e=>{
-  audio();const g=GAMES[cur];pluck(g.f,.12);pluck(g.f*1.5,.09,.12);pluck(g.f*2,.07,.24);
+  audio();const g=GAMES[cur],f=noteAt(pos);pluck(f,.12);pluck(f*1.5,.09,.12);pluck(f*2,.07,.24);
   const zooms=!!g.zoom;   // room-like scenes zoom in; the others dither out right away
   tween('zoom',1,zooms?1.3:.9);setTimeout(()=>tween('fade',1,zooms?.7:.8),zooms?700:0);
   e.preventDefault();setTimeout(()=>location.href=g.path,zooms?1400:950);
@@ -988,7 +992,7 @@ addEventListener('pointerup',e=>{if(sx===null||phase!=='lobby')return;const dx=e
   }else tap=null});
 
 /* ---------- settings ---------- */
-const menu=Calmwell.menu($('#cog'),{all:true,onTouch:()=>{audio();startDrone()},onPreview:()=>pluck(GAMES[cur].f,.1)});   // effects previews with a pluck, ambient with the lobby hum
+const menu=Calmwell.menu($('#cog'),{all:true,onTouch:()=>{audio();startDrone()},onPreview:()=>pluck(noteAt(pos),.1)});   // effects previews with a pluck, ambient with the lobby hum
 
 /* a link back from a game (index.html#lobby) lands straight in the lobby */
 if(location.hash==='#lobby')toLobby(true);
