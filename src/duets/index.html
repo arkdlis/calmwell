@@ -325,7 +325,7 @@ const Snd={ac:null,
     const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
     const master=Calmwell.audio.master(ac,{gain:.9,fade:1.5});
     const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
-    wet.gain.value=.5;verb.connect(wet).connect(master.effects);
+    wet.gain.value=.75;verb.connect(wet).connect(master.effects);
     this.dry=ac.createGain();this.dry.gain.value=.8;this.dry.connect(master.effects);
     this.send=verb;
     const nb=this.nb=ac.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
@@ -374,17 +374,17 @@ const Snd={ac:null,
 };
 /* the kit, low to high: bass G2, tone G3, low B3, slap on D4 with a crack, high F#4, bells F#5 and C#6 */
 const KIT={
-  B:{f:98,bend:1.45,dec:.55,m2:.22,m3:.06,nz:.35,nf:420,nt:'lowpass',nd:.03,send:.3},
-  T:{f:196,bend:1.06,dec:.42,nz:.3,nf:1600,send:.45},
-  L:{f:246.94,bend:1.03,dec:.75,m2:.18,nz:.18,nf:2200,send:.6},
-  S:{f:293.66,bend:1.12,dec:.11,m2:.4,m3:.3,nz:1,nf:2400,nq:.9,nd:.07,crack:.5,send:.6},
-  H:{f:369.99,bend:1.03,dec:.65,m2:.18,nz:.15,nf:2800,send:.65},
+  B:{f:98,bend:1.45,dec:.65,m2:.22,m3:.06,nz:.35,nf:420,nt:'lowpass',nd:.03,send:.45},
+  T:{f:196,bend:1.06,dec:.55,nz:.3,nf:1600,send:.7},
+  L:{f:246.94,bend:1.03,dec:.9,m2:.18,nz:.18,nf:2200,send:.85},
+  S:{f:293.66,bend:1.12,dec:.14,m2:.4,m3:.3,nz:1,nf:2400,nq:.9,nd:.07,crack:.5,send:.85},
+  H:{f:369.99,bend:1.03,dec:.8,m2:.18,nz:.15,nf:2800,send:.9},
   b1:{f:739.99,bend:1,dec:1.1,m2:.05,m3:.03,ring:.14,nz:.06,nf:6000,send:1},
   b2:{f:1108.73,bend:1,dec:1,m2:.05,m3:.03,ring:.12,nz:.05,nf:7000,send:1}
 };
-/* who: 'me' is the player, 'p' is the partner (left, a little darker) */
+/* who: 'me' is the player, 'p' is the partner (left, a touch softer on top) */
 function voice(id,when,who,lvl=1){
-  if(!Snd.ac)return;const P=PADS[id],me=who==='me',l=P.lvl*lvl*(me?1:.72),pan=me?.15:-.35,lp=me?0:2600;
+  if(!Snd.ac)return;const P=PADS[id],me=who==='me',l=P.lvl*lvl*(me?1:.85),pan=me?.15:-.35,lp=me?0:6000;
   Snd.drum(KIT[id].f,when,l,pan,lp,KIT[id]);
 }
 
@@ -426,7 +426,7 @@ function sectionStart(S){
   S.autoKind=store.led>=1&&!S.lastSolo&&!S.solo&&Math.random()<.4?'solo':'next';
 }
 function step(S){
-  if(S.count){S.count=false;return{role:'count',sec:S.sec};}
+  if(S.count){S.count=false;return{role:'count',sec:S.sec,mine:!!(S.custom||S.rec)};}
   if(S.mode==='practice')return{role:'practice',sec:SECS.includes(S.item)?S.item:S.sec,item:S.item};
   if(S.mode==='warm')return{role:'warm',sec:'W'};
   if(S.change){const k=S.change;S.change=null;
@@ -465,10 +465,10 @@ function planBar(){
   const T=k=>t0+k*sd;
   /* the ground: your partner's low drum, bell and seeds. It never stops. */
   const gr=GROUND[s.sec]||GROUND.W,quiet=s.role==='count';
-  for(const [k,l] of gr.doum)if(!quiet||k===0)ev(T(k),w=>{Snd.doum(w,l);pulse(T(k),l*9);},b);
-  if(!quiet)for(const [k,l] of gr.bell)ev(T(k),w=>{Snd.bell(w,l);pulse(T(k),l*5);},b);
+  for(const [k,l] of gr.doum)if(!quiet||k===0)ev(T(k),w=>{Snd.doum(w,l*1.2);pulse(T(k),l*9);},b);
+  if(!quiet)for(const [k,l] of gr.bell)ev(T(k),w=>{Snd.bell(w,l*1.35);pulse(T(k),l*5);},b);
   const shk=s.role==='warm'?.5:1;
-  for(let i=0;i<8;i++)ev(T(i*2),w=>Snd.shaker(w,(i%2?.012:.007)*shk,i%2?.35:-.35),b);
+  for(let i=0;i<8;i++)ev(T(i*2),w=>Snd.shaker(w,(i%2?.015:.009)*shk,i%2?.35:-.35),b);
   if(s.role==='count')for(let k=0;k<4;k++)ev(T(k*4),w=>Snd.tek(w,k?.022:.03),b);
   /* landing on the one: the low drum and a chord on the tongue drum, never your own sound, so it can't double you */
   if(s.land)ev(t0,w=>{Snd.doum(w,.09,73.4);for(const f of [NOTE.G3,NOTE.D4,NOTE.A4])Snd.tongue(f,w,.035,0,0);pulse(t0,1.4);rip=[cx,cy,t0];},b);
@@ -476,7 +476,7 @@ function planBar(){
   const add=(id,k,o)=>{const n=Object.assign({pad:id,step:k,t:T(k),q:-1,hitT:-1,b},o);b.notes.push(n);return n;};
   /* a note your partner plays on a pad you are cued for already has its cue: no ripple, or it would read as a second hit */
   const partner=(id,k,lvl)=>{const n=add(id,k,{cpu:1});ev(n.t,w=>{voice(id,w,'p',lvl);pulse(n.t,.45*lvl);},b);};
-  const tongue=(f,k,lvl=1)=>ev(T(k),w=>{Snd.tongue(f,w,.05*lvl,-.3,0);pulse(T(k),.4*lvl);},b);
+  const tongue=(f,k,lvl=1)=>ev(T(k),w=>{Snd.tongue(f,w,.032*lvl,-.3,0);pulse(T(k),.4*lvl);},b);
   const cues=C=>{const L=store.part;(C||P).forEach(([id,k],i)=>{expQ.push(add(id,k,{exp:1,cue:C?1:L>=2||i===0||(L>=1&&k%4===0)}));});};
   /* your partner's own line, in your gaps */
   const line=lvl=>{for(const [f,k] of Q||[])tongue(f,k,lvl);};
@@ -490,7 +490,7 @@ function planBar(){
   if(s.role==='call'){
     /* your partner calls on the tongue drum, the calls' rhythm on two notes, while the pads show the call so you can play along */
     const C=CALLS[s.kind];
-    for(const [id,k] of C)tongue(id==='S'?NOTE.D5:NOTE.D4,k,1.2);
+    for(const [id,k] of C)tongue(id==='S'?NOTE.D5:NOTE.D4,k,1.5);
     cues(C);for(const n of b.notes)n.call=1;
     partnerCalls++;
   }
@@ -498,7 +498,7 @@ function planBar(){
   if(s.role==='soloMe'&&prev){
     cues();                                                               // you keep the groove under its solo
     b.echoOf=prev;mirror(prev,b,.35);
-    ev(t0,()=>{if(!prev.taps.some(x=>x.step<16))for(const [f,k] of Q)Snd.tongue(f,T(k),.06,-.3,0);},b);
+    ev(t0,()=>{if(!prev.taps.some(x=>x.step<16))for(const [f,k] of Q)Snd.tongue(f,T(k),.04,-.3,0);},b);
   }
   const src=s.role==='rec'&&bars.find(x=>x.role==='rec'&&x.take===b.take&&x.taps.some(y=>y.step<16));
   if(src){
@@ -511,11 +511,10 @@ function planBar(){
   }
   if(s.role==='rec'||s.role==='custom')line(.8);
   if(s.role==='practice'){
-    /* the library: one groove or call on repeat, every note cued; your partner keeps the ground and its line,
-       and shows you the part only when you stop playing */
+    /* the library: one groove or call on repeat, every note cued; your partner keeps the ground and plays the part
+       with you. No tongue drum, so the part is easy to hear */
     const C=SECS.includes(s.item)?PARTS[s.item]:CALLS[s.item];
-    if(SECS.includes(s.item))line(.9);
-    cues(C);for(const [id,k] of C)partner(id,k,.6);          // in practice your partner always plays it with you
+    cues(C);for(const [id,k] of C)partner(id,k,1);
   }
   if(s.role==='warm'&&prev&&prev.role==='warm'){b.echoOf=prev;mirror(prev,b,0);}
   bars.push(b);if(bars.length>10)bars.shift();
@@ -737,11 +736,11 @@ function frame(){
   let w='',h='',nx='',cdOn=false;
   if(began&&cur){
     const r=cur.role,solo=r==='soloYou'||r==='soloMe';
-    w=r==='warm'?tr('w.warm'):solo?tr('w.solos'):tr('sec.'+cur.sec);
+    w=r==='warm'?tr('w.warm'):solo?tr('w.solos'):cur.mine?tr('w.custom'):tr('sec.'+cur.sec);
     const bi=Math.floor((t-cur.t0)/cur.dur*4),left=4-bi;
     if(r==='practice'){w=tr(SECS.includes(cur.item)?'sec.'+cur.item:'it.'+cur.item);h=tr('do.practice');}
     else if(r==='warm')h=tr('do.warm');
-    else if(r==='count'){h=tr('do.count');nx=tr('inN',{w:tr('sec.'+cur.sec),n:left});cdOn=true;}
+    else if(r==='count'){h=tr('do.count');nx=tr('inN',{w,n:left});cdOn=true;}
     else if(r==='call'){h=tr(cur.kind==='solo'?'do.soloCall':'do.call');
       const to=cur.kind==='solo'?tr('w.solos'):tr('sec.'+targetSec(cur.kind,cur.sec));nx=tr('inN',{w:to,n:left});cdOn=true;}
     else if(cur.led){h=tr('do.led');

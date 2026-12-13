@@ -66,7 +66,7 @@ After the Record call, the partner waits ("Play a bar to record it"), keeping it
 
 ## Practice
 
-The *Practice* button pauses the jam and loops one item with every note cued and the partner playing it along with you: Groove A, B or C (with the tongue line), or any of the four calls. A button returns you to the groove, with a count-in, or to the warm-up.
+The *Practice* button pauses the jam and loops one item with every note cued and the partner playing it along with you: Groove A, B or C, or any of the four calls. The tongue drum rests, so the part is easy to hear. A button returns you to the groove, with a count-in, or to the warm-up.
 
 ## Learning curve
 
@@ -84,6 +84,6 @@ The intro screen shows bars played and changes called.
 - **Look:** soft warm dithered fog; the partner is a dark pond ringed by the bar clock, warming each time it plays. Pad glow and fog brighten as you play cleanly and the tempo rises. Cues, hits and the clock are drawn crisp on top.
 - **Reading the pads:** all one colour, no icons. A cue glows faintly two beats ahead and grows during the last beat; a second cue close behind is only a thin ring. A ripple *inside* a pad is a partner note that had no cue (your notes coming back, your recorded groove). Cued notes get no ripple, because it read as a second hit. Your own hit is a tight ring *outside* the pad.
 - **Words:** all in the circle, at most three short lines: the groove name, what to do, and the upcoming change.
-- **Your drum:** one coherent family of tuned hand-drum sounds (G, B, D, F# and high bells), differing in pitch, ring and crack so anything you improvise blends. Phones give a small haptic tap.
-- **Partner:** a steel tongue drum (shared with Ripples) over the ground. When it plays your sounds they are quieter, darker and panned to the left, so you can tell who is who.
+- **Your drum:** one coherent family of tuned hand-drum sounds (G, B, D, F# and high bells), differing in pitch, ring and crack so anything you improvise blends, with a roomy reverb. Phones give a small haptic tap.
+- **Partner:** a steel tongue drum (shared with Ripples) over the ground, kept low so the drums lead. When it plays your sounds they are a little quieter, softer on top and panned to the left, so you can tell who is who.
 - Shared Calmwell reverb and wind-and-hum ambience; English and Polish.
