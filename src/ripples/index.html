@@ -741,7 +741,7 @@ const offIn=$('#off'),offV=$('#offV');
 const showOff=()=>{offIn.value=store.off;offV.textContent=(store.off>0?'+':'')+store.off+' ms';};
 offIn.oninput=()=>{store.off=+offIn.value;showOff();save();};
 let wasResting=false,cal=null;
-$('#tim').onclick=()=>{if(!began)return;wasResting=resting;if(!resting)setRest(true);showOff();$('#tune').hidden=false;$('#pad').focus();};
+$('#tim').onclick=()=>{if(!began)return;if(!$('#tune').hidden){$('#tuneDone').click();return;}wasResting=resting;if(!resting)setRest(true);showOff();$('#tune').hidden=false;$('#pad').focus();};
 $('#tuneDone').onclick=()=>{calibrating=false;cal=null;$('#pad').textContent=tr('pad.idle');$('#pad').classList.remove('hot');$('#tune').hidden=true;if(!wasResting)setRest(false);};
 function calTap(ts){if(!cal)return;cal.taps.push(heard(ts));const p=$('#pad');p.classList.add('hot');setTimeout(()=>p.classList.remove('hot'),90);}
 $('#pad').addEventListener('pointerdown',e=>{e.preventDefault();if(calibrating)calTap(e.timeStamp);else startCal();});
@@ -758,7 +758,7 @@ function startCal(){
       p.textContent=tr('pad.set');}else p.textContent=tr('pad.few');
     cal=null;},(t0-ac.currentTime+bt*12+.5)*1000);
 }
-const openHow=()=>{if(began){wasResting=resting;if(!resting)setRest(true);}$('#howLeave').hidden=!began;$('#how').hidden=false;$('#howDone').focus({preventScroll:true});$('#how').scrollTop=0;};
+const openHow=()=>{if(!$('#how').hidden){$('#howDone').click();return;}if(began){wasResting=resting;if(!resting)setRest(true);}$('#howLeave').hidden=!began;$('#how').hidden=false;$('#howDone').focus({preventScroll:true});$('#how').scrollTop=0;};
 $('#howIntro').onclick=openHow;
 $('#howDone').onclick=()=>{$('#how').hidden=true;if(began&&!wasResting)setRest(false);};
 

@@ -30,36 +30,36 @@ The plan for the playtest notes in [Feedback.md](Feedback.md). Feedback.md stays
 
 "Save nothing" means no progression, scores, records or unfinished rounds. Shared settings (sound, language, haptics) stay.
 
-- [ ] **Nonogram** (S): remove the solved counter. Keep resuming the last size, level and puzzle.
-- [ ] **Sweeper** (S): save nothing; no level or board counter.
-- [ ] **Chain → Chains** (S): rename in both languages; save nothing. The folder and id stay `chain`.
-- [ ] **Breakout** (S): remove the round number and streak; save nothing; add two brick heights of space between rows. Add a special effect for clearing a whole row, counting anything the ball set off (blasts included); a row that loses a brick at the threshold line no longer counts.
-- [ ] **Resonance** (S): save nothing, so discovered patterns and the difficulty ramp restart on every visit.
-- [ ] **Threads** (M): make the orb colours clearly different at full board size - maybe add a star sign on top of repeated colors (borrow shapes from Umbra game)? Check with a 12×12 board on a tablet.
+- [x] **Nonogram** (S): remove the solved counter. Keep resuming the last size, level and puzzle.
+- [x] **Sweeper** (S): save nothing; no level or board counter.
+- [x] **Chain → Chains** (S): rename in both languages; save nothing. The folder and id stay `chain`.
+- [x] **Breakout** (S): remove the round number and streak; save nothing; add two brick heights of space between rows. Add a special effect for clearing a whole row, counting anything the ball set off (blasts included); a row that loses a brick at the threshold line no longer counts.
+- [x] **Resonance** (S): save nothing, so discovered patterns and the difficulty ramp restart on every visit.
+- [x] **Threads** (M): make the orb colours clearly different at full board size - maybe add a star sign on top of repeated colors (borrow shapes from Umbra game)? Check with a 12×12 board on a tablet.
 
 Shared to all: no stats left on the intro, and no "Reset progress" in the menu where nothing is saved (a small change in `calmwell.js`, its own commit, first).
 
 ### Batch B: one-liners
 
-- [ ] Default ambient volume 30% (now 50%). Devices with a saved setting keep theirs.
-- [ ] Umbra: kind "Listening" → "Thinking", and its place in the launcher order.
-- [ ] Soar: remove the eagle from the launcher preview; keep it on the icon.
-- [ ] Breath: remove the minutes and sessions total; keep saving settings only.
+- [x] Default ambient volume 30% (now 50%). Devices with a saved setting keep theirs.
+- [x] Umbra: kind "Listening" → "Thinking", and its place in the launcher order.
+- [x] Soar: remove the eagle from the launcher preview; keep it on the icon.
+- [x] Breath: remove the minutes and sessions total; keep saving settings only.
 
 ## Step 2: shared behaviour (Solo)
 
-- [ ] **Menus close on a second press of their button** (S–M). Settings is the reference. Audit every menu, dropdown and sheet: Loom (view, sound, grow, part, FX, song), Nonogram size, Grove plant menu, How to play, Ripples Timing.
+- [x] **Menus close on a second press of their button** (S–M). Settings is the reference. Audit every menu, dropdown and sheet: Loom (view, sound, grow, part, FX, song), Nonogram size, Grove plant menu, How to play, Ripples Timing.
 - [ ] **Message line in three phases** (M): full (up to 4 s) → dimmed (up to 4 s) → hidden. Each page has its own `say()`, so move one version into `calmwell.js`. Lines that must stay (a goal or turn state) are marked as persistent. Behaviour only; dropping or rewording messages is step 6.
 
 ## Step 3: curated games
 
 ### Batch C: contained fixes (a commit per bullet)
 
-- [ ] **Umbra** (M): Great Constellation figures with well-spaced stars, especially at the corners of the W; add a few randomly scattered finales. Test by finger.
+- [ ] **Umbra** (M): Great Constellation figures with well-spaced stars, especially at the corners of the W; add a few randomly scattered finales.
 - [ ] **Loom: patterns stay in sync** (M): 4-bar patterns start on bar 1, 2-bar on bars 1 and 3. Check Keep, which currently starts a loop in phase with your take. Do this before scenes.
 - [ ] **Loom: Pads/Steps switch stays under the finger** (S–M): reproduce first, then fix.
 - [ ] **Loom: mute button under each volume slider** in Create (S).
-- [ ] **Loom: sounds** (S): softer lead synth, choir clearly different from warm pad, quieter slap in the Soft kit.
+- [ ] **Loom: sounds** (S): softer lead synth,  softer lower and more harmonic pluck bass, quieter slap in the Soft kit.
 - [ ] **Ripples: remove records** (S): "in time" in the top bar, and phrases echoed and longest streak on the intro. The round number and today's saved progression stay.
 - [ ] **Ripples:** fix the missing count-in after "Breathe" from [bugs.md](bugs.md) (S).
 

@@ -431,10 +431,10 @@ function homeTitle(link, beforeLeave) {
   link.onclick = e => { e.preventDefault(); if (beforeLeave) beforeLeave(); location.reload(); };
 }
 
-/* a "How to play" sheet: btn opens it, its .close buttons and Esc shut it. onChange(open) lets the page pause or resume */
+/* a "How to play" sheet: btn opens it and shuts it again, as do its .close buttons and Esc. onChange(open) lets the page pause or resume */
 function panel(btn, el, onChange) {
   const open = v => { if (!el.hidden === v) return; el.hidden = !v; if (onChange) onChange(v); if (v) { (el.querySelector('.close') || el).focus?.({ preventScroll: true }); el.scrollTop = 0; } else btn?.focus?.(); };
-  if (btn) btn.onclick = () => open(true);
+  if (btn) btn.onclick = () => open(el.hidden);
   for (const c of el.querySelectorAll('.close')) c.onclick = () => open(false);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) open(false); });
   return open;

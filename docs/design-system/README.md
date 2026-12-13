@@ -98,6 +98,7 @@ IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and control
 - **Top bar:** back to the launcher, game title (returns to the game's intro), counters, a few game buttons, settings. Back and settings show on the intro too.
 - **Settings menu** (shared): haptics, sound, effects and ambient volume, language, reset progress. Don't duplicate these in the bar.
 - **Play area** centred and fitted between the bar and a short message line at the bottom. Fit, don't scroll.
+- **Popups and menus:** pressing the button that opened one closes it, unless the popup covers the button; its Close button is the way out then.
 
 Breath is a practice rather than a game and has its own layout, using only `calmwell.css`.
 

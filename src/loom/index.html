@@ -802,7 +802,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='kindle'&&$('#pick').
 /* ---------- popups: one click-away layer for the song sheet, the overwrite list and the sound list ---------- */
 let popClose=null;
 const pop=fn=>{popClose=fn;$('#popBack').hidden=!fn;};
-$('#popBack').onpointerdown=e=>{e.preventDefault();const f=popClose;pop(null);if(f)f();};
+$('#popBack').onclick=()=>{const f=popClose;pop(null);if(f)f();};   // on click: closed on pointerdown, the same tap would reopen it from the button below
 const openPick=Calmwell.panel(null,$('#pick'),v=>{pop(v?()=>openPick(false):null);if(v)renderLists();});
 
 /* ---------- song sheet: this song, and the eight songs ---------- */

@@ -983,11 +983,11 @@ function hit(x,y){
 }
 cv.addEventListener('pointerdown',e=>{
   if(!began)return;
-  const I=hit(e.clientX,e.clientY);
-  if(hintOn){if(I)showInfo(I);else hideInfo();return;}
+  const I=hit(e.clientX,e.clientY),again=!!I&&I===pickI;   // a second tap on its island shuts the plant menu
+  if(hintOn){if(I&&I!==infoI)showInfo(I);else hideInfo();return;}
   if(pickI&&I!==pickI)closePick();
   if(!I)return;
-  drag={I,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),n:1,frozen:false,full:false,moved:false,id:e.pointerId};
+  drag={I,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),n:1,frozen:false,full:false,moved:false,id:e.pointerId,again};
   try{cv.setPointerCapture(e.pointerId);}catch(err){}
 });
 cv.addEventListener('pointermove',e=>{
@@ -1010,7 +1010,7 @@ cv.addEventListener('pointerup',e=>{
       for(let i=0;i<k;i++)Snd.play('glass',chord.t[(i*2)%chord.t.length]*2,t+i*T.step,.02,panOf(d.I)+(panOf(to)-panOf(d.I))*i/4,true);
       Hap.go(6);
     }
-  }else if(!d.moved&&performance.now()-d.t0<400&&d.I.alive&&!d.I.heart&&(d.I.owner===1||(d.I.owner===0&&d.I.np>0&&!d.I.nr)))openPick(d.I);
+  }else if(!d.moved&&performance.now()-d.t0<400&&d.I.alive&&!d.I.heart&&(d.I.owner===1||(d.I.owner===0&&d.I.np>0&&!d.I.nr))){if(d.again)closePick();else openPick(d.I);}
 });
 cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)drag=null;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());

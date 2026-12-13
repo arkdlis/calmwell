@@ -647,7 +647,7 @@ let lastWord='',lastNext='',lastHint='';
 /* ---------- start ---------- */
 const showStats=()=>{$('#stats').textContent=store.bars?tr('stats',{n:store.bars,m:store.led}):'';};
 Calmwell.menu($('#cog'),{app:'duets',hap:Hap});
-const openHow=Calmwell.panel($('#howB'),$('#how'));$('#howP').onclick=()=>openHow(true);
+const openHow=Calmwell.panel($('#howB'),$('#how'));$('#howP').onclick=()=>openHow($('#how').hidden);
 Calmwell.homeTitle($('#brand'));
 showStats();
 tr.on(()=>{showStats();lastWord=lastNext=lastHint='';tr.apply($('#labs'));if(began)ui();});

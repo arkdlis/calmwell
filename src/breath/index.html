@@ -199,8 +199,9 @@ $('#plans').addEventListener('click',e=>{const b=e.target.closest('[data-plan]')
 const lenStep=d=>{const c=cfg(store.plan);let i=LENS.indexOf(c.len);if(i<0)i=LENS.findIndex(x=>x>=c.len);i=Math.max(0,Math.min(LENS.length-1,i+d));setCfg('len',LENS[i]);};
 $('#lenDn').onclick=()=>lenStep(-1);$('#lenUp').onclick=()=>lenStep(1);
 const sheet=$('#sheet');
-$('#openSet').onclick=()=>{sheet.classList.add('open');sheet.setAttribute('aria-hidden','false');$('#closeSet').focus();};
-$('#closeSet').onclick=()=>{sheet.classList.remove('open');sheet.setAttribute('aria-hidden','true');};
+const openSheet=v=>{sheet.classList.toggle('open',v);sheet.setAttribute('aria-hidden',String(!v));if(v)$('#closeSet').focus();};
+$('#openSet').onclick=()=>openSheet(!sheet.classList.contains('open'));
+$('#closeSet').onclick=()=>openSheet(false);
 $('#setBody').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.id==='resetB'){delete store.set[store.plan];save();render();return;}
