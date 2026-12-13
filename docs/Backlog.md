@@ -71,10 +71,10 @@ Shared to all: no stats left on the intro, and no "Reset progress" in the menu w
 
 ## Step 4: launcher (Prototype, then Solo)
 
-- [ ] **Room to grow the library** (L).
-  - The top bar holds the six curated games (Breath, Loom, Ripples, Soar, Grove, Umbra, in that order) plus an "All games" button. It opens a sheet with the rest, one row per category, using the same icons.
-  - Swipe and arrows cycle the six only. A game picked from the sheet shows as a temporary seventh, so you can still read about it and press Enter.
-  - Categories after Umbra moves: Practice 1, Making 2, Listening 3, Thinking 6, Arcade 2. They hold up; revisit if Thinking keeps growing.
+- [ ] **Room to grow the library** (L). Built; waiting for your check on a tablet and a phone.
+  - A line of categories over the tile row: Featured (Breath, Loom, Ripples, Soar, Grove, Umbra, Nonogram, Sweeper), Music, Puzzles, Arcade. The row shows one category at a time; no menu, no "All".
+  - Arrows and swipe run through all categories as one loop, moving on to the next category at the end of a row; ↑ ↓ change category. The kind above the name links from Featured to the game's own category.
+  - Breath keeps the Practice kind but has no category of its own, only Featured. The launcher remembers the last game and category.
   - Done when: it works on a tablet both ways up and at 360 px wide, with keys and swipe.
 
 ## Step 5: big features (one Solo run each)

@@ -12,7 +12,7 @@
    IDEA: the logo orb blooms, then swells into the game fog; each game shows a symbolic living preview behind it.
    PICTURE: one WebGL shader at the 3px dither grid; previews dissolve into each other through the Bayer matrix.
    COLOUR and TYPE: night, ember, glow, cream ink; IBM Plex Sans light in spaced capitals, as in every game.
-   LAYOUT: thin bar on top, PS5-like tile row under it, game name and Enter bottom left, preview fills the screen. */
+   LAYOUT: thin bar on top, a line of categories, the PS5-like tile row of the current one, game name and Enter bottom left, preview fills the screen. */
 *{margin:0}
 body{-webkit-user-select:none;user-select:none}
 body.nogl{background:radial-gradient(circle at 62% 50%,#3b2018 0,#21160f 38%,var(--bg) 72%)}
@@ -46,19 +46,37 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 #brand b{font-weight:300;color:var(--rule)}
 @media (max-width:480px){#bar{gap:6px}#brand{letter-spacing:.22em}}
 @media (max-width:440px){#brand b{display:none}}
-#row{position:fixed;left:0;right:0;top:calc(64px + env(safe-area-inset-top));display:flex;gap:10px;align-items:flex-start;overflow-x:auto;scrollbar-width:none;
+/* the category line: plain spaced words, the current one in ink with a hairline that glides between them */
+#cats{position:fixed;left:0;right:0;top:calc(58px + env(safe-area-inset-top));display:flex;gap:28px;overflow-x:auto;scrollbar-width:none;
+  padding:0 calc(14px + env(safe-area-inset-right)) 0 calc(18px + env(safe-area-inset-left))}
+#cats::-webkit-scrollbar{display:none}
+.cat{flex:none;border:0;height:34px;padding:0;font-size:12px;letter-spacing:.3em;color:var(--rule);transition:color .4s}
+.cat:hover,.cat:focus-visible,.cat[aria-current=true],.cat:active{color:var(--ink);background:transparent}
+#catline{position:absolute;left:0;bottom:5px;width:0;height:1px;background:var(--ink);pointer-events:none;
+  transition:transform .5s cubic-bezier(.3,.7,.2,1),width .5s cubic-bezier(.3,.7,.2,1)}
+@media (max-width:480px){#cats{gap:16px}.cat{font-size:11px;letter-spacing:.2em}}
+#row{position:fixed;left:0;right:0;top:calc(94px + env(safe-area-inset-top));display:flex;gap:10px;align-items:flex-start;overflow-x:auto;scrollbar-width:none;
   padding:6px calc(14px + env(safe-area-inset-right)) 14px calc(18px + env(safe-area-inset-left))}
 #row::-webkit-scrollbar{display:none}
 .tile{flex:none;width:56px;height:56px;padding:0;background:#17120ecc;color:var(--rule);transition:width .45s cubic-bezier(.3,.7,.2,1),height .45s cubic-bezier(.3,.7,.2,1),border-color .4s,color .4s,opacity .9s,transform .9s;transition-delay:0s,0s,0s,0s,var(--d),var(--d)}
 .tile svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:1.2;overflow:visible}
 .tile[aria-current=true]{width:84px;height:84px;color:var(--ink);border-color:var(--ink);background:var(--bg)}
 #row.off .tile{opacity:0;transform:translateY(-8px)}
+/* changing category: the old tiles slip away against the direction of travel, the new ones follow in */
+#row.quick .tile{transition:width .45s cubic-bezier(.3,.7,.2,1),height .45s cubic-bezier(.3,.7,.2,1),border-color .4s,color .4s,
+  opacity .45s var(--d),transform .55s cubic-bezier(.3,.7,.2,1) var(--d)}
+#row.out .tile{opacity:0;transform:translateX(calc(var(--dir) * -14px));transition:opacity .16s,transform .2s}
+#row.pre .tile{opacity:0;transform:translateX(calc(var(--dir) * 18px));transition:none}
+.kindlink{border:0;height:auto;padding:0;font:inherit;letter-spacing:inherit;color:inherit;gap:.7em}
+.kindlink svg{width:9px;height:9px;fill:none;stroke:currentColor;stroke-width:1.4}
+.kindlink:hover,.kindlink:focus-visible,.kindlink:active{color:var(--ink);background:transparent}
 @media (max-width:600px){.tile{width:44px;height:44px}.tile[aria-current=true]{width:64px;height:64px}#row{gap:8px}}
 </style>
 <header id="bar" class="fade off">
   <span id="brand">Calmwell <b data-t="bar.games"></b></span>
   <button id="cog" class="gear"></button>
 </header>
+<nav id="cats" class="fade off" data-t-label="bar.cats"></nav>
 <nav id="row" class="off" data-t-label="bar.nav"></nav>
 
 <style>
@@ -101,14 +119,16 @@ const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   'intro.0':'Quiet games for a short break',
   skip:'Skip', enter:'Enter', prev:'Previous game', next:'Next game', 'bar.games':'· Games', 'bar.nav':'Games',
-  hint:'← → browse · Enter to open',
-  'enter.aria':'Enter {name}'
+  hint:'← → browse · ↑ ↓ category · Enter to open', 'bar.cats':'Categories',
+  'cat.featured':'Featured', 'cat.music':'Music', 'cat.puzzles':'Puzzles', 'cat.arcade':'Arcade',
+  'enter.aria':'Enter {name}', 'kind.aria':'Show {kind}'
 },
  pl:{
   'intro.0':'Ciche gry na krótką przerwę',
   skip:'Pomiń', enter:'Wejdź', prev:'Poprzednia gra', next:'Następna gra', 'bar.games':'· Gry', 'bar.nav':'Gry',
-  hint:'← → przeglądaj · Enter otwiera',
-  'enter.aria':'Wejdź do: {name}'
+  hint:'← → przeglądaj · ↑ ↓ kategoria · Enter otwiera', 'bar.cats':'Kategorie',
+  'cat.featured':'Polecane', 'cat.music':'Muzyka', 'cat.puzzles':'Łamigłówki', 'cat.arcade':'Arcade',
+  'enter.aria':'Wejdź do: {name}', 'kind.aria':'Pokaż: {kind}'
 }});
 const txt=$('#txt'),cv=$('#gl'),title=$('#title'),line=$('#line'),begin=$('#begin'),skip=$('#skip'),bar=$('#bar'),row=$('#row'),info=$('#info'),
       kindEl=$('#kind'),nameEl=$('#name'),descEl=$('#desc'),enter=$('#enter'),countEl=$('#count'),hint=$('#hint');
@@ -136,7 +156,20 @@ const GAMES=[
  {id:'breakout',m:1,f:1479.98,path:'breakout/'}
 ];
 const gname=g=>tr('game.'+g.id+'.name');
-const N=GAMES.length;
+const gi=id=>GAMES.findIndex(g=>g.id===id);
+
+/* categories: Featured first, then one per kind. Every game except Breath lives in exactly one kind category;
+   Breath (Practice) is only in Featured. Browsing runs through them as one loop: Featured → Music → Puzzles → Arcade → Featured. */
+const CATS=[
+ {id:'featured',g:['breath','loom','ripples','soar','grove','umbra','nonogram','sweeper']},
+ {id:'music',g:['loom','mandala','ripples','duets','resonance']},
+ {id:'puzzles',g:['umbra','grove','nonogram','sweeper','chain','threads']},
+ {id:'arcade',g:['soar','breakout']}
+];
+const SEQ=CATS.flatMap((c,ci)=>c.g.map((id,k)=>({c:ci,k,g:gi(id)})));   // every stop of the loop: category, place in it, game
+const L=SEQ.length;
+const homeCat=id=>CATS.findIndex((c,ci)=>ci>0&&c.g.includes(id));       // the game's own category; -1 for Breath
+const posOf=(c,id)=>SEQ.findIndex(s=>s.c===c&&GAMES[s.g].id===id);
 
 /* ---------- glyphs for the tile row ---------- */
 const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
@@ -157,12 +190,19 @@ const GLYPH={
  13:`<path d="M3.5 17.5 8 10.5l5.500 3L16 6.500M8 10.500 6.500 4.500" opacity=".6"/>${dot(3.5,17.5,1.5)}${dot(8,10.5,1.8)}${dot(13.5,13.5,1.5)}${dot(6.5,4.5,1.2)}<path d="M16 2.2c.4 2.9 1.400 3.900 4.300 4.300-2.900.4-3.900 1.400-4.300 4.300-.4-2.900-1.400-3.900-4.300-4.300 2.900-.4 3.9-1.400 4.3-4.300z" fill="currentColor" stroke="none"/>${dot(20,18,.8)}`,
  11:`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" opacity=".45"/><path d="M12 3v1.8M21 12h-1.8M12 21v-1.8M3 12h1.8M15.2 8.8l2.4-2.4"/>${dot(12,12,1.3)}`
 };
-row.innerHTML=GAMES.map((g,i)=>`<button class="tile" style="--d:${(i*70)}ms" data-i="${i}" aria-label="${gname(g)}" aria-current="false"><svg viewBox="0 0 24 24">${GLYPH[g.m]}</svg></button>`).join('');
-const tiles=[...row.children];
+let tiles=[];
+function buildRow(c,step){
+  row.innerHTML=CATS[c].g.map((id,k)=>{const g=GAMES[gi(id)];
+    return `<button class="tile" style="--d:${k*step}ms" data-k="${k}" aria-label="${gname(g)}" aria-current="false"><svg viewBox="0 0 24 24">${GLYPH[g.m]}</svg></button>`}).join('');
+  tiles=[...row.children];row.scrollLeft=0;
+}
+const cats=$('#cats');
+cats.innerHTML=CATS.map((c,ci)=>`<button class="cat" data-c="${ci}" aria-current="false">${tr('cat.'+c.id)}</button>`).join('')+'<span id="catline"></span>';
+const catBtns=[...cats.querySelectorAll('.cat')],catLine=$('#catline');
 
 /* ---------- storage ---------- */
 const set=Calmwell.settings;                     // shared: ambient, effects, muted, hap, lang
-const lobby=Calmwell.load('launcher',{id:'breath'});   // the last game looked at, by id (an index would shift when games are added)
+const lobby=Calmwell.load('launcher',{id:'breath',cat:'featured'});   // the last game looked at and the category it was in, by id (an index would shift when games are added)
 if('last' in lobby){lobby.id=['breath','mandala','ripples','resonance','nonogram','sweeper','chain','threads','breakout'][lobby.last|0]||'breath';delete lobby.last}   // saves from the nine-game list
 
 /* ---------- sound ---------- */
@@ -784,7 +824,10 @@ resize();addEventListener('resize',resize);
 
 /* ---------- state ---------- */
 let phase='cta',introStart=null,gStart=null,timers=[];
-let cur=clamp(GAMES.findIndex(g=>g.id===lobby.id),0,N-1),ma=GAMES[cur].m,mb=ma,mxS=null;
+let pos=posOf(CATS.findIndex(c=>c.id===lobby.cat),lobby.id);
+if(pos<0)pos=Math.max(0,SEQ.findIndex(s=>GAMES[s.g].id===lobby.id));
+let cur=SEQ[pos].g,ma=GAMES[cur].m,mb=ma,mxS=null;
+buildRow(SEQ[pos].c,70);
 const selT=GAMES.map(()=>0);selT[cur]=0;
 const tw={};
 function tween(n,to,d){tw[n]={f:tv(n),to,s:now(),d:still?0:d}}
@@ -840,65 +883,104 @@ function toLobby(instant){
   }else title.style.opacity=0;
   const d=instant||still?0:1;
   later(1700*d,()=>{bar.classList.remove('off');$('#ui').style.display='none'});
-  later(2000*d,()=>{row.classList.remove('off');hint.classList.remove('off');show(cur,false,true);startDrone()});
+  later(2000*d,()=>{row.classList.remove('off');cats.classList.remove('off');hint.classList.remove('off');show(pos,{sound:false,first:true});startDrone();
+    later(1800,()=>row.classList.add('quick'))});
 }
 begin.addEventListener('click',playIntro);
 addEventListener('click',e=>{if(phase==='cta'&&e.target!==begin)playIntro()});   // the first screen: a tap anywhere is Begin
 skip.addEventListener('click',()=>toLobby(false));
 
 /* ---------- lobby ---------- */
-function show(i,sound=true,first=false){
-  i=(i+N)%N;
-  if(!first&&i===cur)return;
-  if(!first){const vis=mxS!==null&&ease((now()-mxS)/.95)>.5?mb:ma;ma=vis;mb=GAMES[i].m;mxS=now();selT[i]=now()}
-  else selT[i]=now();
-  cur=i;lobby.id=GAMES[i].id;Calmwell.save('launcher',lobby);
-  tiles.forEach((t,j)=>t.setAttribute('aria-current',j===i));
-  tiles[i].scrollIntoView({block:'nearest',inline:'nearest',behavior:still?'auto':'smooth'});
+const kindHTML=g=>{   // the kind above the name; from Featured it links to the game's own category
+  const k=tr('game.'+g.id+'.kind'),hc=homeCat(g.id);
+  return hc>=0&&hc!==SEQ[pos].c?`<button class="kindlink" data-c="${hc}" aria-label="${tr('kind.aria',{kind:k})}">${k}<svg viewBox="0 0 10 10"><path d="m3.5 1.5 3.5 3.5-3.5 3.5"/></svg></button>`:k};
+function nameText(g){
+  kindEl.innerHTML=kindHTML(g);descEl.textContent=tr('game.'+g.id+'.desc');
+  nameEl.innerHTML=[...gname(g).toUpperCase()].map((ch,j)=>`<span style="--d:${j*45}ms">${ch}</span>`).join('');
+  nameEl.setAttribute('aria-label',gname(g));
+}
+function placeLine(){
+  const b=catBtns[SEQ[pos].c],ls=parseFloat(getComputedStyle(b).letterSpacing)||0;   // the hairline spans the letters, not the trailing space
+  catLine.style.width=(b.offsetWidth-ls)+'px';catLine.style.transform=`translateX(${b.offsetLeft}px)`;
+}
+function markCats(){
+  catBtns.forEach((b,j)=>b.setAttribute('aria-current',j===SEQ[pos].c));placeLine();
+  catBtns[SEQ[pos].c].scrollIntoView({block:'nearest',inline:'nearest',behavior:still?'auto':'smooth'});
+}
+function markTiles(){
+  const k=SEQ[pos].k;tiles.forEach((t,j)=>t.setAttribute('aria-current',j===k));
+  tiles[k]&&tiles[k].scrollIntoView({block:'nearest',inline:'nearest',behavior:still?'auto':'smooth'});
+}
+function swapRow(c,dir){   // the row changes category: out against the travel, then the new tiles follow in
+  clearTimeout(swapRow.t);row.style.setProperty('--dir',dir);
+  if(still){buildRow(c,0);markTiles();return}
+  row.classList.add('out');
+  swapRow.t=setTimeout(()=>{row.classList.remove('out');row.classList.add('pre');buildRow(c,38);markTiles();
+    void row.offsetWidth;row.classList.remove('pre')},170);
+}
+/* p: a stop in the loop; dir: which way the player moved (1 forward, -1 back) */
+function show(p,{sound=true,first=false,dir=1}={}){
+  p=(p+L)%L;
+  if(!first&&p===pos)return;
+  const s=SEQ[p],i=s.g,newCat=!first&&s.c!==SEQ[pos].c,newGame=first||i!==cur;
+  if(!first&&newGame){const vis=mxS!==null&&ease((now()-mxS)/.95)>.5?mb:ma;ma=vis;mb=GAMES[i].m;mxS=now();selT[i]=now()}
+  else if(first)selT[i]=now();
+  pos=p;cur=i;lobby.id=GAMES[i].id;lobby.cat=CATS[s.c].id;Calmwell.save('launcher',lobby);
+  if(newCat)swapRow(s.c,dir);else markTiles();
+  markCats();
   const g=GAMES[i];
   info.classList.remove('off');
-  countEl.textContent=`${i+1} / ${N}`;
+  countEl.textContent=`${s.k+1} / ${CATS[s.c].g.length}`;
   enter.href=g.path;enter.setAttribute('aria-label',tr('enter.aria',{name:gname(g)}));
+  if(!newGame){kindEl.innerHTML=kindHTML(g);if(sound)pluck(g.f,.06);return}   // same game, another category: only the row and the kind link change
   txt.classList.remove('in');clearTimeout(show.t);
-  show.t=setTimeout(()=>{
-    kindEl.textContent=tr('game.'+g.id+'.kind');descEl.textContent=tr('game.'+g.id+'.desc');
-    nameEl.innerHTML=[...gname(g).toUpperCase()].map((ch,j)=>`<span style="--d:${j*45}ms">${ch}</span>`).join('');
-    nameEl.setAttribute('aria-label',gname(g));
-    void txt.offsetWidth;txt.classList.add('in');
-  },first?0:220);
+  show.t=setTimeout(()=>{nameText(g);void txt.offsetWidth;txt.classList.add('in')},first?0:220);
   if(sound)pluck(g.f,.11);
 }
+const step=d=>show(pos+d,{dir:d});
+function toCat(c){   // keep the game if the category has it, else its first game
+  c=(c+CATS.length)%CATS.length;const from=SEQ[pos].c;if(c===from)return;
+  let p=posOf(c,GAMES[cur].id);if(p<0)p=SEQ.findIndex(s=>s.c===c);
+  show(p,{dir:c>from?1:-1});
+}
 row.addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;audio();startDrone();
-  const i=+t.dataset.i;if(i===cur)enter.click();else show(i)});
-$('#prev').addEventListener('click',()=>{audio();show(cur-1)});
-$('#next').addEventListener('click',()=>{audio();show(cur+1)});
+  const p=posOf(SEQ[pos].c,CATS[SEQ[pos].c].g[+t.dataset.k]);if(p===pos)enter.click();else show(p,{dir:p>pos?1:-1})});
+cats.addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;audio();startDrone();toCat(+b.dataset.c)});
+kindEl.addEventListener('click',e=>{const b=e.target.closest('.kindlink');if(!b)return;audio();startDrone();toCat(+b.dataset.c)});
+$('#prev').addEventListener('click',()=>{audio();step(-1)});
+$('#next').addEventListener('click',()=>{audio();step(1)});
 enter.addEventListener('click',e=>{
   audio();const g=GAMES[cur];pluck(g.f,.12);pluck(g.f*1.5,.09,.12);pluck(g.f*2,.07,.24);
   const zooms=!!g.zoom;   // room-like scenes zoom in; the others dither out right away
   tween('zoom',1,zooms?1.3:.9);setTimeout(()=>tween('fade',1,zooms?.7:.8),zooms?700:0);
   e.preventDefault();setTimeout(()=>location.href=g.path,zooms?1400:950);
 });
-tr.on(()=>{if(phase==='lobby'){const g=GAMES[cur];kindEl.textContent=tr('game.'+g.id+'.kind');descEl.textContent=tr('game.'+g.id+'.desc');
-  nameEl.innerHTML=[...gname(g).toUpperCase()].map((ch,j)=>`<span style="--d:${j*45}ms">${ch}</span>`).join('');nameEl.setAttribute('aria-label',gname(g));
-  enter.setAttribute('aria-label',tr('enter.aria',{name:gname(g)}));tiles.forEach((b,j)=>b.setAttribute('aria-label',gname(GAMES[j])))}});
+tr.on(()=>{
+  catBtns.forEach((b,j)=>b.textContent=tr('cat.'+CATS[j].id));placeLine();
+  tiles.forEach((b,j)=>b.setAttribute('aria-label',gname(GAMES[gi(CATS[SEQ[pos].c].g[j])])));
+  if(phase==='lobby'){const g=GAMES[cur];nameText(g);enter.setAttribute('aria-label',tr('enter.aria',{name:gname(g)}))}});
+addEventListener('resize',placeLine);
+if(document.fonts)document.fonts.ready.then(placeLine);
 addEventListener('pageshow',()=>{tw.zoom=tw.fade=null});
 
 /* keyboard, wheel and swipe */
 addEventListener('keydown',e=>{
   if(phase!=='lobby')return;
-  if(e.key==='ArrowRight'){audio();show(cur+1);e.preventDefault()}
-  else if(e.key==='ArrowLeft'){audio();show(cur-1);e.preventDefault()}
+  if(e.key==='ArrowRight'){audio();step(1);e.preventDefault()}
+  else if(e.key==='ArrowLeft'){audio();step(-1);e.preventDefault()}
+  else if(e.key==='ArrowDown'){audio();toCat(SEQ[pos].c+1);e.preventDefault()}
+  else if(e.key==='ArrowUp'){audio();toCat(SEQ[pos].c-1);e.preventDefault()}
   else if(e.key==='Enter'&&!(document.activeElement&&document.activeElement.matches('button,a,input'))){enter.click()}
 });
 let wheelLock=0,wacc=0;
 addEventListener('wheel',e=>{if(phase!=='lobby'||menu.isOpen())return;
   wacc+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
-  if(Math.abs(wacc)>60&&now()>wheelLock){audio();show(cur+Math.sign(wacc));wheelLock=now()+.55;wacc=0}},{passive:true});
+  if(Math.abs(wacc)>60&&now()>wheelLock){audio();step(Math.sign(wacc));wheelLock=now()+.55;wacc=0}},{passive:true});
 let sx=null,sy=0,tap=null;   // tap: the last still tap on the picture, waiting for its second
 addEventListener('pointerdown',e=>{   // every press sets or clears the swipe start: one left over from the intro would turn a tile click into a swipe
   const onPicture=e.button===0&&(e.target===cv||e.target===document.body);sx=onPicture?e.clientX:null;sy=e.clientY});
 addEventListener('pointerup',e=>{if(sx===null||phase!=='lobby')return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;
-  if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.3){tap=null;audio();startDrone();show(cur+(dx<0?1:-1))}
+  if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.3){tap=null;audio();startDrone();step(dx<0?1:-1)}
   else if(Math.hypot(dx,dy)<16&&!menu.isOpen()){   // double tap or double click enters; counted here because iPad Safari's dblclick is unreliable
     const t=now();
     if(tap&&t-tap.t<.4&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<48){tap=null;enter.click()}
