@@ -12,11 +12,13 @@
 /* VOICE: plain and short, names what things are; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: warm threads laid between lights until every square is covered.
    PICTURE: the whole screen is the loom, one WebGL shader over the fog. COLOUR: night, ember, glow, cream ink, six warm hues, each pair with its own dither texture.
    TYPE: IBM Plex Sans light, spaced capitals as in the intro. LAYOUT: thin HUD top, square board centred, message line bottom. */
+#stars{pointer-events:none}
 #hud.on{opacity:1;pointer-events:auto}
 </style>
 </head>
 <body data-game="threads">
 <canvas id="gl"></canvas>
+<canvas id="stars" aria-hidden="true"></canvas>
 <div id="probe"></div>
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
@@ -62,7 +64,7 @@ const now=()=>(performance.now()-T0)/1000;
 
 /* ---------- palette: six warm-leaning hues pulled well apart in hue and lightness; rose runs to pink, plum to violet, olive to green ---------- */
 // The first six pairs are each a hue of their own. Later pairs repeat a hue and carry a sign on their lights
-// (1 spark, 2 ringed dot, 3 eight-point star, 4 crescent) and a shaded core along their thread.
+// (1 spark, 2 ring, 3 eight-point star, 4 crescent) and a shaded core along their thread.
 const HUE={ember:'#c2381c',cream:'#efe9da',rose:'#d9869f',glow:'#f2bc42',plum:'#7d5598',olive:'#6e8f4e'};
 const KIND=[['glow',0],['ember',0],['plum',0],['cream',0],['olive',0],['rose',0],['glow',1],['plum',2],['ember',3],['cream',4]];
 const PAL=KIND.map(k=>HUE[k[0]]),SIGN=KIND.map(k=>k[1]);
@@ -108,16 +110,6 @@ vec3 fog(vec2 p,vec2 bc,float R,float turb,out float rw){
 }
 float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
 const vec3 SHADE=vec3(.66,.5,.44);
-// the sign of a repeated hue, a solid star shape; u in light radii
-float sign_(float k,vec2 u){
-  if(k<.5)return 0.;
-  vec2 a=abs(u);float r=length(u);
-  if(k<1.5)return step(pow(a.x,.6)+pow(a.y,.6),pow(.86,.6));                  // four-point spark
-  if(k<2.5)return max(step(abs(r-.52),.11),step(r,.19));                       // ring round a dot
-  if(k<3.5){float t=atan(u.y,u.x)*2.;                                          // eight points, four long and four short
-    return step(r,.27+.47*pow(abs(cos(t)),8.)+.25*pow(abs(sin(t)),8.));}
-  return step(r,.64)*step(.52,length(u-vec2(.3,-.22)));                        // crescent
-}
 float threadD(vec2 f,int bits){
   vec2 c=vec2(.5);float d=bits==0?9.:length(f-c);
   if((bits&1)!=0)d=min(d,seg(f,c,vec2(.5,-.03)));
@@ -208,9 +200,6 @@ void main(){
         orb+=vec3(1.,.95,.86)*.12*(.4+1.2*fogLum(Fo))*exp(-dot(u+vec2(.34,.4),u+vec2(.34,.4))*7.);
         orb=glass(orb,pc,u,length(u),F,Fi,Fo);
         orb/=max(1.,max(orb.r,max(orb.g,orb.b)));
-        // the sign sits on top, flat: dark on a light hue, cream on a deep one
-        vec3 ink=dot(pc,vec3(.2126,.7152,.0722))>.5?BG:vec3(.98,.95,.87);
-        orb=mix(orb,ink,sign_(sk,u));
         float a=clamp((.31-d0)/e+.5,0.,1.);
         cc=mix(cc,orb,a);
       }
@@ -258,6 +247,48 @@ const mkTex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
   for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);return t;};
 const stTex=mkTex(),solTex=mkTex(),sceneTex=mkTex();
 const fbo=gl.createFramebuffer();
+
+/* ---------- the stars on repeated hues: soft shapes with a little glow, as in Umbra, on a full-resolution layer above the board ---------- */
+const fx=$('#stars'),g2=fx.getContext('2d');
+let SPR=[],sprR=0;
+const sm=(a,b,x)=>{const t=Math.min(Math.max((x-a)/(b-a),0),1);return t*t*(3-2*t);};
+// fn gives [shape, halo] at (x,y), in units of a tenth of the light's radius
+function sprite(R,fn,core,halo,boost=1){
+  const half=Math.ceil(R*1.6),c=document.createElement('canvas');c.width=c.height=half*2;
+  const g=c.getContext('2d'),im=g.createImageData(half*2,half*2),d=im.data;
+  for(let y=0;y<half*2;y++)for(let x=0;x<half*2;x++){
+    const ux=(x+.5-half)*10/R,uy=(y+.5-half)*10/R;
+    let[ca,ha]=fn(ux,uy,Math.hypot(ux,uy));ha*=1-sm(11,16,Math.hypot(ux,uy));
+    ha=Math.min(1,ha*boost);const a=ca+ha*(1-ca);if(a<=.003)continue;
+    const k=ca/a,i=(y*half*2+x)*4;
+    for(let j=0;j<3;j++)d[i+j]=halo[j]+(core[j]-halo[j])*k;d[i+3]=a*255;
+  }
+  g.putImageData(im,0,0);return c;
+}
+function makeStars(R){
+  const ex=Math.exp,shapes=[
+    (x,y,r)=>[Math.max(1-sm(1.8,3.6,r),Math.max((1-sm(.3,1.7,Math.abs(y)))*(1-sm(3,10,Math.abs(x))),(1-sm(.3,1.7,Math.abs(x)))*(1-sm(3,10,Math.abs(y))))),.75*ex(-((r/7)**2))],   // spark with a long cross of light
+    (x,y,r)=>[Math.max(1-sm(.7,1.7,Math.abs(r-6)),1-sm(1.4,2.6,r)),.45*ex(-((r/9)**2))],                                                                                   // ring round a dot
+    (x,y,r)=>{const t=Math.atan2(y,x),l=2.6+6.2*Math.abs(Math.cos(2*t))**10+3.4*Math.abs(Math.sin(2*t))**10;return[1-sm(l-1.2,l+.4,r),.5*ex(-((r/8)**2))];},             // eight points
+    (x,y,r)=>{const m=(1-sm(5.8,7,r))*sm(5,6.2,Math.hypot(x-3.2,y+2.4));return[m,.4*ex(-((Math.hypot(x+2,y-1.5)/6)**2))];}];                                              // crescent
+  // a cream star with a warm glow (deeper on gold); only the cream light needs a dark one
+  SPR=PAL.map((h,c)=>{if(!SIGN[c])return null;const cream=h===HUE.cream,gold=h===HUE.glow;
+    return sprite(R,shapes[SIGN[c]-1],cream?[62,34,20]:[255,250,232],cream?[150,96,48]:gold?[150,52,8]:[246,190,96],gold?1.35:1);});
+  sprR=R;
+}
+function drawStars(shown){
+  g2.clearRect(0,0,fx.width,fx.height);
+  const R=Math.round(.31*C*px);if(R!==sprR)makeStars(R);
+  const mid=N*C/2;
+  pairs.forEach((p,c)=>{
+    if(!SIGN[c])return;
+    for(const cell of [p.a,p.b]){
+      const[x,y]=centre(cell),a=Math.min(1,Math.max(0,shown*2.4-Math.hypot(x-ox-mid,y-oy-mid)/(N*C*.62)*.9));   // fades with its light
+      if(a<=.004)continue;
+      g2.globalAlpha=a;g2.drawImage(SPR[c],x*px-SPR[c].width/2,y*px-SPR[c].height/2);
+    }
+  });
+}
 
 /* ---------- puzzles: seeded, endless ---------- */
 function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -356,7 +387,7 @@ function uploadSol(){
 }
 function resize(){
   W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
-  cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
+  cv.width=fx.width=Math.round(W*d);cv.height=fx.height=Math.round(H*d);px=cv.width/W;
   D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
   sw=Math.ceil(W/D);sh=Math.ceil(H/D);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,sceneTex);
@@ -612,6 +643,7 @@ function frame(){
   gl.uniform2f(v.res,cv.width,cv.height);gl.uniform2f(v.sres,sw,sh);
   gl.uniform1f(v.px,px);gl.uniform1f(v.D,D);
   gl.drawArrays(gl.TRIANGLES,0,3);
+  drawStars(sh_);
   requestAnimationFrame(frame);
 }
 resize();
