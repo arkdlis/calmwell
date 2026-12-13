@@ -925,19 +925,21 @@ void main(){if(vA<=0.)discard;float ph=float(vI)*1.9;
   float a=1.-abs(x)/max(w,1e-3);
   if(a<.04)discard;
   o=vec4(.56+.17*step(.38,a)+.22*step(.66,a)*step(y,.55),0.,1.,1);}`;    // a violet edge, a paler body, a white core low down; solid, so its own colour holds
-/* wind streams over the dunes: sand carried in long winding bands along the wind, one over each glyph still waiting; plain in a storm */
+/* wind streams over the dunes: sand carried in long winding bands along the wind, one over each glyph still waiting; plain in a storm.
+   Aloft (the Mills): now and then a strand of dust rises off the shore and climbs over the island, high above the ground */
 const VS_ST=`#version 300 es
 layout(location=0) in vec3 aS;                            // stream, seed, place in its streak
-uniform mat4 vp;uniform vec3 eye;uniform vec4 SR[5];uniform vec2 wind;uniform float time,psz,hw;uniform sampler2D hmap;
+uniform mat4 vp;uniform vec3 eye;uniform vec4 SR[5];uniform vec2 wind;uniform float time,psz,hw,aloft;uniform sampler2D hmap;
 out float vA;
 void main(){int i=int(aS.x+.5);vec4 g=SR[i];float s=aS.y,L=g.w,fi=float(i);
   float u=mod(s*977.*L+time*(6.+3.*fract(s*31.))-aS.z*.45,2.*L)-L;          // grains in short streaks
   float lat=(9.*sin(u*.05+fi*2.3)+3.*sin(u*.13+fi))*smoothstep(4.,L*.7,abs(u))+(fract(s*13.)-.5)*1.+.3*sin(time*1.3+s*40.);
-  vec2 xz=g.xy+wind*u+vec2(-wind.y,wind.x)*lat;
-  float y=max(texture(hmap,(xz+hw)/(2.*hw)).r,0.)+1.+.8*fract(s*7.)+.6*sin(u*.07+fi+time*.5);
+  vec2 xz=g.xy+wind*u+vec2(-wind.y,wind.x)*lat*(1.-.55*aloft);
+  float gr=max(texture(hmap,(xz+hw)/(2.*hw)).r,0.),y=gr+1.+.8*fract(s*7.)+.6*sin(u*.07+fi+time*.5);
+  if(aloft>.5)y=gr+3.+9.*(u+L)/(2.*L)+2.5*sin(u*.035+fi*1.7+time*.15)+1.2*(fract(s*7.)-.5);   // rising as it goes inland
   vec3 p=vec3(xz.x,y,xz.y);float d=length(p-eye);
-  vA=g.z*sin(3.1416*(u+L)/(2.*L))*(1.-smoothstep(45.,120.,d))*smoothstep(1.,3.,d)*(1.-aS.z*.12);
-  gl_Position=vp*vec4(p,1);gl_PointSize=clamp(psz*5./d,1.5,3.5);}`;
+  vA=g.z*sin(3.1416*(u+L)/(2.*L))*(1.-smoothstep(45.+40.*aloft,120.+100.*aloft,d))*smoothstep(1.,3.,d)*(1.-aS.z*.12);
+  gl_Position=vp*vec4(p,1);gl_PointSize=clamp(psz*(5.+4.*aloft)/d,1.5+.5*aloft,3.5+1.5*aloft);}`;
 const FS_ST=HEAD+`
 in float vA;out vec4 o;
 void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(1.,.15,0.,0);}`;
@@ -1015,7 +1017,8 @@ const CST=program(VS_CS,FS_CS,['vp','eye','CS','psz','time']);
 const GLM=program(VS_GLM,FS_GLM,['vp','G0','G1','G3','pool','cool','hw','time','eye','hmap']);
 const HALOM=program(VS_HALOM,FS_HALOM,['vp','G0','G2','GM','eye','pool','hw','hmap']);
 const FLM=program(VS_FL,FS_FL,['vp','TCH','eye','time']);
-const STR=program(VS_ST,FS_ST,['vp','eye','SR','wind','time','psz','hw','hmap']);
+const STR=program(VS_ST,FS_ST,['vp','eye','SR','wind','time','psz','hw','hmap','aloft']);
+const MW={s:[0,0].map(()=>({t0:-99,dur:0,c:0})),next:0};   // the Mills' strands of dust aloft
 const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','pv','RA','RB']);
 const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges when you turn
 const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
@@ -1081,7 +1084,7 @@ function show(island){
   TCH.fill(0);I.torches.slice(0,6).forEach((c,i)=>TCH.set([c.x,c.y,c.z,0],i*4));WIND.set([Math.cos(I.windA),Math.sin(I.windA)]);CDIR.set([Math.cos(I.cloudA),Math.sin(I.cloudA)]);
   St.v=0;St.on=false;St.next=now()+45+Math.random()*25;
   found=0;complete=0;duskV=duskT=0;restT=0;drift.fill(0);
-  Gu.on=false;Gu.front=-999;Gu.next=now()+2;
+  Gu.on=false;Gu.front=-999;Gu.next=now()+2;MW.next=now()+8+Math.random()*10;MW.s.forEach(m=>m.t0=-99);
   poemI=I.poem||0;
   poemTm.forEach(clearTimeout);poemEl.textContent='';poemOn=false;hudGlyphs();
   gl.bindTexture(gl.TEXTURE_2D,htex);
@@ -1318,6 +1321,11 @@ function play(dt,t,mx,my){
     }
     GM.set(G1.subarray(i,i+4),i);GM[i+3]=(g.shy&&!g.found?.85:g.vis*seen*.7)*(1-St.v);   // in the pools a shy glyph shows in full
   }
+  if(I.kind==='mills'){                                                 // now and then a strand of dust aloft, off the sea and over the island
+    const free=MW.s.find(m=>t-m.t0>m.dur);
+    if(free&&t>MW.next){free.t0=t;free.dur=15+Math.random()*10;free.c=(Math.random()-.5)*1.1*I.P.R;MW.next=t+25+Math.random()*15;}
+    MW.s.forEach((m,k)=>{const a=t-m.t0,w=WIND;SR.set([-w[1]*m.c-w[0]*5,w[0]*m.c-w[1]*5,a<m.dur?.8*sm(0,4,a)*sm(m.dur,m.dur-5,a):0,100],k*4);});
+    SR.fill(0,8);}
   for(let i=0;i<6;i++)if(TCH[i*4+1])TCH[i*4+3]=(.5+.5*night)*(.88+.12*Math.sin(t*9+i*2.1)*Math.sin(t*5.3+i));   // the braziers burn brighter as it darkens
   /* the constellations: stand still at night and look up, and the glyphs still waiting show in the stars, briefly */
   const starsOn=sm(.15,.7,k[5]);
@@ -1401,7 +1409,7 @@ function render(t){
   gl.uniformMatrix4fv(PT.u.vp,false,VP);gl.uniform3fv(PT.u.eye,e);gl.uniform1f(PT.u.time,tt);gl.uniform1f(PT.u.psz,sh*SS/270);
   gl.uniform4fv(PT.u.gust,GUST);gl.uniform3fv(PT.u.drift,drift);gl.uniform1f(PT.u.cool,DAY[1]);gl.uniform4fv(PT.u.air,AIR);
   gl.bindVertexArray(DUST.v);gl.drawArrays(gl.POINTS,0,DUST.n);
-  if(ARCH[I.kind].storm){gl.useProgram(STR.p);gl.uniformMatrix4fv(STR.u.vp,false,VP);gl.uniform3fv(STR.u.eye,e);gl.uniform4fv(STR.u.SR,SR);gl.uniform2fv(STR.u.wind,WIND);
+  if(ARCH[I.kind].storm||I.kind==='mills'){gl.useProgram(STR.p);gl.uniform1f(STR.u.aloft,I.kind==='mills'?1:0);gl.uniformMatrix4fv(STR.u.vp,false,VP);gl.uniform3fv(STR.u.eye,e);gl.uniform4fv(STR.u.SR,SR);gl.uniform2fv(STR.u.wind,WIND);
     gl.uniform1f(STR.u.time,tt);gl.uniform1f(STR.u.psz,sh*SS/270);gl.uniform1f(STR.u.hw,HALF+STEP/2);gl.uniform1i(STR.u.hmap,0);gl.bindVertexArray(STV.v);gl.drawArrays(gl.POINTS,0,STV.n);}
   if(I.torches.length){gl.useProgram(FLM.p);gl.uniformMatrix4fv(FLM.u.vp,false,VP);gl.uniform4fv(FLM.u.TCH,TCH);gl.uniform3fv(FLM.u.eye,e);
     gl.uniform1f(FLM.u.time,tt);gl.bindVertexArray(TV.v);gl.drawArrays(gl.TRIANGLES,0,72);}
@@ -1547,7 +1555,7 @@ function frame(){
 resize();addEventListener('resize',resize);
 let next=pick();show(island(next));
 if(debug)window.__shore={S,get I(){return I;},build,show,sample,begin:()=>$('#go').click(),renew:s=>{const i=build(s,I.kind);i.poem=I.poem;show(i);},
-  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render,Gu,Snd,Cn,get rest(){return rest;},SAVE,pick,prog,
+  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render,Gu,MW,Snd,Cn,get rest(){return rest;},SAVE,pick,prog,
   island:(kind,seed)=>{const i=build(seed??(Math.random()*1e9|0),kind);i.poem=0;show(i);},
   find:i=>collect(I.glyphs[i]),dusk:k=>{duskT=duskV=k;},St,storm:()=>{St.on=true;St.t0=now()-12;St.v=.98;},
   tp:(i,back=6)=>{const g=I.glyphs[i],a=Math.atan2(g.x,g.z);S.x=g.x-Math.sin(a)*back;S.z=g.z-Math.cos(a)*back;S.y=sample(I.H,S.x,S.z)+EYE;S.yaw=a;S.pitch=0;turnTo=null;}};
