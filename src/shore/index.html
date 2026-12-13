@@ -944,10 +944,10 @@ void main(){int i=int(aS.x+.5);vec4 g=SR[i];float s=aS.y,L=g.w,fi=float(i);vec3 
     float c=(fract(s*17.9)*2.-1.)*hw*.75+1.5*sin(a*.06+s*20.);
     vec2 xz=wind*a+vec2(-wind.y,wind.x)*c;
     float w0=fract(s*7.3),win=smoothstep(w0,w0+.04,ph)*smoothstep(w0+.2,w0+.15,ph);   // each lives about ten seconds of its crossing
-    p=vec3(xz.x,max(texture(hmap,(xz+hw)/(2.*hw)).r,0.)+3.+5.*smoothstep(w0,w0+.2,ph)+1.2*h1,xz.y);
-    vA=g.z*step(h1,.6)*win*(1.-aS.z/26.);
+    p=vec3(xz.x,max(texture(hmap,(xz+hw)/(2.*hw)).r,0.)+9.+7.*smoothstep(w0,w0+.2,ph)+2.*h1,xz.y);
+    vA=g.z*win*(1.-aS.z/26.);
   }
-  float d=length(p-eye);vA*=(1.-smoothstep(45.+40.*aloft,120.+80.*aloft,d))*smoothstep(1.,3.,d);
+  float d=length(p-eye);vA*=(1.-smoothstep(mix(45.,25.,aloft),mix(120.,65.,aloft),d))*smoothstep(1.,3.,d);
   gl_Position=vp*vec4(p,1);gl_PointSize=clamp(psz*5./d,1.5,3.5);}`;
 const FS_ST=HEAD+`
 in float vA;out vec4 o;
