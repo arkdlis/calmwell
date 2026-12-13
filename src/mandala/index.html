@@ -25,6 +25,7 @@
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Mandala</b></a>
   <button id="clr" data-t="clear" data-t-title="clearTitle"></button>
+  <button id="hold" data-t="hold" data-t-title="holdTitle" aria-pressed="false" disabled></button>
   <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
@@ -41,13 +42,17 @@
 (()=>{
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
-  how:'Tap for a drum, slide for chimes, hold to sing.<br>The centre is low, the edge is high.<br>Clear lets everything fade. Best with headphones.',
+  how:'Tap for a drum, slide for chimes, hold to sing.<br>The centre is low, the edge is high.<br>Hold stops the fading, Clear fades everything out.<br>Best with headphones.',
   clear:'Clear', clearTitle:'Fade out everything you played',
+  hold:'Hold', holdTitle:'Keep the loop from fading',
+  'say.held':'Held. Turn Hold off to play.',
   'say.back':'It comes back around.', 'say.chime':'Slide for chimes. Hold to sing.', 'say.clear':'Cleared.', 'say.start':'Touch anywhere. What you play loops.'
 },
  pl:{
-  how:'Stuknij, by zagrać na bębnie, przesuń palec, by wywołać dzwonki, przytrzymaj, by śpiewać.<br>Środek to niskie dźwięki, brzeg to wysokie.<br>Wyczyść pozwala wszystkiemu wyciszyć się. Najlepiej na słuchawkach.',
+  how:'Stuknij, by zagrać na bębnie, przesuń palec, by wywołać dzwonki, przytrzymaj, by śpiewać.<br>Środek to niskie dźwięki, brzeg to wysokie.<br>Utrwal zatrzymuje zanikanie, Wyczyść wszystko wycisza.<br>Najlepiej na słuchawkach.',
   clear:'Wyczyść', clearTitle:'Wycisz wszystko, co zagrano',
+  hold:'Utrwal', holdTitle:'Zatrzymaj zanikanie pętli',
+  'say.held':'Utrwalone. Wyłącz Utrwal, by grać.',
   'say.back':'Wraca w kółko.', 'say.chime':'Przesuń palec: dzwonki. Przytrzymaj: śpiew.', 'say.clear':'Wyczyszczono.', 'say.start':'Dotknij gdziekolwiek. To, co zagrasz, zapętla się.'
 }});
 const cv=$('#gl'),clk=$('#clock'),g2=clk.getContext('2d'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
@@ -341,7 +346,7 @@ Calmwell.homeTitle($('#brand'));
 const say=Calmwell.line(lineEl);
 
 /* ---------- the loop ---------- */
-let began=false,paused=false,LT0=0,nextStep=0,events=[],layerId=0,firstReturn=false,lastPulse=-9,density=0;
+let began=false,paused=false,held=false,LT0=0,nextStep=0,events=[],layerId=0,firstReturn=false,lastPulse=-9,density=0;
 const blooms=[],holds=[];let bi=0;
 const audioNow=()=>Snd.ac?Snd.ac.currentTime:now();
 const toPerf=w=>now()+(w-audioNow());               // when an audio time will be heard, on the visual clock
@@ -372,11 +377,11 @@ function schedule(){
     const s=nextStep,w=LT0+s*SD,k=s%STEPS;
     let returned=false;
     for(const e of events){if(e.step!==k||e.next>s)continue;
-      e.rep++;e.next=s+STEPS;
-      if(e.rep>LIFE){e.dead=1;continue;}
+      e.next=s+STEPS;
+      if(!held&&++e.rep>LIFE){e.dead=1;continue;}            // held: the loop repeats as it is
       voice(e,w,Math.pow(FADE,e.rep));returned=true;}
     events=events.filter(e=>!e.dead);
-    if(returned&&!firstReturn){firstReturn=true;setTimeout(()=>say(tr('say.back')),Math.max(0,(w-audioNow())*1000));}
+    if(returned&&!firstReturn){firstReturn=true;setTimeout(()=>hint('say.back'),Math.max(0,(w-audioNow())*1000));}
     groove(s,w);
     nextStep++;
   }
@@ -398,18 +403,24 @@ function groove(s,w){
   if(tick)Snd.tek(w,tick,k===4?-.3:k===12?.3:0);
 }
 
-/* ---------- input: tap = drum, slide = chimes on the grid, hold = chant ---------- */
+/* ---------- input: tap = drum, slide = chimes on the grid, hold = chant ----------
+   Which one a touch is shows only as it goes on, so the drum waits for the finger to lift. */
 const ptrs=new Map();
+const moved=P=>Math.hypot(P.x-P.x0,P.y-P.y0)>24;          // further than a shaky tap drifts
+const hint=k=>{if(!held)say(tr(k));};                      // the held line stays put
+const note=(type,x,y)=>({type,x,y,r:place(x,y),pan:panX(x)});
+function strike(type,x,y,w){const ev=note(type,x,y);voice(ev,w,1);record(ev,w);}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   if(!began)return;
+  if(held){say(tr('say.held'),{keep:true});return;}
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
-  const x=e.clientX,y=e.clientY,w=audioNow()+.006;
+  const x=e.clientX,y=e.clientY;
   if(!ptrs.size)layerId++;
-  const ev={type:'t',x,y,r:place(x,y),pan:panX(x)};
-  voice(ev,w,1);record(ev,w);Hap.go(6);
-  ptrs.set(e.pointerId,{x0:x,y0:y,x,y,t0:now(),mode:'tap',lastStep:Math.round(stepAt(w)),lx:x,ly:y,sx:x,sy:y});
-  if(!began.played){began.played=1;setTimeout(()=>say(tr('say.chime')),1800);}
+  const [fx,fy]=fold(x,y);deposits.push({t:now(),x:fx,y:fy,kind:0,lvl:.3});   // silent light: the touch is felt at once
+  Hap.go(6);
+  ptrs.set(e.pointerId,{x0:x,y0:y,x,y,t0:now(),mode:'tap',played:false,lastStep:Math.round(stepAt(audioNow()+.006)),lx:x,ly:y,sx:x,sy:y});
+  if(!began.played){began.played=1;setTimeout(()=>hint('say.chime'),1800);}
 });
 cv.addEventListener('pointermove',e=>{
   const P=ptrs.get(e.pointerId);if(!P)return;
@@ -424,26 +435,39 @@ cv.addEventListener('pointermove',e=>{
 });
 function endHold(P){const w=audioNow();const len=clamp(Math.round((w-P.hw)/SD),2,16);
   P.release(w);const h=P.hold;h.t1=now();
-  const ev={type:'h',x:P.x0,y:P.y0,r:place(P.x0,P.y0),pan:panX(P.x0),len};record(ev,P.hw);}
-const end=e=>{const P=ptrs.get(e.pointerId);if(!P)return;ptrs.delete(e.pointerId);if(P.mode==='hold')endHold(P);};
-cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  const ev=note('h',P.x0,P.y0);ev.len=len;record(ev,P.hw);}
+// lifted before it sang or chimed: a flick too quick for the grid still chimes, anything else is a drum
+function lift(P){
+  if(P.mode==='slide'&&moved(P))strike('c',P.x,P.y,LT0+Math.ceil(stepAt(audioNow()+.02))*SD);
+  else strike('t',P.x0,P.y0,audioNow()+.006);
+}
+function release(e){const P=ptrs.get(e.pointerId);if(!P)return;ptrs.delete(e.pointerId);
+  if(P.mode==='hold')endHold(P);else if(!P.played&&e.type==='pointerup')lift(P);}
+cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
 function inputTick(){
   const t=now();
   for(const P of ptrs.values()){
-    if(P.mode==='tap'&&t-P.t0>.36){P.mode='hold';P.hw=audioNow();
+    if(P.mode==='tap'&&t-P.t0>.36){P.mode='hold';P.played=true;P.hw=audioNow();
       P.release=Snd.sing(VOWELS[clamp(Math.floor(place(P.x0,P.y0)*4),0,3)],P.hw,.05);
       P.hold={x:P.x0,y:P.y0,t0:t,t1:1e9,lvl:1};holds.push(P.hold);Hap.go(8);}
     if(P.mode==='slide'&&Snd.ac){
       // one chime per sixteenth while sliding, held back to the next grid step so it lands on the beat
       const s=Math.ceil(stepAt(audioNow()+.02));
-      if(s>P.lastStep&&Math.hypot(P.x-P.sx,P.y-P.sy)>Rm*.05){P.lastStep=s;P.sx=P.x;P.sy=P.y;
-        const w=LT0+s*SD;
-        const ev={type:'c',x:P.x,y:P.y,r:place(P.x,P.y),pan:panX(P.x)};voice(ev,w,1);record(ev,w);}
+      if(s>P.lastStep&&(P.played||moved(P))&&Math.hypot(P.x-P.sx,P.y-P.sy)>Rm*.05){P.lastStep=s;P.sx=P.x;P.sy=P.y;P.played=true;
+        strike('c',P.x,P.y,LT0+s*SD);}
     }
   }
 }
 addEventListener('keydown',e=>{if(!began&&(e.key==='Enter'||e.key===' ')&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();$('#go').click();}});
-$('#clr').onclick=()=>{for(const e of events)e.dead=1;events=[];say(tr('say.clear'));};
+/* ---------- hold and clear ---------- */
+const holdB=$('#hold');
+function setHeld(on){
+  if(on){for(const P of ptrs.values())if(P.mode==='hold')endHold(P);ptrs.clear();}
+  held=on;holdB.setAttribute('aria-pressed',String(on));
+  if(on)say(tr('say.held'),{keep:true});else say.release();
+}
+holdB.onclick=()=>setHeld(!held);
+$('#clr').onclick=()=>{setHeld(false);for(const e of events)e.dead=1;events=[];say(tr('say.clear'));};
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
 
 /* ---------- start ---------- */
@@ -498,6 +522,7 @@ let last=now();
 function frame(){
   const tn=now();let dt=Math.min(tn-last,.1);last=tn;
   if(began&&!paused){schedule();inputTick();}
+  holdB.disabled=!held&&!events.length;
   render(tn,dt);
   requestAnimationFrame(frame);
 }

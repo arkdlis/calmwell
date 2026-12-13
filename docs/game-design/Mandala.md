@@ -12,14 +12,16 @@ Press **Begin** (or Enter / Space), then touch anywhere. Playing is by touch or 
 | Slide | Chimes, a stream of them while you keep moving | Centre is low, edge is high (8 notes, G4 to F#6) |
 | Hold still | A chanting voice, for as long as you hold | Changes the vowel, not the pitch: "u" at the centre, then "o", "a", "e" outward |
 
-Every touch starts with a drum note, so a slide or a held voice opens with a strike. Left and right place the sound in stereo. Several fingers can play at once.
+Each touch makes one kind of sound. The drum waits for the finger to lift, because until then a touch could still become a slide or a voice; a small silent light answers the finger as it lands. A touch that ends without having chimed or sung is a drum (or a chime, for a very quick flick). Left and right place the sound in stereo. Several fingers can play at once.
 
-**Clear** empties the loop: nothing comes back, and what is still sounding dies away. Tapping the title returns to the intro and starts afresh. Nothing is saved between visits. The intro suggests headphones.
+**Hold** keeps the loop as it is: nothing fades, the groove carries on, and touching plays nothing until Hold is off again, when fading resumes where it stopped. It is available once something is looping. It is for listening to a moment you like.
+
+**Clear** (which also turns Hold off) empties the loop: nothing comes back, and what is still sounding dies away. Tapping the title returns to the intro and starts afresh. Nothing is saved between visits. The intro suggests headphones.
 
 ## The loop
 
 - The loop is **two bars at 72 BPM**, about 5 seconds, and runs from the moment you begin.
-- Everything you play is recorded into it and **returns 8 times, each time softer**, so a gesture lasts a little over 40 seconds. The piece stays alive only as long as you keep adding to it.
+- Everything you play is recorded into it and **returns 8 times, each time softer**, so a gesture lasts a little over 40 seconds. The piece stays alive only as long as you keep adding to it, unless you Hold it.
 - Your touch sounds at once; its returns snap to the nearest sixteenth. Sliding chimes are snapped even while you play them, at most one per sixteenth, so they always land in time.
 - A held voice returns at the length you sang it, up to half the loop.
 - A very dense loop drops its oldest notes (it keeps 120).
@@ -46,7 +48,7 @@ Marks dim as their notes fade and flash as the playhead crosses them.
 
 ## Guidance
 
-The intro explains the three gestures. In play, a single line at the bottom says a few short things: to touch anywhere, then (after the first touch) that sliding and holding do something else, "It comes back around" on the first return, and "Cleared".
+The intro explains the three gestures. In play, a single line at the bottom says a few short things: to touch anywhere, then (after the first touch) that sliding and holding do something else, "It comes back around" on the first return, and "Cleared". While Hold is on, a line that stays says to turn it off to play.
 
 Phones give a short buzz on each touch and another when the voice starts. The shared gear menu has haptics, mute, effects and ambient volume, and language (English / Polish).
 

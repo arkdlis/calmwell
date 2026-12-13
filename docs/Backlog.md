@@ -81,7 +81,7 @@ Shared to all: no stats left on the intro, and no "Reset progress" in the menu w
 
 In suggested order. Each starts with a short written (in chat) spec you approve.
 
-1. - [ ] **Mandala gestures** (Prototype, M): swipe and hold without the opening drum note, plus a **Hold** toggle that stops the loop fading and blocks new notes. Try the drum sounding on release and judge by feel; the fallback is an instrument switch in the top bar.
+1. - [x] **Mandala gestures** (Prototype, M): swipe and hold without the opening drum note, plus a **Hold** toggle that stops the loop fading and blocks new notes. Try the drum sounding on release and judge by feel; the fallback is an instrument switch in the top bar.
 2. - [ ] **Loom: copy a pattern** (M): "Copy from" (A–D of the same instrument) next to "Grow new pattern" on an empty slot.
 3. - [ ] **Loom: smarter Kindle** (M): sounds chosen to fit the mood; Rekindle starts from the current song's mood, metre and pace.
 4. - [ ] **Loom: scenes** (L): one A–D switch for all instruments, in every view. The switch waits for the longest playing pattern to finish, then changes all; an empty slot goes silent; single slots can still be changed on their own.
