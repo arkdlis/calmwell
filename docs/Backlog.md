@@ -56,7 +56,7 @@ Shared to all: no stats left on the intro, and no "Reset progress" in the menu w
 ### Batch C: contained fixes (a commit per bullet)
 
 - [x] **Umbra** (M): Great Constellation figures with well-spaced stars, especially at the corners of the W; add a few randomly scattered finales.
-- [ ] **Loom: patterns stay in sync** (M): 4-bar patterns start on bar 1, 2-bar on bars 1 and 3. Check Keep, which currently starts a loop in phase with your take. Do this before scenes.
+- [x] **Loom: patterns stay in sync** (M): 4-bar patterns start on bar 1, 2-bar on bars 1 and 3. Check Keep, which currently starts a loop in phase with your take. Do this before scenes.
 - [ ] **Loom: Pads/Steps switch stays under the finger** (S–M): reproduce first, then fix.
 - [ ] **Loom: mute button under each volume slider** in Create (S).
 - [ ] **Loom: sounds** (S): softer lead synth,  softer lower and more harmonic pluck bass, quieter slap in the Soft kit.

@@ -38,7 +38,9 @@ A small loop-based music room: five instruments around a turning wheel, lit as i
 
 ## Patterns
 
-Each track has four slots, **A to D**, each 1, 2 or 4 bars. Tapping a slot starts it at the next bar; tapping the playing one stops the track at the next bar. While stopped, changes are immediate.
+Each track has four slots, **A to D**, each 1, 2 or 4 bars. Tapping the playing one stops the track at the next bar. While stopped, changes are immediate.
+
+All loops share one four-bar cycle, so patterns stay in step: a tapped slot waits for the bar its length starts on (any bar for 1, bar 1 or 3 for 2, bar 1 for 4), pulsing until then, and the message line names the bar if it isn't the next one. Grow and Steps on a silent track are heard from the next bar, already in step. Kindle starts a new cycle.
 
 ## Three views
 
@@ -49,7 +51,7 @@ Create, Mix and Jam are three views of the same song and transport, switched fro
 The wheel and the five instruments (name, slots A to D, volume fader), with a **bench** for the selected instrument: sound chooser, **Bars** (Auto, 1, 2, 4), **Clear**, and **Pads / Steps**.
 
 - **Pads:** play live; sliding across pads plays each one. Notes the pattern plays glow softly on their pads, distinct from your own presses.
-- **Keep:** you don't arm recording. Play while the song runs, and if you liked it, press Keep (it glows when there is something to keep). It *overdubs* into the selected slot and plays at once. On an empty slot with Bars on Auto it picks 1, 2 or 4 bars from the phrase. It remembers up to the last four bars played on the current instrument; a full bar of silence or switching instrument starts a fresh take. **Fresh** forgets it by hand.
+- **Keep:** you don't arm recording. Play while the song runs, and if you liked it, press Keep (it glows when there is something to keep). It *overdubs* into the selected slot and plays at once. Notes stay on the bars of the cycle you played them on, so a phrase begun on bar 3 sits in the second half of a 4-bar pattern. On an empty slot with Bars on Auto it picks 1, 2 or 4 bars from the phrase. It remembers up to the last four bars played on the current instrument; a full bar of silence or switching instrument starts a fresh take. **Fresh** forgets it by hand.
 - **Clear** is held briefly, to avoid accidents; it empties the slot and returns Bars to Auto. To replace a pattern, Clear and Keep again.
 - **Steps:** a grid for placing notes by hand: tap to add or remove, hold to accent. Longer patterns are paged by bar, and the page follows playback.
 - **Grow new pattern** (in Steps) writes a pattern if the slot has no grown one and opens a **Seed** dial and **Density** slider. Each click of the dial is another variation; Density thins or fills the same idea.

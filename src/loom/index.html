@@ -10,7 +10,7 @@
 <script src="../shared/calmwell.js?v=2"></script>
 <script src="theory.js?v=3"></script>
 <script src="sound.js?v=3"></script>
-<script src="engine.js?v=5"></script>
+<script src="engine.js?v=6"></script>
 <script src="mix.js?v=6"></script>
 <script src="jam.js?v=9"></script>
 <style>
@@ -394,7 +394,7 @@ const tr=Calmwell.i18n({en:{
   'game.loom.desc':'Five instruments around a turning wheel. Kindle a song, play over it, keep what you like, and switch patterns to build it up.',
   'how.1':'<b>The wheel</b> goes round once a bar; the top is the one. Its rings are the bars of the instrument you play, the chords sit on the rim, and the progression is written in the middle.',
   'how.2':'Press play, then <b>play</b> the pads of the instrument you tapped; the rings show what you played. Liked it? <b>Keep</b> puts it in the slot and plays it at once, from the bar you are in. <b>Fresh</b> forgets it. <b>Bars</b> sets how long the slot is. Hold <b>Clear</b> to empty it.',
-  'how.3':'<b>Slots A to D</b> hold four patterns for each instrument. Tap one and it starts on the next bar; tap the playing one to stop it.',
+  'how.3':'<b>Slots A to D</b> hold four patterns for each instrument. Tap one to play it: a 2-bar pattern waits for bar 1 or 3 of four, a 4-bar one for bar 1, so they all stay in step. Tap the playing one to stop it.',
   'how.4':'<b>Steps</b> lets you place notes by hand: tap to add, hold to accent. <b>Grow new pattern</b> writes one for you and opens its Seed dial: turn it through numbered variations, and back for the one you heard. Density thins it or fills it in.',
   'how.5':'<b>Kindle</b> starts a whole song at once. <b>Song</b> holds its settings and up to eight songs. The button by an instrument\'s name changes its sound. <b>Undo</b> takes back any change. Keys: space plays, Z undoes, 1 to 8 play the pads.',
   spark:'Start with a spark',undo:'Undo',play:'Play',stop:'Stop',songT:'Song',songsT:'Songs',thisSong:'This song',
@@ -418,7 +418,7 @@ const tr=Calmwell.i18n({en:{
   'pace.slow':'Slow','pace.walking':'Walking','pace.flowing':'Flowing',
   caption:'{mood} · {metre} · {bpm}',
   kept:['Kept {n} bar.','Kept {n} bars.'],keptNone:'Nothing to keep yet. Play the pads first.',keepPlay:'Press play, then play the pads to keep something.',
-  'slot.next':'Slot {s} from the next bar.','slot.stop':'{t} stops at the next bar.','slot.now':'Slot {s} on {t}.',
+  'slot.next':'Slot {s} from the next bar.','slot.at':'Slot {s} waits for bar {n}.','slot.stop':'{t} stops at the next bar.','slot.now':'Slot {s} on {t}.',
   'slot.off':'{t} is quiet.','slot.empty':'Slot {s} is empty. Play and keep, or grow one in Steps.','slot.stay':'{t} stays on slot {s}.',
   cleared:'Cleared slot {s} on {t}.',holdClear:'Hold Clear to empty the slot.',
   undid:'Undid {what} on {t}.',undidSong:'Undid {what}.',
@@ -446,7 +446,7 @@ const tr=Calmwell.i18n({en:{
   'game.loom.desc':'Pięć instrumentów wokół obracającego się koła. Rozpal piosenkę, graj do niej, zachowaj, co ci się podoba, i przełączaj wzory, by ją rozbudować.',
   'how.1':'<b>Koło</b> obraca się raz na takt; góra to jedynka. Jego pierścienie to takty instrumentu, na którym grasz, akordy leżą na obręczy, a progresja jest zapisana w środku.',
   'how.2':'Wciśnij Graj, potem <b>graj</b> na padach wybranego instrumentu; pierścienie pokazują, co zagrano. Podoba ci się? <b>Zachowaj</b> wkłada to do slotu i od razu odtwarza, od bieżącego taktu. <b>Od nowa</b> zapomina zagrane nuty. <b>Takty</b> ustalają długość slotu. Przytrzymaj <b>Wyczyść</b>, by go opróżnić.',
-  'how.3':'<b>Sloty od A do D</b> mieszczą po cztery wzory dla każdego instrumentu. Stuknij jeden, a zacznie grać od następnego taktu; stuknij grający, by go zatrzymać.',
+  'how.3':'<b>Sloty od A do D</b> mieszczą po cztery wzory dla każdego instrumentu. Stuknij jeden, by zagrał: wzór na 2 takty czeka na takt 1 lub 3 z czterech, wzór na 4 takty na takt 1, więc wszystkie idą równo. Stuknij grający, by go zatrzymać.',
   'how.4':'<b>Kroki</b> pozwalają układać nuty ręcznie: stuknij, by dodać, przytrzymaj, by zaakcentować. <b>Wyhoduj nowy wzór</b> napisze go za ciebie i otworzy pokrętło Ziarna: obracaj je przez ponumerowane wariacje i wróć do tej, która ci się spodobała. Gęstość przerzedza wzór albo go zagęszcza.',
   'how.5':'<b>Rozpal</b> zaczyna od razu całą piosenkę. <b>Piosenka</b> trzyma jej ustawienia i do ośmiu piosenek. Przycisk przy nazwie instrumentu zmienia jego brzmienie. <b>Cofnij</b> wycofuje każdą zmianę. Klawisze: spacja gra, Z cofa, 1 do 8 grają pady.',
   spark:'Zacznij od iskry',undo:'Cofnij',play:'Graj',stop:'Stop',songT:'Piosenka',songsT:'Piosenki',thisSong:'Ta piosenka',
@@ -470,7 +470,7 @@ const tr=Calmwell.i18n({en:{
   'pace.slow':'Wolne','pace.walking':'Spacerowe','pace.flowing':'Płynne',
   caption:'{mood} · {metre} · {bpm}',
   kept:['Zachowano {n} takt.','Zachowano {n} takty.','Zachowano {n} taktów.'],keptNone:'Nie ma jeszcze czego zachować. Najpierw zagraj na padach.',keepPlay:'Wciśnij Graj, potem zagraj na padach, by coś zachować.',
-  'slot.next':'Slot {s} od następnego taktu.','slot.stop':'{t}: cisza od następnego taktu.','slot.now':'{t}: slot {s}.',
+  'slot.next':'Slot {s} od następnego taktu.','slot.at':'Slot {s} czeka na takt {n}.','slot.stop':'{t}: cisza od następnego taktu.','slot.now':'{t}: slot {s}.',
   'slot.off':'{t}: cisza.','slot.empty':'Slot {s} jest pusty. Zagraj i zachowaj albo wyhoduj wzór w Krokach.','slot.stay':'{t}: zostaje slot {s}.',
   cleared:'Wyczyszczono slot {s} ({t}).',holdClear:'Przytrzymaj Wyczyść, by opróżnić slot.',
   undid:'Cofnięto: {what} ({t}).',undidSong:'Cofnięto: {what}.',
@@ -947,7 +947,7 @@ function focusTrack(i){if(i===E.focus)return;E.setFocus(i);stepPage=0;pinT=-9;re
 function pickSlot(i,k){
   const t=tname(i),S=LETTER[k];E.select(i,k);Hap.go(6);
   const st=E.state(i);
-  if(st.queued===k)say(tr('slot.next',{s:S}));
+  if(st.queued===k)say(tr(st.at?'slot.at':'slot.next',{s:S,n:st.at}));
   else if(st.queued===-1)say(tr('slot.stop',{t}));
   else if(!E.pattern(i,k))say(tr('slot.empty',{s:S}));
   else if(st.on===k)say(tr(E.playing?'slot.stay':'slot.now',{s:S,t}));
