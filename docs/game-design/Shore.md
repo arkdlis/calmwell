@@ -1,6 +1,6 @@
 # Shore
 
-**Status: prototype of build step 2.** Stones islands with walking, gusts, glyph voices, the counter, the poem and the sunset steps. New island makes another at any time. Only the Stones archetype exists.
+**Status: prototype of build step 2, with a first round of playtest changes.** Stones islands with walking, gusts, glyph voices, the counter, the poem, the sunset steps and the night hints. New island makes another at any time. Only the Stones archetype exists.
 
 *A first-person walk on a barren island at sunset.* Only ruins remain. Five glyphs are hidden on the island, and you find them mostly by ear as gusts of wind sound them. Each gives one line of a tanka and lowers the sun a step. The pleasure is in exploring, and in soaking up the view and the mood.
 
@@ -18,13 +18,13 @@
 | --- | --- | --- |
 | Walk | Left side: a floating stick appears where the finger lands, as in Soar | WASD or arrows |
 | Look | Right side: drag like a trackpad | Mouse, as in first-person games: a click on the island captures the pointer; Esc or a right click frees it |
-| Collect | Walk into a glyph | The same |
+| Collect | Walk up to a glyph, within a few steps | The same |
 
 Looking follows the finger one to one, with slight acceleration: slow drags aim precisely, quick flicks turn 90 or 180 degrees. The mouse turns at a steady rate, with no extra acceleration. Begin captures the pointer straight away, so a mouse player is looking around from the first moment.
 
 ## An island's arc
 
-You land on a beach at golden hour. Each glyph moves the sunset one step, with a smooth transition:
+You land on a beach at golden hour, facing the sea, and turn yourself. Each glyph moves the sunset one step, with a smooth transition:
 
 | Glyphs found | Sky |
 | --- | --- |
@@ -43,19 +43,19 @@ After golden hour the light leaves the ember and rose ramps for a night ramp, fr
 
 A glyph is a sign drawn in light: a few strokes hanging at chest height, like calligraphy in the air. Each of the five on an island has its own shape.
 
-- **Waiting:** dim and slowly turning. It flares and sounds when a gust reaches it.
-- **Found:** the strokes unfold and rise above your head, and a line of the poem appears. A quieter light stays behind as that glyph's voice.
+- **Waiting:** ember, with a steady soft glow, slowly turning. It flickers faintly when a gust reaches it. After dark it warms the ground under it a little.
+- **Found:** a few steps before you reach it, the strokes unfold, rise, grow larger and finer, and turn silver with a moonlike tint. Found glyphs seem tuned to the wind: when a gust reaches one it brightens and sends out a faint ring, like a struck bell, stronger at night.
 
-From afar a glyph also shows as a soft halo, which flares with it; up close the halo fades and the strokes speak for themselves.
+The two read apart at a glance (ember is still to find, silver is found), and more so as it gets dark. From afar a glyph also shows as a soft halo; up close the halo fades and the strokes speak for themselves.
 
 There are two kinds:
 
 - **Open:** the usual one. It can be seen and heard, unless the land hides it.
-- **Shy** (rare): not visible from afar. It shows when you are very close or standing still. At most one per island, on about one island in three. It can still be heard.
+- **Shy** (rare): not visible from afar. It shows when you are close, or anywhere in clear view once you stand still for a few seconds. At most one per island, on about one island in three. It can still be heard. If it is the last one left and the search has gone on for a while, the dark slowly gives it away. It is meant to stay a little harder: it rewards stopping to look, not running about.
 
 ### Counter
 
-Five small icons in a corner of the screen, one for each glyph's shape, dim until found. They are drawn sharp at full resolution, not dithered.
+Five small icons in the top bar, one for each glyph's shape, dim until found. They are drawn sharp at full resolution, not dithered. They are in the order the wind reaches the glyphs, so where a missing one sits in the row tells you roughly how far along the wind's path to look.
 
 ### The poem
 
@@ -69,9 +69,17 @@ A gust crosses the island about every 8 seconds, and its front shows in the haze
 - muffled when land or rock is in the way,
 - brighter when you face it, since left and right panning alone is weak on a phone.
 
-Found glyphs keep answering, so the music grows with your progress, and height and place shape it: high spots ring high, hollows low. On Stones a glyph sounds like a struck stone, on a pentatonic scale over the room's hum.
+On Stones a waiting glyph sounds like a struck stone, on a pentatonic scale over the room's hum: high spots ring high, hollows low. Found glyphs keep answering, softly and an octave up, like small bells, so the music grows with your progress but the stones you are still looking for stay clear. A held chord was considered and dropped: it would tire the ear and bury the cues.
 
-The wind comes off the sea over the landing beach, varying a little from gust to gust. A gust takes about 4 seconds to cross the island.
+The wind comes off the sea over the landing beach, varying only a little from gust to gust, so the order the glyphs ring in stays the same. A gust takes about 4 seconds to cross the island.
+
+## The night helps
+
+Each glyph found makes the next one harder (fewer to hear, more found ones answering), so the dark brings hints that the day hides. The aim is to reward calm observation over wandering:
+
+- **The gust is faintly lit** after dark: a pale band crossing the land, and the dust in it glimmers as it passes you. Subtle, never sparkling.
+- **The bells** of found glyphs and the ember glow of waiting ones stand out more.
+- **Constellations:** at night, stand still and look up, and each glyph still waiting appears briefly as faint stars in its shape, in its direction, higher in the sky the nearer it is. Each comes with a soft glassy chime as it enters your view. Once each time you stand still; walk and stop again to see them again.
 
 ## Standing still
 
@@ -80,7 +88,10 @@ After a few seconds without moving:
 - the text and controls fade,
 - the sea, wind and haze swell at a breathing pace, borrowed from Breath,
 - dust drifts toward the nearest unfound glyph,
-- a shy glyph nearby shows itself.
+- a shy glyph in view shows itself,
+- at night, looking up shows the constellations.
+
+Looking around doesn't count as moving.
 
 The camera stays still.
 
@@ -130,6 +141,7 @@ Tablets first; phones must be playable. Haptics, volumes, language and reduced m
 
 - A small bird seen at a distance, as a silhouette that sometimes lands ahead of you.
 - High ground as a lookout: watch a gust cross the island and see where it catches.
+- The counter icon could glint as its glyph rings, tying each sound to a shape.
 
 ## Open questions
 

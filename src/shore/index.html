@@ -68,9 +68,9 @@ const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   how:'How to play', new:'New island',
   'how.1':'<b>Walk</b>: drag on the left side of the screen, or use WASD or the arrow keys. <b>Look</b>: drag on the right side; a quick drag turns you further. With a mouse, click the island to look around; Esc or a right click frees the pointer.',
-  'how.2':'Five glyphs are hidden on the island. A gust of wind crosses it every few seconds, and each glyph rings as the gust reaches it: louder when you are near and facing it, muffled behind rock.',
-  'how.3':'Walk into a glyph to find it. Each one gives a line of a poem and takes the sun lower.',
-  'how.4':'Stand still for a moment to listen. <b>New island</b> makes another.',
+  'how.2':'Five glyphs are hidden on the island. A gust of wind crosses it every few seconds, and each glyph rings as the gust reaches it: louder when you are near and facing it, muffled behind rock. The glyphs in the top bar are in the order the wind reaches them.',
+  'how.3':'Walk up to a glyph to find it. Each one gives a line of a poem and takes the sun lower.',
+  'how.4':'Stand still for a moment to listen; after dark, look up as well. <b>New island</b> makes another.',
   'say.touch':'Drag on the left to walk, on the right to look.',
   'say.keys':'WASD to walk, the mouse to look. Esc frees the pointer.',
   'say.lock':'Click the island to look around.',
@@ -88,9 +88,9 @@ const tr=Calmwell.i18n({en:{
  pl:{
   how:'Jak grać', new:'Nowa wyspa',
   'how.1':'<b>Chodzenie</b>: przeciągnij po lewej stronie ekranu albo użyj WASD lub strzałek. <b>Rozglądanie</b>: przeciągnij po prawej stronie; szybkie przeciągnięcie obraca dalej. Myszą: kliknij wyspę, by się rozglądać; Esc albo prawy przycisk uwalnia kursor.',
-  'how.2':'Na wyspie ukryto pięć znaków. Co kilka sekund przechodzi przez nią podmuch wiatru, a każdy znak dźwięczy, gdy podmuch do niego dotrze: głośniej, gdy jesteś blisko i patrzysz w jego stronę, ciszej zza skał.',
-  'how.3':'Wejdź w znak, by go znaleźć. Każdy daje jeden wers wiersza i obniża słońce.',
-  'how.4':'Zatrzymaj się na chwilę i posłuchaj. <b>Nowa wyspa</b> tworzy kolejną.',
+  'how.2':'Na wyspie ukryto pięć znaków. Co kilka sekund przechodzi przez nią podmuch wiatru, a każdy znak dźwięczy, gdy podmuch do niego dotrze: głośniej, gdy jesteś blisko i patrzysz w jego stronę, ciszej zza skał. Znaki na górnym pasku są ułożone w kolejności, w jakiej dociera do nich wiatr.',
+  'how.3':'Podejdź do znaku, by go znaleźć. Każdy daje jeden wers wiersza i obniża słońce.',
+  'how.4':'Zatrzymaj się na chwilę i posłuchaj; po zmroku spójrz też w górę. <b>Nowa wyspa</b> tworzy kolejną.',
   'say.touch':'Przeciągnij po lewej, by iść, po prawej, by się rozglądać.',
   'say.keys':'WASD: chodzenie, mysz: rozglądanie. Esc uwalnia kursor.',
   'say.lock':'Kliknij wyspę, by się rozglądać.',
@@ -180,6 +180,8 @@ function addGlyphs(I){
   const shy=rng()<.33?(rng()*5|0):-1;                                // now and then one glyph is shy
   I.glyphs=I.spots.map((sp,i)=>{const g=sample(I.H,sp.x,sp.z);
     return{i,x:sp.x,z:sp.z,g,y:g+1.35,strokes:glyphShape(rng),shy:i===shy,found:false,flare:0,unfold:0,vis:i===shy?0:1,ph:rng()*TAU};});
+  const wx=Math.cos(I.windA),wz=Math.sin(I.windA),wp=g=>g.x*wx+g.z*wz;      // the order the wind reaches them, for the counter
+  I.order=I.glyphs.map(g=>g.i).sort((a,b)=>wp(I.glyphs[a])-wp(I.glyphs[b]));
   const hs=I.glyphs.map(g=>g.g),lo=Math.min(...hs),hi=Math.max(...hs);
   const rank=I.glyphs.map((_,i)=>i).sort((a,b)=>hs[a]-hs[b]);let prev=-1;
   rank.forEach((gi,r)=>{let k=Math.round((hs[gi]-lo)/Math.max(hi-lo,1)*7);k=Math.min(Math.max(k,prev+1),3+r);prev=k;I.glyphs[gi].f=NOTES[k];});
@@ -416,7 +418,7 @@ vec3 sky(vec3 d){
 vec3 haze(vec3 dir){vec3 h=normalize(vec3(dir.x,.025,dir.z));vec3 b=skyBase(h);b.x+=.14*smoothstep(.9,1.,dot(h,sun))*day.z;return b;}
 float gustAt(vec2 p){                                   // the gust's front: a veil of lifted dust sweeping across
   float x=dot(p,gust.xy)-gust.z;
-  return gust.w*exp(-x*x/60.)*(.5+.5*n2(vec2(dot(p,vec2(-gust.y,gust.x))*.06,time*.6)));
+  return gust.w*exp(-x*x/(60.+90.*day.y))*(.5+.5*n2(vec2(dot(p,vec2(-gust.y,gust.x))*.06,time*.6)));
 }
 `;
 const FS_SKY=SKYF+`
@@ -427,7 +429,7 @@ layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) i
 uniform mat4 vp;out vec3 vP;out vec3 vN;out vec2 vS;
 void main(){vP=aP;vN=aN;vS=aS;gl_Position=vp*vec4(aP,1);}`;
 const FS_MESH=SKYF+`
-uniform vec3 eye,L;uniform float mat;
+uniform vec3 eye,L;uniform float mat;uniform vec4 GLW[5];
 in vec3 vP;in vec3 vN;in vec2 vS;out vec4 o;
 void main(){
   if(vP.y<0.)discard;                                    // under the sea, which draws its own shallows
@@ -442,10 +444,12 @@ void main(){
   }else v=v*.9+.05;
   float m=.85*(1.-smoothstep(.04,.4,dif))*(1.-.75*day.y)+.3*day2.z;   // the shade turns rose; at dusk everything does
   float c=day.y*(1.-.9*smoothstep(0.,.3,dif));                          // and after sunset, blue
+  float lw=0.;for(int i=0;i<5;i++){vec2 e=vP.xz-GLW[i].xy;lw+=GLW[i].z*exp(-dot(e,e)/3.5)*(1.-smoothstep(1.,3.,abs(vP.y-GLW[i].w)));}
+  v+=lw*.08;m*=1.-lw*.6;c*=1.-lw*.7;                                    // a glyph still waiting warms the ground under it, seen only in the dark
   float fog=smoothstep(25.,700.,dist)*.8*(1.+.5*day2.w);
-  float gb=gustAt(vP.xz)*smoothstep(4.,40.,dist);fog=max(fog,gb*.4);
+  float gb=gustAt(vP.xz)*smoothstep(4.,40.,dist);fog=max(fog,gb*.4*(1.-.8*day.y));
   vec3 hz=haze(dir);hz.x+=gb*.06;
-  o=vec4(mix(vec3(v,m,c),hz,fog),1);
+  o=vec4(mix(vec3(v,m,c),hz,fog)+vec3(gb*day.y*.21,0.,0.),1);       // at night the veil carries a faint light of its own
 }`;
 const FS_SEA=SKYF+`
 uniform vec3 eye;uniform float hw;uniform sampler2D hmap;
@@ -476,49 +480,62 @@ void main(){
   float foam=(1.-smoothstep(.0,.25+.45*lap,depth))*(.55+.45*n2(p*.9+vec2(t*.3,0.)));
   v=mix(v,.9*lt,foam*.75);m*=1.-foam*.7;
   float fog=smoothstep(60.,1500.,dist)*.7*(1.+.5*day2.w);
-  float gb=gustAt(p)*smoothstep(4.,40.,dist);fog=max(fog,gb*.4);
+  float gb=gustAt(p)*smoothstep(4.,40.,dist);fog=max(fog,gb*.4*(1.-.8*day.y));
   vec3 hz=haze(dir);hz.x+=gb*.06;
-  o=vec4(mix(vec3(v,m,c),hz,fog),1);
+  o=vec4(mix(vec3(v,m,c),hz,fog)+vec3(gb*day.y*.21,0.,0.),1);       // at night the veil carries a faint light of its own
 }`;
 const VS_PT=`#version 300 es
 layout(location=0) in vec4 aA;
-uniform mat4 vp;uniform vec3 eye,drift;uniform vec4 gust;uniform float time,psz;
-out float vA;
+uniform mat4 vp;uniform vec3 eye,drift;uniform vec4 gust;uniform float time,psz,cool;
+out float vA,vG;
 void main(){                                              // warm dust, rising slowly around you; a gust sweeps it along
   vec3 q=aA.xyz+vec3(sin(time*.21+aA.w*30.)*1.2,time*.32,cos(time*.17+aA.w*40.)*1.2)+drift;
   vec3 p=eye+mod(q-eye,36.)-18.;
   float x=dot(p.xz,gust.xy)-gust.z,gb=gust.w*exp(-x*x/80.);
   p.xz+=gust.xy*gb*3.;p.y+=gb*.6;
   float d=length(p-eye);vA=.8*(1.-smoothstep(5.,18.,d))*smoothstep(.6,2.,d)*(1.+gb);
+  vG=min(gb*cool,1.);vA*=1.+vG*(.6+.6*sin(time*5.+aA.w*60.));          // at night the dust in the gust glimmers
   gl_Position=vp*vec4(p,1);
   gl_PointSize=clamp(psz*3./d,1.,3.);
 }`;
 const FS_PT=HEAD+`
-uniform float cool;in float vA;out vec4 o;
-void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.82,.2*(1.-cool),cool*.6,1);}`;
-/* glyphs: ribbons of light in their own plane, turned toward you; G0 = position and turn, G1 = brightness, drawn part, size, shown */
+uniform float cool;in float vA,vG;out vec4 o;
+void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.82+.1*vG,.2*(1.-cool),cool*.6+.35*vG,1);}`;
+/* glyphs: ribbons of light in their own plane, turned toward you. G0 = position and turn, G1 = brightness, drawn part, size, shown,
+   G3 = stroke width, silver (found), the bell's ring (strength, how far it has spread) */
 const VS_GL=`#version 300 es
-layout(location=0) in vec4 aG;
-uniform mat4 vp;uniform vec4 G0[5],G1[5];
+layout(location=0) in vec4 aG;layout(location=1) in vec2 aN;
+uniform mat4 vp;uniform vec4 G0[5],G1[5],G3[5];
 out float vO;flat out int vI;
 void main(){
-  int i=int(aG.w+.5);vec4 a=G0[i];float c=cos(a.w),s=sin(a.w);vec2 l=aG.xy*G1[i].z;
+  int i=int(aG.w+.5);vec4 a=G0[i];float c=cos(a.w),s=sin(a.w);vec2 l=(aG.xy+aN*G3[i].x)*G1[i].z;
   vO=aG.z;vI=i;gl_Position=vp*vec4(a.xyz+vec3(l.x*c,l.y,-l.x*s),1);
 }`;
 const FS_GL=HEAD+`
-uniform vec4 G1[5];uniform float cool;in float vO;flat in int vI;out vec4 o;
-void main(){vec4 b=G1[vI];if(vO>b.y||b.w<=bayer4(gl_FragCoord.xy)+.01)discard;o=vec4(b.x,0.,cool*.15,1);}`;
+uniform vec4 G1[5],G3[5];uniform float cool;in float vO;flat in int vI;out vec4 o;
+void main(){vec4 b=G1[vI];if(vO>b.y||b.w<=bayer4(gl_FragCoord.xy)+.01)discard;o=vec4(b.x,0.,mix(cool*.15,.55,G3[vI].y),1);}`;
 /* and a soft halo around each, the sign you see from afar; it fades as you come close and the strokes speak for themselves */
 const VS_HALO=`#version 300 es
 layout(location=0) in float aI;
-uniform mat4 vp;uniform vec4 G0[5],G2[5];uniform vec3 eye;
-out float vA;
-void main(){int i=int(aI+.5);vec3 p=G0[i].xyz;float d=max(length(p-eye),1.);vA=G2[i].x;
-  gl_Position=vp*vec4(p,1);gl_PointSize=clamp(G2[i].y/d,5.,90.);}`;
+uniform mat4 vp;uniform vec4 G0[5],G2[5],G3[5];uniform vec3 eye;
+out float vA,vS;out vec2 vR;
+void main(){int i=int(aI+.5);vec3 p=G0[i].xyz;float d=max(length(p-eye),1.);vA=G2[i].x;vS=G3[i].y;vR=G3[i].zw;
+  gl_Position=vp*vec4(p,1);gl_PointSize=clamp(G2[i].y*2./d,10.,200.);}`;
 const FS_HALO=HEAD+`
+in float vA,vS;in vec2 vR;out vec4 o;
+void main(){vec2 q=gl_PointCoord*2.-1.;float l=length(q),r=4.*l*l,a=vA*exp(-r*3.5)*max(1.-r,0.);
+  float R=.22+.72*vR.y;a+=vR.x*exp(-pow((l-R)/.045,2.));                // a found glyph, struck by the wind, sends out a faint ring like a bell
+  if(l>1.||a<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.96,0,vS*.55,1);}`;
+/* constellations: a glyph not yet found, drawn in stars in its direction; higher in the sky the nearer it is */
+const VS_CS=`#version 300 es
+layout(location=0) in vec4 aC;
+uniform mat4 vp;uniform vec3 eye;uniform vec4 CS[5];uniform float psz;
+out float vA;
+void main(){int i=int(aC.w+.5);vec3 D=CS[i].xyz,R=normalize(vec3(-D.z,0.,D.x)),U=cross(R,D);
+  vA=CS[i].w*aC.z;gl_Position=vp*vec4(eye+(D+(R*aC.x+U*aC.y)*.5)*1500.,1);gl_PointSize=clamp(psz*(1.+.8*aC.z),3.,8.);}`;
+const FS_CS=HEAD+`
 in float vA;out vec4 o;
-void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),a=vA*exp(-r*3.5)*(1.-r);
-  if(r>1.||a<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.96,0,0,1);}`;
+void main(){vec2 q=gl_PointCoord*2.-1.;if(dot(q,q)>1.||vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.88,0.,.85,1);}`;
 const FS_COMP=HEAD+`
 uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform vec3 pv;uniform sampler2D scene;out vec4 o;
 vec3 ramp(float v,float m,float c){                     // A: ember and glow; B: plum and rose; C: night blue, rising to the aurora's teal
@@ -555,11 +572,12 @@ function program(vs,fs,names){
 }
 const SK=['time','sun','day','day2','gust'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
-const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat',...SK]);
+const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','GLW',...SK]);
 const SEA=program(VS_MESH,FS_SEA,['vp','eye','hw','hmap',...SK]);
 const PT=program(VS_PT,FS_PT,['vp','eye','time','psz','gust','drift','cool']);
-const GLY=program(VS_GL,FS_GL,['vp','G0','G1','cool']);
-const HALO=program(VS_HALO,FS_HALO,['vp','G0','G2','eye']);
+const GLY=program(VS_GL,FS_GL,['vp','G0','G1','G3','cool']);
+const HALO=program(VS_HALO,FS_HALO,['vp','G0','G2','G3','eye']);
+const CST=program(VS_CS,FS_CS,['vp','eye','CS','psz']);
 const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','pv']);
 const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges when you turn
 const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
@@ -602,15 +620,21 @@ function glyphMesh(G){                    // ribbons, tapered at the ends; each 
     g.strokes.forEach((pts,si)=>{const K=pts.length-1,w0=si===0?.095:.075;
       const side=j=>{const p=pts[j],q=pts[Math.min(j+1,K)],b=pts[Math.max(j-1,0)],tx=q[0]-b[0],ty=q[1]-b[1],l=Math.hypot(tx,ty)||1,u=j/K;
         const w=w0*(.35+.65*Math.sin(Math.PI*(.08+.84*u))),o=(si+u)/ns;
-        return[[p[0]-ty/l*w,p[1]+tx/l*w,o,gi],[p[0]+ty/l*w,p[1]-tx/l*w,o,gi]];};
+        return[[p[0],p[1],o,gi,-ty/l*w,tx/l*w],[p[0],p[1],o,gi,ty/l*w,-tx/l*w]];};   // the centre line, and the way out to each edge
       for(let j=0;j<K;j++){const[A,B]=side(j),[C,D]=side(j+1);a.push(...A,...B,...C,...C,...B,...D);}
     });});
   return new Float32Array(a);
 }
-let I=null,GT=null,GR=null,GG=null;
+function starMesh(G){                     // a few stars along each stroke, brighter at its ends
+  const a=[];
+  G.forEach((g,gi)=>g.strokes.forEach(pts=>{const K=pts.length-1;
+    [0,.3,.65,1].forEach(u=>{const p=pts[Math.round(u*K)];a.push(p[0],p[1],u===0||u===1?1:.6,gi);});}));
+  return new Float32Array(a);
+}
+let I=null,GT=null,GR=null,GG=null,GS=null;
 function show(island){
-  freeVao(GT);freeVao(GR);freeVao(GG);I=island;
-  GT=vao(I.V,[3,3,2],GRID_I);GR=I.RV.length?vao(I.RV,[3,3,2]):null;GG=vao(glyphMesh(I.glyphs),[4]);
+  freeVao(GT);freeVao(GR);freeVao(GG);freeVao(GS);I=island;
+  GT=vao(I.V,[3,3,2],GRID_I);GR=I.RV.length?vao(I.RV,[3,3,2]):null;GG=vao(glyphMesh(I.glyphs),[4,2]);GS=vao(starMesh(I.glyphs),[4]);
   found=0;complete=0;duskV=duskT=0;restT=0;drift.fill(0);
   Gu.on=false;Gu.front=-999;Gu.next=now()+2;
   do poemI=(Math.random()*tr.list('poems').length)|0;while(poemI===lastPoem&&tr.list('poems').length>1);lastPoem=poemI;
@@ -620,7 +644,7 @@ function show(island){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   S.x=I.beach.x;S.z=I.beach.z;S.y=sample(I.H,S.x,S.z)+EYE;S.vx=S.vz=0;
-  S.yaw=began?I.yaw0:I.seaYaw;S.pitch=began?-.04:.02;
+  S.yaw=I.seaYaw;S.pitch=began?-.04:.02;turnTo=null;lastFindT=now();Cn.t=-99;Cn.used=false;               // a new island: you stand facing the sea, and turn yourself
 }
 
 /* ---------- sound: the sea on the shore, the island's wind, your steps ---------- */
@@ -679,6 +703,16 @@ const Snd={ac:null,
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);
       o.connect(g).connect(lp);o.start(t);o.stop(t+d+.05);}
   },
+  /* a constellation coming into view: a faint glassy shimmer, high above the glyph's own note */
+  star(f,pan){
+    const ac=this.ac;if(!ac||ac.state!=='running')return;
+    const t=ac.currentTime+.02,out=ac.createGain(),p=ac.createStereoPanner();out.gain.value=.026;p.pan.value=pan;
+    out.connect(p);p.connect(this.fx);p.connect(this.vin);
+    [[2,1,3.2,0],[3,.55,2.6,.16],[4,.35,2.2,.32]].forEach(([r,a,d,dl])=>{const o=ac.createOscillator(),g=ac.createGain();
+      o.frequency.value=f*r;o.detune.value=(Math.random()-.5)*6;const s=t+dl;
+      g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(a,s+.35);g.gain.exponentialRampToValueAtTime(.0001,s+d);
+      o.connect(g).connect(out);o.start(s);o.stop(s+d+.05);});
+  },
   found(f){this.voice(f,.07,3200,0,true);this.voice(f*1.5,.04,3200,-.3,true,.35);this.voice(f*2,.035,3200,.3,true,.7);},
   whole(fs){const a=[...fs].sort((x,y)=>x-y);                       // the island plays in full
     for(let k=0;k<2;k++)a.forEach((f,i)=>this.voice(f,.05,2800,(i-2)*.25,true,k*3.4+i*.45));},
@@ -710,15 +744,16 @@ const EYE=1.6,SPEED=4;
 const S={x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0};
 let veilV=1,began=false,startT=0,turnTo=null,stride=0,foot=1,shownV=0,regen=false;
 /* play: glyphs found, the sunset step (eased), standing still, the gust */
-let found=0,complete=0,duskV=0,duskT=0,poemI=0,lastPoem=-1,restT=0,rest=0,sndT=0;
+let found=0,complete=0,duskV=0,duskT=0,poemI=0,lastPoem=-1,restT=0,rest=0,sndT=0,lastFindT=0,fovV=1;
+const Cn={t:-99,used:false,heard:new Set()};             // the constellations: once each time you stand still, at night, looking up
 const drift=new Float32Array(3),Gu={on:false,front:-999,dx:1,dz:0,amt:0,next:0},GSPEED=64;
 const DUSK=[                                   // sun height, sunlight, cool, glow, sky, stars, aurora, red dusk
   [.115,1,0,1,1,0,0,0],[.06,.85,.03,1.08,.95,0,0,.12],[.015,.55,.12,1.12,.8,0,0,.38],
-  [-.05,.15,.72,.6,.85,.25,0,.1],[-.13,0,.88,.2,.55,1,0,0],[-.16,0,.9,.15,.55,1,1,0]];
+  [-.05,.15,.72,.6,.85,.4,0,.1],[-.13,0,.88,.2,.55,1,0,0],[-.16,0,.9,.15,.55,1,1,0]];
 const duskAt=k=>{const i=Math.min(4,Math.floor(k)),f=sm(0,1,k-i);return DUSK[i].map((v,j)=>v+(DUSK[i+1][j]-v)*f);};
 const SUNv=new Float32Array(3),DAY=new Float32Array(4),DAY2=new Float32Array(4),GUST=new Float32Array(4);
 const PV=new Float32Array([.3,.2,0]);let poemOn=false;
-const G0=new Float32Array(20),G1=new Float32Array(20),G2=new Float32Array(20);
+const G0=new Float32Array(20),G1=new Float32Array(20),G2=new Float32Array(20),G3=new Float32Array(20),GLW=new Float32Array(20),CS=new Float32Array(20);
 const now=()=>performance.now()/1000;
 const say=Calmwell.line(lineEl);
 function free(x0,z0,x1,z1){
@@ -733,7 +768,7 @@ const keys=new Set();
 let inX=0,inY=0;
 function step(dt,t){
   /* a new island: fade out, build it, fade back in */
-  if(regen){shownV=Math.max(0,shownV-dt*2.2);if(shownV===0){show(build((Math.random()*1e9)|0));regen=false;if(began)turnTo=null;}}
+  if(regen){shownV=Math.max(0,shownV-dt*2.2);if(shownV===0){show(build((Math.random()*1e9)|0));regen=false;turnTo=null;}}
   else shownV=Math.min(1,shownV+dt*(began?.9:.5));
   veilV=began?Math.max(0,veilV-dt/1.4):1;                             // lifts with the intro text
   if(!I)return;
@@ -765,7 +800,7 @@ function step(dt,t){
 }
 /* the gust crosses, the glyphs answer, you find them, the sun goes down */
 function play(dt,t,mx,my){
-  if(!Gu.on&&t>Gu.next){const a=I.windA+(Math.random()-.5)*.9;Gu.on=true;Gu.dx=Math.cos(a);Gu.dz=Math.sin(a);Gu.front=-250;Gu.amt=.7+.3*Math.random();}
+  if(!Gu.on&&t>Gu.next){const a=I.windA+(Math.random()-.5)*.5;Gu.on=true;Gu.dx=Math.cos(a);Gu.dz=Math.sin(a);Gu.front=-250;Gu.amt=.7+.3*Math.random();}
   if(Gu.on){const f0=Gu.front;Gu.front+=GSPEED*dt;
     for(const g of I.glyphs){const sg=g.x*Gu.dx+g.z*Gu.dz;if(f0<sg&&sg<=Gu.front)ring(g);}
     if(Gu.front>250){Gu.on=false;Gu.next=t+.3+Math.random()*1.2;}}
@@ -775,32 +810,59 @@ function play(dt,t,mx,my){
   restT=moving?0:restT+dt;rest+=(sm(3.5,6,restT)-rest)*Math.min(1,dt*1.2);
   if(document.body.classList.contains('rest')!==(rest>.5))document.body.classList.toggle('rest',rest>.5);
   const ph=t%10,br=ph<4?sm(0,4,ph):1-sm(4,10,ph);                     // breathing in for 4 s, out for 6
+  /* the sky of this step */
+  duskV=duskT<duskV?duskT:Math.min(duskT,duskV+dt/7);
+  const k=duskAt(duskV),az=I.sunAz,night=sm(.85,.1,k[1]);
   let near=null,nd=1e9;
   for(const g of I.glyphs){
     const dx=g.x-S.x,dz=g.z-S.z,dh=Math.hypot(dx,dz);
     if(!g.found&&dh<nd){nd=dh;near=g;}
     g.flare*=Math.exp(-dt*1.1);
     if(g.found)g.unfold=Math.min(1,g.unfold+dt/2.6);
-    const vt=g.found||!g.shy?1:Math.max(sm(9,4,dh),rest*sm(40,22,dh));     // a shy glyph shows when you are close, or still
-    g.vis+=(vt-g.vis)*Math.min(1,dt*1.5);
-    if(began&&!g.found&&!regen&&dh<2.4&&Math.abs(S.y-EYE-g.g)<2.5&&g.vis>.3)collect(g);
+    let vt=1;
+    if(g.shy&&!g.found){                                                // a shy glyph shows when you are close, or when you stand still;
+      vt=Math.max(sm(9,4,dh),rest*sm(60,28,dh));
+      if(found===4)vt=Math.max(vt,night*sm(70,140,t-lastFindT)*sm(90,30,dh));   // and, the last one left after a long search, in the dark
+    }
+    g.vis+=(vt-g.vis)*Math.min(1,dt*2);
+    if(began&&!g.found&&!regen&&dh<5.5&&Math.abs(S.y-EYE-g.g)<2.5&&g.vis>.3)collect(g);   // a few steps away, so you see it unfold
   }
   if(near&&rest>0){drift[0]+=(near.x-S.x)/nd*dt*1.4*rest;drift[2]+=(near.z-S.z)/nd*dt*1.4*rest;}   // dust drifts toward the nearest glyph
   if(complete&&t-complete>26&&!regen)regen=true;                        // after the whole poem, on to a new island
   PV[2]+=((poemOn?1:0)-PV[2])*Math.min(1,dt*1.2);
-  /* the sky of this step */
-  duskV=duskT<duskV?duskT:Math.min(duskT,duskV+dt/7);
-  const k=duskAt(duskV),az=I.sunAz;
   SUNv.set([Math.cos(az)*Math.cos(k[0]),Math.sin(k[0]),Math.sin(az)*Math.cos(k[0])]);
   DAY.set([k[1],k[2],k[3],k[4]]);DAY2.set([k[5],k[6],k[7],rest*br]);
   GUST.set([Gu.dx,Gu.dz,Gu.front,Gu.on?Gu.amt:0]);
-  /* each glyph turned toward you, swaying a little; flaring when the gust reaches it, unfolding when found */
-  for(const g of I.glyphs){const i=g.i*4,u=sm(0,1,g.unfold);
+  /* each glyph turned toward you, swaying a little. Waiting: ember, a steady glow, a faint flicker in the gust.
+     Found: it rises, larger, finer and silver, and rings like a bell when the gust reaches it, more so at night */
+  for(const g of I.glyphs){const i=g.i*4,u=sm(0,1,g.unfold),f=g.flare,bell=f*(.35+.65*night);
     const yaw=Math.atan2(S.x-g.x,S.z-g.z)+(still?0:(g.found?.25:.55)*Math.sin(t*.22+g.ph));
-    G0.set([g.x,g.y+1.5*u+(still?0:.06*Math.sin(t*.8+g.ph)),g.z,yaw],i);   // once found, it rises above your head
-    G1.set([g.found?.8+.4*(1-u):.68+.4*g.flare, g.found?Math.min(1.01,g.unfold*1.15):1.01, .75*(g.found?1+.3*u:1+.06*g.flare), g.vis],i);
+    G0.set([g.x,g.y+1.1*u+(still?0:.06*Math.sin(t*.8+g.ph)),g.z,yaw],i);
     const d=Math.hypot(g.x-S.x,g.y-S.y,g.z-S.z);
-    G2[i]=g.vis*(g.found?.1+.8*(1-u):.2+.75*g.flare)*sm(5,22,d);
+    if(g.found){
+      G1.set([.84+.16*Math.max(1-u,bell),Math.min(1.01,g.unfold*1.15),.75*(1+.4*u)*(1+.05*bell),g.vis],i);
+      G2[i]=g.vis*(.1+.5*(1-u)+.5*bell)*sm(5,22,d);
+      G3.set([1-.4*u,u,u*bell*.55*sm(3,10,d),1-f],i);
+      GLW[i+2]=0;
+    }else{
+      G1.set([.66+.08*f,1.01,.75*(1+.02*f),g.vis],i);
+      G2[i]=g.vis*(.28+.12*f)*sm(5,22,d);
+      G3.set([1,0,0,0],i);
+      GLW.set([g.x,g.z,g.vis*night*(.85+.15*f),g.g],i);
+    }
+  }
+  /* the constellations: stand still at night and look up, and the glyphs still waiting show in the stars, briefly */
+  const starsOn=sm(.15,.7,k[5]);
+  if(moving){Cn.used=false;}
+  else if(!Cn.used&&began&&starsOn>0&&rest>.8&&S.pitch>.28&&found<5&&!regen){Cn.used=true;Cn.t=t;Cn.heard.clear();}
+  const ce=sm(0,2.5,t-Cn.t)*(1-sm(8,12,t-Cn.t))*starsOn;
+  const cf=[Math.sin(S.yaw)*Math.cos(S.pitch),Math.sin(S.pitch),Math.cos(S.yaw)*Math.cos(S.pitch)];
+  for(const g of I.glyphs){const i=g.i*4;
+    if(g.found||ce<=0){CS[i+3]=0;continue;}
+    const dx=g.x-S.x,dz=g.z-S.z,dh=Math.hypot(dx,dz)||1,e=.22+.48*sm(140,12,dh),ce2=Math.cos(e);   // higher the nearer it is
+    const D=[dx/dh*ce2,Math.sin(e),dz/dh*ce2];CS.set([...D,ce*(g.shy?.6:.85)],i);
+    if(ce>.35&&!Cn.heard.has(g.i)&&D[0]*cf[0]+D[1]*cf[1]+D[2]*cf[2]>Math.cos(Math.min(fovH,fovV)*.42)){
+      Cn.heard.add(g.i);Snd.star(g.f,clamp((-dx*Math.cos(S.yaw)+dz*Math.sin(S.yaw))/dh,-1,1)*.6);}
   }
   if(t-sndT>.066){sndT=t;Snd.update(sm(.55,1,I.P.d(S.x,S.z)),rest,br,gNear,clamp(-(Gu.dx*-Math.cos(S.yaw)+Gu.dz*Math.sin(S.yaw)),-1,1)*.5);}
 }
@@ -813,11 +875,11 @@ function ring(g){
   const pan=clamp((-dx*Math.cos(S.yaw)+dz*Math.sin(S.yaw))/dh,-1,1)*.75;
   let occ=0;for(let k=1;k<24;k++){const u=k/24;occ=Math.max(occ,clamp((sample(I.H,S.x+dx*u,S.z+dz*u)-(S.y+dy*u)+.3)/2,0,1));}
   const near=1/(1+Math.pow(d/22,1.3));
-  if(g.found)Snd.voice(g.f,.022+.03*near,2600,pan*.6,true);              // found ones keep answering: the music grows
+  if(g.found)Snd.voice(g.f*2,.012+.02*near,3400,pan*.6,true);           // found ones answer softly, an octave up, like small bells: the music grows, the stones stay clear
   else Snd.voice(g.f,.075*near*(.55+.45*face)*(1-.55*occ),(700+3800*face*Math.sqrt(near))*(1-.7*occ)+250,pan,false);
 }
 function collect(g){
-  g.found=true;g.unfold=0;found++;duskT=found;
+  g.found=true;g.unfold=0;found++;duskT=found;lastFindT=now();
   const lines=poemLines();
   Snd.found(g.f);Hap.go([18,60,28]);hudGlyphs(g.i);
   if(found<5)showPoem([lines[found-1]],false);
@@ -835,7 +897,7 @@ let fovH=0;
 const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform3fv(P.u.sun,SUNv);gl.uniform4fv(P.u.day,DAY);gl.uniform4fv(P.u.day2,DAY2);gl.uniform4fv(P.u.gust,GUST);};
 function render(t){
   const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(40*Math.PI/180)/asp),50*Math.PI/180,85*Math.PI/180),ty=Math.tan(fy/2);
-  fovH=2*Math.atan(ty*asp);
+  fovH=2*Math.atan(ty*asp);fovV=fy;
   const cp=Math.cos(S.pitch),f=[Math.sin(S.yaw)*cp,Math.sin(S.pitch),Math.cos(S.yaw)*cp];
   const r=norm(cross(f,[0,1,0])),u=cross(r,f),e=[S.x,S.y,S.z],tt=still?0:t;
   const VP=mul(persp(fy,asp,.08,3000),look(e,r,u,f));
@@ -852,16 +914,20 @@ function render(t){
   gl.bindVertexArray(SEA_V.v);gl.drawArrays(gl.TRIANGLES,0,SEA_V.n);
   gl.enable(gl.DEPTH_TEST);gl.useProgram(MESH.p);
   gl.uniformMatrix4fv(MESH.u.vp,false,VP);gl.uniform3fv(MESH.u.eye,e);gl.uniform3fv(MESH.u.L,I.L);setSK(MESH,tt);
+  gl.uniform4fv(MESH.u.GLW,GLW);
   gl.uniform1f(MESH.u.mat,0);gl.bindVertexArray(GT.v);gl.drawElements(gl.TRIANGLES,GT.n,gl.UNSIGNED_SHORT,0);
   if(GR){gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(GR.v);gl.drawArrays(gl.TRIANGLES,0,GR.n);}
-  gl.useProgram(GLY.p);gl.uniformMatrix4fv(GLY.u.vp,false,VP);gl.uniform4fv(GLY.u.G0,G0);gl.uniform4fv(GLY.u.G1,G1);gl.uniform1f(GLY.u.cool,DAY[1]);
+  gl.useProgram(GLY.p);gl.uniformMatrix4fv(GLY.u.vp,false,VP);gl.uniform4fv(GLY.u.G0,G0);gl.uniform4fv(GLY.u.G1,G1);gl.uniform4fv(GLY.u.G3,G3);gl.uniform1f(GLY.u.cool,DAY[1]);
   gl.bindVertexArray(GG.v);gl.drawArrays(gl.TRIANGLES,0,GG.n);
-  gl.depthMask(false);gl.useProgram(PT.p);
+  gl.depthMask(false);
+  if(CS[3]+CS[7]+CS[11]+CS[15]+CS[19]>0){gl.useProgram(CST.p);gl.uniformMatrix4fv(CST.u.vp,false,VP);gl.uniform3fv(CST.u.eye,e);
+    gl.uniform4fv(CST.u.CS,CS);gl.uniform1f(CST.u.psz,sh*SS/220);gl.bindVertexArray(GS.v);gl.drawArrays(gl.POINTS,0,GS.n);}
+  gl.useProgram(PT.p);
   gl.uniformMatrix4fv(PT.u.vp,false,VP);gl.uniform3fv(PT.u.eye,e);gl.uniform1f(PT.u.time,tt);gl.uniform1f(PT.u.psz,sh*SS/270);
   gl.uniform4fv(PT.u.gust,GUST);gl.uniform3fv(PT.u.drift,drift);gl.uniform1f(PT.u.cool,DAY[1]);
   gl.bindVertexArray(DUST.v);gl.drawArrays(gl.POINTS,0,DUST.n);
   for(let i=0;i<5;i++)G2[i*4+1]=sh*SS/(2*ty)*2.6;                     // the halo's size: about 2.6 m across
-  gl.useProgram(HALO.p);gl.uniformMatrix4fv(HALO.u.vp,false,VP);gl.uniform4fv(HALO.u.G0,G0);gl.uniform4fv(HALO.u.G2,G2);gl.uniform3fv(HALO.u.eye,e);
+  gl.useProgram(HALO.p);gl.uniformMatrix4fv(HALO.u.vp,false,VP);gl.uniform4fv(HALO.u.G0,G0);gl.uniform4fv(HALO.u.G2,G2);gl.uniform4fv(HALO.u.G3,G3);gl.uniform3fv(HALO.u.eye,e);
   gl.bindVertexArray(HV.v);gl.drawArrays(gl.POINTS,0,5);
   gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
@@ -956,8 +1022,8 @@ $('#newB').onclick=()=>{if(!regen)regen=true;};
 const glyphsEl=$('#glyphs'),poemEl=$('#poem');
 const svgOf=g=>`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${g.strokes.map(st=>'M'+st.map(p=>`${(10+p[0]*8.6).toFixed(1)} ${(10-p[1]*8.6).toFixed(1)}`).join('L')).join('')}"/></svg>`;
 function hudGlyphs(fresh=-1){
-  if(fresh===-1)glyphsEl.innerHTML=I.glyphs.map(svgOf).join('');
-  [...glyphsEl.children].forEach((el,i)=>{el.classList.toggle('on',I.glyphs[i].found);if(i===fresh)el.classList.add('new');});
+  if(fresh===-1)glyphsEl.innerHTML=I.order.map(i=>svgOf(I.glyphs[i])).join('');      // in the order the wind reaches them
+  [...glyphsEl.children].forEach((el,n)=>{const i=I.order[n];el.classList.toggle('on',I.glyphs[i].found);if(i===fresh)el.classList.add('new');});
   glyphsEl.setAttribute('aria-label',tr('found',{n:found}));
 }
 const poemLines=()=>tr.list('poems')[poemI].split('\n');
@@ -980,7 +1046,7 @@ function frame(){
 resize();addEventListener('resize',resize);
 show(build((Math.random()*1e9)|0));
 if(debug)window.__shore={S,get I(){return I;},build,show,sample,begin:()=>$('#go').click(),renew:s=>show(build(s)),
-  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render,Gu,Snd,
+  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render,Gu,Snd,Cn,get rest(){return rest;},
   find:i=>collect(I.glyphs[i]),dusk:k=>{duskT=duskV=k;},
   tp:(i,back=6)=>{const g=I.glyphs[i],a=Math.atan2(g.x,g.z);S.x=g.x-Math.sin(a)*back;S.z=g.z-Math.cos(a)*back;S.y=sample(I.H,S.x,S.z)+EYE;S.yaw=a;S.pitch=0;turnTo=null;}};
 requestAnimationFrame(frame);
