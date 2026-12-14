@@ -11,7 +11,8 @@
 <style>
 /* VOICE: plain and short; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a first-person walk on a bare island at sunset, among ruins.
    PICTURE: WebGL 3D drawn at twice the dither grid, averaged down, then mapped through the palette with an ordered dither (less shimmer when turning).
-   COLOUR: each archetype its own pair of ramps (Stones: ember and rose; Mills: ochre and olive; Drowned court: rose and plum; Dunes: amber and cream);
+   COLOUR: each archetype its own pair of ramps (Stones: ember and rose; Mills: ochre and olive; Drowned court: rose and plum; Dunes: amber and cream, turning fire red and purple at dusk),
+   and its own night ramp up to its ending sky (Stones: teal aurora; Mills: green aurora; Drowned court: Milky Way; Dunes: star trails);
    the glyphs keep to ember everywhere. TYPE: IBM Plex Sans light, spaced capitals.
    Build step 4 of docs/game-design/Shore.md: four archetypes, each with its twist (valley mist, reflections, sand storms), and the hidden progress.
    Add #debug to the URL for window.__shore (island(kind, seed), find(i), tp(i), dusk(k), storm(), Gu.next=0 for a gust now). */
@@ -212,6 +213,7 @@ const ARCH={
     /* light: ember and glow; shade: plum and rose */
     A:[.055,.04,.045, .106,.059,.094, .33,.15,.17, .80,.31,.13, .93,.66,.36, .91,.86,.75],
     B:[.055,.04,.045, .106,.059,.094, .54,.31,.43, .79,.48,.42, .90,.72,.55, .91,.86,.75],
+    C:[.035,.04,.06, .07,.08,.14, .15,.2,.32, .26,.44,.5, .55,.8,.72, .88,.92,.86],   // night: blue, rising to the aurora's teal
     cloud:0,air:[.32,1.2,.8,0],far:1e4,shy:r=>r()<.33?1:0,
     notes:[293.66,329.63,392,440,493.88,587.33,659.25,783.99],             // G major pentatonic, over the hum's G and D
     hum:[98,146.83],
@@ -230,6 +232,7 @@ const ARCH={
     /* light: ochre; shade: olive */
     A:[.05,.05,.04, .11,.10,.06, .37,.29,.13, .78,.55,.19, .93,.78,.43, .93,.90,.77],
     B:[.05,.05,.04, .10,.10,.07, .43,.44,.26, .60,.60,.33, .80,.78,.52, .93,.90,.77],
+    C:[.03,.04,.055, .06,.085,.12, .14,.19,.22, .27,.35,.36, .36,.8,.48, .84,.96,.86],  // night: blue and silver, then the aurora's green, only in its bright light
     cloud:1.4,air:[.1,1.4,.75,1.6],far:140,shy:r=>1+(r()<.5?1:0),
     mist:[.86,5,70,2.3],                                                     // valley mist: thickness, from and to how far, how it thins upward
     notes:[293.66,329.63,369.99,440,493.88,587.33,659.25,739.99],          // D major pentatonic, over D and A
@@ -249,6 +252,7 @@ const ARCH={
     /* light: rose; shade: plum */
     A:[.05,.04,.05, .12,.06,.10, .40,.18,.26, .78,.40,.37, .92,.70,.58, .92,.87,.80],
     B:[.05,.04,.06, .11,.06,.12, .47,.28,.44, .66,.42,.52, .82,.66,.68, .92,.87,.80],
+    C:[.035,.035,.065, .075,.07,.15, .17,.17,.33, .35,.36,.57, .68,.7,.87, .93,.93,.97],  // night: blue, rising to the Milky Way's silver
     cloud:.5,air:[.02,.3,.7,0],far:80,shy:r=>2+(r()<.5?1:0),sunInland:true,
     mist:[.62,8,105,1.8],
     notes:[329.63,392,440,493.88,587.33,659.25,783.99,880],                // E minor pentatonic, over E and B
@@ -275,6 +279,10 @@ const ARCH={
     /* light: amber; shade: cream */
     A:[.055,.045,.035, .12,.08,.05, .42,.24,.10, .86,.52,.18, .96,.78,.46, .95,.91,.80],
     B:[.055,.045,.04, .12,.09,.08, .50,.38,.30, .72,.58,.44, .88,.80,.66, .95,.91,.80],
+    /* at dusk, once the storms are over: light turns fire red, shade purple; night: deep blue, rising to the trails' silver */
+    D:[.05,.035,.045, .14,.05,.07, .46,.12,.10, .86,.27,.12, .98,.62,.30, .98,.90,.74],
+    E:[.05,.035,.06, .12,.06,.14, .36,.18,.40, .62,.34,.56, .84,.60,.70, .95,.88,.86],
+    C:[.03,.035,.06, .06,.075,.15, .13,.17,.33, .28,.35,.56, .62,.68,.86, .92,.94,.97],
     cloud:.3,air:[.05,.6,.75,3.5],far:110,shy:r=>2+(r()<.5?1:0),storm:true,
     notes:[220,261.63,293.66,329.63,392,440,523.25,587.33],               // A minor pentatonic, over A and E
     hum:[110,164.81],
@@ -453,7 +461,7 @@ function tryBuild(seed,kind){
 
   /* ruins and props: boxes with flat faces. Each also leaves a footprint to walk around and a height to cast a shadow.
      MT: the material, 0 stone, 1 pale (marble, whitewash, sailcloth), 2 weathered wood. NOSH: thin and high, it casts no baked shadow */
-  const R=[],RM=[],B=[],SPV=[],torches=[];let MT=0,NOSH=false;
+  const R=[],RM=[],B=[],SPV=[],torches=[];let MT=0,NOSH=false,eyrie=null;
   function box(x,y,z,sx,sy,sz,rz=0,ry=0){
     boxGeo(x,y,z,sx,sy,sz,rz,ry,(p,n)=>{R.push(p[0],p[1],p[2],n[0],n[1],n[2]);RM.push(MT);});
     const c=Math.cos(rz),s=Math.sin(rz),hx=Math.abs(c)*sx/2+Math.abs(s)*sy/2,hy=Math.abs(s)*sx/2+Math.abs(c)*sy/2;
@@ -489,12 +497,11 @@ function tryBuild(seed,kind){
       box(x+lx*cy,sp+Math.sin(th)*rc,z-lx*sy,T,2*rc*Math.sin(Math.PI/(2*K))*1.12,1,th,ry);}
   }
   function stele(x,z,ry){const h=2.2+rng()*2.4;box(x,minH(x,z,.6)+h/2-.4,z,1.2,h,.45,J(.15),ry);}
-  /* a windmill: a whitewashed tower in tiers, a wooden cap, four sails turning into the wind. A broken one has lost its cap */
-  function windmill(x,z,hgt,arm,broken){
+  /* a windmill: a whitewashed tower in tiers, a wooden cap, four sails turning into the wind */
+  function windmill(x,z,hgt,arm){
     const base=minH(x,z,hgt*.2)-.6;let y=base,w=hgt*.34;MT=1;
-    for(let i=0;i<3;i++){const th=(hgt+.6)/3*(broken&&i===2?.5+rng()*.3:1);
+    for(let i=0;i<3;i++){const th=(hgt+.6)/3;
       box(x,y+th/2,z,w,th,w,0,0);box(x,y+th/2,z,w,th,w,0,Math.PI/4);y+=th;w*=.86;}
-    if(broken){MT=0;return;}
     const wy=Math.atan2(wdx,wdz),off=w*.62+.45,hub=[x-wdx*off,y+.9,z-wdz*off];
     MT=2;box(x,y+.9,z,w*.95,1.8,w*1.2,0,wy);box(x,y+2,z,w*.6,.6,w*1.1,0,wy);
     const spd=(.35+rng()*.3)*(rng()<.5?1:-1),a0=rng()*TAU;
@@ -542,7 +549,8 @@ function tryBuild(seed,kind){
       for(let i=0;i<tiers;i++){const th=(i===0?4+rng()*2:4.5+rng()*3);
         box(lm.x+J(.4),y+th/2,lm.z+J(.4),w,th,w,0,ry+J(.08));y+=th;
         if(i<tiers-1){box(lm.x,y+.25,lm.z,w+.9,.5,w+.9,0,ry);y+=.5;}w*=.84;}
-      box(lm.x+w*.2,y+1.4,lm.z,w*.5,2.8,w*.7,.05,ry);box(lm.x-w*.25,y+.6,lm.z+w*.2,w*.4,1.2,w*.4,0,ry);}
+      box(lm.x+w*.2,y+1.4,lm.z,w*.5,2.8,w*.7,.05,ry);box(lm.x-w*.25,y+.6,lm.z+w*.2,w*.4,1.2,w*.4,0,ry);
+      eyrie={x:lm.x,z:lm.z,y:y+3,turn:seed&2?1:-1};}                 // an eagle circles high over it
     gateways(2+(rng()*2|0));
     scatter(30,{},(x,z,ry)=>{const k=rng();
       if(k<.22)pillar(x,z,2.5+rng()*4,ry);else if(k<.4)colonnade(x,z,ry);else if(k<.62)wall(x,z,ry);
@@ -550,13 +558,13 @@ function tryBuild(seed,kind){
       else{block(x,z);if(rng()<.7)block(x+J(4),z+J(4));if(rng()<.4)fallen(x+J(5),z+J(5),rng()*TAU);}});
   }else if(kind==='mills'){
     /* the landmark: the great mill on the highest ground; a row of mills along the wedges; a few small ones; old field walls */
-    windmill(lm.x,lm.z,15+rng()*3,8.5,false);
+    windmill(lm.x,lm.z,15+rng()*3,8.5);
     const px=-Math.sin(P.beachA),pz=Math.cos(P.beachA),cx=-Math.cos(P.beachA)*P.R*.42,cz=-Math.sin(P.beachA)*P.R*.42;
     for(let s=-P.R*.6;s<P.R*.6;s+=20+rng()*8){let x=cx+px*s,z=cz+pz*s,bh=-99;
       for(let k=-4;k<=4;k++){const qx=x+px*k*2,qz=z+pz*k*2,h=P.raw(qx,qz);if(h>bh){bh=h;x=qx;z=qz;}}   // up onto the crest
       if(P.d(x,z)>.84||bh<4||pathDist(x,z)<6||dist({x,z},lm)<22||nodes.some(n=>dist(n,{x,z})<14)||placed.some(p=>dist(p,{x,z})<16))continue;
-      windmill(x,z,8.5+rng()*3,5.5+rng()*1.2,rng()<.3);placed.push({x,z});}
-    scatter(3,{pd:[8,30,60],gap:30},(x,z)=>windmill(x,z,5+rng()*1.5,3.4,rng()<.25));
+      windmill(x,z,8.5+rng()*3,5.5+rng()*1.2);placed.push({x,z});}
+    scatter(3,{pd:[8,30,60],gap:30},(x,z)=>windmill(x,z,5+rng()*1.5,3.4));
     scatter(12,{flat:2.5,pd:[5,25,60]},(x,z,ry)=>{if(rng()<.75)wall(x,z,ry,12+rng()*16,.9+rng()*.6);else{block(x,z);if(rng()<.5)block(x+J(4),z+J(4));}});
     if(river){                                                           // the watermill: a house on the bank, its wheel in the stream
       for(let tries=0;tries<20;tries++){const k=(river.length*(.3+rng()*.4))|0,a=river[k],b=river[k+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);
@@ -665,7 +673,7 @@ function tryBuild(seed,kind){
       MC[k]=Math.max(MC[k],-12+15.2*sm(.62,.84,sd)*sm(1.55,1.3,sd));}}
   const HM=new Float32Array(N*N*2);for(let k=0;k<N*N;k++){HM[k*2]=H[k];HM[k*2+1]=MC[k];}
   const yaw0=Math.atan2(-beach.x,-beach.z);                             // facing inland
-  return{seed,kind,P,H,HM,MC,V,RV,WV:new Float32Array(WV),SPV:new Float32Array(SPV),pool,nodes,spots,lm,beach,blockers,SUN,sunAz,L:Ld,yaw0,seaYaw:Math.atan2(SUN[0],SUN[2]),windA,torches,cloudA};
+  return{seed,kind,P,H,HM,MC,V,RV,WV:new Float32Array(WV),SPV:new Float32Array(SPV),pool,nodes,spots,lm,beach,blockers,SUN,sunAz,L:Ld,yaw0,seaYaw:Math.atan2(SUN[0],SUN[2]),windA,torches,cloudA,eyrie};
 }
 
 /* ---------- picture: 3D drawn at twice the grid, averaged down, mapped through two palette ramps with an ordered dither ---------- */
@@ -684,15 +692,18 @@ float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
    how it thins upward), its ceiling in the height map's second channel. The fourth number, alpha, is 1 only for the glyphs'
    own light, which keeps to the ember ramp on every island */
 const SKYF=HEAD+`
-uniform float time,hw;uniform vec3 sun;uniform vec2 cdir;uniform vec4 day,day2,gust,look,mist;uniform sampler2D hmap;
+uniform float time,hw,endT,mwA;uniform vec4 MA[3],MB[3];uniform vec3 sun;uniform vec2 cdir;uniform vec4 day,day2,gust,look,mist;uniform sampler2D hmap;
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float millsNight(){return step(.5,look.z)*step(look.z,1.5)*smoothstep(.75,.88,day.y);}   // the Mills by night: the afterglow and the clouds turn a dim silver, like the mist
 vec3 skyBase(vec3 d){                                   // a warm band along the horizon, brightest under the sun; blue creeps down from above
   vec2 hd=normalize(d.xz+1e-5),hs=normalize(sun.xz);
   float ah=.5+.5*dot(hd,hs),e=abs(d.y),g=day.z;
+  float sv=millsNight();
+  g*=1.-.5*sv;
   float v=(.24+.08*ah)*day.w*(1.+.28*step(.5,look.z))+g*(.36*exp(-e*5.)*(.3+.7*ah*ah)+.14*exp(-e*1.5)*ah*ah);   // the new archetypes' tints are darker in the middle: a lighter sky
   float m=(.8*(1.-ah)*exp(-e*1.5)+.45*smoothstep(.15,.8,e))*(1.-.6*day.y)+day2.z*exp(-e*2.5)*(.5+.5*ah);
-  float c=day.y*clamp(.7+.6*e-.9*g*exp(-e*4.)*ah*ah,0.,1.);
+  float c=mix(day.y*clamp(.7+.6*e-.9*g*exp(-e*4.)*ah*ah,0.,1.),1.,.9*sv);
   return vec3(v,m,c);
 }
 float clouds(vec3 d,out float lit){                     // long bands of cloud low over the horizon
@@ -706,24 +717,77 @@ float clouds(vec3 d,out float lit){                     // long bands of cloud l
   return smoothstep(.52,.72,n)*band;
 }
 vec3 dust(){return vec3(.46*day.w+.1*day.z,.28*(1.-.5*day.y),day.y*.75);}      // the colour of blown sand in the air
+/* the Dunes' stars, set out in rings round the pole (a quarter turn from the sun, a third of the way up). L: how far they have
+   turned since the island was complete, as in a long exposure: each leaves an arc, brightest at its head */
+float trails(vec3 d,float L){
+  vec2 hs=normalize(sun.xz);vec3 P=normalize(vec3(-hs.y*.85,.52,hs.x*.85)),U=normalize(cross(vec3(0,1,0),P)),V=cross(P,U);
+  float ra=acos(clamp(dot(d,P),-1.,1.)),r=ra*30.,ri=floor(r),fr=r-ri-.5;
+  float nc=max(floor(6.2832*sin((ri+.5)/30.)*30.),1.);
+  float u=(atan(dot(d,V),dot(d,U))/6.2832+.5)*nc,Lc=L/6.2832*nc,s=smoothstep(.007,.003,ra)*.9;   // the pole star
+  for(int k=0;k<40;k++){
+    if(float(k)>Lc+1.)break;
+    float ci=floor(u)-float(k);vec2 cell=vec2(ri,mod(ci,nc));
+    if(hash(cell*1.37+5.)<.945)continue;                // twice as many as elsewhere, most of them faint
+    float us=ci+.25+.5*hash(cell+3.1),jr=(hash(cell+7.7)-.5)*.4,a=u-us,da=a<0.?-a:max(a-Lc,0.);
+    float w=smoothstep(.16,.09,length(vec2(da,fr-jr)));
+    s=max(s,w*(.3+.55*pow(hash(cell+1.3),2.))*(Lc>.05?.55+.45*clamp(a/Lc,0.,1.):1.));
+  }
+  return s;
+}
+/* the Milky Way: a band across the whole sky, nearly through the zenith, rising from a little to one side of the terrace (mwA),
+   brightest toward its core low over there; clumped, with a dark rift along it. A plain gradient: the dither makes its grain */
+float milky(vec3 d){
+  float a=mwA-1.5708;
+  vec3 N=normalize(vec3(cos(a),.15,sin(a))),X=normalize(cross(N,vec3(0,1,0))),Y=cross(X,N);   // X: where it meets the horizon; Y: up along it
+  float b=dot(d,N),ph=atan(dot(d,Y),dot(d,X)),core=exp(-pow((ph-.4)/.8,2.));
+  float bb=b+.04*(n2(vec2(ph*3.,3.))-.5),w=.165+.12*core;
+  float body=exp(-bb*bb/(w*w))*(.75+.35*core)*(.5+.5*n2(vec2(ph*9.,bb*20.)));
+  float rift=1.-.6*exp(-pow((bb-.02*sin(ph*5.))/.035,2.))*smoothstep(-.2,.8,core);
+  return body*rift+.25*exp(-b*b/.22);
+}
+/* falling stars, set off by the page ahead of where you look (MA: where it starts, how far along; MB: its way down, how long) */
+float meteors(vec3 d){
+  float s=0.;
+  for(int i=0;i<3;i++){
+    float ph=MA[i].w;if(ph<0.)continue;
+    vec3 A=MA[i].xyz,T=MB[i].xyz;
+    float off=abs(dot(d,cross(A,T))),sa=atan(dot(d,T),dot(d,A));
+    float hd=MB[i].w*ph/1.1,x=(sa-hd+.2)/.2;            // 0 at the tail's end, 1 at the head
+    if(x<0.||x>1.)continue;
+    s=max(s,smoothstep(.008,.003,off)*x*x*min(sin(3.1416*ph/1.1)*2.,1.)*(.7+.3*fract(MB[i].w*37.)));
+  }
+  return s;
+}
 vec3 sky(vec3 d){
   vec3 b=skyBase(d);float s=dot(d,sun),lit;
   b.x+=(.18*smoothstep(.95,.9993,s)+.22*pow(max(s,0.),300.))*day.z;
   float c=clouds(d,lit);lit*=.2+.8*day.x;
-  b=mix(b,vec3(.26*day.w+.6*lit,.75*(1.-lit)*(1.-.5*day.y),day.y*(1.-lit)),c*.9);
+  b=mix(b,vec3(.26*day.w+.6*lit,.75*(1.-lit)*(1.-.5*day.y),mix(day.y*(1.-lit),1.,.9*millsNight())),c*.9);
+  float mw=look.z>1.5&&look.z<2.5&&day2.y>0.?milky(d)*day2.y:0.;
   if(day2.x>0.&&d.y>.01){                                // stars: small, but never smaller than a pixel, so they hold still when you turn
-    vec2 a=vec2(atan(d.z,d.x),asin(d.y))*30.,cell=floor(a),f=fract(a)-.5-(vec2(hash(cell+3.1),hash(cell+7.7))-.5)*.5;
-    float st=step(.972,hash(cell))*smoothstep(.16,.09,length(f))*smoothstep(.02,.12,d.y)*(1.-c);
-    b.x+=st*day2.x*(.45+.4*hash(cell+1.3));b.z=mix(b.z,.85,st*day2.x);b.y*=1.-st;
+    float st,sb;
+    if(look.z>2.5){sb=trails(d,min(endT,28.)*.042);st=min(sb*2.5,1.);}   // the Dunes: stars set out round the pole, and leave trails at the end
+    else{
+      vec2 a=vec2(atan(d.z,d.x),asin(d.y))*30.,cell=floor(a),f=fract(a)-.5-(vec2(hash(cell+3.1),hash(cell+7.7))-.5)*.5;
+      st=step(.972-.08*mw,hash(cell))*smoothstep(.16,.09,length(f));sb=st*(.45+.4*hash(cell+1.3));   // more of them in the Milky Way
+    }
+    float hz=smoothstep(.02,.12,d.y)*(1.-c);st*=hz;
+    b.x+=sb*hz*day2.x;b.z=mix(b.z,.85,st*day2.x);b.y*=1.-st;
   }
-  if(day2.y>0.&&d.y>.03){                                // aurora: slow curtains on the side away from the sun
-    float az=atan(d.z,d.x),away=.5-.5*dot(normalize(d.xz+1e-5),normalize(sun.xz));
-    float y0=.1+.05*sin(az*3.+time*.03)+.05*n2(vec2(az*6.,time*.05)),h=d.y-y0;   // a folded lower edge, fading upward
-    float body=smoothstep(-.015,0.,h)*exp(-max(h,0.)/.14);
-    float rays=.5+.5*n2(vec2(az*34.,time*.12));
-    float pz=smoothstep(.3,.7,n2(vec2(az*2.2+time*.02,1.7)));
-    float A=day2.y*body*rays*pz*smoothstep(.15,.6,away);
-    b.x+=A*.55;b.z=mix(b.z,1.,min(A*2.,1.));b.y*=1.-A;
+  if(day2.y>0.&&d.y>.03){
+    if(look.z<1.5){                                      // aurora: slow tall curtains on the side away from the sun; on the Mills lower and taller, behind the windmills, falling toward the sides as the land does
+      float ml=look.z;
+      float az=atan(d.z,d.x),away=.5-.5*dot(normalize(d.xz+1e-5),normalize(sun.xz));
+      float y0=.1-ml*(.045+.08*smoothstep(.95,.45,away))+(.05*sin(az*3.+time*.03)+.05*n2(vec2(az*6.,time*.05)))*(1.-.5*ml*smoothstep(.95,.45,away)),h=d.y-y0;   // a folded lower edge, fading upward
+      float body=smoothstep(-.015,0.,h)*exp(-max(h,0.)/(.19+.07*ml));
+      float rays=.5+.5*n2(vec2(az*34.,time*.12));
+      float pz=smoothstep(.3-.2*ml,.7-.15*ml,n2(vec2(az*2.2+time*.02,1.7)));
+      float A=day2.y*body*rays*pz*smoothstep(.15,.6,away);
+      b.x+=A*(.55+.3*ml);b.z=mix(b.z,1.,min(A*2.,1.));b.y*=1.-A;
+    }else if(look.z<2.5){                                // the Drowned court: the Milky Way across the whole sky, and falling stars
+      float M=mw*smoothstep(0.,.15,d.y)*(1.-c),F=meteors(d)*day2.y*(1.-c);
+      b.x+=M*.36+F*.9;b.z=mix(b.z,1.,min(M*1.5+F*2.,1.));b.y*=1.-min(M+F,1.);
+    }
   }
   float disc=smoothstep(.99935,.9996,s)*(1.-.5*c)*(1.-.8*look.y);
   b=mix(b,dust(),look.y*.85*(1.-.6*smoothstep(0.,.7,d.y)));            // a sand storm hides the sky, most of all low down
@@ -738,6 +802,8 @@ vec3 veil(vec3 col,vec3 P,float dist,vec3 dir,float fog,float gb){  // far haze,
   float mf=mistAt(P,dist),sf=look.y*.95*smoothstep(2.,48.,dist);
   fog=max(max(fog,mf),max(sf,gb*.4*(1.-.8*day.y)));
   vec3 hz=haze(dir);hz.x+=gb*.06+.08*mf*day.w;hz=mix(hz,dust(),look.y);
+  if(look.z>.5&&look.z<1.5){float mg=mf*day2.y*(.35+.65*pow(.5+.5*dot(normalize(dir.xz+1e-5),normalize(sun.xz)),2.));hz.x+=mg*.2;hz.z=mix(hz.z,1.,min(mg*3.,1.));hz.y*=1.-min(mg*3.,1.);}
+  else if(look.z>1.5&&look.z<2.5){float mg=mf*day2.y;hz.x+=mg*.32;hz.z=mix(hz.z,1.,min(mg*2.,1.));hz.y*=1.-min(mg*2.,1.);}   // and the Drowned court's lies light and silver, nearly glowing   // at the end the Mills' mist shows pale silver, most toward the sea
   return mix(col,hz,fog)+vec3(gb*day.y*.21,0.,0.);                     // at night the gust's veil carries a faint light of its own
 }
 float gustAt(vec2 p){                                   // the gust's front: a veil of lifted dust sweeping across
@@ -800,6 +866,8 @@ void main(){
   float fr=mix(.3,.6,st)+.4*pow(1.-max(dot(-dir,n),0.),4.);vec3 s=sky(r);   // still pools are mirrors even looked down on
   float v=mix(.12+.1*run+.2*st*day.w,max(s.x*.92,.38*day.w*st),fr),m=mix(.5*(1.-.6*day.y),s.y,fr)*(1.-.35*st*day.w),c=mix(day.y*.9,s.z,fr);   // the river is shallow: its bed shows
   float sp=dot(r,sun);v+=(pow(max(sp,0.),600.)*1.5+.15*pow(max(sp,0.),50.))*day.x;
+  if(look.z>1.5&&look.z<2.5&&day2.y>0.){vec3 rt=reflect(dir,n);rt.y=abs(rt.y);float F=meteors(normalize(rt))*day2.y*st*fr*1.4;   // falling stars in the still pools, where they really are
+    v+=F*.9;c=mix(c,1.,min(F*2.,1.));m*=1.-min(F,1.);}
   if(st>.5){vec4 R=texture(refl,gl_FragCoord.xy/rres+g*vec2(.35,.5));       // the ruins and banks mirrored in the still pools, shivering a little
     float k=(1.-R.a)*min(fr*1.25,.85);v=mix(v,R.x*.88,k);m=mix(m,R.y,k);c=mix(c,R.z,k);}
   float fog=smoothstep(25.,700.,dist)*.8*(1.+.5*day2.w);
@@ -844,21 +912,21 @@ void main(){
 }`;
 const VS_PT=`#version 300 es
 layout(location=0) in vec4 aA;
-uniform mat4 vp;uniform vec3 eye,drift;uniform vec4 gust,air;uniform float time,psz,cool;
+uniform mat4 vp;uniform vec3 eye,drift;uniform vec4 gust,air;uniform float time,psz,cool,glow;
 out float vA,vG;
 void main(){                                              // the air: dust rising, sand blowing, motes hanging still (air = rise, sway, alpha, low); a gust sweeps it along
   vec3 q=aA.xyz+vec3(sin(time*.21+aA.w*30.)*air.y,time*air.x,cos(time*.17+aA.w*40.)*air.y)+drift;
-  vec3 p=eye+mod(q-eye,36.)-18.;p.y=mix(p.y,eye.y-1.6+mod(p.y-eye.y+1.6,4.5),clamp(air.w/3.5,0.,1.)*.9);   // blown sand keeps low
+  vec3 p=eye+mod(q-eye,36.)-18.;p.y=mix(p.y,eye.y-1.6+mod(p.y-eye.y+1.6,4.5),max(clamp(air.w/3.5,0.,1.)*.9,glow*.85));   // blown sand keeps low; so do the motes at the Drowned court's end
   float x=dot(p.xz,gust.xy)-gust.z,gb=gust.w*exp(-x*x/80.);
-  p.xz+=gust.xy*gb*3.;p.y+=gb*.6;
-  float d=length(p-eye);vA=air.z*(1.-smoothstep(5.,18.,d))*smoothstep(.6,2.,d)*(1.+gb);
-  vG=min(gb*cool,1.);vA*=1.+vG*(.6+.6*sin(time*5.+aA.w*60.));          // at night the dust in the gust glimmers
+  float gk=gb*(1.-.7*glow);p.xz+=gust.xy*gk*1.1;p.y+=gk*.2;           // the gust nudges the dust along, gently; hardly at all among the Drowned court's last motes
+  float d=length(p-eye);vA=air.z*(1.+2.*glow)*(1.-smoothstep(5.+7.*glow,18.,d))*smoothstep(.6,2.,d)*(1.+gb*(1.-.7*glow));   // glow: the motes at the Drowned court's end, more of them and brighter
+  vG=min(gk*cool,1.);vA*=1.+vG*(.6+.6*sin(time*5.+aA.w*60.));          // at night the dust in the gust glimmers
   gl_Position=vp*vec4(p,1);
-  gl_PointSize=clamp(psz*3./d,1.,3.);
+  gl_PointSize=clamp(psz*3.*(1.+glow)/d,1.+glow,3.+2.*glow);
 }`;
 const FS_PT=HEAD+`
-uniform float cool;in float vA,vG;out vec4 o;
-void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.82+.1*vG,.2*(1.-cool),cool*.6+.35*vG,0);}`;
+uniform float cool,glow;in float vA,vG;out vec4 o;
+void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.82+.1*vG+.2*glow,.2*(1.-cool),cool*.6+.35*vG+.3*glow,0);}`;
 /* glyphs: ribbons of light in their own plane, turned toward you. G0 = position and turn, G1 = brightness, drawn part, size, shown,
    G3 = stroke width, silver (found), the bell's ring (strength, how far it has spread) */
 const VS_GL=`#version 300 es
@@ -980,14 +1048,14 @@ const FS_CS=HEAD+`
 in float vA;out vec4 o;
 void main(){vec2 q=gl_PointCoord*2.-1.;if(dot(q,q)>1.||vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.84,0.,.22,1);}`;
 const FS_COMP=HEAD+`
-uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform vec3 pv,RA[6],RB[6];uniform sampler2D scene;out vec4 o;
-vec3 ramp(float v,float m,float c,float g,float fi){    // RA, RB: the archetype's light and shade; E: the glyphs' ember; F: violet fire; C: night blue, rising to the aurora's teal
+uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time,dk;uniform vec3 pv,RA[6],RB[6],RD[6],RE[6],CN[6];uniform sampler2D scene;out vec4 o;
+vec3 ramp(float v,float m,float c,float g,float fi){    // RA, RB: the archetype's light and shade, turning to RD, RE at dusk (dk); E: the glyphs' ember; F: violet fire; CN: the archetype's night, rising to its ending's light
   vec3 E[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(.91,.86,.75));
   vec3 F[6]=vec3[6](vec3(.05,.03,.07),vec3(.14,.05,.2),vec3(.34,.12,.5),vec3(.58,.26,.84),vec3(.8,.56,.97),vec3(.95,.88,1.));
-  vec3 C[6]=vec3[6](vec3(.035,.04,.06),vec3(.07,.08,.14),vec3(.15,.2,.32),vec3(.26,.44,.5),vec3(.55,.8,.72),vec3(.88,.92,.86));
   float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
-  vec3 a=mix(mix(mix(RA[i],RA[i+1],f),mix(E[i],E[i+1],f),g),mix(F[i],F[i+1],f),fi);
-  return mix(mix(a,mix(RB[i],RB[i+1],f),clamp(m,0.,1.)),mix(C[i],C[i+1],f),clamp(c,0.,1.));
+  vec3 a=mix(mix(mix(mix(RA[i],RA[i+1],f),mix(RD[i],RD[i+1],f),dk),mix(E[i],E[i+1],f),g),mix(F[i],F[i+1],f),fi);
+  vec3 b=mix(mix(RB[i],RB[i+1],f),mix(RE[i],RE[i+1],f),dk);
+  return mix(mix(a,b,clamp(m,0.,1.)),mix(CN[i],CN[i+1],f),clamp(c,0.,1.));
 }
 void main(){
   vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
@@ -1015,13 +1083,13 @@ function program(vs,fs,names){
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SK=['time','sun','cdir','day','day2','gust','look','mist','hmap','hw'];
+const SK=['time','sun','cdir','day','day2','gust','look','mist','hmap','hw','endT','MA','MB','mwA'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
 const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','clipY','GLW','TCH',...SK]);
 const SPIN=program(VS_SPIN,FS_MESH,['vp','eye','L','mat','clipY','GLW','TCH','spinT',...SK]);
 const SEA=program(VS_MESH,FS_SEA,['vp','eye',...SK]);
 const WATER=program(VS_MESH,FS_WATER,['vp','eye','refl','rres',...SK]);
-const PT=program(VS_PT,FS_PT,['vp','eye','time','psz','gust','drift','cool','air']);
+const PT=program(VS_PT,FS_PT,['vp','eye','time','psz','gust','drift','cool','air','glow']);
 const GLY=program(VS_GL,FS_GL,['vp','G0','G1','G3','cool']);
 const HALO=program(VS_HALO,FS_HALO,['vp','G0','G2','G3','eye']);
 const CST=program(VS_CS,FS_CS,['vp','eye','CS','psz','time']);
@@ -1029,7 +1097,7 @@ const GLM=program(VS_GLM,FS_GLM,['vp','G0','G1','G3','pool','cool','hw','time','
 const HALOM=program(VS_HALOM,FS_HALOM,['vp','G0','G2','GM','eye','pool','hw','hmap']);
 const FLM=program(VS_FL,FS_FL,['vp','TCH','eye','time']);
 const STR=program(VS_ST,FS_ST,['vp','eye','SR','wind','time','psz','hw','hmap','aloft']);
-const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','pv','RA','RB']);
+const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','pv','RA','RB','RD','RE','CN','dk']);
 const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges when you turn
 const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
 gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -1095,15 +1163,17 @@ function starMesh(G){                     // a few stars along each stroke, brig
   return new Float32Array(a);
 }
 let I=null,GT=null,GR=null,GG=null,GS=null,GW=null,GP=null;
-const CDIR=new Float32Array(2),LOOK=new Float32Array(4),AIR=new Float32Array(4),MIST=new Float32Array(4),TCH=new Float32Array(24),SR=new Float32Array(20),GM=new Float32Array(20),WIND=new Float32Array(2),RA=new Float32Array(18),RB=new Float32Array(18);
+const CDIR=new Float32Array(2),LOOK=new Float32Array(4),AIR=new Float32Array(4),MIST=new Float32Array(4),TCH=new Float32Array(24),SR=new Float32Array(20),GM=new Float32Array(20),WIND=new Float32Array(2),RA=new Float32Array(18),RB=new Float32Array(18),RD=new Float32Array(18),RE=new Float32Array(18),CN=new Float32Array(18);
+let ENDT=0,DK=0,endAt=0,MWA=null;
+const MA=new Float32Array(12).fill(-1),MB=new Float32Array(12),MET={dir:0,next:[0,0,0]};   // the Drowned court's falling stars
 function show(island){
   freeVao(GT);freeVao(GR);freeVao(GG);freeVao(GS);freeVao(GW);freeVao(GP);I=island;
   GT=vao(I.V,[3,3,2],GRID_I);GR=I.RV.length?vao(I.RV,[3,3,2]):null;GG=vao(glyphMesh(I.glyphs),[4,2]);GS=vao(starMesh(I.glyphs),[4]);
   GW=I.WV.length?vao(I.WV,[3,3,2]):null;GP=I.SPV.length?vao(I.SPV,[3,3,4,2]):null;
-  const A=ARCH[I.kind];LOOK.set([A.cloud,0,A.id,A.pool||-9]);AIR.set(A.air);MIST.set(A.mist||[0,1,2,1]);RA.set(A.A);RB.set(A.B);Snd.tune();
+  const A=ARCH[I.kind];LOOK.set([A.cloud,0,A.id,A.pool||-9]);AIR.set(A.air);MIST.set(A.mist||[0,1,2,1]);RA.set(A.A);RB.set(A.B);RD.set(A.D||A.A);RE.set(A.E||A.B);CN.set(A.C);Snd.tune();
   TCH.fill(0);I.torches.slice(0,6).forEach((c,i)=>TCH.set([c.x,c.y,c.z,0],i*4));WIND.set([Math.cos(I.windA),Math.sin(I.windA)]);CDIR.set([Math.cos(I.cloudA),Math.sin(I.cloudA)]);
   St.v=0;St.on=false;St.next=now()+45+Math.random()*25;
-  found=0;complete=0;duskV=duskT=0;restT=0;drift.fill(0);
+  found=0;complete=0;duskV=duskT=0;endAt=0;MWA=null;MA.fill(-1);MET.dir=(Math.random()-.5)*1.1;MET.next=[0,1,2].map(i=>now()+1.5+i*.8);EG.go=0;EG.nextFlap=now()+4+Math.random()*8;restT=0;drift.fill(0);
   Gu.on=false;Gu.front=-999;Gu.next=now()+2;
   poemI=I.poem||0;
   poemTm.forEach(clearTimeout);poemEl.textContent='';poemOn=false;hudGlyphs();
@@ -1229,6 +1299,36 @@ const PV=new Float32Array([.3,.2,0]);let poemOn=false;
 const G0=new Float32Array(20),G1=new Float32Array(20),G2=new Float32Array(20),G3=new Float32Array(20),GLW=new Float32Array(20),CS=new Float32Array(20);
 const now=()=>performance.now()/1000;
 const say=Calmwell.line(lineEl);
+/* the Stones' eagle: one, far up, circling the tower in long glides with now and then a few wingbeats.
+   At blue twilight it flies off. A flat shape of a few triangles, rebuilt each frame, lit by the low sun: a warm speck on the dark sky, dark on the bright */
+const EG={flap:-99,nextFlap:0,go:0,gx:0,gz:0,gy:0,fx:0,fz:0},EGV=new Float32Array(72*8);let EGN=0;
+const EGB=vao(EGV,[3,3,2]);gl.bindBuffer(gl.ARRAY_BUFFER,EGB.b);gl.bufferData(gl.ARRAY_BUFFER,EGV.byteLength,gl.DYNAMIC_DRAW);
+function eagle(dt,t,tt){
+  const E=I.eyrie;EGN=0;if(!E)return;
+  if(duskV>2.2)EG.go+=dt;
+  if(EG.go>75||(still&&EG.go>0))return;
+  let p,F,U=[0,1,0];
+  if(!EG.go){const R=25+5*Math.sin(tt*.045),th=E.turn*tt*.33+E.x;          // about 9 m/s: a lap in some twenty seconds
+    p=[E.x+Math.cos(th)*R,E.y+12+4*Math.sin(tt*.031),E.z+Math.sin(th)*R];
+    F=[-Math.sin(th)*E.turn,0,Math.cos(th)*E.turn];
+    const b=.32;U=[-Math.cos(th)*Math.sin(b),Math.cos(b),-Math.sin(th)*Math.sin(b)];   // banked into the turn
+    EG.gx=p[0];EG.gy=p[1];EG.gz=p[2];EG.fx=F[0];EG.fz=F[2];}
+  else{const d=EG.go*11;p=[EG.gx+EG.fx*d,EG.gy+d*.12,EG.gz+EG.fz*d];F=[EG.fx,0,EG.fz];}   // off, straight and climbing, into the haze
+  if(t>EG.nextFlap){EG.flap=t;EG.nextFlap=t+(EG.go?6:14)+Math.random()*10;}
+  const fe=t-EG.flap,fl=fe<2.1&&!still?Math.sin(fe/.7*TAU)*sm(0,.2,fe)*sm(2.1,1.8,fe):0;
+  const a1=.1+.55*fl,a2=.08+.3*Math.sin((fe-.12)/.7*TAU)*(fl?1:0);          // the inner wing, and the hand lagging a little
+  const Rt=norm(cross(F,U));
+  const tri=[],W=(x,y,z)=>[p[0]+Rt[0]*x+U[0]*y+F[0]*z,p[1]+Rt[1]*x+U[1]*y+F[1]*z,p[2]+Rt[2]*x+U[2]*y+F[2]*z];
+  tri.push([[0,0,.55],[.13,0,.05],[0,0,-.45]],[[0,0,.55],[-.13,0,.05],[0,0,-.45]]);                       // body
+  tri.push([[-.1,0,-.38],[.1,0,-.38],[.2,0,-.85]],[[-.1,0,-.38],[.2,0,-.85],[-.2,0,-.85]]);              // tail
+  for(const s of[1,-1]){const x0=.12,c1=Math.cos(a1),s1=Math.sin(a1),c2=Math.cos(a1+a2),s2=Math.sin(a1+a2);
+    const ex=x0+.55*c1,ey=.55*s1,i0=[s*x0,0,.2],i1=[s*x0,0,-.26],e0=[s*ex,ey,.23],e1=[s*ex,ey,-.33];
+    const t0=[s*(ex+.6*c2),ey+.6*s2,.04],t1=[s*(ex+.55*c2),ey+.55*s2,-.22];
+    tri.push([i0,e0,i1],[i1,e0,e1],[e0,t0,e1],[e1,t0,t1]);}
+  for(const q of tri){const v=q.map(a=>W(a[0]*1.6,a[1]*1.6,a[2]*1.6));             // nearly 4 m across: larger than life, to read from afar
+    let n=norm(cross(sub(v[1],v[0]),sub(v[2],v[0])));if(dot(n,I.L)<0)n=n.map(c=>-c);n=norm(add(n,I.L));   // both sides catch the low sun, as if it glanced off the feathers
+    for(const w of v){EGV.set([w[0],w[1],w[2],n[0],n[1],n[2],1,.9],EGN*8);EGN++;}}
+}
 function free(x0,z0,x1,z1){
   const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz);if(l<1e-6)return true;
   const ux=dx/l,uz=dz/l,h0=sample(I.H,x0,z0),h1=sample(I.H,x0+ux*.9,z0+uz*.9),g=(h1-h0)/.9;
@@ -1288,9 +1388,9 @@ function play(dt,t,mx,my){
   const quiet=rest>.5&&!uiWake;if(document.body.classList.contains('rest')!==quiet)document.body.classList.toggle('rest',quiet);
   const AR=ARCH[I.kind];
   if(AR.storm){let tv=0;
-    if(!St.on&&began&&t>St.next&&duskV<1.5&&!complete&&!regen){St.on=true;St.t0=t;}
+    if(!St.on&&began&&t>St.next&&duskV<1.2&&!complete&&!regen){St.on=true;St.t0=t;}
     if(St.on){const e=t-St.t0;tv=sm(0,8,e)*(1-sm(32,42,e));if(e>42){St.on=false;St.next=t+70+Math.random()*50;}}
-    St.v+=(tv*sm(2.3,1.7,duskV)-St.v)*Math.min(1,dt*.6);}
+    St.v+=(tv*sm(2,1.5,duskV)-St.v)*Math.min(1,dt*.6);}
   LOOK[1]=St.v;AIR[2]=AR.air[2]*(1+1.3*St.v);AIR[1]=AR.air[1]*(1+St.v);
   if(!still){const A=AR.air[3]*(1+3*St.v)*dt;drift[0]+=Math.cos(I.windA)*A;drift[2]+=Math.sin(I.windA)*A;}   // the air blows along with the wind
   const ph=t%10,br=ph<4?sm(0,4,ph):1-sm(4,10,ph);                     // breathing in for 4 s, out for 6
@@ -1316,6 +1416,21 @@ function play(dt,t,mx,my){
   PV[2]+=((poemOn?1:0)-PV[2])*Math.min(1,dt*1.2);
   SUNv.set([Math.cos(az)*Math.cos(k[0]),Math.sin(k[0]),Math.sin(az)*Math.cos(k[0])]);
   DAY.set([k[1],k[2],k[3],k[4]]);DAY2.set([k[5],k[6],k[7],rest*br]);
+  if(I.P.terr&&(duskV>4)!==(MWA!==null)){                            // as the stars come out: the Milky Way will rise 30° to the left of the terrace, as seen from here
+    const T=I.P.terr,dx=T.x-S.x,dz=T.z-S.z,far=Math.hypot(dx,dz)>25;
+    MWA=duskV>4?Math.atan2(far?dz:T.z,far?dx:T.x)+-.52:null;}
+  if(duskV>4.2&&!endAt)MET.next=[0,1,2].map(i=>t+.6+i*.9);   // the first falling stars soon after, one by one
+  endAt=duskV>4.2?endAt||t:0;ENDT=endAt?(still?30:t-endAt):0;   // the time since the ending sky came
+  DK=AR.D?sm(1.1,2.7,duskV)*(1-.8*sm(2.3,3.2,duskV)):0;            // the Dunes' dusk palette: in slowly, easing back in the twilight
+  /* the Drowned court's falling stars: one every two seconds or so, starting a little above where you look, all falling one way, give or take */
+  if(I.kind==='court'&&endAt&&!still&&!regen)for(let i=0;i<3;i++){
+    if(MA[i*4+3]>=0){MA[i*4+3]+=dt;if(MA[i*4+3]>1.1){MA[i*4+3]=-1;MET.next[i]=t+2.5+Math.random()*4;}continue;}
+    if(t<MET.next[i])continue;
+    const az=Math.atan2(Math.cos(S.yaw),Math.sin(S.yaw))+(Math.random()-.5)*1.3,el=clamp(S.pitch+.08+Math.random()*.35,.3,1.2);
+    const A=[Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el)],dn=norm([A[0]*A[1],-1+A[1]*A[1],A[2]*A[1]]),sd=cross(A,dn);
+    const th=MET.dir+(Math.random()-.5)*.25,T=dn.map((v,j)=>v*Math.cos(th)+sd[j]*Math.sin(th));
+    MA.set([...A,0],i*4);MB.set([...T,.3+.25*Math.random()],i*4);
+  }
   GUST.set([Gu.dx,Gu.dz,Gu.front,Gu.on?Gu.amt:0]);
   /* each glyph turned toward you, swaying a little. Waiting: ember, a steady glow, a faint flicker in the gust.
      Found: it rises, larger, finer and silver, and rings like a bell when the gust reaches it, more so at night */
@@ -1341,6 +1456,7 @@ function play(dt,t,mx,my){
     }
     GM.set(G1.subarray(i,i+4),i);GM[i+3]=(g.shy&&!g.found?.85:g.vis*seen*.7)*(1-St.v);   // in the pools a shy glyph shows in full
   }
+  eagle(dt,t,still?0:t);
   if(I.kind==='mills')for(let k=0;k<5;k++)SR[k*4+2]=.75;                // wisps of dust aloft, faint
   for(let i=0;i<6;i++)if(TCH[i*4+1])TCH[i*4+3]=(.5+.5*night)*(.88+.12*Math.sin(t*9+i*2.1)*Math.sin(t*5.3+i));   // the braziers burn brighter as it darkens
   /* the constellations: stand still at night and look up, and the glyphs still waiting show in the stars, briefly */
@@ -1381,13 +1497,15 @@ function collect(g){
 /* ---------- drawing ---------- */
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const norm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l];};
 function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=t/asp;m[5]=t;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m;}
 function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
 let fovH=0;
 const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform3fv(P.u.sun,SUNv);gl.uniform4fv(P.u.day,DAY);gl.uniform4fv(P.u.day2,DAY2);gl.uniform4fv(P.u.gust,GUST);gl.uniform4fv(P.u.look,LOOK);
-  gl.uniform4fv(P.u.mist,MIST);gl.uniform2fv(P.u.cdir,CDIR);gl.uniform1i(P.u.hmap,0);gl.uniform1f(P.u.hw,HALF+STEP/2);};
+  gl.uniform4fv(P.u.mist,MIST);gl.uniform2fv(P.u.cdir,CDIR);gl.uniform1i(P.u.hmap,0);gl.uniform1f(P.u.hw,HALF+STEP/2);gl.uniform1f(P.u.endT,ENDT);gl.uniform4fv(P.u.MA,MA);gl.uniform4fv(P.u.MB,MB);gl.uniform1f(P.u.mwA,MWA??0);};
 function render(t){
   const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(40*Math.PI/180)/asp),50*Math.PI/180,85*Math.PI/180),ty=Math.tan(fy/2);
   fovH=2*Math.atan(ty*asp);fovV=fy;
@@ -1425,6 +1543,8 @@ function render(t){
   if(GW){gl.useProgram(WATER.p);gl.uniformMatrix4fv(WATER.u.vp,false,VP);gl.uniform3fv(WATER.u.eye,e);setSK(WATER,tt);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mirror?rtex:null);gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(WATER.u.refl,1);gl.uniform2f(WATER.u.rres,sw*SS,sh*SS);gl.bindVertexArray(GW.v);gl.drawArrays(gl.TRIANGLES,0,GW.n);}
+  if(EGN){gl.useProgram(MESH.p);gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(EGB.v);gl.bindBuffer(gl.ARRAY_BUFFER,EGB.b);   // the eagle
+    gl.bufferSubData(gl.ARRAY_BUFFER,0,EGV,0,EGN*8);gl.drawArrays(gl.TRIANGLES,0,EGN);}
   if(I.pool){gl.depthMask(false);gl.useProgram(GLM.p);gl.uniformMatrix4fv(GLM.u.vp,false,VP);gl.uniform4fv(GLM.u.G0,G0);gl.uniform4fv(GLM.u.G1,GM);gl.uniform4fv(GLM.u.G3,G3);
     gl.uniform1f(GLM.u.pool,LOOK[3]);gl.uniform1f(GLM.u.cool,DAY[1]);gl.uniform1f(GLM.u.hw,HALF+STEP/2);gl.uniform1f(GLM.u.time,tt);gl.uniform3fv(GLM.u.eye,e);gl.uniform1i(GLM.u.hmap,0);
     gl.bindVertexArray(GG.v);gl.drawArrays(gl.TRIANGLES,0,GG.n);gl.depthMask(true);}
@@ -1435,7 +1555,7 @@ function render(t){
     gl.uniform4fv(CST.u.CS,CS);gl.uniform1f(CST.u.psz,sh*SS/220);gl.uniform1f(CST.u.time,tt);gl.bindVertexArray(GS.v);gl.drawArrays(gl.POINTS,0,GS.n);}
   gl.useProgram(PT.p);
   gl.uniformMatrix4fv(PT.u.vp,false,VP);gl.uniform3fv(PT.u.eye,e);gl.uniform1f(PT.u.time,tt);gl.uniform1f(PT.u.psz,sh*SS/270);
-  gl.uniform4fv(PT.u.gust,GUST);gl.uniform3fv(PT.u.drift,drift);gl.uniform1f(PT.u.cool,DAY[1]);gl.uniform4fv(PT.u.air,AIR);
+  gl.uniform4fv(PT.u.gust,GUST);gl.uniform3fv(PT.u.drift,drift);gl.uniform1f(PT.u.cool,DAY[1]);gl.uniform4fv(PT.u.air,AIR);gl.uniform1f(PT.u.glow,I.kind==='court'?DAY2[1]:0);
   gl.bindVertexArray(DUST.v);gl.drawArrays(gl.POINTS,0,DUST.n);
   if(ARCH[I.kind].storm||I.kind==='mills'){gl.useProgram(STR.p);gl.uniform1f(STR.u.aloft,I.kind==='mills'?1:0);gl.uniformMatrix4fv(STR.u.vp,false,VP);gl.uniform3fv(STR.u.eye,e);gl.uniform4fv(STR.u.SR,SR);gl.uniform2fv(STR.u.wind,WIND);
     gl.uniform1f(STR.u.time,tt);gl.uniform1f(STR.u.psz,sh*SS/270);gl.uniform1f(STR.u.hw,HALF+STEP/2);gl.uniform1i(STR.u.hmap,0);const sv=I.kind==='mills'?WSV:STV;gl.bindVertexArray(sv.v);gl.drawArrays(gl.POINTS,0,sv.n);}
@@ -1450,7 +1570,7 @@ function render(t){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
-  gl.uniform1f(CP.u.shown,still&&!regen?Math.ceil(shownV):shownV);gl.uniform1f(CP.u.dim,.6+.4*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform3fv(CP.u.pv,PV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);gl.uniform3fv(CP.u.RA,RA);gl.uniform3fv(CP.u.RB,RB);
+  gl.uniform1f(CP.u.shown,still&&!regen?Math.ceil(shownV):shownV);gl.uniform1f(CP.u.dim,.6+.4*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform3fv(CP.u.pv,PV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);gl.uniform3fv(CP.u.RA,RA);gl.uniform3fv(CP.u.RB,RB);gl.uniform3fv(CP.u.RD,RD);gl.uniform3fv(CP.u.RE,RE);gl.uniform3fv(CP.u.CN,CN);gl.uniform1f(CP.u.dk,DK);
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 
@@ -1583,7 +1703,7 @@ function frame(){
 resize();addEventListener('resize',resize);
 let next=pick();show(island(next));
 if(debug)window.__shore={S,get I(){return I;},build,show,sample,begin:()=>$('#go').click(),renew:s=>{const i=build(s,I.kind);i.poem=I.poem;show(i);},
-  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render,Gu,Snd,Cn,get rest(){return rest;},SAVE,pick,prog,
+  walk:(x,y,p)=>{inX=x;inY=y;pidW=p??null;},step,render,Gu,Snd,Cn,MA,MET,get endAt(){return endAt;},get eagle(){return[EGV[0],EGV[1],EGV[2],EGN];},get rest(){return rest;},SAVE,pick,prog,
   island:(kind,seed)=>{const i=build(seed??(Math.random()*1e9|0),kind);i.poem=0;show(i);},
   find:i=>collect(I.glyphs[i]),dusk:k=>{duskT=duskV=k;},St,storm:()=>{St.on=true;St.t0=now()-12;St.v=.98;},
   tp:(i,back=6)=>{const g=I.glyphs[i],a=Math.atan2(g.x,g.z);S.x=g.x-Math.sin(a)*back;S.z=g.z-Math.cos(a)*back;S.y=sample(I.H,S.x,S.z)+EYE;S.yaw=a;S.pitch=0;turnTo=null;}};

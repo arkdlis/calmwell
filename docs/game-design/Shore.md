@@ -33,11 +33,22 @@ You land on a beach at golden hour, facing the low sun (over the sea on most isl
 | 2 | Red dusk |
 | 3 | Blue twilight |
 | 4 | Stars |
-| 5 | Aurora: the island is complete |
+| 5 | The island's ending sky: it is complete |
 
 With the fifth glyph the whole tanka appears and the island plays in full. About 25 seconds later a dissolve takes you to a new island, of the next archetype in turn.
 
-After golden hour the light leaves the ember and rose ramps for a night ramp, from deep blue up to the aurora's teal.
+After golden hour the light leaves the archetype's own ramps for its night ramp, from deep blue up to the colour of its ending sky.
+
+Each archetype ends under a sky of its own, so the finale doesn't wear thin:
+
+| Archetype | Ending sky |
+| --- | --- |
+| Stones | Blue aurora: slow, tall teal curtains rising from low on the side away from the sun |
+| Mills | Green aurora, its lower edge at about the far cliff's height and falling toward the sides as the land does, so the windmills stand dark against its glow; the mist turns pale silver, most of all along the shore toward the sea. From the stars on, the afterglow over the sea and the clouds there go a dim silver too |
+| Drowned court | A broad Milky Way across the whole sky, rising a little to the left of the portico as seen from where you stand when the stars come out, its bright core low over there, with a dark rift. Falling stars every couple of seconds, a little above where you look, all falling one way, give or take. Both show in the pools too. The mist lies light and silver, nearly glowing, and the motes thicken and brighten around you |
+| Dunes | Star trails: the stars wheel round the pole, a quarter turn from the sunset, and draw growing arcs as in a long exposure. The trails grow for as long as the poem shows |
+
+The Dunes also have their own dusk. The day is amber and cream, fitting the sand storms. Once the storms can't come any more, the light shifts slowly: the horizon turns fire red, the lit sand red, and the shade and the sky away from the sun purple, as in Umbra. In the blue twilight that eases back, toward a deep blue night.
 
 ## Glyphs
 
@@ -122,7 +133,7 @@ On the open archetypes (Mills, Drowned court, Dunes) glyph spots are mostly plac
 
 | Archetype | Land | Landmark | Tint | Air |
 | --- | --- | --- | --- | --- |
-| **Stones** | Flat-topped sandstone mesas in terraces, worn by water and wind, joined by ramps; colonnades, walls, arches | A stepped tower, broken at the top | Ember and rose | Warm dust rising slowly around you |
+| **Stones** | Flat-topped sandstone mesas in terraces, worn by water and wind, joined by ramps; colonnades, walls, arches | A stepped tower, broken at the top | Ember and rose | Warm dust rising slowly around you; an eagle circling high over the tower |
 | **Mills** | Long wedges tilted up from the beach to a cliff over the sea, with deep valleys between them leading up. A row of whitewashed windmills along the crests, a few small ones, old field walls. A river runs down a valley to the sea, with a watermill on its bank | The great mill on the highest ground | Ochre and olive | Long wind-blown clouds at 45° to the sun; dust carried along by the wind; mist lying in the valleys and a low bank along the shore; faint wisps of dust high overhead, short streaks drifting inland and rising, seen only near you |
 | **Drowned court** | Low and flat: paved courts, and still pools between them, all at one height, with colonnades standing in the water. You walk the causeways between the pools. To one side, away from the landing and the sun, a raised terrace | A tall portico on the terrace, with braziers of violet fire around it | Rose and plum | Cloud bands running toward the sun; low mist, with near-motionless motes around you |
 | **Dunes** | Big dunes across the wind, each with a long gentle back and a steep face downwind, and long swells along the wind. A dry hollow where an oasis was, with the last dead trees and an old well, a low ring of small stones; a few old stones | A ship's skeleton, stranded on the sand where the sea once was | Amber and cream | Blowing sand, low over the ground; wind streams; now and then a sand storm |
@@ -131,6 +142,7 @@ Each has its own twist:
 
 - **Mills: valley mist.** Mist fills the valleys up to about half their depth, and the crests with the mills stand above it in clear air. A low bank of it lies along the shore too. A glyph down in a valley is hidden in the mist from afar and shows as you walk in.
 - **Drowned court: reflections.** The sun sets over the pools, so you start the walk facing the light and the pools mirror it at their best. Glyphs show in the pools too; a shy glyph, hidden in the air, shows in full in the water, which teaches you to look down at them. The braziers on the terrace burn with a violet flame that looks the same all day; after dark they glow and light the ground around them.
+- **Stones: the eagle.** One eagle circles high over the tower in long glides, with a few wingbeats now and then. It is the only living thing on any island, and only here: the other archetypes have enough going on in their air. It catches the low sun, so it shows as a warm speck against the dark sky, larger than life so it can be seen from afar. It never comes near a glyph and points at nothing. At blue twilight it flies off into the haze.
 - **Dunes: sand storms and wind streams.** Every minute or two, never near dusk so the night sky stays clear, the wind rises for about half a minute: blown sand closes the view to a few dozen metres and hides the far glyphs and the sky, then it clears. Wind streams, long winding bands of blown sand along the wind as in Soar, run over each glyph still waiting: faint in calm air, plain in a storm, so in a storm you can follow the wind. They fade once the glyph is found.
 
 The sunset step decides how bright it is and what is in the sky; the archetype decides the land, tint, air and the glyphs' voice. Glyphs stay ember everywhere, so they read the same on every island. Windmill sails and the water wheel turn.
@@ -160,14 +172,3 @@ The aim is a new poem every time, with the archetypes taking turns. Progress is 
 - Once every poem is finished, it all starts afresh: no poems done, the Stones first again, then a new random order.
 - English and Polish keep separate progress.
 
-## Build order
-
-1. **Land:** the Stones generator with sea, sunset light and walking, and a tap to regenerate so many islands can be judged quickly. Check that it looks good, feels good to walk, and doesn't shimmer when turning.
-2. **Play:** gusts, sound, glyphs, the counter, the poem and the sunset steps. Check that finding by ear is fun.
-3. **More archetypes**: Mills, Drowned court and Dunes, with hidden progress through the poems.
-4. **A twist for each archetype**, from the playtest of step 3: valley mist, reflections and the terrace, sand storms and wind streams; harder to spot glyphs on the open islands.
-
-## Next step ideas (for review)
-
-- A small bird seen at a distance, as a silhouette that sometimes lands ahead of you.
-- Music per archetype beyond the glyphs' voices, and a footstep sound for each ground (grass, paving, sand).
