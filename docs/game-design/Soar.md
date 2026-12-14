@@ -36,7 +36,7 @@ Arches, thermals and wind streams appear only over the canyon floor, never on me
 | --- | --- | --- |
 | **Arch row** | 2 to 4 arches in a line. Their heights follow the melody they play. | 39% |
 | **Single arch** | One arch, one note. | 30% |
-| **Thermal** | A column of rising motes that lifts you high. | Only in sections without arches: one, sometimes two |
+| **Thermal** | A column of rising motes that lifts you to just above the canyon rim. | Only in sections without arches: one, sometimes two |
 | **Wind stream** | A ribbon of motes along the canyon that carries you up to 58 m/s. | Nearly every open section, most of those with arches (they make links easier to chain) |
 
 **Ruins** (pillars, colonnades, broken walls) are scenery. They and the arch stonework aren't solid: touching one is a soft brush that costs a little speed.

@@ -357,8 +357,8 @@ function makeChunk(k){
     for(let i=0,tries=0;i<nTh&&tries<10;tries++){
       const z=z0+30+rng()*(CL-60),x=laneX(z);
       if(!low(x,z)||prevA.some(a=>z-a.z<100)||thermals.some(h=>Math.hypot(h.x-x,h.z-z)<70))continue;
-      const y=terr(x,z);thermals.push({x,z,y,r:24,top:y+240});
-      for(let j=0;j<320;j++)P.push(x,y,z,rng(),0,24,240);i++;
+      const y=terr(x,z);thermals.push({x,z,y,r:24,top:y+120});
+      for(let j=0;j<160;j++)P.push(x,y,z,rng(),0,24,120);i++;
     }
     if(rng()<(arches.length?.8:1))for(let tries=0;tries<3&&!streams.length;tries++){   // a stream in most sections, so links are easier to chain
       const zc=z0+CL/2,off=laneX(zc)-cx(zc),za=z0+5,len=CL-10;
@@ -600,7 +600,7 @@ function step(dt,t){
   const kc=Math.floor(S.z/CL),near=[chunks.get(kc-1),chunks.get(kc),chunks.get(kc+1)].filter(Boolean);
   for(const c of near){
     for(const h of c.thermals){const r=Math.hypot(S.x-h.x,S.z-h.z);
-      if(r<h.r*1.3&&S.y<h.top){lift+=12*(1-sm(.4*h.r,1.3*h.r,r))*sm(0,60,h.top-S.y);if(r<h.r){th=true;thO=h;}}}
+      if(r<h.r*1.3&&S.y<h.top){lift+=12*(1-sm(.4*h.r,1.3*h.r,r))*sm(0,30,h.top-S.y);if(r<h.r){th=true;thO=h;}}}
     for(const s of c.streams)if(S.z>s.z0&&S.z<s.z0+s.len&&Math.abs(S.x-cx(S.z)-s.off)<10&&Math.abs(S.y-s.y0)<9){st=true;stO=s;if(S.spd<58)S.spd+=(58-S.spd)*dt*1.2;}
   }
   S.lift+=(lift-S.lift)*Math.min(1,dt*1.2);                   // lift fades in and out, it never kicks
