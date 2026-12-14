@@ -62,7 +62,7 @@ The two read apart at a glance (ember is still to find, silver is found), and mo
 There are two kinds:
 
 - **Open:** the usual one. It can be seen and heard, unless the land hides it.
-- **Shy:** not visible from afar. It shows when you are close, or anywhere in clear view once you stand still for a few seconds. It can still be heard. If it is the last one left and the search has gone on for a while, the dark slowly gives it away. It is meant to stay a little harder: it rewards stopping to look, not running about. How many depends on the archetype: on the Stones one on about one island in three; one or two on Mills; two or three on Dunes, where the wind streams make up for it, and on the Drowned court, where they keep beside the pools and show in full in the water.
+- **Shy:** not visible from afar. It shows as you come near (from some eighteen metres), or anywhere in clear view once you stand still for a few seconds. It can still be heard. If it is the last one left and the search has gone on for a while, the dark slowly gives it away. It is meant to stay a little harder: it rewards stopping to look, not running about. How many depends on the archetype: on the Stones one on about one island in three; one or two on Mills; two or three on Dunes, where the wind streams make up for it, and on the Drowned court, where they keep beside the pools and show in full in the water.
 
 ### Counter
 

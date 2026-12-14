@@ -1405,7 +1405,7 @@ function play(dt,t,mx,my){
     if(g.found)g.unfold=Math.min(1,g.unfold+dt/2.6);
     let vt=1;
     if(g.shy&&!g.found){                                                // a shy glyph shows when you are close, or when you stand still;
-      vt=Math.max(sm(9,4,dh),rest*sm(60,28,dh));
+      vt=Math.max(sm(18,8,dh),rest*sm(60,28,dh));   // close: from 18 m, fully by 8 m
       if(found===4)vt=Math.max(vt,night*sm(70,140,t-lastFindT)*sm(90,30,dh));   // and, the last one left after a long search, in the dark
     }
     g.vis+=(vt-g.vis)*Math.min(1,dt*2);
