@@ -1,6 +1,6 @@
 # Shoal
 
-**Status: prototype of build step 1.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water is only a gradient so far: no stars, clouds or creatures yet. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
+**Status: prototype of build step 1.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
 
 *Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. Later layers add a film of dark ink to clear from the mirror, and fishing with a crane, where you play the fish with the boat itself.
 
@@ -97,7 +97,7 @@ The fish hangs from the crane for a moment, turning, with a chime pitched by its
 
 - An endless sea, generated as you go: clusters of islets with rocks, a few trees, small huts on stilts and jetties, with stretches of open water between to build up speed.
 - Regions differ gently (tight channels, scattered stacks, wide open), blending into each other.
-- Lighthouses stand here and there, far apart, tall enough to steer by. Their two beams turn and light the mist from far off, so one can be followed before it is in view.
+- Lighthouses stand here and there, far apart, tall enough to steer by. Their two beams turn as shafts of light through the haze, seen from the side and in the water, sweeping across the view from far off, so one can be followed before it is in view. A beam fades as it points at you, so it never flashes the screen; the lamp flares instead.
 - Hut windows are lit.
 - It is the same sea each visit: where you left it is where you start.
 - Low mist lies over the distance and the edges of the view.
@@ -106,7 +106,8 @@ The fish hangs from the crane for a moment, turning, with a chime pitched by its
 ## Look
 
 - The Calmwell ordered dither over low-resolution 3D, smooth untextured surfaces.
-- The sky and light follow Shore's Drowned court at its third sunset step, blue twilight: rose light, plum shade, blue rising to silver. Saturated and light, clearly night, never murky.
+- The sky and light follow Shore's Drowned court at its third sunset step, late twilight: rose light, plum shade, violet high up. Saturated and light, clearly night, never murky. Not too blue: the mist is a warm lavender, the water's own colour plum.
+- The sky in the water must read as sky: slow clouds lit rose on their sunset side with plum bellies, stars in the gaps, and a thin moon low toward the afterglow. It holds still on screen while the sea passes, and the wake breaks it up.
 - Clean water is far more reflective than real water would be at this angle: sky, islands, huts, lamps and boat show clearly.
 - Gentle movement, done in the shader on flat water. Calm enough that reflections stay readable.
 - Warm spots against the cool: windows, the boat's lantern, the lighthouse.

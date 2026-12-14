@@ -804,9 +804,9 @@ vec3 m14(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   return mix(col,pic,step(bay+.001,edge));
 }
 /* 15 Shoal: seen from above, a small boat with a lantern circles between islets on a mirror sea. The water is the twilight sky,
-   blue rising to silver; the wake spreads in rings left along the way, which cross into a V. A hut's window glows on the islet */
-vec3 nRamp(float v){   // blue rising to silver
-  vec3 C[6]=vec3[6](vec3(.03,.03,.07),vec3(.06,.07,.17),vec3(.14,.17,.38),vec3(.27,.36,.66),vec3(.56,.66,.89),vec3(.88,.92,.97));
+   violet with rose clouds, stars and a thin moon; the wake spreads in rings left along the way, which cross into a V. A hut's window glows on the islet */
+vec3 nRamp(float v){   // twilight violet
+  vec3 C[6]=vec3[6](vec3(.04,.035,.065),vec3(.085,.065,.145),vec3(.305,.225,.41),vec3(.465,.39,.59),vec3(.69,.66,.785),vec3(.90,.895,.885));
   float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));
   return mix(C[i],C[i+1],s-float(i));}
 vec2 shoalP(float t){return vec2(-.3,.12)+vec2(cos(t*.22)*.78,sin(t*.22)*.42);}
@@ -821,6 +821,9 @@ vec3 m15(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
     g+=d/r*(-x*exp(-x*x))*exp(-a*.75)*.5;foam+=exp(-r*r/(.0004+.0015*a))*exp(-a*2.);}
   vec2 q=u+g*.05;
   float v=.36+.14*smoothstep(1.,-1.,q.y)+.08*sin(q.x*9.+t*.6)*sin(q.y*13.-t*.5)*.3+length(g)*.5,m=.1+.4*smoothstep(-.4,1.2,q.x-q.y)*.6,c=.92-.45*smoothstep(-.2,-1.6,q.x+q.y);
+  float cl=smoothstep(.55,.75,noise(q*2.2+vec2(t*.02,0.))*.65+noise(q*5.+3.1)*.35);m=mix(m,.9,cl*.6);v+=cl*.12;   // rose clouds
+  vec2 sg=q*16.,si=floor(sg);float st=step(.955,hash(si))*step(length(fract(sg)-.5),.12)*(1.-cl);v+=st*.4;   // stars
+  vec2 mq=q-vec2(-.62,-.4);float mn=step(length(mq),.07)*step(.06,length(mq-vec2(.03,.015)));v=mix(v,.95,mn);   // a thin moon
   /* the islet's mirror image, darker than the sky; then the shallows */
   float isd=shoalIs(q),ir=shoalIs(q-vec2(0.,.09));
   if(ir<0.&&isd>0.){v*=.62;m=mix(m,1.,.35);}
