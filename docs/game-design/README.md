@@ -8,6 +8,7 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Loom | Music | [Loom.md](Loom.md) |
 | Soar | Experience | [Soar.md](Soar.md) |
 | Shore | Experience | [Shore.md](Shore.md) (prototype) |
+| Unnamed | Experience | [Unnamed.md](Unnamed.md) (environment prototype) |
 | Mandala | Music | [Mandala.md](Mandala.md) |
 | Ripples | Music | [Ripples.md](Ripples.md) |
 | Duets | Music | [Duets.md](Duets.md) |

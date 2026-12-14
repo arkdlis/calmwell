@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unnamed · Calmwell</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<style>
+/* IDEA: a first-person walk through a snowy valley at night, folk horror with a warm heart: fog, black pines, a figure on the road,
+   and lit windows to come back to. Environment prototype only: no game yet (docs/game-design/Unnamed.md).
+   PICTURE: Shore's engine. WebGL 3D drawn at twice the dither grid, averaged down, then mapped through four ramps
+   (sepia light, olive murk, cold frost, candle) with an ordered dither, heavy grain and a vignette, like an old print.
+   Add #debug to the URL for window.__u (build(seed), tp(x,z,yaw), S, W). */
+#stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
+#stick{border:1px solid var(--rule);border-radius:50%}
+#nub{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink)}
+body.walk #stick{opacity:.4}body.walk #nub{opacity:.75}
+/* standing still: the controls and messages fade */
+body.rest #hud>*{opacity:0;transition:opacity 2.5s;pointer-events:none}
+body.rest #line{color:transparent;transition:color 2s}
+</style>
+</head>
+<body data-game="unnamed">
+<canvas id="gl"></canvas>
+<div id="probe"></div>
+<div id="stick"></div><div id="nub"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Unnamed</b></a>
+  <button id="cog" class="gear"></button>
+</header>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  'game.unnamed.name':'Unnamed','game.unnamed.kind':'Experience',
+  'game.unnamed.desc':'A winter night in a quiet valley. Walk the snow between the dark woods and the lit windows.',
+  how:'How to play',
+  'how.1':'<b>Walk</b>: drag on the left side of the screen, or use WASD or the arrow keys. <b>Look</b>: drag on the right side. With a mouse, click the valley to look around; Esc or a right click frees the pointer.',
+  'how.2':'There is nothing to do yet. Walk, stand, listen.',
+  'say.touch':'Drag on the left to walk, on the right to look.',
+  'say.keys':'WASD to walk, the mouse to look. Esc frees the pointer.',
+  'say.lock':'Click the valley to look around.'
+},pl:{
+  'game.unnamed.name':'Bez nazwy','game.unnamed.kind':'Doświadczenie',
+  'game.unnamed.desc':'Zimowa noc w cichej dolinie. Idź po śniegu między ciemnym lasem a oświetlonymi oknami.',
+  how:'Jak grać',
+  'how.1':'<b>Chodzenie</b>: przeciągnij po lewej stronie ekranu albo użyj WASD lub strzałek. <b>Rozglądanie</b>: przeciągnij po prawej stronie. Myszą: kliknij dolinę, by się rozglądać; Esc albo prawy przycisk uwalnia kursor.',
+  'how.2':'Na razie nie ma tu nic do zrobienia. Idź, przystań, posłuchaj.',
+  'say.touch':'Przeciągnij po lewej, by iść, po prawej, by się rozglądać.',
+  'say.keys':'WASD: chodzenie, mysz: rozglądanie. Esc uwalnia kursor.',
+  'say.lock':'Kliknij dolinę, by się rozglądać.'
+}});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const debug=location.hash==='#debug';
+const cv=$('#gl'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
+
+/* ---------- helpers ---------- */
+const TAU=Math.PI*2;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const angD=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d;};
+const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+let SEED=1;
+function hash2(i,j){let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+SEED)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
+function vn(x,y){const i=Math.floor(x),j=Math.floor(y);let fx=x-i,fy=y-j;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+  const a=hash2(i,j),b=hash2(i+1,j),c=hash2(i,j+1),d=hash2(i+1,j+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy;}
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const norm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];};
+
+/* ---------- the valley: a heightfield on a 2 m grid ----------
+   A valley floor winding across the square, forested slopes rising on both sides, steep ground at the edges.
+   A road along the floor, a few farmsteads beside it, a frozen pond out in the meadow. */
+const HALF=170,STEP=2,N=HALF*2/STEP+1;     // 171 x 171 vertices, 340 m square
+const N1=HALF*2+1;                          // the shadow map: 1 m
+const MAXG=.85,EDGE=.86;                    // the steepest grade you can walk; how far out you can go
+function sample(G,x,z){
+  const fx=(x+HALF)/STEP,fz=(z+HALF)/STEP;
+  if(fx<0||fz<0||fx>=N-1||fz>=N-1)return 60;
+  const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*N+i,a=G[k],b=G[k+1],c=G[k+N],d=G[k+N+1];
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+}
+/* growing vertex buffers: position, normal, then (lit, ao, k). lit < 0: read the shadow map in the shader.
+   k: on the land, the signed distance across the road; on props, the material:
+   1 pine, 2 birch, 3 dark wood, 4 snow, 5 lit window, 6 silhouette, 7 bark, 8 twigs and dry grass, 9 stone, 10 eyes, 11 dark glass, 12 birch twigs */
+function buf(){const B={a:new Float32Array(1<<16),n:0,push(x,y,z,nx,ny,nz,l,ao,k){
+  if(B.n+9>B.a.length){const b=new Float32Array(B.a.length*2);b.set(B.a);B.a=b;}
+  const a=B.a,o=B.n;a[o]=x;a[o+1]=y;a[o+2]=z;a[o+3]=nx;a[o+4]=ny;a[o+5]=nz;a[o+6]=l;a[o+7]=ao;a[o+8]=k;B.n+=9;},
+  out(){return B.a.slice(0,B.n);}};return B;}
+/* a box with flat faces: rz tilts it in its own x-y plane, ry turns it. caps=false leaves out the ends of its y axis (branches) */
+function box(B,x,y,z,sx,sy,sz,rz,ry,mat,lit=-2,caps=true){
+  const c=Math.cos(rz),s=Math.sin(rz),cy=Math.cos(ry),sy_=Math.sin(ry);
+  const rot=(a,b,d)=>{const x1=a*c-b*s,y1=a*s+b*c;return[x1*cy+d*sy_,y1,-x1*sy_+d*cy];};
+  const ex=rot(sx/2,0,0),ey=rot(0,sy/2,0),ez=rot(0,0,sz/2);
+  const Pt=(a,b,d)=>[x+ex[0]*a+ey[0]*b+ez[0]*d,y+ex[1]*a+ey[1]*b+ez[1]*d,z+ex[2]*a+ey[2]*b+ez[2]*d];
+  const X=norm(ex),Y=norm(ey),Z=norm(ez),neg=v=>[-v[0],-v[1],-v[2]];
+  const face=(n,a,b,e,f)=>{for(const p of[a,b,e,a,e,f])B.push(p[0],p[1],p[2],n[0],n[1],n[2],lit,1,mat);};
+  face(X,Pt(1,-1,-1),Pt(1,1,-1),Pt(1,1,1),Pt(1,-1,1));
+  face(neg(X),Pt(-1,-1,1),Pt(-1,1,1),Pt(-1,1,-1),Pt(-1,-1,-1));
+  if(caps){face(Y,Pt(-1,1,-1),Pt(-1,1,1),Pt(1,1,1),Pt(1,1,-1));
+    face(neg(Y),Pt(-1,-1,-1),Pt(1,-1,-1),Pt(1,-1,1),Pt(-1,-1,1));}
+  face(Z,Pt(-1,-1,1),Pt(1,-1,1),Pt(1,1,1),Pt(-1,1,1));
+  face(neg(Z),Pt(1,-1,-1),Pt(-1,-1,-1),Pt(-1,1,-1),Pt(1,1,-1));
+}
+/* one triangle; its normal turned toward hint */
+function tri(B,a,b,c,hint,mat,lit=-2){
+  let n=norm(cross(sub(b,a),sub(c,a)));if(dot(n,hint)<0)n=n.map(v=>-v);
+  for(const p of[a,b,c])B.push(p[0],p[1],p[2],n[0],n[1],n[2],lit,1,mat);
+}
+
+function build(seed){
+  SEED=seed;const rng=mul32(seed),J=a=>(rng()-.5)*a;
+  const va=rng()*TAU,ax=Math.cos(va),az=Math.sin(va),ox=rng()*200;
+  const U=(x,z)=>x*ax+z*az,V=(x,z)=>-x*az+z*ax;                        // along the valley, and across it
+  const mid=u=>20*Math.sin(u*.011+ox)+9*Math.sin(u*.029+ox*1.7);        // the floor winds
+  const wid=u=>44+22*vn(u*.012+ox,7.3);
+  const rv=u=>mid(u)+7*Math.sin(u*.037+ox*.6);                          // the road keeps to the floor, wandering a little
+  const edge=(x,z)=>Math.max(Math.abs(x),Math.abs(z))/HALF;
+  const base=(x,z)=>{const u=U(x,z),w=wid(u),av=Math.abs(V(x,z)-mid(u));
+    let h=15*sm(w*.45,w*1.7,av)+7*vn(x*.013+5,z*.013+ox)*sm(w*.3,w*1.3,av);
+    return h+2.4*vn(x*.024+ox,z*.024)+.9*vn(x*.07,z*.07+ox)+.25*vn(x*.2+ox,z*.2);};
+  const raw=(x,z)=>base(x,z)+46*sm(.8,1,edge(x,z))**2;                 // steep ground at the edges: you can't walk out
+  const at=(u,v)=>[u*ax-v*az,u*az+v*ax];                                // back from (along, across) to x, z
+  /* the road: its height follows the land, smoothed and held to a gentle grade */
+  const R0=-300,RS=2,RN=301,RH=new Float32Array(RN);
+  for(let k=0;k<RN;k++){const u=R0+k*RS,[x,z]=at(u,rv(u));RH[k]=base(x,z);}
+  for(let it=0;it<3;it++){const T=RH.slice();for(let k=0;k<RN;k++){let s=0;for(let j=-5;j<=5;j++)s+=T[clamp(k+j,0,RN-1)];RH[k]=s/11;}}
+  for(let it=0;it<3;it++){for(let k=1;k<RN;k++)RH[k]=clamp(RH[k],RH[k-1]-.24,RH[k-1]+.24);for(let k=RN-2;k>=0;k--)RH[k]=clamp(RH[k],RH[k+1]-.24,RH[k+1]+.24);}
+  const roadH=u=>{const f=clamp((u-R0)/RS,0,RN-1.001),k=f|0;return RH[k]+(RH[k+1]-RH[k])*(f-k);};
+  const roadAt=u=>{const[x,z]=at(u,rv(u));return{x,z,h:roadH(u)};};
+  const land=(x,z)=>{const u=U(x,z),rd=V(x,z)-rv(u),h=raw(x,z),w=(1-sm(3.2,7.5,Math.abs(rd)))*sm(.92,.82,edge(x,z));return h+(roadH(u)-h)*w;};
+  /* farmsteads beside the road, a little way off it */
+  const farms=[];
+  for(let u=-128+rng()*14;u<128;u+=34+rng()*30){
+    const side=rng()<.5?1:-1,off=16+rng()*8,[x,z]=at(u,rv(u)+side*off);
+    if(edge(x,z)>.7)continue;
+    farms.push({u,side,x,z,h:land(x,z)});
+  }
+  /* the pond: out in the meadow, away from the road and the houses */
+  let pond=null;
+  for(let t=0;t<200&&!pond;t++){const u=(rng()-.5)*220,v=mid(u)+(rng()-.5)*wid(u)*1.1,[x,z]=at(u,v);
+    if(Math.abs(v-rv(u))<26||edge(x,z)>.7||farms.some(f=>Math.hypot(f.x-x,f.z-z)<34))continue;
+    pond={x,z,R:9+rng()*6,lvl:land(x,z)-.25};}
+  const pondD=(x,z)=>{const dx=x-pond.x,dz=z-pond.z,a=Math.atan2(dz,dx);
+    return Math.hypot(dx,dz)/(pond.R*(1+.32*(vn(Math.cos(a)*1.6+ox,Math.sin(a)*1.6)-.5)+.12*Math.sin(a*3+ox)));};
+  /* the heightfield: the land, the road pressed in, the yards levelled, the pond dug */
+  const H=new Float32Array(N*N),RD=new Float32Array(N*N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const x=-HALF+i*STEP,z=-HALF+j*STEP,k=j*N+i;let h=land(x,z);
+    for(const f of farms){const w=1-sm(11,20,Math.hypot(x-f.x,z-f.z));if(w>0)h+=(f.h-h)*w;}
+    if(pond){const d=pondD(x,z);
+      if(d<1)h=pond.lvl-.12-1.3*sm(1,.45,d);
+      else if(d<1.7)h=h+(pond.lvl+.2-h)*sm(1.7,1,d);}
+    H[k]=h;RD[k]=clamp(V(x,z)-rv(U(x,z)),-20,20);
+  }
+  const ground=(x,z)=>sample(H,x,z);
+  /* the pond's ice, and where you can't walk */
+  const pool=new Uint8Array(N*N),IV=[];
+  if(pond){for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(H[k]<pond.lvl-.02&&pondD(-HALF+i*STEP,-HALF+j*STEP)<1.2)pool[k]=1;}
+    for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const k=j*N+i;if(!(pool[k]||pool[k+1]||pool[k+N]||pool[k+N+1]))continue;
+      const x0=-HALF+i*STEP,z0=-HALF+j*STEP,x1=x0+STEP,z1=z0+STEP,y=pond.lvl;
+      for(const v of[[x0,z0],[x0,z1],[x1,z0],[x1,z0],[x0,z1],[x1,z1]])IV.push(v[0],y,v[1],0,1,0,1,1,0);}}
+
+  /* ---------- what stands on the land ---------- */
+  const P=buf(),blk=[],occ=[],lamps=[],halos=[],smoke=[];
+  const block=(x,z,hx,hz,ry)=>blk.push({x,z,hx,hz,c:Math.cos(ry),s:Math.sin(ry)});
+  const nearRoad=(x,z)=>Math.abs(V(x,z)-rv(U(x,z)));
+  const taken=[],cows=[];                                                       // places kept clear: yards, the pond, the shrine
+  /* a farmstead: a log house under a steep snowy roof, facing the road, with candles in its windows; a barn beside it; a fence around the yard */
+  let singer=null;
+  farms.forEach((f,fi)=>{
+    const sd=f.side,ry=Math.atan2(sd*ax,sd*az),cy=Math.cos(ry),sy=Math.sin(ry),g=f.h;
+    const Lc=(lx,lz)=>[f.x+lx*cy+lz*sy,f.z-lx*sy+lz*cy];
+    const house=(lx0,lz0,d,l,h,windows,barn)=>{
+      const[x,z]=Lc(lx0,lz0),pitch=.72+rng()*.12,ridge=h+d/2*Math.tan(pitch),W=(lx,ly,lz)=>{const[a,b]=Lc(lx0+lx,lz0+lz);return[a,g+ly,b];};
+      box(P,x,g+h/2-.4,z,d,h+.8,l,0,ry,3);
+      for(const s of[1,-1]){const sl=(d/2+.7)/Math.cos(pitch),cx=s*(d/4+.17),cyy=g+h+d/4*Math.tan(pitch)+.05;const[a,b]=Lc(lx0+cx,lz0);
+        box(P,a,cyy,b,sl,.3,l+1,-s*pitch,ry,4);}                        // the roof, deep in snow
+      for(const e of[1,-1])tri(P,W(-d/2,h,e*l/2),W(d/2,h,e*l/2),W(0,ridge,e*l/2),[e*sy,0,e*cy],3);   // the gables
+      block(x,z,d/2,l/2,ry);occ.push({type:'house',x,z,d,l,ry,g,h,ridge});
+      if(barn){const[a,b]=Lc(lx0+d/2+.05,lz0);box(P,a,g+1.4,b,.1,2.8,2.6,0,ry,3);return null;}
+      const[dx,dz]=Lc(lx0+d/2+.04,lz0+l*.3);box(P,dx,g+.95,dz,.12,1.9,.95,0,ry,3);   // the door
+      let lit=0;const wins=[];
+      for(let k=0;k<windows;k++){const lz=lz0+(-.32+.64*(windows>1?k/(windows-1):.5))*l*.75-(k===windows-1?l*.06:0),on=fi===0||rng()<.8;
+        const[a,b]=Lc(lx0+d/2+.02,lz);box(P,a,g+1.45,b,.1,.85,.75,0,ry,on?5:11);
+        const[c1,c2]=Lc(lx0+d/2+.08,lz);box(P,c1,g+1.45,c2,.05,.9,.07,0,ry,3);box(P,c1,g+1.45,c2,.05,.07,.8,0,ry,3);   // the cross of the frame
+        box(P,c1,g+.98,c2,.14,.08,1,0,ry,4);                                  // snow on the sill
+        if(on){lit++;const[hx,hz]=Lc(lx0+d/2+.45,lz);halos.push(hx,g+1.45,hz,3.4);wins.push([hx,hz]);}}
+      if(lit){const[a,b]=Lc(lx0+d/2+1.8,lz0);lamps.push({x:a,y:g+1.3,z:b,i:Math.min(1,.45+.3*lit),ph:rng()*TAU});}
+      const[a,b]=Lc(lx0-d*.18,lz0-l*.28);box(P,a,g+ridge+.2,b,.7,2.2,.7,0,ry,9);   // the chimney
+      if(lit)smoke.push(a,g+ridge+1.4,b,1);
+      return lit?{x,z}:null;
+    };
+    const d=5+rng()*1.2,l=8+rng()*2.5;
+    const hs=house(0,0,d,l,2.7+rng()*.4,2+(rng()*2|0),false);
+    if(hs&&!singer&&fi===0)singer=hs;
+    if(hs)f.lit=hs;
+    const bz=(rng()<.5?1:-1)*(l/2+7+rng()*2),bd=6+rng(),bl=9+rng()*3;
+    if(rng()<.75)house(-3,bz,bd,bl,3.2+rng()*.5,0,true);
+    /* the yard's fence: posts and two rails, leaning, with gaps */
+    const fx0=-d/2-7-rng()*3,fx1=d/2+4.5,fz=l/2+(Math.abs(bz)>0?14:6);
+    const corners=[[fx1,-fz],[fx0,-fz],[fx0,fz],[fx1,fz]];
+    for(let s=0;s<3;s++){if(rng()<.25)continue;const[a,b]=corners[s],[c,e]=corners[s+1];
+      const[x0,z0]=Lc(a,b),[x1,z1]=Lc(c,e);fence(x0,z0,x1,z1);}
+    taken.push({x:f.x,z:f.z,r:22});
+    if(fi===1||(fi===0&&farms.length<2)){const[a,b]=Lc(fx0-5,l*.2);cows.push({x:a,z:b,yaw:rng()*TAU});}
+  });
+  function fence(x0,z0,x1,z1){
+    const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/2.4)),ry=Math.atan2(x1-x0,z1-z0);
+    let prev=null;
+    for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,z=z0+(z1-z0)*k/n,g=ground(x,z);
+      if(rng()<.08){prev=null;continue;}                                // a post gone
+      const lean=J(.14),ph=1.15+J(.3);box(P,x,g+ph/2-.2,z,.15,ph+.4,.15,lean,ry,3);
+      block(x,z,.12,.12,ry);
+      if(prev&&rng()<.88){const mx=(x+prev[0])/2,mz=(z+prev[1])/2,mg=(g+prev[2])/2,sl=Math.atan2(g-prev[2],L/n);
+        for(const y of[.45,.95])if(rng()<.9)box(P,mx,mg+y+J(.06),mz,.06,.09,L/n+.2,0,ry,3);
+        block(mx,mz,.06,L/n/2,ry);}
+      prev=[x,z,g];}
+  }
+  /* fences along the road here and there */
+  for(let k=0;k<4;k++){const u=(rng()-.5)*230,side=rng()<.5?1:-1,len=20+rng()*30;
+    const[x0,z0]=at(u,rv(u)+side*5),[x1,z1]=at(u+len,rv(u+len)+side*5);
+    if(edge(x0,z0)>.75||edge(x1,z1)>.75||farms.some(f=>Math.abs(f.u-u-len/2)<len/2+14))continue;
+    for(let s=0;s<3;s++){const ua=u+len*s/3,ub=u+len*(s+1)/3,[a,b]=at(ua,rv(ua)+side*5),[c,e]=at(ub,rv(ub)+side*5);fence(a,b,c,e);}}
+  /* a wayside shrine on a post, with a candle in it; and a tall wooden cross at another bend */
+  {const u=(farms.length?farms[0].u:0)+(rng()<.5?-1:1)*(40+rng()*20),side=rng()<.5?1:-1,[x,z]=at(u,rv(u)+side*4.6),g=ground(x,z),ry=Math.atan2(-side*ax,-side*az)+Math.PI;
+    box(P,x,g+1.1,z,.24,2.6,.24,0,ry,3);box(P,x,g+2.7,z,.75,.8,.6,0,ry,3);
+    for(const s of[1,-1]){const cy=Math.cos(ry),sy=Math.sin(ry);box(P,x+s*.22*cy,g+3.25,z-s*.22*sy,.62,.09,.82,-s*.7,ry,4);}
+    const toward=V(x,z)-rv(U(x,z))>0?-1:1;
+    const[cx,cz]=[x-az*toward*.32,z+ax*toward*.32];
+    box(P,cx,g+2.68,cz,.35,.5,.35,0,ry,5);halos.push(cx,g+2.7,cz,1.4);lamps.push({x:cx,y:g+2.4,z:cz,i:.32,ph:rng()*TAU});
+    block(x,z,.2,.2,ry);taken.push({x,z,r:5});}
+  {const u=(rng()-.5)*200,side=rng()<.5?1:-1,[x,z]=at(u,rv(u)+side*5.5),g=ground(x,z),ry=rng()*TAU;
+    if(!farms.some(f=>Math.hypot(f.x-x,f.z-z)<25)){box(P,x,g+1.8,z,.22,4.4,.22,J(.05),ry,3);box(P,x,g+3,z,1.7,.18,.18,J(.05),ry,3);block(x,z,.15,.15,ry);taken.push({x,z,r:4});}}
+  if(pond)taken.push({x:pond.x,z:pond.z,r:pond.R*1.4});
+
+  /* ---------- trees ---------- */
+  const forest=(x,z)=>{const u=U(x,z),av=Math.abs(V(x,z)-mid(u)),w=wid(u);
+    return clamp(sm(w*.5,w*1.05,av)*(.55+.7*vn(x*.02+ox,z*.02+3))+.9*sm(.64,.8,vn(x*.016+9,z*.016+ox)),0,1);};   // the slopes, and copses out on the floor
+  const clear=(x,z,r)=>taken.every(t=>Math.hypot(t.x-x,t.z-z)>t.r+r)&&nearRoad(x,z)>6.5+r;
+  /* a spruce: a dark trunk and tiers of drooping boughs, snow on their tops */
+  function pine(x,z,ht){
+    const g=ground(x,z)-.2,R=ht*(.2+rng()*.07),a0=rng()*TAU;
+    box(P,x,g+ht*.2,z,.32,ht*.4,.32,0,a0,3,-1,false);
+    const T=4;
+    for(let i=0;i<T;i++){const f=i/T,yb=g+ht*(.14+f*.66),r=R*(1-f*.72)*(.88+rng()*.24),th=ht*(.34-f*.07),S=6,ap=[x+J(.2),yb+th,z+J(.2)],cz=[x,yb+th*.22,z],ar=a0+i*.7;
+      const ring=[];for(let s=0;s<S;s++){const a=ar+s/S*TAU,rr=r*(.85+rng()*.3);ring.push([x+Math.cos(a)*rr,yb-rng()*.35,z+Math.sin(a)*rr]);}
+      for(let s=0;s<S;s++){const p1=ring[s],p2=ring[(s+1)%S],m=[(p1[0]+p2[0])/2-x,0,(p1[2]+p2[2])/2-z];
+        tri(P,p1,ap,p2,[m[0],r*.6,m[2]],1,-1);tri(P,p1,p2,cz,[0,-1,0],1,-1);}}
+    block(x,z,.3,.3,0);occ.push({type:'pine',x,z,g,ht,R});
+  }
+  /* a branching bare tree: birches narrow and pale, old field trees wide and dark */
+  function bare(x,z,size,birch){
+    const base=ground(x,z)-.3,mat=birch?2:7,twig=birch?12:7;
+    const seg=(px,py,pz,th,ph,len,w,depth)=>{
+      const dx=Math.sin(th)*Math.cos(ph),dy=Math.cos(th),dz=Math.sin(th)*Math.sin(ph);
+      box(P,px+dx*len/2,py+dy*len/2,pz+dz*len/2,w,len,w,-th,-ph,depth>1?twig:mat,-1,depth>0);
+      if(depth>=(birch?2:3)||len<.5)return;
+      const ex=px+dx*len*.97,ey=py+dy*len*.97,ez=pz+dz*len*.97;
+      if(birch&&depth===0){                                              // the birch's trunk goes on up, with branches along it
+        let y=ey;for(let k=0;k<3;k++){const l2=len*.55;
+          box(P,ex+J(.15),y+l2/2,ez+J(.15),w*(.8-k*.15),l2,w*(.8-k*.15),J(.06),0,mat,-1,false);
+          for(let b=0;b<2;b++)seg(ex,y+l2*(.3+.5*rng()),ez,.35+rng()*.45,rng()*TAU,len*(.5+rng()*.3),w*.4,1);
+          y+=l2;}
+        return;}
+      const kk=depth===0?3:2+(rng()<.5?1:0);
+      for(let i=0;i<kk;i++){if(depth>0&&rng()<.15)continue;
+        seg(ex,ey,ez,clamp(th*.5+(birch?.25:.45)+rng()*.55,.15,1.3),ph+(i/kk)*TAU+J(1.2),len*(.55+rng()*.25),w*.6,depth+1);}
+    };
+    seg(x,base,z,rng()*.08,rng()*TAU,size*(birch?.38:.34),size*(birch?.05:.08),0);
+    block(x,z,birch?.18:.35,birch?.18:.35,0);
+    occ.push({type:'trunk',x,z,g:base,ht:size*.5,R:birch?.2:.4});
+  }
+  for(let j=0;j<86;j++)for(let i=0;i<86;i++){
+    const x=-HALF+(i+.5+J(.8))*4,z=-HALF+(j+.5+J(.8))*4;
+    if(edge(x,z)>.97)continue;
+    const f=forest(x,z),r=rng();
+    if(r>f*.72||!clear(x,z,1.5))continue;
+    if(pond&&pondD(x,z)<1.5)continue;
+    if(rng()<.8-.25*(1-f))pine(x,z,(7+rng()*8)*(.75+.45*f));
+    else if(rng()<.5)bare(x,z,8+rng()*5,true);
+  }
+  /* a few old trees alone in the meadow, and birches at the copses' edges */
+  for(let k=0,t=0;k<7&&t<300;t++){const u=(rng()-.5)*260,v=mid(u)+(rng()-.5)*wid(u),[x,z]=at(u,v);
+    if(edge(x,z)>.8||forest(x,z)>.35||!clear(x,z,4)||(pond&&pondD(x,z)<2))continue;bare(x,z,10+rng()*5,false);taken.push({x,z,r:6});k++;}
+  for(let k=0,t=0;k<40&&t<900;t++){const x=(rng()-.5)*2*HALF*.85,z=(rng()-.5)*2*HALF*.85,f=forest(x,z);
+    if(f<.2||f>.55||!clear(x,z,2)||(pond&&pondD(x,z)<1.6))continue;bare(x,z,8+rng()*5,true);k++;}
+  /* dry grass and bare twigs poking through the snow; a few shrubs; reeds by the pond */
+  const blade=(x,g,z,h,w,a,lean)=>{const c=Math.cos(a),s=Math.sin(a),lx=Math.cos(lean[0])*lean[1],lz=Math.sin(lean[0])*lean[1];
+    tri(P,[x-c*w,g-.1,z-s*w],[x+c*w,g-.1,z+s*w],[x+lx,g+h,z+lz],[-s,.3,c],8,-1);};
+  for(let j=0;j<113;j++)for(let i=0;i<113;i++){
+    const x=-HALF+(i+.5+J(.9))*3,z=-HALF+(j+.5+J(.9))*3;
+    if(edge(x,z)>.92)continue;
+    const f=forest(x,z),nr=nearRoad(x,z),pd=pond?pondD(x,z):9;
+    const p=(pd<1.5&&pd>.9)?.95:nr<3.2?0:(.5-.4*f)*(.4+.8*vn(x*.05+ox,z*.05));
+    if(rng()>p)continue;
+    if(taken.some(t=>Math.hypot(t.x-x,t.z-z)<6&&t.r<10))continue;
+    const g=ground(x,z),shrub=rng()<.12,reed=pd<1.5&&pd>.9,n=reed?7+(rng()*5|0):shrub?9+(rng()*6|0):3+(rng()*4|0);
+    for(let k=0;k<n;k++){const ox_=J(shrub?1.2:.8),oz=J(shrub?1.2:.8),h=reed?.9+rng()*.8:shrub?.9+rng()*1.3:.25+rng()*.7;
+      blade(x+ox_,ground(x+ox_,z+oz),z+oz,h,shrub?.03:.02+rng()*.02,rng()*TAU,[rng()*TAU,h*(shrub?.35:.25)*rng()]);}
+  }
+
+  /* ---------- shadows: a low moon behind the fog, so every tree leaves a long shadow on the snow ----------
+     what stands, as heights on the 1 m grid; then each point marched toward the moon. Also the canopy's cover, to darken the snow under it */
+  const mAz=va+(rng()<.5?0:Math.PI)+(rng()<.5?1:-1)*(.35+rng()*.4),mEl=.32+rng()*.08;   // roughly down the valley, so its sides don't hide it
+  const Ld=[Math.cos(mAz)*Math.cos(mEl),Math.sin(mEl),Math.sin(mAz)*Math.cos(mEl)];
+  const O=new Float32Array(N1*N1),CV=new Float32Array(N1*N1);
+  for(let j=0;j<N1;j++)for(let i=0;i<N1;i++)O[j*N1+i]=ground(-HALF+i,-HALF+j);
+  const raster=(x,z,r,fn)=>{for(let j=Math.max(0,Math.floor(z-r+HALF));j<=Math.min(N1-1,Math.ceil(z+r+HALF));j++)for(let i=Math.max(0,Math.floor(x-r+HALF));i<=Math.min(N1-1,Math.ceil(x+r+HALF));i++)fn(j*N1+i,-HALF+i-x,-HALF+j-z);};
+  for(const o of occ){
+    if(o.type==='pine')raster(o.x,o.z,o.R+1,(k,dx,dz)=>{const r=Math.hypot(dx,dz);
+      if(r<o.R){O[k]=Math.max(O[k],o.g+o.ht*.14+o.ht*.86*(1-r/o.R)*(.85+.3*hash2(k,7)));CV[k]=Math.max(CV[k],1-r/o.R*.6);}
+      if(r<.5)O[k]=Math.max(O[k],o.g+o.ht);});
+    else if(o.type==='trunk')raster(o.x,o.z,1,(k,dx,dz)=>{if(Math.hypot(dx,dz)<o.R+.3)O[k]=Math.max(O[k],o.g+o.ht);});
+    else{const c=Math.cos(o.ry),s=Math.sin(o.ry);raster(o.x,o.z,Math.hypot(o.d,o.l)/2+1,(k,dx,dz)=>{
+      const lx=dx*c-dz*s,lz=dx*s+dz*c;if(Math.abs(lx)<o.d/2+.6&&Math.abs(lz)<o.l/2+.5)O[k]=Math.max(O[k],o.g+o.h+(o.ridge-o.h)*(1-Math.abs(lx)/(o.d/2+.6)));});}
+  }
+  const osample=(x,z)=>{const fx=clamp(x+HALF,0,N1-1.001),fz=clamp(z+HALF,0,N1-1.001),i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*N1+i;
+    return O[k]+(O[k+1]-O[k])*u+(O[k+N1]-O[k])*v+(O[k]-O[k+1]-O[k+N1]+O[k+N1+1])*u*v;};
+  let maxH=0;for(let k=0;k<O.length;k++)maxH=Math.max(maxH,O[k]);
+  const lit=(x,y,z,t0)=>{let res=1;                                 // only the nearest 60 m: past that the fog has scattered the moonlight
+    for(let t=t0;t<60;){const px=x+Ld[0]*t,py=y+Ld[1]*t,pz=z+Ld[2]*t;if(py>maxH+.5)break;
+      res=Math.min(res,4*(py-osample(px,pz))/t);if(res<=0)return 0;t+=.35+t*.04;}
+    return res;};
+  const SHM=new Float32Array(N1*N1);
+  for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const x=-HALF+i,z=-HALF+j;SHM[j*N1+i]=lit(x,ground(x,z)+.08,z,.6);}
+  const blur=(A,r)=>{const T=new Float32Array(A.length);
+    for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){let s=0;for(let k=-r;k<=r;k++)s+=A[j*N1+clamp(i+k,0,N1-1)];T[j*N1+i]=s/(2*r+1);}
+    for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){let s=0;for(let k=-r;k<=r;k++)s+=T[clamp(j+k,0,N1-1)*N1+i];A[j*N1+i]=s/(2*r+1);}};
+  blur(SHM,1);blur(CV,2);
+  const SM=new Uint8Array(N1*N1*2);for(let k=0;k<N1*N1;k++){SM[k*2]=clamp(SHM[k],0,1)*255;SM[k*2+1]=clamp(CV[k],0,1)*255;}
+  /* the props that need it get their light marched here (houses, fences); trees and grass read the map */
+  const PA=P.out();
+  for(let o=0;o<PA.length;o+=9)if(PA[o+6]===-2)PA[o+6]=lit(PA[o]+PA[o+3]*.3,PA[o+1]+PA[o+4]*.3,PA[o+2]+PA[o+5]*.3,.4);
+  /* the land's vertices: soft hollows a little darker */
+  const bl=(()=>{const A=new Float32Array(N*N),Ob=new Float32Array(N*N),r=4;
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0;for(let k=-r;k<=r;k++)s+=H[j*N+clamp(i+k,0,N-1)];A[j*N+i]=s/(2*r+1);}
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0;for(let k=-r;k<=r;k++)s+=A[clamp(j+k,0,N-1)*N+i];Ob[j*N+i]=s/(2*r+1);}
+    return Ob;})();
+  const TV=new Float32Array(N*N*9);let o=0;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const k=j*N+i,h=H[k];
+    const gx=H[j*N+Math.max(i-1,0)]-H[j*N+Math.min(i+1,N-1)],gz=H[Math.max(j-1,0)*N+i]-H[Math.min(j+1,N-1)*N+i],gy=2*STEP,l=Math.hypot(gx,gy,gz);
+    TV.set([-HALF+i*STEP,h,-HALF+j*STEP,gx/l,gy/l,gz/l,-1,clamp(1-Math.max(bl[k]-h,0)*.09,.45,1),RD[k]],o);o+=9;
+  }
+  /* blockers in 8 m buckets */
+  const BK=new Map();
+  for(const b of blk){const r=b.hx+b.hz+1;for(let i=Math.floor((b.x-r)/8);i<=Math.floor((b.x+r)/8);i++)for(let j=Math.floor((b.z-r)/8);j<=Math.floor((b.z+r)/8);j++){
+    const key=i*1000+j;if(!BK.has(key))BK.set(key,[]);BK.get(key).push(b);}}
+  /* where you start: on the road just past the first farmstead, looking on along it into the fog */
+  const f0=farms.reduce((a,b)=>Math.abs(b.u)<Math.abs(a.u)?b:a,farms[0]||{u:0}),dir=f0.u>0?-1:1;
+  const s0=roadAt(f0.u+11*dir),s1=roadAt(f0.u+17*dir);
+  const mids=[...RH].filter((_,k)=>Math.abs(R0+k*RS)<120).sort((a,b)=>a-b),floorY=mids[mids.length>>2];   // the lower part of the floor, where the mist lies
+  return{seed,H,pool,BK,SM,TV,PV:PA,IV:new Float32Array(IV),L:Ld,lamps:lamps.slice(0,10),halos:new Float32Array(halos),smoke:new Float32Array(smoke.slice(0,32)),
+    start:{x:s0.x,z:s0.z,yaw:Math.atan2(s1.x-s0.x,s1.z-s0.z)},dir,roadAt,U,cows,singer,floorY,edge,pond,u0:f0.u};
+}
+
+/* ---------- the silhouettes: a figure in a long coat and hat, a black cow. Built at the origin, facing +z ---------- */
+function figureMesh(){const B=buf(),k=6;
+  for(const s of[-1,1])box(B,s*.11,.32,0,.14,.64,.17,0,0,k,1);
+  box(B,0,.88,0,.62,.72,.42,0,0,k,1);box(B,0,1.34,0,.5,.46,.34,0,0,k,1);box(B,0,1.5,0,.54,.12,.3,0,0,k,1);
+  for(const s of[-1,1])box(B,s*.3,1.2,.02,.12,.55,.14,s*.08,0,k,1);
+  box(B,0,1.66,0,.2,.26,.22,0,0,k,1);box(B,0,1.78,0,.44,.03,.44,0,0,k,1);box(B,0,1.88,0,.25,.18,.25,0,0,k,1);
+  return B.out();}
+function cowMesh(){const B=buf(),k=6;
+  box(B,0,1.22,0,.78,.78,1.95,0,0,k,1);box(B,0,1.06,.1,.7,.4,1.6,0,0,k,1);
+  for(const sx of[-1,1])for(const sz of[-1,1])box(B,sx*.25,.46,sz*.7,.17,.92,.17,0,0,k,1);
+  box(B,0,1.3,1.1,.42,.5,.45,0,0,k,1);box(B,0,1.18,1.42,.32,.36,.42,.35,Math.PI/2,k,1);
+  for(const s of[-1,1]){box(B,s*.24,1.4,1.28,.2,.06,.08,0,0,k,1);box(B,s*.15,1.25,1.62,.05,.05,.03,0,0,10,1);}
+  box(B,0,.98,-.98,.05,.72,.05,0,0,k,1);
+  return B.out();}
+
+/* ---------- picture ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const HEAD=`#version 300 es
+precision highp float;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+`;
+/* every pass writes four numbers: brightness, how far toward the olive murk, toward the cold frost, toward candlelight */
+const SKYF=HEAD+`
+uniform float time,floorY,fogK;uniform vec3 moon;
+float skyV(vec3 d){                                      // a murky sky: dark overhead, a dim glow low down, brightest where the moon hides
+  vec2 hd=normalize(d.xz+1e-5),hm=normalize(moon.xz);
+  float am=.5+.5*dot(hd,hm),e=max(d.y,0.);
+  float v=.07+.26*exp(-e*3.)+.1*am*am*exp(-e*2.)+.12*pow(max(dot(d,moon),0.),10.);
+  v*=.85+.3*n2(vec2(atan(d.z,d.x)*2.5+time*.004,e*5.-time*.006));   // slow banks of cloud and fog
+  return v;
+}
+vec4 veil(vec4 col,vec3 P,float dist,vec3 dir,float k){ // fog that drifts in banks, and mist lying low in the valley
+  float dn=.012*(.7+.6*n2(P.xz*.014+vec2(time*.011,-time*.007)));
+  float fog=1.-exp(-dist*dn);
+  fog+=(1.-fog)*.35*exp(-max(P.y-floorY-1.,0.)/4.)*smoothstep(6.,60.,dist);
+  fog=clamp(fog*k*fogK,0.,1.);
+  float h=skyV(normalize(vec3(dir.x,.03,dir.z)))*.95;
+  return vec4(mix(col.xyz,vec3(h,.72,.08),fog),col.w*(1.-fog));
+}
+`;
+const FS_SKY=SKYF+`
+uniform vec2 sres,tn;uniform vec3 cr,cu,cf;out vec4 o;
+void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);
+  o=vec4(skyV(d),.72,.08,0);}`;
+const VS_MESH=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aS;
+uniform mat4 vp;uniform vec4 xf;out vec3 vP;out vec3 vN;out vec3 vS;
+void main(){float c=cos(xf.w),s=sin(xf.w);
+  vP=vec3(aP.x*c+aP.z*s,aP.y,-aP.x*s+aP.z*c)+xf.xyz;vN=vec3(aN.x*c+aN.z*s,aN.y,-aN.x*s+aN.z*c);vS=aS;
+  gl_Position=vp*vec4(vP,1);}`;
+const FS_MESH=SKYF+`
+uniform vec3 eye,L;uniform float mat,fade,hw;uniform vec4 LMP[10];uniform sampler2D shm;
+in vec3 vP;in vec3 vN;in vec3 vS;out vec4 o;
+void main(){
+  if(fade<.999&&fade<=bayer4(gl_FragCoord.xy*.5)+.01)discard;
+  vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist,n=normalize(vN);
+  vec2 sm2=texture(shm,(vP.xz+hw)/(2.*hw)).rg;
+  float k=vS.z,lt=vS.x<0.?sm2.r:vS.x,ao=vS.y;
+  int m_=mat<.5?0:int(k+.5);
+  if((m_==8||m_==12)&&dot(n,dir)>0.)n=-n;                 // thin things: lit from whichever side you see
+  float dif=smoothstep(-.05,.42,dot(n,L))*lt;               // the moon is low: open snow takes it in full
+  float wl=0.;for(int i=0;i<10;i++){vec3 e=vP-LMP[i].xyz;float q=dot(e,e);wl+=LMP[i].w*exp(-q/42.)*(.4+.6*max(dot(n,-e)*inversesqrt(q+.01),0.));}
+  float v,m=.4,c=.06,w=0.,fk=1.;
+  if(m_==0){                                               // the snow: bright in the moonlight, dark in the long shadows; muddy ruts on the road
+    float cov=sm2.g;
+    v=.22+.56*dif+.06*ao*n.y;m=.2+.5*(1.-smoothstep(.04,.3,dif));
+    v*=(1.-.45*cov*(1.-.5*dif))*mix(.82,1.,ao)*(.92+.16*n2(vP.xz*.35));
+    float r=abs(k),rut=exp(-pow((r-.95)/.3,2.)),track=smoothstep(2.9,1.9,r);
+    float mud=clamp(track*(.3+.7*rut)*(.45+.75*n2(vP.xz*1.4)),0.,1.);
+    v=mix(v,.12+.22*dif,mud);m=mix(m,.9,mud);
+    vec2 gc=floor(vP.xz*18.);float gh=hash(gc+floor(dir.xz*30.)*.37);  // frost glints, fine, twinkling as you move
+    float gt=step(.995,gh)*smoothstep(1.5,4.,dist)*smoothstep(13.,6.,dist)*lt*step(.7,n.y)*(1.-mud);
+    v+=gt*.4;c=mix(.05,1.,gt);
+  }else if(m_==1){                                         // spruce: near black, snow on the boughs' tops
+    float s=smoothstep(.3,.7,n.y)*step(.42,n2(vP.xz*2.2+vP.y*1.6));
+    v=.025+.05*dif+s*(.1+.35*dif);m=.65;c=.1*s;
+  }else if(m_==2){                                         // birch: pale, with dark marks
+    float mk=step(.66,n2(vec2(vP.y*4.,(vP.x+vP.z)*7.)));
+    v=(.26+.3*dif)*(1.-.75*mk);m=.3;c=.35;
+  }else if(m_==12){v=.12+.18*dif;m=.45;c=.3;}             // birch twigs, frosted
+  else if(m_==3){v=.05+.12*dif;m=.6;}                      // dark wood: logs, fences
+  else if(m_==4){v=.3+.45*dif+.08*n.y;m=.3+.4*(1.-smoothstep(.04,.3,dif));}   // snow on roofs and sills
+  else if(m_==5){v=.82+.1*sin(time*7.+vP.x*3.)*sin(time*4.3+vP.z*2.);m=0.;c=0.;w=1.;fk=.5;}   // a lit window: candles inside
+  else if(m_==6){v=.01;m=.5;c=0.;}                         // a silhouette
+  else if(m_==7){v=.06+.1*dif;m=.55;}                      // old bark
+  else if(m_==8){v=.1+.26*dif;m=.65;}                      // dry grass and twigs
+  else if(m_==9){v=.1+.18*dif;m=.5;}                       // stone
+  else if(m_==10){v=.55;m=.2;c=.6;fk=.8;}                  // eyes
+  else{v=.03+.04*dif;m=.4;c=.4;}                           // a dark window
+  if(m_!=5&&m_!=6){v+=wl*.32;w=min(wl*1.3,1.);m*=1.-w;c*=1.-w;}
+  o=veil(vec4(v,m,c,w),vP,dist,dir,fk);
+}`;
+/* the pond: black ice, with the murky sky faintly in it */
+const FS_ICE=SKYF+`
+uniform vec3 eye;in vec3 vP;in vec3 vN;in vec3 vS;out vec4 o;
+void main(){vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist;
+  vec3 r=vec3(dir.x,max(-dir.y,.03),dir.z);float fr=.15+.7*pow(1.-max(-dir.y,0.),5.);
+  float v=.02+skyV(normalize(r))*fr*.7+.025*smoothstep(.55,.8,n2(vP.xz*vec2(.3,2.)+vP.z*.2));
+  o=veil(vec4(v,.55,.4,0),vP,dist,dir,1.);}`;
+/* candle glow around each lit window, softer and wider in the fog */
+const VS_HL=`#version 300 es
+layout(location=0) in vec4 aH;uniform mat4 vp;uniform vec3 eye;uniform float proj,time;out float vA;
+void main(){float d=max(length(aH.xyz-eye),1.);vA=(.22+.5*smoothstep(6.,60.,d))*exp(-d*.007)*(.92+.08*sin(time*6.+aH.x*3.));
+  gl_Position=vp*vec4(aH.xyz,1);gl_PointSize=clamp(aH.w*proj/d*(1.+smoothstep(20.,90.,d)),3.,200.);}`;
+const FS_HL=HEAD+`
+in float vA;out vec4 o;
+void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),a=vA*exp(-r*4.)*max(1.-r,0.);
+  if(a<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.45+.35*a,0.,0.,1.);}`;
+/* chimney smoke: slow pale columns, leaning with the air */
+const VS_SM=`#version 300 es
+layout(location=0) in vec2 aS;uniform mat4 vp;uniform vec3 eye;uniform vec4 SMK[8];uniform float time,psz;out float vA;
+void main(){int i=int(aS.x+.5);vec4 s=SMK[i];float age=fract(aS.y*7.31+time*.045);
+  vec3 p=s.xyz+vec3(.6*age*12.,age*11.,.35*age*12.)+vec3(sin(aS.y*50.+time*.3),0.,cos(aS.y*37.+time*.25))*(.25+age*2.2);
+  float d=length(p-eye);vA=s.w*(1.-age)*smoothstep(0.,.08,age)*.45*exp(-d*.012);
+  gl_Position=vp*vec4(p,1);gl_PointSize=clamp(psz*(1.+age*4.)*5./d,1.,14.);}`;
+const FS_SM=HEAD+`
+in float vA;out vec4 o;
+void main(){vec2 q=gl_PointCoord*2.-1.;float a=vA*max(1.-dot(q,q),0.);if(a<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.3,.85,.1,0);}`;
+/* snow falling slowly around you */
+const VS_SN=`#version 300 es
+layout(location=0) in vec4 aA;uniform mat4 vp;uniform vec3 eye;uniform float time,psz;out float vA;
+void main(){vec3 q=aA.xyz+vec3(sin(time*.5+aA.w*30.)*.5+time*.3,-time*(.6+.5*aA.w),cos(time*.4+aA.w*40.)*.5+time*.15);
+  vec3 p=eye+mod(q-eye,28.)-14.;float d=length(p-eye);vA=.9*(1.-smoothstep(5.,14.,d))*smoothstep(.4,1.5,d);
+  gl_Position=vp*vec4(p,1);gl_PointSize=clamp(psz*2./d,1.,2.);}`;
+const FS_SN=HEAD+`
+in float vA;out vec4 o;
+void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.62,.35,.35,0);}`;
+const FS_COMP=HEAD+`
+uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform sampler2D scene;out vec4 o;
+const vec3 RA[6]=vec3[6](vec3(.03,.024,.02),vec3(.085,.064,.044),vec3(.2,.155,.1),vec3(.42,.34,.22),vec3(.66,.57,.41),vec3(.87,.81,.67));   // sepia light
+const vec3 RB[6]=vec3[6](vec3(.026,.026,.02),vec3(.068,.066,.046),vec3(.16,.155,.1),vec3(.32,.31,.2),vec3(.53,.51,.37),vec3(.76,.75,.62));  // olive murk
+const vec3 RC[6]=vec3[6](vec3(.028,.03,.034),vec3(.072,.078,.084),vec3(.18,.19,.2),vec3(.4,.42,.43),vec3(.67,.7,.71),vec3(.9,.92,.92));     // cold frost
+const vec3 RW[6]=vec3[6](vec3(.05,.03,.02),vec3(.17,.08,.035),vec3(.45,.2,.06),vec3(.8,.45,.15),vec3(.96,.74,.4),vec3(1.,.93,.76));        // candlelight
+vec3 ramp(float v,float m,float c,float w){
+  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
+  vec3 a=mix(RA[i],RA[i+1],f),b=mix(RB[i],RB[i+1],f),cc=mix(RC[i],RC[i+1],f),ww=mix(RW[i],RW[i+1],f);
+  return mix(mix(mix(a,b,clamp(m,0.,1.)),cc,clamp(c,0.,1.)),ww,clamp(w,0.,1.));
+}
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
+  vec4 s=texture(scene,(vec2(dc.x,sres.y-1.-dc.y)+.5)/sres);
+  float bay=bayer4(dc),rr=length(frag-res*.5)/length(res*.5);
+  vec2 q=(frag-res*.5)/vec2(min(res.x,res.y*1.5)*.5,res.y*.36);
+  float v=s.x*(1.-veil*.6*exp(-dot(q,q)*1.4));                         // a dark oval behind the intro text
+  v=v*(1.-.42*rr*rr)+(hash(dc+floor(time*24.)*.731)-.5)*.075;         // a heavy vignette and film grain, like an old print
+  vec3 col=ramp(floor(v*9.+bay)/9.,s.y,s.z,s.w)*dim;
+  col=mix(vec3(.028,.024,.02),col,step(bay+.001,clamp(shown*2.2-rr*1.1,0.,1.)));  // dithered reveal from the centre
+  o=vec4(col,1);
+}`;
+function program(vs,fs,names){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
+}
+const SK=['time','floorY','moon','fogK'];
+const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
+const MESH=program(VS_MESH,FS_MESH,['vp','xf','eye','L','mat','fade','hw','LMP','shm',...SK]);
+const ICE=program(VS_MESH,FS_ICE,['vp','xf','eye',...SK]);
+const HL=program(VS_HL,FS_HL,['vp','eye','proj','time']);
+const SMK=program(VS_SM,FS_SM,['vp','eye','SMK','time','psz']);
+const SN=program(VS_SN,FS_SN,['vp','eye','time','psz']);
+const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene']);
+const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges when you turn
+const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
+gl.bindTexture(gl.TEXTURE_2D,tex);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+const stex=gl.createTexture();
+let W,H_,D,px,sw,sh;
+function resize(){                       // re-lay out only; never lose the player's state here
+  W=innerWidth;H_=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(W*d);cv.height=Math.round(H_*d);px=cv.width/W;
+  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H_)/300)));
+  sw=Math.ceil(W/D);sh=Math.ceil(H_/D);
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw*SS,sh*SS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,sw*SS,sh*SS);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
+}
+function vao(data,layout,idx){
+  const v=gl.createVertexArray();gl.bindVertexArray(v);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  const per=layout.reduce((a,n)=>a+n,0);let off=0;
+  layout.forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,per*4,off);off+=n*4;});
+  let ib=null;if(idx){ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);}
+  gl.bindVertexArray(null);
+  return{v,b,ib,n:idx?idx.length:data.length/per};
+}
+const freeVao=m=>{if(!m)return;gl.deleteVertexArray(m.v);gl.deleteBuffer(m.b);if(m.ib)gl.deleteBuffer(m.ib);};
+const GRID_I=(()=>{const I=new Uint16Array((N-1)*(N-1)*6);let o=0;
+  for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const a=j*N+i;
+    if((i+j)&1){I[o++]=a;I[o++]=a+N;I[o++]=a+1;I[o++]=a+1;I[o++]=a+N;I[o++]=a+N+1;}
+    else{I[o++]=a;I[o++]=a+N;I[o++]=a+N+1;I[o++]=a;I[o++]=a+N+1;I[o++]=a+1;}}
+  return I;})();
+const L9=[3,3,3];
+const SNOW=(()=>{const a=[];for(let i=0;i<700;i++)a.push(Math.random()*28,Math.random()*28,Math.random()*28,Math.random());return vao(new Float32Array(a),[4]);})();
+const SMV=(()=>{const a=[];for(let i=0;i<8;i++)for(let k=0;k<70;k++)a.push(i,Math.random());return vao(new Float32Array(a),[2]);})();
+const FIG=vao(figureMesh(),L9),COW=vao(cowMesh(),L9);
+let Wd=null,GT=null,GP=null,GI=null,GH=null;
+const LMP=new Float32Array(40),SMKU=new Float32Array(32),MOON=new Float32Array(3);
+function show(w){
+  for(const m of[GT,GP,GI,GH])freeVao(m);Wd=w;
+  GT=vao(w.TV,L9,GRID_I);GP=vao(w.PV,L9);GI=w.IV.length?vao(w.IV,L9):null;GH=w.halos.length?vao(w.halos,[4]):null;
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  gl.bindTexture(gl.TEXTURE_2D,stex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,N1,N1,0,gl.RG,gl.UNSIGNED_BYTE,w.SM);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  SMKU.fill(0);SMKU.set(w.smoke);MOON.set(norm([w.L[0],w.L[1]*.55,w.L[2]]));
+  S.x=w.start.x;S.z=w.start.z;S.y=sample(w.H,S.x,S.z)+EYE;S.yaw=w.start.yaw;S.pitch=.02;S.vx=S.vz=0;
+  const p=w.roadAt(w.u0+(11+68)*w.dir);Fg.x=p.x;Fg.z=p.z;Fg.y=sample(w.H,p.x,p.z);Fg.yaw=Math.atan2(p.x-S.x,p.z-S.z);Fg.a=1;Fg.st='stand';
+}
+
+/* ---------- sound: wind moaning over the valley, snow underfoot, a hearth behind a wall, far things in the night ---------- */
+const Snd={ac:null,
+  init(){
+    if(this.ac)return;
+    const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
+    const master=Calmwell.audio.master(ac,{gain:.9,fade:4});
+    const amb=this.amb=ac.createGain();amb.connect(master.ambient);this.fx=master.effects;
+    Calmwell.audio.ambience(ac,amb,{wind:.45,hum:[73.42,110],humLevel:.3});    // a low D and A under it all
+    const buf=ac.createBuffer(1,sr*4,sr),d=buf.getChannelData(0);let l=0;
+    for(let i=0;i<d.length;i++){l+=.3*((Math.random()*2-1)-l);d[i]=l*1.8;}
+    this.noise=buf;
+    const loop=(off)=>{const s=ac.createBufferSource();s.buffer=buf;s.loop=true;s.start(0,off);return s;};
+    /* a low rumble of wind in the trees, and a narrow band of it that moans, rising and falling */
+    const rl=ac.createBiquadFilter();rl.type='lowpass';rl.frequency.value=220;const rg=ac.createGain();rg.gain.value=.09;
+    loop(.7).connect(rl).connect(rg).connect(amb);this.rg=rg;
+    const hb=ac.createBiquadFilter();hb.type='bandpass';hb.frequency.value=380;hb.Q.value=7;
+    const hg=ac.createGain();hg.gain.value=0;const hp=ac.createStereoPanner();
+    loop(2.1).connect(hb).connect(hg).connect(hp).connect(amb);this.hb=hb;this.hg=hg;this.hp=hp;this.nextHowl=ac.currentTime+2;
+    /* far sounds, in a big cold space */
+    this.verb=Calmwell.audio.reverb(ac,4.5,2.2);const vr=ac.createGain();vr.gain.value=.9;this.verb.connect(vr).connect(this.fx);
+    this.nextFar=ac.currentTime+14+Math.random()*10;
+    /* the hearth, heard through a wall: a fire crackling and a low roar, louder as you come near a lit house */
+    const cb=ac.createBuffer(1,sr*6,sr),cd=cb.getChannelData(0);let lo=0;
+    for(let i=0;i<cd.length;i++){lo+=.02*((Math.random()*2-1)-lo);cd[i]=lo*2.2;}
+    for(let k=0;k<70;k++){const p=(Math.random()*(cd.length-600))|0,a=Math.pow(Math.random(),2)*.9,n=20+Math.random()*260;
+      for(let j=0;j<n;j++)cd[p+j]+=(Math.random()*2-1)*a*Math.pow(1-j/n,3);}
+    const cs=ac.createBufferSource();cs.buffer=cb;cs.loop=true;cs.start();
+    const cl=ac.createBiquadFilter();cl.type='lowpass';cl.frequency.value=1500;const cg=ac.createGain();cg.gain.value=0;
+    cs.connect(cl).connect(cg).connect(this.fx);this.cg=cg;
+    /* and in one of them, someone humming an old tune */
+    this.song=ac.createGain();this.song.gain.value=0;const sl=ac.createBiquadFilter();sl.type='lowpass';sl.frequency.value=720;sl.Q.value=.6;
+    this.sp=ac.createStereoPanner();this.song.connect(sl).connect(this.sp).connect(this.fx);this.sin=this.song;this.songAt=0;
+    /* footsteps: snow squeaking and packing under the boot, a few takes */
+    this.crunch=[0,1,2,3].map(()=>{const n=(sr*.32)|0,b=ac.createBuffer(1,n,sr),q=b.getChannelData(0);let p=0;
+      for(let i=0;i<n;i++){p+=.08*((Math.random()*2-1)-p);q[i]=p*1.6*Math.exp(-i/(sr*.06))*Math.min(1,i/(sr*.012));}
+      for(let k=0;k<55;k++){const t=(Math.pow(Math.random(),1.5)*.2*sr)|0,a=(.25+Math.random()*.75)*Math.exp(-t/(sr*.09)),len=6+Math.random()*40;
+        for(let j=0;j<len&&t+j<n;j++)q[t+j]+=(Math.random()*2-1)*a*(1-j/len);}
+      return b;});
+    setInterval(()=>this.tick(),200);
+  },
+  tick(){
+    const ac=this.ac;if(ac.state!=='running')return;const t=ac.currentTime;
+    if(t>this.nextHowl){                                           // the wind moans: a slow swell on a drifting pitch
+      const up=2+Math.random()*3,dn=3+Math.random()*4,pk=.03+Math.random()*.05,f=230+Math.random()*420;
+      this.hg.gain.setTargetAtTime(pk,t,up/3);this.hg.gain.setTargetAtTime(.004,t+up,dn/3);
+      this.hb.frequency.setTargetAtTime(f,t,up/2);this.hb.frequency.setTargetAtTime(f*(.7+Math.random()*.25),t+up,dn/2);
+      this.hp.pan.setTargetAtTime((Math.random()-.5)*1.2,t,2);
+      this.rg.gain.setTargetAtTime(.06+.06*Math.random(),t,2);
+      this.nextHowl=t+up+dn+Math.random()*5;
+    }
+    if(t>this.nextFar){const r=Math.random(),pan=(Math.random()-.5)*1.6;
+      if(r<.45)this.owl(pan);else if(r<.72)this.bell(pan);else this.dog(pan);
+      this.nextFar=t+22+Math.random()*30;}
+    if(this.songOn&&t>this.songAt)this.songAt=this.tune(Math.max(t,this.songAt)+.2)+3+Math.random()*4;
+  },
+  update(hearth,song,pan){
+    if(!this.ac)return;const t=this.ac.currentTime;
+    this.cg.gain.setTargetAtTime(.11*hearth,t,.5);this.song.gain.setTargetAtTime(.06*song,t,.6);this.sp.pan.setTargetAtTime(pan,t,.3);
+    this.songOn=song>.02;
+  },
+  /* a lullaby in D minor, hummed: a soft triangle voice with a slow vibrato, muffled by the wall. Returns when it ends */
+  tune(t0){
+    const ac=this.ac,M=[[69,2],[65,1],[67,1],[69,2],[67,1],[65,1],[64,2],[62,3],[0,1],[62,1],[64,1],[65,2],[67,1],[65,1],[64,2],[62,1],[60,1],[62,4]],b=.6;
+    let t=t0;
+    for(const[n,len]of M){const dur=len*b;if(n){const f=440*Math.pow(2,(n-69)/12),o=ac.createOscillator(),g=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();
+      o.type='triangle';o.frequency.value=f;v.frequency.value=4.8;vg.gain.value=f*.006;v.connect(vg).connect(o.frequency);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.12);g.gain.setValueAtTime(.45,t+dur*.75);g.gain.linearRampToValueAtTime(0,t+dur+.05);
+      o.connect(g).connect(this.sin);o.start(t);v.start(t);o.stop(t+dur+.1);v.stop(t+dur+.1);}
+      t+=dur;}
+    return t;
+  },
+  far(gain,pan,cut){const ac=this.ac,lp=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createStereoPanner();
+    lp.type='lowpass';lp.frequency.value=cut;g.gain.value=gain;p.pan.value=pan;lp.connect(g).connect(p);p.connect(this.verb);
+    const dry=ac.createGain();dry.gain.value=.35;p.connect(dry).connect(this.fx);return lp;},
+  /* a tawny owl far off: a long hoo, a pause, then a wavering one */
+  owl(pan){const ac=this.ac,out=this.far(.035,pan,1100),t=ac.currentTime+.05,f=360+Math.random()*40;
+    const hoo=(s,d,f0,f1,wv)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,s);o.frequency.linearRampToValueAtTime(f1,s+d);
+      if(wv){const v=ac.createOscillator(),vg=ac.createGain();v.frequency.value=11;vg.gain.value=14;v.connect(vg).connect(o.frequency);v.start(s);v.stop(s+d+.1);}
+      g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(1,s+.06);g.gain.setValueAtTime(.9,s+d*.7);g.gain.linearRampToValueAtTime(0,s+d);
+      o.connect(g).connect(out);o.start(s);o.stop(s+d+.05);};
+    hoo(t,.7,f,f*.93,false);hoo(t+3.2,.22,f*.95,f*.98,false);hoo(t+3.6,1.1,f*.98,f*.9,true);},
+  /* a church bell, a valley or two away: a few slow strokes */
+  bell(pan){const ac=this.ac,out=this.far(.03,pan,900),n=3+(Math.random()*3|0),f=110+Math.random()*30;
+    for(let k=0;k<n;k++){const t=ac.currentTime+.1+k*4.2;
+      for(const[r,a,d]of[[.5,.5,7],[1,1,5],[1.19,.45,3.5],[1.5,.35,3],[2,.4,2.5],[2.52,.2,1.6],[3,.15,1.2]]){
+        const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+        o.connect(g).connect(out);o.start(t);o.stop(t+d+.05);}}},
+  /* a dog, far down the valley: two or three barks, then again */
+  dog(pan){const ac=this.ac,out=this.far(.05,pan,1300),f=280+Math.random()*120;
+    for(const[k,dt]of[[0,0],[1,.38],[2,1.6],[3,1.95]]){if(k===3&&Math.random()<.5)continue;const t=ac.currentTime+.05+dt;
+      const o=ac.createOscillator(),g=ac.createGain(),bp=ac.createBiquadFilter();o.type='sawtooth';bp.type='bandpass';bp.frequency.value=700;bp.Q.value=2;
+      o.frequency.setValueAtTime(f*1.25,t);o.frequency.exponentialRampToValueAtTime(f*.8,t+.14);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.17);
+      o.connect(bp).connect(g).connect(out);o.start(t);o.stop(t+.2);}},
+  step(road,pan){                                                   // snow: a squeak and a pack; the road's trodden snow duller
+    const ac=this.ac;if(!ac||ac.state!=='running')return;
+    const t=ac.currentTime+.01,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createStereoPanner();
+    s.buffer=this.crunch[Math.random()*4|0];s.playbackRate.value=.9+Math.random()*.2;f.type=road?'lowpass':'highpass';f.frequency.value=road?1600:350;
+    g.gain.value=road?.05:.06;p.pan.value=pan;s.connect(f).connect(g).connect(p).connect(this.fx);s.start(t);
+  }
+};
+
+/* ---------- haptics: Vibration API; iOS Safari taps through a hidden switch ---------- */
+const Hap={on:true,lab:null,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p){if(!this.on)return;try{
+    if('vibrate' in navigator){navigator.vibrate(p);return;}
+    if(this.ios)this.tap();
+  }catch(e){}}
+};
+
+/* ---------- walking: an unhurried 3.4 m/s at full stick, eased; steep ground, the pond, trees, fences and houses stop you ---------- */
+const EYE=1.65,SPEED=3.4;
+const S={x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0};
+const Fg={x:0,y:0,z:0,yaw:0,a:1,st:'stand',t0:0};          // the figure on the road
+let veilV=1,began=false,stride=0,foot=1,shownV=0,restT=0,rest=0,uiWake=false,sndT=0;
+const now=()=>performance.now()/1000;
+const say=Calmwell.line(lineEl);
+function free(x0,z0,x1,z1){
+  const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz);if(l<1e-6)return true;
+  const ux=dx/l,uz=dz/l,h0=sample(Wd.H,x0,z0),h1=sample(Wd.H,x0+ux*.9,z0+uz*.9),g=(h1-h0)/.9;
+  if(g>MAXG||g<-1.3||Wd.edge(x1,z1)>EDGE)return false;
+  const i=Math.round((x0+ux*.9+HALF)/STEP),j=Math.round((z0+uz*.9+HALF)/STEP);if(i>=0&&j>=0&&i<N&&j<N&&Wd.pool[j*N+i])return false;
+  for(const b of Wd.BK.get(Math.floor(x1/8)*1000+Math.floor(z1/8))||[]){const ex=x1-b.x,ez=z1-b.z;
+    const u=ex*b.c-ez*b.s,v=ex*b.s+ez*b.c;if(Math.abs(u)<b.hx+.3&&Math.abs(v)<b.hz+.3)return false;}
+  return true;
+}
+const keys=new Set();
+let inX=0,inY=0;
+function step(dt,t){
+  shownV=Math.min(1,shownV+dt*(began?.9:.45));
+  veilV=began?Math.max(0,veilV-dt/1.4):1;
+  let mx=0,my=0;
+  if(!began){S.yaw=Wd.start.yaw+(still?0:.35*Math.sin(t*.05));}         // behind the intro: looking down the road, slowly around
+  else{
+    if(pidW!==null){mx=inX;my=inY;}
+    else{mx=(keys.has('r')?1:0)-(keys.has('l')?1:0);my=(keys.has('u')?1:0)-(keys.has('d')?1:0);}
+    const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m;}
+    const z=W*.12,eg=pidL!==null&&lmv>24?clamp((lx-(W-z))/z,0,1)-clamp((z-lx)/z,0,1):0;   // a look finger dragged to the edge and held keeps turning
+    edgeV+=(eg-edgeV)*Math.min(1,dt*(eg?3:8));S.yaw-=edgeV*1.7*dt;
+  }
+  const fx=Math.sin(S.yaw),fz=Math.cos(S.yaw),rx=-fz,rz=fx;
+  const tx=(fx*my+rx*mx)*SPEED,tz=(fz*my+rz*mx)*SPEED;
+  const k=Math.min(1,dt*(mx||my?4:6));S.vx+=(tx-S.vx)*k;S.vz+=(tz-S.vz)*k;
+  const sp=Math.hypot(S.vx,S.vz);
+  if(sp>.02){
+    let moved=false;
+    for(const a of[0,.45,-.45,.9,-.9,1.3,-1.3]){                         // straight on, or slide along what stops you
+      const c=Math.cos(a),s=Math.sin(a),vx=(S.vx*c-S.vz*s)*Math.cos(a),vz=(S.vx*s+S.vz*c)*Math.cos(a);
+      const nx=S.x+vx*dt,nz=S.z+vz*dt;
+      if(free(S.x,S.z,nx,nz)){S.x=nx;S.z=nz;if(a){S.vx=vx;S.vz=vz;}moved=true;break;}
+    }
+    if(!moved){S.vx*=.5;S.vz*=.5;}
+    stride+=sp*dt;
+    if(stride>1.3){stride=0;foot=-foot;const u=Wd.U(S.x,S.z),r=Wd.roadAt(u);Snd.step(Math.hypot(r.x-S.x,r.z-S.z)<2.6,foot*.12);}
+  }
+  if(!S.fly){const gy=sample(Wd.H,S.x,S.z)+EYE;S.y+=(gy-S.y)*Math.min(1,dt*10);}
+  /* standing still: the controls fade */
+  const moving=!began||sp>.15||mx||my;
+  restT=moving?0:restT+dt;rest+=(sm(3.5,6,restT)-rest)*Math.min(1,dt*1.2);
+  if(moving&&began)uiWake=false;
+  const quiet=rest>.5&&!uiWake;if(document.body.classList.contains('rest')!==quiet)document.body.classList.toggle('rest',quiet);
+  figure(dt,t);
+  /* the candles flicker; the hearth and the humming are heard near the houses */
+  LMP.fill(0);Wd.lamps.forEach((l,i)=>LMP.set([l.x,l.y,l.z,l.i*(still?1:.9+.1*Math.sin(t*6.3+l.ph)*Math.sin(t*3.7+l.ph*2))],i*4));
+  if(t-sndT>.1){sndT=t;let hd=1e9;for(const l of Wd.lamps)if(l.i>.4)hd=Math.min(hd,Math.hypot(l.x-S.x,l.z-S.z));
+    const sg=Wd.singer,sd=sg?Math.hypot(sg.x-S.x,sg.z-S.z):1e9,pan=sg?clamp(((sg.x-S.x)*-Math.cos(S.yaw)+(sg.z-S.z)*Math.sin(S.yaw))/(sd||1),-1,1)*.6:0;
+    Snd.update(sm(28,6,hd),sm(26,8,sd),pan);}
+}
+/* the figure stands on the road far ahead, its back to you. Come close and it is gone; a while later it stands somewhere else down the road, appearing only where you are not looking */
+function figure(dt,t){
+  const dx=Fg.x-S.x,dz=Fg.z-S.z,d=Math.hypot(dx,dz)||1;
+  const seen=angD(Math.atan2(dx,dz),S.yaw)**2<(fovH*.5+.15)**2;
+  if(Fg.st==='stand'&&d<38&&began){Fg.st='go';}
+  else if(Fg.st==='go'){Fg.a=Math.max(0,Fg.a-dt/2.4);if(!Fg.a){Fg.st='away';Fg.t0=t;}}
+  else if(Fg.st==='away'&&t-Fg.t0>10){
+    const u0=Wd.U(S.x,S.z),u=u0+(Math.random()<.5?-1:1)*(70+Math.random()*40),p=Wd.roadAt(u),ex=p.x-S.x,ez=p.z-S.z,e=Math.hypot(ex,ez);
+    if(Wd.edge(p.x,p.z)<.8&&e>60&&angD(Math.atan2(ex,ez),S.yaw)**2>(fovH*.5+.3)**2){
+      Fg.x=p.x;Fg.z=p.z;Fg.y=sample(Wd.H,p.x,p.z);Fg.yaw=Math.atan2(ex,ez);Fg.st='back';}}
+  else if(Fg.st==='back'&&!seen){Fg.a=Math.min(1,Fg.a+dt/3);if(Fg.a===1)Fg.st='stand';}
+}
+
+/* ---------- drawing ---------- */
+function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=t/asp;m[5]=t;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m;}
+function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+let fovH=1;const DBG={fog:1};
+const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform1f(P.u.floorY,Wd.floorY);gl.uniform3fv(P.u.moon,MOON);gl.uniform1f(P.u.fogK,DBG.fog);};
+function render(t){
+  const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(40*Math.PI/180)/asp),50*Math.PI/180,85*Math.PI/180),ty=Math.tan(fy/2);
+  fovH=2*Math.atan(ty*asp);
+  const cp=Math.cos(S.pitch),f=[Math.sin(S.yaw)*cp,Math.sin(S.pitch),Math.cos(S.yaw)*cp];
+  const r=norm(cross(f,[0,1,0])),u=cross(r,f),e=[S.x,S.y,S.z],tt=still?0:t;
+  const VP=mul(persp(fy,asp,.08,600),look(e,r,u,f));
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw*SS,sh*SS);
+  gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+  gl.bindVertexArray(null);gl.useProgram(SKY.p);
+  gl.uniform2f(SKY.u.sres,sw*SS,sh*SS);gl.uniform2f(SKY.u.tn,ty*asp,ty);gl.uniform3fv(SKY.u.cr,r);gl.uniform3fv(SKY.u.cu,u);gl.uniform3fv(SKY.u.cf,f);
+  setSK(SKY,tt);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.DEPTH_TEST);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,stex);
+  gl.useProgram(MESH.p);gl.uniformMatrix4fv(MESH.u.vp,false,VP);gl.uniform3fv(MESH.u.eye,e);gl.uniform3fv(MESH.u.L,Wd.L);setSK(MESH,tt);
+  gl.uniform4fv(MESH.u.LMP,LMP);gl.uniform1i(MESH.u.shm,0);gl.uniform1f(MESH.u.hw,HALF+.5);gl.uniform4f(MESH.u.xf,0,0,0,0);gl.uniform1f(MESH.u.fade,1);
+  gl.uniform1f(MESH.u.mat,0);gl.bindVertexArray(GT.v);gl.drawElements(gl.TRIANGLES,GT.n,gl.UNSIGNED_SHORT,0);
+  gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(GP.v);gl.drawArrays(gl.TRIANGLES,0,GP.n);
+  for(const c of Wd.cows){gl.uniform4f(MESH.u.xf,c.x,sample(Wd.H,c.x,c.z)-.05,c.z,c.yaw);gl.bindVertexArray(COW.v);gl.drawArrays(gl.TRIANGLES,0,COW.n);}
+  if(Fg.a>0){gl.uniform4f(MESH.u.xf,Fg.x,Fg.y-.05,Fg.z,Fg.yaw);gl.uniform1f(MESH.u.fade,Fg.a);gl.bindVertexArray(FIG.v);gl.drawArrays(gl.TRIANGLES,0,FIG.n);gl.uniform1f(MESH.u.fade,1);}
+  if(GI){gl.useProgram(ICE.p);gl.uniformMatrix4fv(ICE.u.vp,false,VP);gl.uniform4f(ICE.u.xf,0,0,0,0);gl.uniform3fv(ICE.u.eye,e);setSK(ICE,tt);gl.bindVertexArray(GI.v);gl.drawArrays(gl.TRIANGLES,0,GI.n);}
+  gl.depthMask(false);
+  if(GH){gl.useProgram(HL.p);gl.uniformMatrix4fv(HL.u.vp,false,VP);gl.uniform3fv(HL.u.eye,e);gl.uniform1f(HL.u.proj,sh*SS/(2*ty));gl.uniform1f(HL.u.time,tt);
+    gl.bindVertexArray(GH.v);gl.drawArrays(gl.POINTS,0,GH.n);}
+  if(Wd.smoke.length){gl.useProgram(SMK.p);gl.uniformMatrix4fv(SMK.u.vp,false,VP);gl.uniform3fv(SMK.u.eye,e);gl.uniform4fv(SMK.u.SMK,SMKU);gl.uniform1f(SMK.u.time,tt);gl.uniform1f(SMK.u.psz,sh*SS/270);
+    gl.bindVertexArray(SMV.v);gl.drawArrays(gl.POINTS,0,SMV.n);}
+  gl.useProgram(SN.p);gl.uniformMatrix4fv(SN.u.vp,false,VP);gl.uniform3fv(SN.u.eye,e);gl.uniform1f(SN.u.time,tt);gl.uniform1f(SN.u.psz,sh*SS/270);
+  gl.bindVertexArray(SNOW.v);gl.drawArrays(gl.POINTS,0,SNOW.n);
+  gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.depthMask(true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
+  gl.uniform1f(CP.u.shown,still?Math.ceil(shownV):shownV);gl.uniform1f(CP.u.dim,.65+.35*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform1f(CP.u.time,still?0:t);gl.uniform1i(CP.u.scene,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+
+/* ---------- input, as in Shore. Touch: the left half walks with a floating stick, the right half looks like a trackpad.
+   Mouse: a click locks the pointer and the mouse looks; Esc or a right click frees it. WASD or arrows walk ---------- */
+const stick=$('#stick'),nub=$('#nub');
+const stickR=()=>Math.min(70,Math.min(W,H_)*.13);
+let pidW=null,pidL=null,ax0=0,ay0=0,lx=0,ly=0,lt=0,lspd=0,lmv=0,edgeV=0;
+function moveStick(e){
+  let dx=e.clientX-ax0,dy=e.clientY-ay0;const r=stickR(),l=Math.hypot(dx,dy);
+  if(l>r){ax0+=dx*(1-r/l);ay0+=dy*(1-r/l);dx*=r/l;dy*=r/l;}
+  const m=Math.hypot(dx,dy)/r,dead=.12;
+  const s=m<dead?0:sm(0,1,(m-dead)/(1-dead))/Math.max(m,1e-6);
+  inX=dx/r*s;inY=-dy/r*s;
+  Object.assign(stick.style,{width:2*r+'px',height:2*r+'px',transform:`translate(${ax0-r}px,${ay0-r}px)`});
+  nub.style.transform=`translate(${ax0+dx}px,${ay0+dy}px)`;
+}
+function lookBy(e){
+  const t=e.timeStamp/1000,dx=e.clientX-lx,dy=e.clientY-ly,dtt=Math.max(t-lt,.004);
+  lspd+=(Math.hypot(dx,dy)/dtt-lspd)*.15;lx=e.clientX;ly=e.clientY;lt=t;lmv+=Math.abs(dx);
+  const k=2.6/W*(1+.5*sm(900,2600,lspd)),kp=Math.min(fovH/W,1.6/H_);
+  S.yaw-=dx*k;S.pitch=clamp(S.pitch-dy*kp,-1.2,1.2);
+}
+const locked=()=>document.pointerLockElement===cv;
+function lock(){
+  if(locked()||!cv.requestPointerLock)return;
+  try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(_){}
+}
+let lockT=0;
+document.addEventListener('pointerlockchange',()=>{
+  lockT=performance.now();
+  if(!locked()&&began){uiWake=true;say(tr('say.lock'));}
+});
+document.addEventListener('mousemove',e=>{
+  if(!locked()||performance.now()-lockT<150)return;
+  const dx=e.movementX,dy=e.movementY;if(Math.abs(dx)>300||Math.abs(dy)>300)return;
+  const k=.0022*Math.min(1.6,fovH);
+  S.yaw-=dx*k;S.pitch=clamp(S.pitch-dy*k,-1.2,1.2);
+});
+const hudH=()=>hud.getBoundingClientRect().bottom+12;
+cv.addEventListener('pointerdown',e=>{
+  if(!began)return;
+  if(e.clientY<hudH())uiWake=true;
+  if(e.pointerType==='mouse'){
+    if(e.button===2){if(locked())document.exitPointerLock();return;}
+    if(locked())return;
+    lock();
+  }
+  if(e.pointerType!=='mouse'&&e.clientX<W/2){
+    if(pidW!==null)return;
+    pidW=e.pointerId;ax0=e.clientX;ay0=e.clientY;moveStick(e);document.body.classList.add('walk');
+  }else{
+    if(pidL!==null)return;
+    pidL=e.pointerId;lx=e.clientX;ly=e.clientY;lt=e.timeStamp/1000;lspd=0;lmv=0;
+  }
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId===pidW)moveStick(e);
+  else if(e.pointerId===pidL&&!locked())for(const c of e.getCoalescedEvents?.()||[e])lookBy(c);
+});
+const release=e=>{
+  if(e.pointerId===pidW){pidW=null;inX=inY=0;document.body.classList.remove('walk');}
+  if(e.pointerId===pidL)pidL=null;
+};
+cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+const KEY={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&began)uiWake=true;const k=KEY[e.code];if(k&&began){keys.add(k);e.preventDefault();}});
+addEventListener('keyup',e=>{const k=KEY[e.code];if(k)keys.delete(k);});
+addEventListener('blur',()=>keys.clear());
+
+/* ---------- shared UI ---------- */
+Calmwell.menu($('#cog'),{hap:Hap});                                  // nothing is saved yet
+Calmwell.panel($('#howB'),$('#how'));
+Calmwell.homeTitle($('#brand'));
+const touch=matchMedia('(pointer:coarse)').matches;
+$('#go').onclick=e=>{
+  try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
+  began=true;intro.classList.add('gone');hud.classList.add('on');
+  if(e.pointerType==='mouse'||(!touch&&!e.pointerType))lock();
+  S.pitch=-.02;say(tr(touch?'say.touch':'say.keys'));
+};
+
+let last=now();
+function frame(){
+  const t=now(),dt=Math.min(.05,t-last);last=t;
+  step(dt,t);render(t);
+  requestAnimationFrame(frame);
+}
+resize();addEventListener('resize',resize);
+const t0=performance.now();show(build((Math.random()*1e9)|0));
+if(debug){console.log('valley built in',Math.round(performance.now()-t0),'ms; props',Wd.PV.length/9,'vertices');
+  window.__u={S,Fg,DBG,Snd,get W(){return Wd;},build,show,step,render,begin:()=>$('#go').click(),renew:s=>show(build(s)),
+    tp:(x,z,yaw,pitch=0)=>{S.x=x;S.z=z;S.y=sample(Wd.H,x,z)+EYE;S.yaw=yaw??S.yaw;S.pitch=pitch;}};}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
