@@ -1,0 +1,150 @@
+# Shoal
+
+**Status: prototype of build step 1.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water is only a gradient so far: no stars, clouds or creatures yet. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
+
+*Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. Later layers add a film of dark ink to clear from the mirror, and fishing with a crane, where you play the fish with the boat itself.
+
+## Pillars
+
+- **Sailing is the toy.** Moving the boat and watching the water has to feel good with nothing else to do.
+- **Sea and sky are one place.** The camera never shows the sky itself, only the water's picture of it, where fish belong as much as stars.
+- **One endless sea.** No levels or borders, nothing to finish.
+- **You fight with the boat.** No timing bar or separate fishing screen.
+- **Nothing to fail.** No timer, score, fuel, damage or lost catch.
+- **Peaceful, romantic.** Fish are admired and released, never kept.
+
+## Sea and sky
+
+The sky exists only in the water. Umbra and Shore change the sky overhead as a reward; here you look down into it, and what lives there behaves as if sea and sky were the same thing.
+
+- **Fish in the sky.** Shoals swim among the reflected stars and clouds. Nothing tells you whether they are under the water or above the boat.
+- **The boat touches both.** Its wake breaks up stars and clouds, scatters a shoal, and they gather again.
+- **Things cross over.** Flying fish leap from the water and their reflections keep climbing. Fireflies hang over the surface and are doubled in it.
+- **Scale.** The sky is deep: a whale far down in it passes slowly under the whole view, and the boat feels tiny.
+
+The reflected sky holds still while the sea and islands pass over it, so you can sail toward a sky creature but never reach it.
+
+## Rhythm and events
+
+The sea is one continuous space; time gives it shape. Long calm, then signs, then a visit, then calm again, a few minutes to each round. Nothing is announced on screen, and an event goes on wherever you sail.
+
+| Event | What you see | Signs before it |
+| --- | --- | --- |
+| **Little shoals** | Clouds of small fish turning together, all over the reflection | Common; part of the calm too |
+| **Flying fish** | A swarm breaks the surface around the boat and races you | Small splashes ahead |
+| **Fireflies** | Little lights over the whole surface, parting around the boat | A few single lights off the islands |
+| **Whale** | It flies slowly across the reflected sky, trailing stars | A long low call; the small fish leave |
+| **Great octopus** | It unfolds from a cloud bank, its arms reaching across the view | The clouds begin to curl; the sea goes glassy |
+
+Common events are small and close. The whale and octopus are rare, so they stay a surprise. No two in a row are the same.
+
+Events are not earned or triggered: they come to anyone who is sailing. Later, each great fish you release joins them, returning now and then as a figure of stars.
+
+## How to play
+
+| Action | Touch | Mouse and keys |
+| --- | --- | --- |
+| Sail | A floating stick where the finger lands, as in Soar. Push the way you want to go | Drag the same way, or WASD / arrows |
+| Fish | Come to rest by a ripple; the crane swings out and drops the hook | The same |
+| Fight | Steer away from the pull; let go to give line | The same |
+
+One stick does everything. Stick directions match screen directions, and the boat turns toward them with weight.
+
+## The boat and the camera
+
+- Third person, looking down at a fixed angle and heading, centred on the boat. No camera controls.
+- Fast, with inertia: it builds up speed, carries on when you let go, and slides a little through turns. It leans into them.
+- A wake and spreading ripples trail behind, breaking the reflections and then settling.
+- Shores are soft: the boat is eased off rocks and beaches without a jolt, and slides along them. A soft knock sounds when it touches.
+- Huts and jetties are solid too, in the same soft way.
+- A small crane on the stern, with a lantern.
+
+## The ink (a later layer)
+
+- A matte, dull film lying in wide drifts over parts of the sea, with a faint iridescent edge. It is night ink, not pollution.
+- The boat clears a path somewhat wider than its hull, wider with speed, with a soft swirling edge. Far behind you, out of sight, the ink slowly drifts back.
+- Open water surrounds the start, so the mirror is seen before it is earned.
+- No percentage and no mopping up: ripples appear once enough of a patch is clear.
+- Hulls sound heavy and muffled in ink, crisp and glassy in clean water, with faint chimes.
+
+## Fish (a later layer)
+
+Four shapes, scaled to different sizes and told apart by movement as much as by look.
+
+| Fish | How common | The fight |
+| --- | --- | --- |
+| **Needle-fish** | Common, small | Quick darts, soon over. Teaches the line |
+| **Sunfish** | Great fish | Heavy and slow, long steady pulls |
+| **Eel** | Great fish | Weaves, so the pull keeps changing side |
+| **Leviathan** | Great fish, rarest | Tows you across the sea before it tires, a scenic sleigh ride |
+
+A great fish shows now and then, after a few small catches, as a huge slow shadow and wider rings.
+
+## The fight
+
+- After the hook drops, a short wait, then the line snaps taut.
+- The crane bends toward the fish, the boat tilts, spray marks where it thrashes, and the line hums like a bass string.
+- **Pull** by steering away: the line shortens and the fish tires.
+- **Ease off** by letting go when the hum climbs high and the line brightens.
+- A line held too tight too long slips. The fish swims off, and its ripple soon returns.
+- The fight reads by eye alone (line brightness, crane bend, boat tilt), so it works muted.
+
+## The catch
+
+The fish hangs from the crane for a moment, turning, with a chime pitched by its size and its name and weight on screen. It goes back by itself. A small fish follows your boat for a while as a glowing trail. A great fish swims down into the sky.
+
+## World
+
+- An endless sea, generated as you go: clusters of islets with rocks, a few trees, small huts on stilts and jetties, with stretches of open water between to build up speed.
+- Regions differ gently (tight channels, scattered stacks, wide open), blending into each other.
+- Lighthouses stand here and there, far apart, tall enough to steer by. Their two beams turn and light the mist from far off, so one can be followed before it is in view.
+- Hut windows are lit.
+- It is the same sea each visit: where you left it is where you start.
+- Low mist lies over the distance and the edges of the view.
+- Islets come in clusters, with channels between them and open water between clusters. Shallows show the sand under the water, and a few reefs lie just under the surface.
+
+## Look
+
+- The Calmwell ordered dither over low-resolution 3D, smooth untextured surfaces.
+- The sky and light follow Shore's Drowned court at its third sunset step, blue twilight: rose light, plum shade, blue rising to silver. Saturated and light, clearly night, never murky.
+- Clean water is far more reflective than real water would be at this angle: sky, islands, huts, lamps and boat show clearly.
+- Gentle movement, done in the shader on flat water. Calm enough that reflections stay readable.
+- Warm spots against the cool: windows, the boat's lantern, the lighthouse.
+- The camera sees only a patch of the reflected sky, well above the horizon. Stars, clouds and creatures are placed for that patch; a horizon glow would never be seen.
+
+## Sound
+
+- All synthesized. One key, slow drone, wind and water.
+- Each event has its own voice, woven into the drone: the whale's long call, glassy ticks of flying fish, a soft shimmer of fireflies.
+- The music swells as an event arrives and thins out into the calm after it.
+
+## Devices and saves
+
+Tablets first; phones playable with one thumb. Haptics for the bite, tension and catch. Reduced motion: no boat lean in the view, still sky, gentler splashes. Other conventions follow the [design system](../design-system/README.md).
+
+Saved: which sea it is, where the boat is, and the great fish released. Reset progress gives a new sea.
+
+## Scope
+
+**First:** sailing, the mirror sea, endless islands, mist, sky events.
+
+**Later:** ink, fishing with the four fish, great fish returning in the sky.
+
+**Left out:** levels, collection log, sizes to beat, upgrades, other boats, weather, day and night cycle, dialogue or people.
+
+## Build steps
+
+Each step is playable on a tablet and judged before the next.
+
+1. **Sail.** Boat, camera, sea with reflections, endless islands, wake, mist. Question: is it good to just sail?
+2. **Sky.** Stars, clouds, shoals, then the events one at a time. Question: does the water read as a sky with fish in it?
+3. **Ink.** Question: does uncovering stay pleasant for five minutes?
+4. **Fishing.** Crane, line, one fish, then the rest. Question: does pulling with the boat read and feel right on one stick?
+
+Main risks: reflections staying smooth on a phone, and the sky reading as a sky when seen only in water.
+
+## Next step ideas (for review)
+
+- **Fishing in the sky:** the hooked fish runs down among the stars, and the line lights them as it sweeps.
+- **Your wake draws** on the water and the sky shoals follow it.
+- **Hut dwellers heard, not seen:** a hum or a few notes from a window as you pass.

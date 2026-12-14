@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shoal · Calmwell</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<style>
+/* VOICE: plain and short; strings live in the page dictionary (tr) and Calmwell.COMMON. IDEA: a small fast boat on an endless sea of islets at dusk;
+   the calm water mirrors a sky you never see directly.
+   PICTURE: WebGL 3D drawn at twice the dither grid, averaged down, mapped through the palette with an ordered dither. The camera looks down at a fixed
+   angle and heading; the water shows a mirrored pass of the sky and the world, broken by ripples and the wake.
+   COLOUR: Shore's Drowned court at blue twilight: rose light, plum shade, blue rising to silver; ember for windows, the lantern and the lighthouses.
+   TYPE: IBM Plex Sans light, spaced capitals.
+   Build step 1 of docs/game-design/Shoal.md: sailing, the mirror sea, endless islands, wake, mist.
+   Add #debug to the URL for window.__shoal. */
+#stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
+#stick{border:1px solid var(--ink);border-radius:50%}
+#nub{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink)}
+body.steer #stick{opacity:.4}body.steer #nub{opacity:.75}
+</style>
+</head>
+<body data-game="shoal">
+<canvas id="gl"></canvas>
+<div id="probe"></div>
+<div id="stick"></div><div id="nub"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Shoal</b></a>
+  <button id="cog" class="gear"></button>
+</header>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  how:'How to play',
+  'how.1':'<b>Sail</b>: drag anywhere and push the way you want to go, or use WASD or the arrow keys. The boat turns with weight and carries on when you let go.',
+  'how.2':'There is nothing to win and nothing to lose. Sail between the islands for as long as you like. The sea waits where you left it.',
+  'say.touch':'Drag the way you want to go.',
+  'say.keys':'WASD or the arrow keys to sail.'
+},
+ pl:{
+  how:'Jak grać',
+  'how.1':'<b>Płyń</b>: przeciągnij w dowolnym miejscu w stronę, w którą chcesz płynąć, albo użyj WASD lub strzałek. Łódź skręca ociężale i sunie dalej, gdy puścisz.',
+  'how.2':'Nie ma tu nic do wygrania ani do stracenia. Pływaj między wyspami, jak długo chcesz. Morze czeka tam, gdzie je zostawisz.',
+  'say.touch':'Przeciągnij w stronę, w którą chcesz płynąć.',
+  'say.keys':'Płyń klawiszami WASD albo strzałkami.'
+}});
+const debug=location.hash==='#debug';
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('#gl'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
+
+/* ---------- the sea: one seed, the same every visit; where you left the boat is where you start. A new sea only after a reset ---------- */
+const store=Calmwell.load('shoal',{seed:0,x:0,z:0,h:0});
+if(!store.seed)store.seed=1+(Math.random()*2e9|0);
+const SEED=store.seed|0;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}, TAU=Math.PI*2;
+/* the land's height, the same in JS (meshes, shores) and in the water shader (shallows): an integer hash, so both agree to the bit */
+function hash2(i,j){let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+SEED)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
+function vn(x,y){const i=Math.floor(x),j=Math.floor(y);let fx=x-i,fy=y-j;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+  const a=hash2(i,j),b=hash2(i+1,j),c=hash2(i,j+1),d=hash2(i+1,j+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy;}
+/* clusters of islets; regions blend from wide open water to tight channels; in places, scattered stacks.
+   Beaches shelve into the water, rock rises behind them. Open water all round the start */
+function H(x,z){
+  const c=vn(x*.005+.5,z*.005+.5),d=vn((x*.8-z*.6)*.028+3.1,(x*.6+z*.8)*.028+7.3),e=vn((x*.6+z*.8)*.07+9.2,(z*.6-x*.8)*.07+1.7);   // turned, so the noise's grid doesn't show
+  const reg=vn(x*.0021+31.7,z*.0021+11.3),stk=vn(x*.0019+71.1,z*.0019+5.9),s=vn(x*.055+5.5,z*.055+2.2);
+  const u=.72*d+.28*e-(.93-.33*sm(.3,.75,c)-.07*sm(.5,.8,reg));
+  let h=-3+3*sm(-.06,0,u)+(2+10*e)*sm(0,.16,u);
+  h=Math.max(h,-3+(1+22*sm(.6,.78,stk))*sm(.84,.9,s)*(.6+.4*e));
+  return h+(-3-h)*sm(120,55,Math.hypot(x,z));
+}
+const GL_WORLD=`
+uniform uint seed;
+float sm(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+float h2(int i,int j){uint h=uint(i)*374761393u+uint(j)*668265263u+seed;h=(h^(h>>13u))*1274126177u;h^=h>>16u;return float(h)*(1./4294967296.);}
+float vn(vec2 p){vec2 fl=floor(p);ivec2 c=ivec2(fl);vec2 f=p-fl;f=f*f*(3.-2.*f);
+  float a=h2(c.x,c.y),b=h2(c.x+1,c.y),cc=h2(c.x,c.y+1),d=h2(c.x+1,c.y+1);return a+(b-a)*f.x+(cc-a)*f.y+(a-b-cc+d)*f.x*f.y;}
+float Hg(vec2 p){float x=p.x,z=p.y;
+  float c=vn(vec2(x*.005+.5,z*.005+.5)),d=vn(vec2((x*.8-z*.6)*.028+3.1,(x*.6+z*.8)*.028+7.3)),e=vn(vec2((x*.6+z*.8)*.07+9.2,(z*.6-x*.8)*.07+1.7));
+  float reg=vn(vec2(x*.0021+31.7,z*.0021+11.3)),stk=vn(vec2(x*.0019+71.1,z*.0019+5.9)),s=vn(vec2(x*.055+5.5,z*.055+2.2));
+  float u=.72*d+.28*e-(.93-.33*sm(.3,.75,c)-.07*sm(.5,.8,reg));
+  float h=-3.+3.*sm(-.06,0.,u)+(2.+10.*e)*sm(0.,.16,u);
+  h=max(h,-3.+(1.+22.*sm(.6,.78,stk))*sm(.84,.9,s)*(.6+.4*e));
+  return h+(-3.-h)*sm(120.,55.,length(p));
+}`;
+const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+function grad(x,z){const e=.7;return[(H(x+e,z)-H(x-e,z))/(2*e),(H(x,z+e)-H(x,z-e))/(2*e)];}
+
+/* ---------- picture. Every pass writes brightness, how far toward the plum ramp, how far toward the night-blue ramp, and in alpha
+   how far toward the warm ember ramp (windows, the lantern, the lighthouses). The compositor maps them through the palette with the dither ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const HEAD=`#version 300 es
+precision highp float;precision highp int;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+`;
+/* the sky, seen only in the water: blue rising to silver, rose low toward where the sun went down, plum away from it.
+   The camera looks down steeply, so only a patch well above the horizon is ever seen */
+const SKYF=HEAD+GL_WORLD+`
+uniform float time;uniform vec3 eye;uniform vec2 sunH;uniform vec4 LH;
+vec4 sky(vec3 d){
+  float e=clamp(d.y,0.,1.),ah=.5+.5*dot(normalize(d.xz+1e-5),sunH),low=1.-sm(.3,.95,e);
+  float v=.5+.2*low+.14*ah*ah*low;
+  float m=.1+.55*(1.-ah)*low;
+  float c=.92-.55*ah*ah*low*low;
+  return vec4(v,m,c,0.);
+}
+/* a lighthouse's beam, turning: it lights the mist from far off, so you can steer by it */
+float beam(vec2 p){
+  if(LH.z<0.)return 0.;
+  vec2 d=p-LH.xy;float r=length(d),a=atan(d.y,d.x)-LH.w;
+  return pow(abs(cos(a)),22.*(.3+.7*sm(0.,120.,r)))*sm(6.,30.,r)*(1.-sm(180.,480.,r));   // two beams, back to back
+}
+/* low mist over the distance; tall things rise out of it. The beam lights it */
+vec4 mist(vec4 col,vec3 p,float dist){
+  float f=sm(58.,135.,dist)*(.7+.6*n2(p.xz*.018+vec2(time*.012,time*.004)))*exp(-max(p.y,0.)/10.);
+  float b=beam(p.xz);
+  f=clamp(f+b*.32,0.,1.);
+  return mix(col,vec4(.62+.34*b,.08,.86-.35*b,.5*b),f);
+}
+`;
+const FS_SKY=SKYF+`
+uniform vec2 sres,tn;uniform vec3 cr,cu,cf;out vec4 o;
+void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);d.y=-d.y;o=sky(d);}`;
+const VS_MESH=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aM;
+uniform mat4 vp,model;out vec3 vP;out vec3 vN;flat out float vM;
+void main(){vec4 w=model*vec4(aP,1);vP=w.xyz;vN=mat3(model)*aN;vM=aM;gl_Position=vp*w;}`;
+/* land and things: rose where the afterglow reaches, plum in the shade, blue from the sky above. Materials: 0 land, 1 wood, 2 pale paint,
+   3 trees, 4 lit windows and lamps, 5 dark (roofs, hull bottom) */
+const FS_MESH=SKYF+`
+uniform vec3 L;uniform float mir;
+in vec3 vP;in vec3 vN;flat in float vM;out vec4 o;
+void main(){
+  if(mir>.5&&vP.y<-.02)discard;                          // only what stands above the water is mirrored
+  vec3 n=normalize(vN);
+  vec3 q=mir>.5?vec3(vP.x,-vP.y,vP.z):vP;float dist=length(q-eye);
+  float sun=max(dot(n,L),0.),up=.5+.5*n.y,v,m,c,a=0.;
+  if(vM<.5){
+    float sand=1.-sm(.5,1.7,vP.y),steep=1.-sm(.55,.9,n.y);
+    float grain=n2(vP.xz*.35+vP.y*.5)-.5;
+    v=.13+.17*up+.36*sun+.1*sand+.05*grain*steep;
+    m=.85*(1.-sm(.05,.45,sun))*(1.-.4*sand);
+    c=.55*up*(1.-sm(.1,.55,sun))*(1.-.5*sand)+.1*steep;
+  }else if(vM<1.5){v=.1+.12*up+.28*sun;m=.8*(1.-sun);c=.3*up;}
+  else if(vM<2.5){v=.32+.22*up+.36*sun;m=.35*(1.-sun);c=.3*up*(1.-sun);}
+  else if(vM<3.5){v=.08+.1*up+.16*sun;m=.9;c=.5*up;}
+  else if(vM<4.5){v=.9;m=0.;c=0.;a=1.;}
+  else{v=.07+.08*up+.1*sun;m=.7;c=.45;}
+  if(vM<3.5||vM>4.5){vec2 d=vP.xz-LAN.xz;float lg=LAN.w*exp(-dot(d,d)/9.)*(1.-sm(1.,4.,abs(vP.y-LAN.y)));v+=lg*.3;a=max(a,lg*.8);}   // the lantern warms what is near it
+  if(mir>.5&&a<.5){v*=.72;m=mix(m,1.,.3);}                // in the water things show darker than the sky around them
+  o=mist(vec4(v,m,c,a),q,dist);
+}`.replace('uniform vec3 L;','uniform vec3 L;uniform vec4 LAN;');
+/* the water: a mirror, far brighter than real water at this angle. Gentle ripples in the shader on flat water; the wake breaks the picture up,
+   then it settles. Shallows show over the sand, with a lapping edge */
+const NW=44;
+const FS_WATER=SKYF+`
+uniform sampler2D refl;uniform vec2 rres;uniform vec4 WK[${NW}];uniform vec4 LAN;uniform float wkA;
+in vec3 vP;in vec3 vN;flat in float vM;out vec4 o;
+vec3 wake(vec2 p){
+  vec2 g=vec2(0);float foam=0.;
+  for(int i=0;i<${NW};i++){vec4 w=WK[i];if(w.w<=0.)continue;
+    float age=time-w.z;vec2 d=p-w.xy;float r2=dot(d,d);
+    float R=.5+2.7*age,wd=.45+.3*age;if(r2>(R+3.*wd)*(R+3.*wd))continue;
+    float r=sqrt(r2)+1e-3,x=(r-R)/wd;
+    float a=w.w*exp(-age*.5)/(1.+.35*R);
+    g+=d/r*(-x*exp(-x*x))*a;
+    foam+=w.w*exp(-r2/(.5+age*2.2))*exp(-age*1.6);
+  }
+  return vec3(g*wkA,foam);
+}
+void main(){
+  vec3 dv=vP-eye;float dist=length(dv);vec2 p=vP.xz;float t=time;
+  vec2 g=.014*vec2(sin(p.x*.31+t*.7)+sin(p.x*.13+p.y*.21-t*.5),sin(p.y*.27+t*.6)+sin(p.y*.11-p.x*.19+t*.45));   // a slow swell, kept low so the mirror reads
+  g+=.03*(vec2(n2(p*.6+vec2(t*.15,0.)),n2(p*.6+vec2(5.3,1.1-t*.12)))-.5);
+  vec3 wk=wake(p);g+=wk.xy;
+  float gm=length(g);if(gm>.3)g*=.3/gm;
+  float h=Hg(p),sh=sm(-2.95,-.2,h);
+  vec4 R=texture(refl,gl_FragCoord.xy/rres+g*vec2(.55,.8));
+  float fr=.86*(1.-.4*sh);
+  vec4 base=mix(vec4(.1,.6,.8,0.),vec4(.36,.3,.22,0.),sh);  // deep water; sand in the shallows
+  vec4 col=mix(base,vec4(R.x*.94,R.yzw),fr);
+  col.x+=length(wk.xy)*.5+dot(g,vec2(.1,.6))*.25;              // the wake's crests catch the light
+  float lap=sm(.16,0.,abs(h+.3+.12*sin(t*1.1+dot(p,vec2(.05,.07)))))*sh;
+  float foam=clamp(wk.z,0.,1.)*(.55+.45*n2(p*1.8+t*1.5))+lap*.55;
+  col=mix(col,vec4(.82,.12,.72,0.),clamp(foam,0.,1.)*.85);
+  vec2 ld=p-LAN.xz;float lg=LAN.w*exp(-dot(ld,ld)/12.);      // the lantern's light on the water
+  col.x+=lg*.3;col.w=max(col.w,lg*.85);
+  o=mist(col,vP,dist);
+}`;
+/* warm halos: windows, the lantern, the lighthouses' lamps. Dithered soft points */
+const VS_PT=`#version 300 es
+layout(location=0) in vec4 aA;layout(location=1) in float aB;
+uniform mat4 vp;uniform vec3 eye;uniform float psz,mir;out float vA;
+void main(){vec3 p=aA.xyz;if(mir>.5&&p.y<0.){vA=0.;gl_Position=vec4(2,2,2,1);return;}
+  float d=length(p-eye);vA=aB;gl_Position=vp*vec4(p,1);gl_PointSize=clamp(aA.w*psz/d,2.,64.);}`;
+const FS_PT=HEAD+`
+in float vA;out vec4 o;
+void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);float a=vA*exp(-r*3.2);if(r>1.||a<=bayer4(gl_FragCoord.xy)*.9+.04)discard;o=vec4(.55+.4*a,0.,0.,1.);}`;
+const FS_COMP=HEAD+`
+uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform sampler2D scene;out vec4 o;
+vec3 ramp(float v,float m,float c,float w){
+  vec3 A[6]=vec3[6](vec3(.05,.04,.05),vec3(.12,.06,.10),vec3(.40,.18,.26),vec3(.78,.40,.37),vec3(.92,.70,.58),vec3(.92,.87,.80));   // rose light
+  vec3 B[6]=vec3[6](vec3(.05,.04,.06),vec3(.11,.06,.12),vec3(.47,.28,.44),vec3(.66,.42,.52),vec3(.82,.66,.68),vec3(.92,.87,.80));   // plum shade
+  vec3 C[6]=vec3[6](vec3(.03,.03,.07),vec3(.06,.07,.17),vec3(.14,.17,.38),vec3(.27,.36,.66),vec3(.56,.66,.89),vec3(.88,.92,.97));   // blue rising to silver
+  vec3 E[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(1.,.93,.78)); // ember
+  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
+  vec3 a=mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),clamp(m,0.,1.));
+  return mix(mix(a,mix(C[i],C[i+1],f),clamp(c,0.,1.)),mix(E[i],E[i+1],f),clamp(w,0.,1.));
+}
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
+  vec4 s=texture(scene,(vec2(dc.x,sres.y-1.-dc.y)+.5)/sres);       // the average of four scene pixels
+  float bay=bayer4(dc);
+  vec2 u=frag/res-.5;
+  float ed=length(max(abs(u)*2.-vec2(.62,.5),0.)/vec2(.38,.5));       // mist at the edges of the view
+  float em=sm(.2,1.25,ed)*.75*(.75+.5*n2(dc*.025+vec2(time*.02,0.)));
+  s=mix(s,vec4(.62,.08,.86,s.w*.5),clamp(em,0.,1.));
+  vec2 q=(frag-res*.5)/vec2(min(res.x,res.y*1.5)*.5,res.y*.36);
+  s.x*=1.-veil*.5*exp(-dot(q,q)*1.4);                                  // a dark oval behind the intro text
+  vec3 col=ramp(floor(s.x*9.+bay)/9.,s.y,s.z,s.w);
+  float rr=length(frag-res*.5)/length(res*.5);
+  col*=dim*(1.-.3*pow(rr,2.));
+  col=mix(vec3(.09,.071,.055),col,step(bay+.001,clamp(shown*2.2-rr*1.1,0.,1.)));   // dithered reveal from the centre
+  col+=(hash(dc+fract(time))-.5)*.02;
+  o=vec4(col,1);
+}`.replace('uniform vec2 res','float sm(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}\nuniform vec2 res');
+function program(vs,fs,names){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
+}
+const SK=['time','eye','sunH','LH','seed'];
+const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
+const MESH=program(VS_MESH,FS_MESH,['vp','model','L','mir','LAN',...SK]);
+const WATER=program(VS_MESH,FS_WATER,['vp','model','refl','rres','WK','LAN','wkA',...SK]);
+const PT=program(VS_PT,FS_PT,['vp','eye','psz','mir']);
+const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene']);
+const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges as it moves
+function target(w,h,filter){
+  const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  return{tex,fbo,rb,size(w,h){
+    gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);}};
+}
+const MAIN=target(0,0,gl.LINEAR),REFL=target(0,0,gl.LINEAR);   // the scene; the water's mirror, at the grid's own size
+let W,H_,D,px,sw,sh;
+function resize(){                       // re-lay out only; never lose the player's state here
+  W=innerWidth;H_=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(W*d);cv.height=Math.round(H_*d);px=cv.width/W;
+  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H_)/300)));
+  sw=Math.ceil(W/D);sh=Math.ceil(H_/D);
+  MAIN.size(sw*SS,sh*SS);REFL.size(sw,sh);
+}
+function vao(data,layout,idx,dyn){
+  const v=gl.createVertexArray();gl.bindVertexArray(v);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);
+  const per=layout.reduce((a,n)=>a+n,0);let off=0;
+  layout.forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,per*4,off);off+=n*4;});
+  let ib=null;if(idx){ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);}
+  gl.bindVertexArray(null);
+  return{v,b,ib,n:idx?idx.length:data.length/per};
+}
+const freeVao=m=>{if(!m)return;gl.deleteVertexArray(m.v);gl.deleteBuffer(m.b);if(m.ib)gl.deleteBuffer(m.ib);};
+
+/* ---------- shapes: flat-shaded triangles of position, normal, material ---------- */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];};
+function tri(R,a,b,c,mat,away){                            // the normal faces away from the point `away`
+  let n=norm(cross(sub(b,a),sub(c,a)));
+  if(away){const m=[(a[0]+b[0]+c[0])/3-away[0],(a[1]+b[1]+c[1])/3-away[1],(a[2]+b[2]+c[2])/3-away[2]];if(dot(n,m)<0)n=[-n[0],-n[1],-n[2]];}
+  for(const p of[a,b,c])R.push(p[0],p[1],p[2],n[0],n[1],n[2],mat);
+}
+const quad=(R,a,b,c,d,mat,away)=>{tri(R,a,b,c,mat,away);tri(R,a,c,d,mat,away);};
+function box(R,x,y,z,sx,sy,sz,ry,mat,rz=0){              // centred at x,y,z; turned by ry about y, then tilted by rz about its own length
+  const c=Math.cos(ry),s=Math.sin(ry),cz=Math.cos(rz),szn=Math.sin(rz);
+  const P=(a,b,d)=>{a*=sx/2;b*=sy/2;d*=sz/2;const a1=a*cz-b*szn,b1=a*szn+b*cz;return[x+a1*c+d*s,y+b1,z-a1*s+d*c];};
+  const C=[x,y,z],V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(v=>P(...v));
+  for(const f of[[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[3,2,6,7],[0,1,5,4]])quad(R,V[f[0]],V[f[1]],V[f[2]],V[f[3]],mat,C);
+}
+function cone(R,x,y,z,r0,r1,h,n,mat,a0=0){                // a frustum from radius r0 at y to r1 at y+h; r1 0 for a cone
+  const C=[x,y+h*.4,z];
+  for(let i=0;i<n;i++){const a=a0+i/n*TAU,b=a0+(i+1)/n*TAU;
+    const p0=[x+Math.cos(a)*r0,y,z+Math.sin(a)*r0],p1=[x+Math.cos(b)*r0,y,z+Math.sin(b)*r0];
+    if(r1>0){const q0=[x+Math.cos(a)*r1,y+h,z+Math.sin(a)*r1],q1=[x+Math.cos(b)*r1,y+h,z+Math.sin(b)*r1];quad(R,p0,p1,q1,q0,mat,C);tri(R,q0,q1,[x,y+h,z],mat,[x,y,z]);}
+    else tri(R,p0,p1,[x,y+h,z],mat,C);}
+}
+
+/* ---------- the world, in chunks made around the boat and dropped behind it ---------- */
+const CH=64,ST=2,NV=CH/ST+1,NG=NV+2;
+const lhCells=new Map(),LHC=380;                        // lighthouses: at most one in each 380 m square, on high ground, far apart
+function lighthouse(ci,cj){
+  const k=ci+','+cj;if(lhCells.has(k))return lhCells.get(k);
+  const rng=mul32(ci*92821+cj*68917+SEED*3+7);let r=null;
+  if(rng()<.8)for(let i=0;i<60&&!r;i++){
+    const x=(ci+.15+.7*rng())*LHC,z=(cj+.15+.7*rng())*LHC,h=H(x,z);
+    if(h>2.4&&h<11&&[0,1,2,3].every(a=>H(x+Math.cos(a*1.57)*4,z+Math.sin(a*1.57)*4)>1.4))r={x,z,y:h-.5,ph:rng()*TAU};
+  }
+  lhCells.set(k,r);return r;
+}
+function hut(R,B,win,x,z,ax,az,rng){                     // a hut on stilts at the water's edge, facing the water (ax, az), with a jetty
+  const ry=Math.atan2(ax,az),fl=1.7,w=3.2,dp=3;
+  const at=(f,s)=>[x+ax*f+az*s,z+az*f-ax*s];
+  for(const[f,s]of[[-1.3,-1.4],[-1.3,1.4],[1.3,-1.4],[1.3,1.4]]){const[px,pz]=at(f,s);box(R,px,(fl-1.8)/2-.2,pz,.22,fl+1.6,.22,ry,1);}
+  box(R,x,fl+.1,z,w+.6,.2,dp+.8,ry,1);                                  // the deck
+  box(R,x,fl+1.25,z,w,2.1,dp,ry,1);                                     // the walls
+  for(const s of[-1,1]){const[px,pz]=at(s*dp*.26,0);box(R,px,fl+2.65,pz,dp*.62,.16,w+.6,ry-Math.PI/2,5,-s*.5);}   // a pitched roof
+  const[wx,wz]=at(dp/2+.03,(rng()-.5)*1.2);box(R,wx,fl+1.35,wz,.7,.6,.06,ry,4);win.push([wx+ax*.4,fl+1.35,wz+az*.4]);   // the lit window
+  if(rng()<.5){const[wx2,wz2]=at(-dp/2-.03,(rng()-.5)*1.2);box(R,wx2,fl+1.35,wz2,.6,.55,.06,ry,4);win.push([wx2-ax*.4,fl+1.35,wz2-az*.4]);}
+  B.push([x,z,2.6]);
+  let len=6+rng()*8;while(len>3&&H(...at(dp/2+len,0))>-1.3)len-=1;      // a jetty out to deep enough water
+  if(len>3){const[jx,jz]=at(dp/2+len/2,0);box(R,jx,.95,jz,1.3,.14,len,ry,1);
+    for(let f=2;f<=len;f+=2.4)for(const s of[-.55,.55]){const[px,pz]=at(dp/2+f,s);box(R,px,-.3,pz,.18,2.5,.18,ry,1);}
+    for(let f=1;f<=len;f+=1.4){const[px,pz]=at(dp/2+f,0);B.push([px,pz,1.1]);}}
+}
+function makeChunk(ci,cj){
+  const x0=ci*CH,z0=cj*CH,G=new Float32Array(NG*NG);
+  for(let j=0;j<NG;j++)for(let i=0;i<NG;i++)G[j*NG+i]=H(x0+(i-1)*ST,z0+(j-1)*ST);
+  const V=[],I=[],id=new Int32Array(NV*NV).fill(-1);
+  const vid=(i,j)=>{const k=j*NV+i;if(id[k]<0){const g=(j+1)*NG+i+1,ax=G[g-1]-G[g+1],az=G[g-NG]-G[g+NG],l=Math.hypot(ax,2*ST,az);
+    id[k]=V.length/7;V.push(x0+i*ST,G[g],z0+j*ST,ax/l,2*ST/l,az/l,0);}return id[k];};
+  const hg=(i,j)=>G[(j+1)*NG+i+1];
+  let land=0;
+  for(let j=0;j<NV-1;j++)for(let i=0;i<NV-1;i++){
+    if(Math.max(hg(i,j),hg(i+1,j),hg(i,j+1),hg(i+1,j+1))<-1.6)continue;
+    const a=vid(i,j),b=vid(i+1,j),c=vid(i,j+1),d=vid(i+1,j+1);land++;
+    if((i+j)&1)I.push(a,c,b,b,c,d);else I.push(a,c,d,a,d,b);
+  }
+  const R=[],B=[],win=[],lamps=[],rng=mul32(ci*73856093^cj*19349663^SEED);
+  if(land>20){
+    /* trees, a few, in small clumps on gentle high ground */
+    for(let k=0;k<12;k++){const x=x0+rng()*CH,z=z0+rng()*CH,h=H(x,z),g=grad(x,z);
+      if(h<1.6||h>11||Math.hypot(...g)>.55||rng()<.45)continue;
+      for(let n=1+(rng()*3|0);n--;){const tx=x+(rng()-.5)*6,tz=z+(rng()-.5)*6,th=H(tx,tz);if(th<1.4)continue;
+        const s=.8+.5*rng();box(R,tx,th+.8*s,tz,.3,1.8*s,.3,rng(),1);cone(R,tx,th+1.2*s,tz,1.5*s,0,3.4*s,6,3,rng());cone(R,tx,th+2.9*s,tz,1.05*s,0,2.6*s,6,3,rng());}}
+    /* now and then a hut at the water's edge */
+    if(rng()<.55)for(let k=0;k<30;k++){const x=x0+4+rng()*(CH-8),z=z0+4+rng()*(CH-8),h=H(x,z);
+      if(h<-.5||h>.4||Math.hypot(x,z)<70)continue;
+      const g=grad(x,z),gl=Math.hypot(...g);if(gl<.05||gl>.7)continue;
+      hut(R,B,win,x,z,-g[0]/gl,-g[1]/gl,rng);break;}
+  }
+  /* a lighthouse, if one stands here */
+  for(let a=Math.floor(x0/LHC);a<=Math.floor((x0+CH)/LHC);a++)for(let b=Math.floor(z0/LHC);b<=Math.floor((z0+CH)/LHC);b++){
+    const l=lighthouse(a,b);if(!l||l.x<x0||l.x>=x0+CH||l.z<z0||l.z>=z0+CH)continue;
+    cone(R,l.x,l.y-1,l.z,2.6,2.8,1.6,8,5);
+    cone(R,l.x,l.y+.6,l.z,2,1.35,6,8,2);cone(R,l.x,l.y+6.6,l.z,1.35,1.3,2,8,5);cone(R,l.x,l.y+8.6,l.z,1.3,1,5.5,8,2);   // pale, with a dark band
+    cone(R,l.x,l.y+14.1,l.z,1.8,1.8,.3,8,5);cone(R,l.x,l.y+14.4,l.z,.8,.8,1.4,8,4);cone(R,l.x,l.y+15.8,l.z,1.15,0,1.3,8,5);
+    lamps.push([l.x,l.y+15.1,l.z]);B.push([l.x,l.z,3]);
+  }
+  return{ci,cj,t:I.length?vao(new Float32Array(V),[3,3,1],new Uint16Array(I)):null,r:R.length?vao(new Float32Array(R),[3,3,1]):null,B,win,lamps};
+}
+const chunks=new Map();
+function ensureChunks(all){
+  const ci0=Math.floor(Cam.x/CH),cj0=Math.floor(Cam.z/CH),RC=3;let made=0;
+  for(let r=0;r<=RC;r++)for(let j=cj0-r;j<=cj0+r;j++)for(let i=ci0-r;i<=ci0+r;i++){   // nearest first
+    if(Math.max(Math.abs(i-ci0),Math.abs(j-cj0))!==r)continue;
+    const k=i+','+j;if(!chunks.has(k)&&(all||made++<2))chunks.set(k,makeChunk(i,j));
+  }
+  for(const[k,c]of chunks)if(Math.abs(c.ci-ci0)>RC+1||Math.abs(c.cj-cj0)>RC+1){freeVao(c.t);freeVao(c.r);chunks.delete(k);}
+}
+const WATER_V=vao(new Float32Array((()=>{const E=420,a=[];for(const[x,z]of[[-E,-E],[E,-E],[E,E],[-E,-E],[E,E],[-E,E]])a.push(x,0,z,0,1,0,0);return a;})()),[3,3,1]);
+
+/* ---------- the boat: a small fast hull, a cabin, a crane on the stern with a lantern. Local: +z forward, y up, waterline at 0 ---------- */
+const BOAT=(()=>{const R=[],deck=.55,keel=-.38,O=[0,.1,0];
+  const out=[[-2.4,.82],[-1.2,.95],[0,.97],[1.1,.85],[2,.48],[2.65,0]];   // half-widths along the hull
+  const dy=z=>deck+.2*sm(.8,2.65,z);
+  for(let i=0;i<out.length-1;i++){const[z0,w0]=out[i],[z1,w1]=out[i+1];
+    for(const s of[-1,1]){
+      quad(R,[s*w0,dy(z0),z0],[s*w1,dy(z1),z1],[s*w1*.55,keel*.5,z1],[s*w0*.55,keel*.5,z0],2,[0,.2,(z0+z1)/2]);   // the sides, pale
+      quad(R,[s*w0*.55,keel*.5,z0],[s*w1*.55,keel*.5,z1],[0,keel,z1],[0,keel,z0],5,[0,.2,(z0+z1)/2]);
+      tri(R,[0,dy(z0)-.05,z0],[s*w0,dy(z0),z0],[s*w1,dy(z1),z1],2);tri(R,[0,dy(z0)-.05,z0],[s*w1,dy(z1),z1],[0,dy(z1)-.05,z1],2);   // the deck
+    }}
+  quad(R,[-.82,deck,-2.4],[.82,deck,-2.4],[.45,keel*.5,-2.4],[-.45,keel*.5,-2.4],2,[0,.2,0]);tri(R,[-.45,keel*.5,-2.4],[.45,keel*.5,-2.4],[0,keel,-2.4],5,[0,.2,0]);   // the transom
+  box(R,0,deck+.42,.35,1.15,.84,1.5,0,2);box(R,0,deck+.9,.35,1.3,.12,1.7,0,1);   // the cabin, and its roof
+  box(R,0,deck+.68,1.12,.9,.42,.06,0,5,0);                                     // its windscreen
+  box(R,0,deck+.95,-1.95,.16,1.9,.16,0,1);                                    // the crane: a post, an arm out over the stern
+  box(R,0,deck+1.95,-2.45,.12,.12,1.3,0,1);box(R,0,deck+1.62,-3,.03,.6,.03,0,5);
+  box(R,0,deck+1.2,-3,.22,.3,.22,0,4);                                        // the lantern
+  return vao(new Float32Array(R),[3,3,1]);})();
+const LANT=[0,.55+1.2,-3];
+
+/* ---------- sound: one key (D), a slow drone, wind and water. The water hisses with speed; a soft knock when a shore eases you off ---------- */
+const PAD=[0,1,.3,.12,.05,.02];
+const TONES=[146.83,220,293.66,329.63,369.99,440,554.37];   // D A D E F# A C#
+const Snd={ac:null,
+  init(){
+    if(this.ac)return;
+    const ac=this.ac=Calmwell.audio.context();
+    const master=Calmwell.audio.master(ac,{gain:.9,fade:3});
+    const verb=Calmwell.audio.reverb(ac,3.6,2.4),wet=ac.createGain();wet.gain.value=.55;verb.connect(wet).connect(master);
+    this.send=Calmwell.audio.level(ac,'effects');this.send.connect(verb);this.fx=master.effects;
+    Calmwell.audio.ambience(ac,master.ambient,{wind:.7,hum:[73.42,110],humLevel:.8});
+    const sr=ac.sampleRate,buf=ac.createBuffer(1,sr*4,sr),d=buf.getChannelData(0);let l=0;
+    for(let i=0;i<d.length;i++){l+=.3*((Math.random()*2-1)-l);d[i]=l*1.5;}
+    this.noise=buf;
+    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+    const hp=ac.createBiquadFilter();hp.type='bandpass';hp.Q.value=.6;hp.frequency.value=700;   // the hull through the water
+    const hg=ac.createGain();hg.gain.value=0;src.connect(hp).connect(hg).connect(master.ambient);
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;                // the wash, slowly breathing
+    const lg=ac.createGain();lg.gain.value=.03;src.connect(lp).connect(lg).connect(master.ambient);
+    const lfo=ac.createOscillator(),lfg=ac.createGain();lfo.frequency.value=.11;lfg.gain.value=.018;Calmwell.audio.krate(lg.gain);lfo.connect(lfg).connect(lg.gain);lfo.start();
+    src.start();this.hp=hp;this.hg=hg;
+    /* the music: long soft swells of the key's tones, one or two at a time, never on a beat */
+    const mus=ac.createGain(),mlp=ac.createBiquadFilter(),ms=ac.createGain(),mlv=Calmwell.audio.level(ac,'ambient');
+    mus.gain.setValueAtTime(0,ac.currentTime);mus.gain.linearRampToValueAtTime(1,ac.currentTime+10);
+    mlp.type='lowpass';mlp.frequency.value=1300;ms.gain.value=1.4;
+    mus.connect(mlp);mlp.connect(master.ambient);mlp.connect(ms);ms.connect(mlv).connect(verb);
+    this.mus=mus;this.next=ac.currentTime+1;
+    this.drone(73.42,0);
+    setInterval(()=>this.tick(),200);
+  },
+  drone(hz){                                            // the root, low and steady, breathing a little
+    const ac=this.ac,g=ac.createGain(),t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.022,t+8);
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.06;lg.gain.value=.008;Calmwell.audio.krate(g.gain);lfo.connect(lg).connect(g.gain);lfo.start();
+    g.connect(this.mus);Calmwell.audio.partials(ac,hz,[[1,1],[2,.5],[3,.18],[4,.08]],g,t,t+1e6,0);
+  },
+  tick(){
+    const ac=this.ac;if(ac.state!=='running'||ac.currentTime<this.next)return;
+    const t=ac.currentTime+.05,n=Math.random()<.35?2:1,dur=9+Math.random()*5;
+    for(let k=0;k<n;k++){const hz=TONES[Math.random()*TONES.length|0],s=t+k*(1.5+Math.random()*2);
+      const g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=(Math.random()-.5)*.8;
+      g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.016,s+dur*.4);g.gain.linearRampToValueAtTime(0,s+dur);
+      g.connect(p).connect(this.mus);Calmwell.audio.partials(ac,hz,PAD.map((a,h)=>[h,a]).slice(1),g,s,s+dur+.05,4);}
+    this.next=t+5+Math.random()*5;
+  },
+  update(spd){
+    const ac=this.ac;if(!ac)return;const t=ac.currentTime;
+    this.hp.frequency.setTargetAtTime(380+spd*70,t,.4);this.hg.gain.setTargetAtTime(spd*spd*.00045,t,.4);
+  },
+  knock(){                                              // a soft, muffled knock of the hull on sand
+    const ac=this.ac;if(!ac)return;const t=ac.currentTime+.01,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=this.noise;f.type='lowpass';f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(140,t+.4);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.5);
+    s.connect(f).connect(g);g.connect(this.fx);g.connect(this.send);s.start(t,Math.random()*2);s.stop(t+.55);
+  }
+};
+
+/* ---------- haptics: Vibration API; iOS Safari taps through a hidden switch ---------- */
+const Hap={on:true,lab:null,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p){if(!this.on)return;try{
+    if('vibrate' in navigator){navigator.vibrate(p);return;}
+    if(this.ios)this.tap();
+  }catch(e){}}
+};
+
+/* ---------- sailing: the stick says where to go; the boat turns toward it with weight, builds up speed, carries on when you let go,
+   and slides a little through turns. Shores are soft: they ease the boat off ---------- */
+const S={x:store.x,z:store.z,hd:store.h,vx:0,vz:0,w:0,roll:0,pitch:0,spd:0};
+if(H(S.x,S.z)>-1.4){S.x=S.z=0;}                         // never start aground
+const Cam={x:S.x,z:S.z};
+const now=()=>performance.now()/1000;
+const say=Calmwell.line(lineEl);
+let began=false,startT=0,inX=0,inY=0,pid=null,ax0=0,ay0=0,knockCd=0,saveT=0,moved=false;
+const keys=new Set();
+const WK=new Float32Array(NW*4);let wkI=0,wkT=0,bobT=0;
+function emit(x,z,a,t){WK.set([x,z,t,a],wkI*4);wkI=(wkI+1)%NW;}
+const MAXV=12,ACC=6.2;
+function step(dt,t){
+  let ix=0,iy=0;
+  if(began){
+    if(pid!==null){ix=inX;iy=inY;}
+    else{ix=(keys.has('r')?1:0)-(keys.has('l')?1:0);iy=(keys.has('u')?1:0)-(keys.has('d')?1:0);const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l;}}
+  }
+  const wx=-ix,wz=iy,mag=Math.min(1,Math.hypot(wx,wz));    // screen right is world -x, screen up is world +z
+  const fx=Math.sin(S.hd),fz=Math.cos(S.hd);
+  let vf=S.vx*fx+S.vz*fz,vs=S.vx*fz-S.vz*fx;
+  let tw=0,thrust=0;
+  if(mag>.08){
+    let da=Math.atan2(wx,wz)-S.hd;da=Math.atan2(Math.sin(da),Math.cos(da));
+    const wmax=.8+.09*Math.min(Math.abs(vf),MAXV);
+    tw=clamp(da*2.4,-wmax,wmax)*Math.min(1,mag*1.6);
+    thrust=ACC*mag*clamp(.25+.75*Math.cos(da),.15,1);         // full push only once it points the way you want
+  }
+  S.w+=(tw-S.w)*Math.min(1,dt*2.6);                          // turning has weight
+  S.hd+=S.w*dt;
+  vf+=(thrust-(.14*vf+.031*vf*Math.abs(vf)))*dt;             // builds up, carries on, settles slowly
+  vs-=vs*Math.min(1,dt*1.7);                                 // the keel: it slides a little through turns
+  const nfx=Math.sin(S.hd),nfz=Math.cos(S.hd);
+  S.vx=nfx*vf+nfz*vs;S.vz=nfz*vf-nfx*vs;
+  /* soft shores: the land pushes the boat back gently, and takes the speed that heads into it */
+  let push=0;
+  for(const[ox,oz]of[[0,0],[nfx*3,nfz*3],[-nfx*2.8,-nfz*2.8]]){
+    const px=S.x+ox,pz=S.z+oz,h=H(px,pz);if(h<-1.5)continue;
+    const g=grad(px,pz),gl=Math.hypot(...g)||1,nx=g[0]/gl,nz=g[1]/gl,k=sm(-1.5,.3,h);
+    const into=S.vx*nx+S.vz*nz;if(into>0){S.vx-=nx*into*Math.min(1,dt*8*k);S.vz-=nz*into*Math.min(1,dt*8*k);}
+    S.vx-=nx*k*9*dt;S.vz-=nz*k*9*dt;push=Math.max(push,k*Math.max(into,0));
+  }
+  for(const c of chunks.values())for(const b of c.B){                // huts, jetties, lighthouses
+    const dx=S.x-b[0],dz=S.z-b[1],d=Math.hypot(dx,dz),r=b[2]+1.2;
+    if(d<r&&d>1e-3){const k=1-d/r,nx=dx/d,nz=dz/d,into=-(S.vx*nx+S.vz*nz);
+      if(into>0){S.vx+=nx*into*Math.min(1,dt*8);S.vz+=nz*into*Math.min(1,dt*8);}S.vx+=nx*k*12*dt;S.vz+=nz*k*12*dt;push=Math.max(push,k*Math.max(into,0));}
+  }
+  knockCd-=dt;
+  if(push>1.2&&knockCd<0&&began){knockCd=1.2;Snd.knock();Hap.go(8);}
+  S.x+=S.vx*dt;S.z+=S.vz*dt;
+  S.spd=Math.hypot(S.vx,S.vz);
+  if(S.spd>.3)moved=true;
+  /* the lean into turns, the bow lifting with speed, and a gentle bob */
+  S.roll+=((still?0:clamp(-S.w*vf*.045,-.3,.3))-S.roll)*Math.min(1,dt*3);
+  S.pitch+=(-.05*sm(1,MAXV,vf)-.04*thrust/ACC*(1-sm(4,10,vf))-S.pitch)*Math.min(1,dt*2);
+  /* the wake: rings left along the way, which spread and cross into a V behind; when still, small rings as she bobs */
+  wkT-=dt;bobT-=dt;
+  if(S.spd>.8&&wkT<=0){wkT=.11;const sx=S.x-nfx*2.8,sz=S.z-nfz*2.8;emit(sx,sz,(still?.55:1)*Math.min(1,S.spd/7)*.55,t);}
+  else if(S.spd<=.8&&bobT<=0){bobT=1.6+Math.random();emit(S.x+(Math.random()-.5),S.z+(Math.random()-.5),.12,t);}
+  /* the camera: fixed angle and heading, following the boat, a little ahead of it */
+  const lx=S.x+S.vx*.35,lz=S.z+S.vz*.35;
+  Cam.x+=(lx-Cam.x)*Math.min(1,dt*2.5);Cam.z+=(lz-Cam.z)*Math.min(1,dt*2.5);
+  Snd.update(S.spd);
+  if(began&&moved&&(saveT-=dt)<0){saveT=4;keep();}
+}
+function keep(){store.x=+S.x.toFixed(1);store.z=+S.z.toFixed(1);store.h=+S.hd.toFixed(3);Calmwell.save('shoal',store);}
+addEventListener('pagehide',()=>{if(began)keep();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&began)keep();});
+
+/* ---------- drawing ---------- */
+function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=t/asp;m[5]=t;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m;}
+function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
+const ID=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+const FLIP=new Float32Array([1,0,0,0,0,-1,0,0,0,0,1,0,0,0,0,1]);
+function boatM(t){                                      // heading, then the lean and the bow's lift, riding the swell
+  const ch=Math.cos(S.hd),sh=Math.sin(S.hd),bob=still?0:.03*Math.sin(t*1.3),rl=S.roll+(still?0:.02*Math.sin(t*.9));
+  const cr=Math.cos(rl),sr=Math.sin(rl),cp=Math.cos(S.pitch+bob),sp=Math.sin(S.pitch+bob);
+  const X=[cr,sr,0],Y=[-sr*cp,cr*cp,sp],Z=[sr*sp,-cr*sp,cp];   // roll about z, then pitch about x, in the boat's frame
+  const rot=v=>[v[0]*ch+v[2]*sh,v[1],-v[0]*sh+v[2]*ch];
+  const x=rot(X),y=rot(Y),z=rot(Z);
+  const k=1.25;return new Float32Array([...x.map(a=>a*k),0,...y.map(a=>a*k),0,...z.map(a=>a*k),0,S.x,.05*Math.sin(t*1.1)*(still?0:1),S.z,1]);
+}
+const L=norm([.55,.32,.78]),SUNH=(()=>{const l=Math.hypot(.6,.8);return[.6/l,.8/l];})();
+const HALO=vao(new Float32Array(64*5),[4,1],null,true),HALOD=new Float32Array(64*5);
+let LHv=new Float32Array([0,0,-1,0]);
+function render(t){
+  const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(31*Math.PI/180)/asp),44*Math.PI/180,72*Math.PI/180),ty=Math.tan(fy/2);
+  const pit=(53+(fy*180/Math.PI-44)*.45)*Math.PI/180,dist=50;                // portrait screens look more steeply down, so the sky seen stays high
+  const tg=[Cam.x,0,Cam.z],e=[Cam.x,dist*Math.sin(pit),Cam.z-dist*Math.cos(pit)];
+  const f=norm(sub(tg,e)),r=norm(cross(f,[0,1,0])),u=cross(r,f);
+  const VP=mul(persp(fy,asp,1,900),look(e,r,u,f)),MV=mul(VP,FLIP),tt=t;
+  const BM=boatM(t),lp=[BM[0]*LANT[0]+BM[4]*LANT[1]+BM[8]*LANT[2]+BM[12],BM[1]*LANT[0]+BM[5]*LANT[1]+BM[9]*LANT[2]+BM[13],BM[2]*LANT[0]+BM[6]*LANT[1]+BM[10]*LANT[2]+BM[14]];
+  const LAN=[lp[0],lp[1],lp[2],.9+.1*Math.sin(t*7)*Math.sin(t*4.3)];
+  /* the nearest lighthouse, and its turning beam */
+  let best=null,bd=1e9;const a0=Math.floor(Cam.x/LHC),b0=Math.floor(Cam.z/LHC);
+  for(let a=a0-1;a<=a0+1;a++)for(let b=b0-1;b<=b0+1;b++){const l=lighthouse(a,b);if(!l)continue;const d=Math.hypot(l.x-Cam.x,l.z-Cam.z);if(d<bd){bd=d;best=l;}}
+  LHv=best?new Float32Array([best.x,best.z,best.y+15,(t*.45+best.ph)%TAU]):new Float32Array([0,0,-1,0]);
+  /* the halos: the lantern, lit windows, the lighthouses' lamps */
+  let nh=0;const addH=(p,s,a)=>{if(nh<64){HALOD.set([p[0],p[1],p[2],s,a],nh*5);nh++;}};
+  addH(lp,3.2,LAN[3]*.95);
+  for(const c of chunks.values()){for(const w of c.win)addH(w,2.4,.8);for(const l of c.lamps)addH(l,9,1);}
+  gl.bindBuffer(gl.ARRAY_BUFFER,HALO.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,HALOD,0,nh*5);
+  const setSK=P=>{gl.uniform1f(P.u.time,tt);gl.uniform3fv(P.u.eye,e);gl.uniform2fv(P.u.sunH,SUNH);gl.uniform4fv(P.u.LH,LHv);gl.uniform1ui(P.u.seed,SEED>>>0);};
+  const world=(vp,mir)=>{
+    gl.useProgram(MESH.p);gl.uniformMatrix4fv(MESH.u.vp,false,vp);gl.uniformMatrix4fv(MESH.u.model,false,ID);gl.uniform3fv(MESH.u.L,L);
+    gl.uniform1f(MESH.u.mir,mir);gl.uniform4fv(MESH.u.LAN,LAN);setSK(MESH);
+    for(const c of chunks.values()){
+      if(c.t){gl.bindVertexArray(c.t.v);gl.drawElements(gl.TRIANGLES,c.t.n,gl.UNSIGNED_SHORT,0);}
+      if(c.r){gl.bindVertexArray(c.r.v);gl.drawArrays(gl.TRIANGLES,0,c.r.n);}
+    }
+    gl.uniformMatrix4fv(MESH.u.model,false,BM);gl.bindVertexArray(BOAT.v);gl.drawArrays(gl.TRIANGLES,0,BOAT.n);
+  };
+  const halos=(vp,mir,scale)=>{
+    gl.depthMask(false);gl.useProgram(PT.p);gl.uniformMatrix4fv(PT.u.vp,false,vp);gl.uniform3fv(PT.u.eye,e);gl.uniform1f(PT.u.psz,scale/(2*ty));gl.uniform1f(PT.u.mir,mir);
+    gl.bindVertexArray(HALO.v);gl.drawArrays(gl.POINTS,0,nh);gl.depthMask(true);
+  };
+  /* the mirror: the sky the water reflects, and the world turned upside down about the water */
+  gl.bindFramebuffer(gl.FRAMEBUFFER,REFL.fbo);gl.viewport(0,0,sw,sh);
+  gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+  gl.bindVertexArray(null);gl.useProgram(SKY.p);
+  gl.uniform2f(SKY.u.sres,sw,sh);gl.uniform2f(SKY.u.tn,ty*asp,ty);gl.uniform3fv(SKY.u.cr,r);gl.uniform3fv(SKY.u.cu,u);gl.uniform3fv(SKY.u.cf,f);setSK(SKY);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.DEPTH_TEST);world(MV,1);halos(MV,1,sh);
+  /* the scene: the water, then everything above it */
+  gl.bindFramebuffer(gl.FRAMEBUFFER,MAIN.fbo);gl.viewport(0,0,sw*SS,sh*SS);gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(WATER.p);gl.uniformMatrix4fv(WATER.u.vp,false,VP);gl.uniformMatrix4fv(WATER.u.model,false,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,Cam.x,0,Cam.z,1]));
+  setSK(WATER);gl.uniform4fv(WATER.u.WK,WK);gl.uniform4fv(WATER.u.LAN,LAN);gl.uniform1f(WATER.u.wkA,still?.6:1);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,REFL.tex);gl.uniform1i(WATER.u.refl,0);gl.uniform2f(WATER.u.rres,sw*SS,sh*SS);
+  gl.bindVertexArray(WATER_V.v);gl.drawArrays(gl.TRIANGLES,0,WATER_V.n);
+  world(VP,0);halos(VP,0,sh*SS);
+  gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
+  /* to the screen, through the palette and the dither */
+  const veilV=began?Math.max(0,1-(t-startT)/1.4):1;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,MAIN.tex);
+  gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
+  gl.uniform1f(CP.u.shown,introT(t));gl.uniform1f(CP.u.dim,.82+.18*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+const T0=now(),introT=t=>still?1:Math.min(1,(t-T0)/2.4);
+
+/* ---------- input: a floating stick wherever the finger lands, as in Soar; push the way you want to go. WASD or arrows on a keyboard ---------- */
+const stick=$('#stick'),nub=$('#nub');
+const stickR=()=>Math.min(70,Math.min(W,H_)*.14);
+function moveStick(e){
+  let dx=e.clientX-ax0,dy=e.clientY-ay0;const r=stickR(),l=Math.hypot(dx,dy);
+  if(l>r){ax0+=dx*(1-r/l);ay0+=dy*(1-r/l);dx*=r/l;dy*=r/l;}           // the stick follows a finger that goes past its edge
+  const m=Math.hypot(dx,dy)/r,dead=.12,s=m<dead?0:sm(0,1,(m-dead)/(1-dead))/Math.max(m,1e-6);
+  inX=dx/r*s;inY=-dy/r*s;
+  Object.assign(stick.style,{width:2*r+'px',height:2*r+'px',transform:`translate(${ax0-r}px,${ay0-r}px)`});
+  nub.style.transform=`translate(${ax0+dx}px,${ay0+dy}px)`;
+}
+cv.addEventListener('pointerdown',e=>{
+  if(!began||pid!==null||e.button>0)return;
+  pid=e.pointerId;ax0=e.clientX;ay0=e.clientY;
+  try{cv.setPointerCapture(pid);}catch(_){}moveStick(e);document.body.classList.add('steer');
+});
+cv.addEventListener('pointermove',e=>{if(e.pointerId===pid)moveStick(e);});
+const release=e=>{if(e.pointerId!==pid)return;pid=null;inX=inY=0;document.body.classList.remove('steer');};
+cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+const KEY={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
+addEventListener('keydown',e=>{const k=KEY[e.code];if(k&&began){keys.add(k);e.preventDefault();}});
+addEventListener('keyup',e=>{const k=KEY[e.code];if(k)keys.delete(k);});
+addEventListener('blur',()=>keys.clear());
+
+/* ---------- shared UI ---------- */
+Calmwell.menu($('#cog'),{app:'shoal',hap:Hap});
+Calmwell.panel($('#howB'),$('#how'));
+Calmwell.homeTitle($('#brand'),()=>{if(began)keep();});
+const touch=matchMedia('(pointer:coarse)').matches;
+$('#go').onclick=()=>{
+  try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
+  began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');keep();
+  say(tr(touch?'say.touch':'say.keys'));
+};
+
+let last=now();
+function frame(){
+  const t=now(),dt=Math.min(.05,t-last);last=t;
+  step(dt,t);ensureChunks(false);render(t);
+  requestAnimationFrame(frame);
+}
+resize();addEventListener('resize',resize);ensureChunks(true);
+if(debug)window.__shoal={S,Cam,H,step,render,chunks,ensureChunks,lighthouse,begin:()=>$('#go').click(),
+  set:(x,y,p)=>{inX=x;inY=y;pid=p??null;},tp:(x,z)=>{S.x=Cam.x=x;S.z=Cam.z=z;S.vx=S.vz=0;ensureChunks(true);}};
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
