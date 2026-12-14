@@ -30,6 +30,7 @@ Featured games first, in launcher order, then the rest.
 | Threads | Puzzles | Connect pairs of lights and cover every square. |
 | Breakout | Puzzles | An endless, unhurried brick breaker. |
 | Shoal | Experience | Sail a small boat between endless islets at dusk, over a mirror sea (prototype). |
+| Shire | Experience | Walk a snowy valley on a winter night, between dark woods and lit windows (environment prototype). |
 
 ## Start a new game
 
@@ -95,7 +96,7 @@ If the screen or a button already shows it (a muted icon, a filled dot, a new bo
 
 Text and fine detail (clue numbers, notes, stars) may be drawn sharp on top, often on a second canvas.
 
-**3D scenes** (Soar, Umbra, Shore, Shoal) render the world into the coarse grid and map its brightness through a palette ramp (night, plum or ember, glow, cream; Shore has a pair of ramps for each island archetype, plus fixed ember and violet ramps for glyphs and fire) with fewer, more visible dither steps. The shell around them is the same.
+**3D scenes** (Soar, Umbra, Shore, Shoal, Shire) render the world into the coarse grid and map its brightness through a palette ramp (night, plum or ember, glow, cream; Shore has a pair of ramps for each island archetype, plus fixed ember and violet ramps for glyphs and fire; Shire leaves the warm palette for sepia, olive and frost, with candlelight the only warm colour) with fewer, more visible dither steps. The shell around them is the same.
 
 The launcher logo is the mark: the same fog gathered into a round, slowly breathing field on a dark ground. It lives in the shader in `src/index.html`.
 

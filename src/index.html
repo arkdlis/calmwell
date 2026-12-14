@@ -146,6 +146,7 @@ const GAMES=[
  {id:'soar',m:12,zoom:1,path:'soar/'},
  {id:'shore',m:14,zoom:1,path:'shore/'},
  {id:'shoal',m:15,zoom:1,path:'shoal/'},
+ {id:'shire',m:16,zoom:1,path:'shire/'},
  {id:'mandala',m:8,zoom:1,path:'mandala/'},
  {id:'ripples',m:6,zoom:1,path:'ripples/'},
  {id:'duets',m:9,zoom:1,path:'duets/'},
@@ -170,7 +171,7 @@ const CATS=[
  {id:'featured',g:['breath','shore','soar','loom','ripples','umbra','grove']},
  {id:'music',g:['loom','mandala','ripples','duets','resonance']},
  {id:'puzzles',g:['umbra','grove','nonogram','sweeper','chain','threads','breakout']},
- {id:'experiences',g:['breath','shore','soar','shoal']}
+ {id:'experiences',g:['breath','shore','soar','shoal','shire']}
 ];
 const SEQ=CATS.flatMap((c,ci)=>c.g.map((id,k)=>({c:ci,k,g:gi(id)})));   // every stop of the loop: category, place in it, game
 const L=SEQ.length;
@@ -197,6 +198,7 @@ const GLYPH={
  13:`<path d="M3.5 17.5 8 10.5l5.500 3L16 6.500M8 10.500 6.500 4.500" opacity=".6"/>${dot(3.5,17.5,1.5)}${dot(8,10.5,1.8)}${dot(13.5,13.5,1.5)}${dot(6.5,4.5,1.2)}<path d="M16 2.2c.4 2.9 1.400 3.900 4.300 4.300-2.900.4-3.900 1.400-4.300 4.300-.4-2.900-1.400-3.900-4.300-4.300 2.900-.4 3.9-1.400 4.3-4.300z" fill="currentColor" stroke="none"/>${dot(20,18,.8)}`,
  14:`<path d="M2.5 17h19M4.5 20h5M14 20h4.5"/><path d="M4.5 17a3.5 3.5 0 0 1 7 0" opacity=".55"/><path d="M12.5 17v-3h2.5v-2h2V5.5h1.2V12h1.3v5" stroke-linejoin="round"/>${dot(9,9.5,.9)}`,
  15:`<path d="M12 4.5c1.6 1.6 2.2 3.6 2.2 6.2V16H9.8v-5.3c0-2.6.6-4.6 2.2-6.2z" stroke-linejoin="round"/><path d="M12 17.8 7 22M12 17.8l5 4.2" opacity=".55"/>${dot(12,17.6,1.1)}<path d="M2.5 7.5c1.2-.8 2.4-.8 3.6 0M17.9 6c1.2-.8 2.4-.8 3.6 0" opacity=".45"/>`,
+ 16:`<path d="M3 20h18" opacity=".55"/><path d="M4.5 20v-6.5L9 10l4.5 3.5V20" stroke-linejoin="round"/><path d="M18 5l-2.6 5h1.6l-2.6 5h7.2l-2.6-5h1.6z" stroke-linejoin="round" opacity=".7"/><path d="M18 15v5" opacity=".7"/>${dot(9,15.5,1.1)}`,
  11:`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" opacity=".45"/><path d="M12 3v1.8M21 12h-1.8M12 21v-1.8M3 12h1.8M15.2 8.8l2.4-2.4"/>${dot(12,12,1.3)}`
 };
 let tiles=[];
@@ -848,14 +850,72 @@ vec3 m15(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   pic=mix(pic,nRamp(.45),step(bay+.001,mi));
   return mix(col,pic,step(bay+.001,edge));
 }
+/* 16 Shire: a snowy valley at night, seen from high above and drifting slowly down the road. Black pines throw long moon shadows,
+   the lit windows of the farms glow, fog banks pass, and a dark figure stands on the road. Sepia snow, olive murk, as in the game */
+vec3 hRamp(float v,float m){   // sepia light and olive murk, the game's own ramps
+  vec3 A[6]=vec3[6](vec3(.03,.024,.02),vec3(.085,.064,.044),vec3(.2,.155,.1),vec3(.42,.34,.22),vec3(.66,.57,.41),vec3(.87,.81,.67));
+  vec3 B[6]=vec3[6](vec3(.026,.026,.02),vec3(.068,.066,.046),vec3(.16,.155,.1),vec3(.32,.31,.2),vec3(.53,.51,.37),vec3(.76,.75,.62));
+  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
+  return mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),clamp(m,0.,1.));}
+float shireR(float y){return .22*sin(y*2.1+.6)+.08*sin(y*4.7+1.3);}   // the road's line across the valley
+float shirePine(vec2 p,float cs,out float sh){                           // the nearest pine's crown (<0 inside) and its shadow
+  vec2 ci=floor(p/cs);float d=9.;sh=9.;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=ci+vec2(i,j),h=vec2(hash(c),hash(c+7.1));
+    vec2 o=(c+.5+(h-.5)*.7)*cs;float far=abs(o.x-shireR(o.y));
+    if(hash(c+3.3)>smoothstep(.2,.55,far)*(.55+.45*noise(o*3.))*.95)continue;   // forest away from the road, glades within it
+    float r=cs*(.32+.22*h.x),a=atan(p.y-o.y,p.x-o.x),w=1.+.18*sin(a*7.+h.y*6.);
+    d=min(d,length(p-o)-r*w);
+    vec2 sq=p-o-vec2(.75,.55)*r*1.6;sh=min(sh,length(sq*vec2(.8,1.25))-r*1.15);}
+  return d;}
+vec3 m16(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  vec2 fr=u/vec2(1.5,1.08);
+  float edge=1.-smoothstep(.72,1.04,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25));
+  if(edge<=0.)return col;
+  vec2 q=vec2(u.x,u.y-t*.035);                                            // the world, drifting by below
+  float rx=shireR(q.y),rd=q.x-rx;
+  float v=.5+.1*noise(q*4.)-.06*noise(q*11.),m=.15;                       // moonlit snow
+  float road=smoothstep(.075,.05,abs(rd));v-=.1*road;                     // the road, two dark ruts
+  v-=.16*smoothstep(.012,.003,abs(abs(rd)-.028))*road;
+  float sh,pd=shirePine(q,.13,sh);
+  v=mix(v,.13,smoothstep(.01,-.01,sh)*.85);m=mix(m,.6,smoothstep(.01,-.01,sh));
+  /* farms along the road, a lit window toward it */
+  float per=1.05,k=floor((q.y+.3)/per),side=mod(k,2.)*2.-1.;
+  vec2 hc=vec2(shireR(k*per)+side*.21,k*per),hp=q-hc;
+  float hb=sdBox(hp,vec2(.075,.048));
+  vec2 hs=hp-vec2(.07,.055);float hsh=sdBox(hs,vec2(.07,.045));
+  if(hsh<0.&&hb>0.)v=mix(v,.13,.8);
+  if(pd<0.){v=.07+.07*step(.62,noise(q*40.));m=.7;}                     // black crowns, a little snow on the boughs
+  if(hb<0.)v=hp.y<0.?.68:.42,m=.1;                                        // the roof, deep in snow: lit and shaded halves
+  if(abs(hb)<e*1.1)v=.1;
+  /* fog banks passing over */
+  float fb=smoothstep(.45,.8,noise(q*1.6+vec2(t*.05,0.))*.7+noise(q*3.7-vec2(0.,t*.03))*.3);
+  v=mix(v,.34,fb*.55);m=mix(m,.8,fb*.6);
+  float mi=smoothstep(.45,1.02,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25));
+  v=mix(v,.2,mi*.8);m=mix(m,.9,mi);
+  vec3 pic=hRamp(floor(v*9.+bay)/9.,m);
+  /* the window, and its warmth on the snow */
+  vec2 wq=hp-vec2(-side*.085,0.);float wd=length(wq);
+  pic+=GLOW*.55*exp(-wd*wd/.004)*(1.-fb*.6)*step(bay+.001,.85);
+  pic=mix(pic,WGOLD,step(wd,e*1.3));
+  /* the figure on the road, now and then */
+  float fy=.62+.12*sin(t*.05),fa=smoothstep(.2,.5,sin(t*.21+1.))*(1.-fb);
+  vec2 fp=u-vec2(shireR(fy-t*.035),fy);
+  float fig=step(length(fp*vec2(1.,1.3)),max(.012,e*1.5));
+  float fsh=step(length((fp-vec2(.035,.03))*vec2(1.,2.2)),.022);
+  pic=mix(pic,pic*.55,fsh*fa*step(bay+.001,.9));pic=mix(pic,vec3(.025,.02,.018),fig*step(bay+.001,fa));
+  /* snow falling */
+  vec2 sg=(u+vec2(t*.02,-t*.09))*24.,si=floor(sg);
+  pic=mix(pic,vec3(.62,.6,.55),step(.97,hash(si))*step(length(fract(sg)-.5-.2*(hash(si+1.)-.5)),.09));
+  return mix(col,pic,step(bay+.001,edge));
+}
 vec3 motif(float id,vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   if(id<.5)return m0(u,e,t,F,col,bay,dc);if(id<1.5)return m1(u,e,t,F,col,bay,dc);if(id<2.5)return m2(u,e,t,F,col,bay,dc);
   if(id<3.5)return m3(u,e,t,F,col,bay,dc);if(id<4.5)return m4(u,e,t,F,col,bay,dc);if(id<5.5)return m5(u,e,t,F,col,bay,dc);
   if(id<6.5)return m6(u,e,t,F,col,bay,dc);if(id<7.5)return m7(u,e,t,F,col,bay,dc);if(id<8.5)return m8(u,e,t,F,col,bay,dc);
   if(id<9.5)return m9(u,e,t,F,col,bay,dc);if(id<10.5)return m10(u,e,t,F,col,bay,dc);if(id<11.5)return m11(u,e,t,F,col,bay,dc);
   if(id<12.5)return m12(u,e,t,F,col,bay,dc);if(id<13.5)return m13(u,e,t,F,col,bay,dc);
-  if(id<14.5)return m14(u,e,t,F,col,bay,dc);
-  return m15(u,e,t,F,col,bay,dc);
+  if(id<14.5)return m14(u,e,t,F,col,bay,dc);if(id<15.5)return m15(u,e,t,F,col,bay,dc);
+  return m16(u,e,t,F,col,bay,dc);
 }
 
 void main(){
