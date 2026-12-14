@@ -4,7 +4,7 @@ Fun hobby project: prototype minigames/apps from a fictional therapy company. HT
 
 - Code quality: "good enough"; don't over-engineer or add tooling unprompted.
 - Tools are managed with mise (Node via `mise.toml`, once added); serve locally with `npx serve`.
-- Feedback and planned work live in `docs/Feedback.md` (the owner's notes). Unconfirmed bugs are listed in `docs/bugs.md`; remove an entry once fixed or ruled out.
+- Unconfirmed bugs are listed in `docs/bugs.md`; remove an entry once fixed or ruled out.
 
 ## Docs
 

@@ -1,6 +1,6 @@
 # Backlog
 
-The plan for the playtest notes in [Feedback.md](Feedback.md). Feedback.md stays as written; progress is tracked here.
+
 
 ## How to run it
 
@@ -71,7 +71,7 @@ Shared to all: no stats left on the intro, and no "Reset progress" in the menu w
 
 ## Step 4: launcher (Prototype, then Solo)
 
-- [ ] **Room to grow the library** (L). Built; waiting for your check on a tablet and a phone.
+- [x] **Room to grow the library** (L). Built; waiting for your check on a tablet and a phone.
   - A line of categories over the tile row: Featured (Breath, Loom, Ripples, Soar, Grove, Umbra, Nonogram, Sweeper), Music, Puzzles, Arcade. The row shows one category at a time; no menu, no "All".
   - Arrows and swipe run through all categories as one loop, moving on to the next category at the end of a row; ↑ ↓ change category. The kind above the name links from Featured to the game's own category.
   - Breath keeps the Practice kind but has no category of its own, only Featured. The launcher remembers the last game and category.
@@ -99,13 +99,4 @@ In suggested order. Each starts with a short written (in chat) spec you approve.
 - [x] **Message audit** (M): a table of every in-game message with keep, reword or drop. You approve it, then it's applied.
 - [x] **Copy and Polish review** (M–L): descriptions, How to play and labels, rewritten to sound natural in Polish. Review as an English / Polish table before applying.
 
-## Step 7: experiments and research
 
-- [ ] **Breath visual** (Prototype, M): a few alternatives for the central light.
-- [ ] **Resonance and Duets clarity** (scope first): both can confuse a new player. Watch someone try them before changing anything.
-
-### Yours to do (no agent needed)
-
-- [ ] **Breath:** full sessions with real users. Are the plans right? Is the sound distracting? With eyes closed, is any instruction missed?
-- [ ] **Grove:** play several journeys before and after each step 5 change.
-- [ ] Listen to Loom, Duets and Mandala sound changes on a tablet and a phone.
