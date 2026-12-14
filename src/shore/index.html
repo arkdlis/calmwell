@@ -1042,11 +1042,11 @@ out float vA;
 void main(){int i=int(aC.w+.5);vec3 D=CS[i].xyz,R=normalize(vec3(-D.z,0.,D.x)),U=cross(R,D);
   float ph=float(gl_VertexID)*1.7,a=.06*sin(time*.4+float(i)*2.);             // ember-tinted, each star flickering on its own, the shape swaying a little
   vec2 l=mat2(cos(a),sin(a),-sin(a),cos(a))*aC.xy+.012*vec2(sin(time*.9+ph),cos(time*.7+ph*1.3));
-  vA=CS[i].w*aC.z*(.7+.3*sin(time*3.1+ph*2.3)*sin(time*1.7+ph));
-  gl_Position=vp*vec4(eye+(D+(R*l.x+U*l.y)*.5)*1500.,1);gl_PointSize=clamp(psz*(1.+.8*aC.z),3.,8.);}`;
+  vA=CS[i].w*aC.z*(.85+.15*sin(time*3.1+ph*2.3)*sin(time*1.7+ph));
+  gl_Position=vp*vec4(eye+(D+(R*l.x+U*l.y)*.5)*1500.,1);gl_PointSize=clamp(psz*(1.6+aC.z),5.,11.);}`;
 const FS_CS=HEAD+`
 in float vA;out vec4 o;
-void main(){vec2 q=gl_PointCoord*2.-1.;if(dot(q,q)>1.||vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.84,0.,.22,1);}`;
+void main(){vec2 q=gl_PointCoord*2.-1.;if(dot(q,q)>1.||vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.8,0.,0.,1);}`;
 const FS_COMP=HEAD+`
 uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time,dk;uniform vec3 pv,RA[6],RB[6],RD[6],RE[6],CN[6];uniform sampler2D scene;out vec4 o;
 vec3 ramp(float v,float m,float c,float g,float fi){    // RA, RB: the archetype's light and shade, turning to RD, RE at dusk (dk); E: the glyphs' ember; F: violet fire; CN: the archetype's night, rising to its ending's light
@@ -1182,7 +1182,7 @@ function show(island){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   S.x=I.beach.x;S.z=I.beach.z;S.y=sample(I.H,S.x,S.z)+EYE;S.vx=S.vz=0;
-  S.yaw=I.seaYaw;S.pitch=began?-.04:.02;turnTo=null;lastFindT=now();Cn.t=-99;Cn.used=false;               // a new island: you stand facing the sea, and turn yourself
+  S.yaw=I.seaYaw;S.pitch=began?-.04:.02;turnTo=null;lastFindT=now();Cn.a=0;               // a new island: you stand facing the sea, and turn yourself
 }
 
 /* ---------- sound: the sea on the shore, the island's wind, your steps ---------- */
@@ -1248,7 +1248,7 @@ const Snd={ac:null,
   /* a constellation coming into view: a faint glassy shimmer, high above the glyph's own note */
   star(f,pan){
     const ac=this.ac;if(!ac||ac.state!=='running')return;
-    const t=ac.currentTime+.02,out=ac.createGain(),p=ac.createStereoPanner();out.gain.value=.026;p.pan.value=pan;
+    const t=ac.currentTime+.02,out=ac.createGain(),p=ac.createStereoPanner();out.gain.value=.012;p.pan.value=pan;
     out.connect(p);p.connect(this.fx);p.connect(this.vin);
     [[2,1,3.2,0],[3,.55,2.6,.16],[4,.35,2.2,.32]].forEach(([r,a,d,dl])=>{const o=ac.createOscillator(),g=ac.createGain();
       o.frequency.value=f*r;o.detune.value=(Math.random()-.5)*6;const s=t+dl;
@@ -1287,7 +1287,7 @@ const S={x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0};
 let veilV=1,began=false,startT=0,turnTo=null,stride=0,foot=1,shownV=0,regen=false;
 /* play: glyphs found, the sunset step (eased), standing still, the gust */
 let found=0,complete=0,duskV=0,duskT=0,poemI=0,restT=0,rest=0,sndT=0,lastFindT=0,fovV=1,uiWake=false;
-const Cn={t:-99,used:false,heard:new Set()};             // the constellations: once each time you stand still, at night, looking up
+const Cn={a:0,heard:new Set()};                            // the constellations: how far in they are, and those chimed since
 const St={v:0,on:false,t0:0,next:0};                       // the sand storm on the dunes: now and then, for half a minute, never near dusk
 const drift=new Float32Array(3),Gu={on:false,front:-999,dx:1,dz:0,amt:0,next:0},GSPEED=64;
 const DUSK=[                                   // sun height, sunlight, cool, glow, sky, stars, aurora, red dusk
@@ -1459,16 +1459,16 @@ function play(dt,t,mx,my){
   eagle(dt,t,still?0:t);
   if(I.kind==='mills')for(let k=0;k<5;k++)SR[k*4+2]=.75;                // wisps of dust aloft, faint
   for(let i=0;i<6;i++)if(TCH[i*4+1])TCH[i*4+3]=(.5+.5*night)*(.88+.12*Math.sin(t*9+i*2.1)*Math.sin(t*5.3+i));   // the braziers burn brighter as it darkens
-  /* the constellations: stand still at night and look up, and the glyphs still waiting show in the stars, briefly */
+  /* the constellations: stand still at night, and the glyphs still waiting show in the stars until you walk on */
   const starsOn=sm(.15,.7,k[5]);
-  if(moving){Cn.used=false;}
-  else if(!Cn.used&&began&&starsOn>0&&rest>.8&&S.pitch>.28&&found<5&&!regen){Cn.used=true;Cn.t=t;Cn.heard.clear();}
-  const ce=sm(0,2.5,t-Cn.t)*(1-sm(8,12,t-Cn.t))*starsOn;
+  Cn.a=clamp(Cn.a+(restT>=6&&found<5&&!regen?dt/2:-dt),0,1);          // in after 6 s of standing, out in a second
+  if(!Cn.a)Cn.heard.clear();
+  const ce=sm(0,1,Cn.a)*starsOn;
   const cf=[Math.sin(S.yaw)*Math.cos(S.pitch),Math.sin(S.pitch),Math.cos(S.yaw)*Math.cos(S.pitch)];
   for(const g of I.glyphs){const i=g.i*4;
     if(g.found||ce<=0){CS[i+3]=0;continue;}
     const dx=g.x-S.x,dz=g.z-S.z,dh=Math.hypot(dx,dz)||1,e=.22+.48*sm(140,12,dh),ce2=Math.cos(e);   // higher the nearer it is
-    const D=[dx/dh*ce2,Math.sin(e),dz/dh*ce2];CS.set([...D,ce*(g.shy?.6:.85)],i);
+    const D=[dx/dh*ce2,Math.sin(e),dz/dh*ce2];CS.set([...D,ce*(g.shy?.75:1)],i);
     if(ce>.35&&!Cn.heard.has(g.i)&&D[0]*cf[0]+D[1]*cf[1]+D[2]*cf[2]>Math.cos(Math.min(fovH,fovV)*.42)){
       Cn.heard.add(g.i);Snd.star(g.f,clamp((-dx*Math.cos(S.yaw)+dz*Math.sin(S.yaw))/dh,-1,1)*.6);}
   }

@@ -98,7 +98,7 @@ Each glyph found makes the next one harder (fewer to hear, more found ones answe
 
 - **The gust is faintly lit** after dark: a pale band crossing the land, and the dust in it glimmers as it passes you. Subtle, never sparkling.
 - **The bells** of found glyphs and the ember glow of waiting ones stand out more.
-- **Constellations:** at night, stand still and look up, and each glyph still waiting appears briefly as faint stars in its shape, in its direction, higher in the sky the nearer it is. Their stars are tinted ember, flicker each on its own and sway a little, so an attentive eye tells them from the real stars. Each comes with a soft glassy chime as it enters your view. Once each time you stand still; walk and stop again to see them again.
+- **Constellations:** at night, after you have stood still for 6 seconds, each glyph still waiting appears as amber stars in its shape, in its direction, higher in the sky the nearer it is. The strong amber, unlike any real star, is meant to be noticed without being told. They flicker and sway a little, stay as long as you stand, and go when you walk on. Each comes with a soft glassy chime the first time it enters your view.
 
 ## Standing still
 
