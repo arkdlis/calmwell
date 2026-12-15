@@ -118,6 +118,7 @@ const COMMON = { en: {
   begin: 'Begin', how: 'How to play', close: 'Close', done: 'Done', back: 'Back to launcher',
   sound: 'Sound', muted: 'Muted', hap: 'Haptics', noHap: 'No haptics', soundTitle: 'Sound on or off', hapTitle: 'Vibration feedback',
   settings: 'Settings', effects: 'Effects', ambient: 'Ambient', language: 'Language',
+  fullOn: 'Fullscreen', fullOff: 'Exit fullscreen',
   pixels: 'Pixel size', coarse: 'Coarse', medium: 'Medium', fine: 'Fine',
   resetAll: 'Reset saved progress', resetNote: 'Deletes progress and settings for every Calmwell game on this device.',
   resetDone: 'Done. Every game starts fresh.', resetNone: 'Nothing was saved yet.',
@@ -164,6 +165,7 @@ const COMMON_PL = {
   begin: 'Zacznij', how: 'Jak grać', close: 'Zamknij', done: 'Gotowe', back: 'Wróć do listy gier',
   sound: 'Dźwięk', muted: 'Wyciszono', hap: 'Wibracje', noHap: 'Bez wibracji', soundTitle: 'Włącz lub wyłącz dźwięk', hapTitle: 'Wibracje przy dotyku',
   settings: 'Ustawienia', effects: 'Efekty', ambient: 'Tło', language: 'Język',
+  fullOn: 'Pełny ekran', fullOff: 'Zamknij pełny ekran',
   pixels: 'Rozmiar pikseli', coarse: 'Grube', medium: 'Średnie', fine: 'Drobne',
   resetAll: 'Zresetuj zapisany postęp', resetNote: 'Usuwa postęp i ustawienia wszystkich gier Calmwell na tym urządzeniu.',
   resetDone: 'Gotowe. Wszystkie gry zaczną od nowa.', resetNone: 'Nic jeszcze nie zapisano.',
@@ -398,9 +400,11 @@ const ICON = {
   sound: svg('<path d="M3 7.5h3l4-3.5v12l-4-3.5H3zM13 7.5a3.5 3.5 0 0 1 0 5M15 5a7 7 0 0 1 0 10"/>'),
   muted: svg('<path d="M3 7.5h3l4-3.5v12l-4-3.5H3zM13 8l4 4M17 8l-4 4"/>'),
   hap: svg('<path d="M7 3h6v14H7zM4 7v6M1.5 8.5v3M16 7v6M18.5 8.5v3"/>'),
-  noHap: svg('<path d="M7 3h6v14H7zM3 17 17 3"/>')
+  noHap: svg('<path d="M7 3h6v14H7zM3 17 17 3"/>'),
+  full: svg('<path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/>'),
+  unfull: svg('<path d="M8 3v5H3M17 8h-5V3M12 17v-5h5M3 12h5v5"/>')
 };
-/* Order: haptics, sound, volumes, language, pixels, reset. Options:
+/* Order: fullscreen (where the browser allows it: not on iPhones), haptics, sound, volumes, language, pixels, reset. Options:
    app: this game's save; "Reset progress" shows once it exists, and the second tap clears it and reloads.
    Leave it out when the game saves nothing.
    reset: replaces clearing the whole save (a game that keeps some options). all: true = reset everything (launcher).
@@ -417,6 +421,13 @@ function menu(btn, { app, reset: custom, all, hap, pixel, onMute, onToggle, onTo
   const button = (parent, click) => { const b = el('button', '', parent); b.type = 'button'; b.onclick = click; return b; };
   const toggle = (b, icon, label, on) => { b.innerHTML = ICON[icon] + '<span></span>'; b.lastChild.textContent = label; b.setAttribute('aria-pressed', String(on)); };
 
+  const doc = document, root = doc.documentElement;
+  const fsEl = () => doc.fullscreenElement || doc.webkitFullscreenElement;
+  const fullB = button(box, () => {
+    if (fsEl()) (doc.exitFullscreen || doc.webkitExitFullscreen)?.call(doc);
+    else { const r = (root.requestFullscreen || root.webkitRequestFullscreen)?.call(root); r?.catch?.(() => {}); }
+  });
+  fullB.hidden = !(doc.fullscreenEnabled || doc.webkitFullscreenEnabled);
   const hapB = button(box, () => { set({ hap: !settings.hap }); if (settings.hap) { if (hap) hap.go(10); else navigator.vibrate?.(10); } });
   hapB.hidden = !(hap ? hap.ok() : 'vibrate' in navigator);
   hapB.title = T('hapTitle');
@@ -448,6 +459,7 @@ function menu(btn, { app, reset: custom, all, hap, pixel, onMute, onToggle, onTo
   };
   const paint = () => {
     if (hap) hap.on = !!settings.hap;
+    toggle(fullB, fsEl() ? 'unfull' : 'full', T(fsEl() ? 'fullOff' : 'fullOn'), !!fsEl());
     toggle(hapB, settings.hap ? 'hap' : 'noHap', T(settings.hap ? 'hap' : 'noHap'), !!settings.hap);
     toggle(sndB, settings.muted ? 'muted' : 'sound', T(settings.muted ? 'muted' : 'sound'), !settings.muted);
     sndB.title = T('soundTitle');
@@ -478,6 +490,7 @@ function menu(btn, { app, reset: custom, all, hap, pixel, onMute, onToggle, onTo
   /* while it is open, keys stay here: no game shortcuts behind it */
   addEventListener('keydown', e => { if (box.hidden) return; e.stopPropagation(); if (e.key === 'Escape') { open(false); btn.focus(); } }, true);
   on(paint); paint();
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(ev, paint);
   return open;
 }
 

@@ -131,7 +131,7 @@ IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and control
 - **Launcher:** logo intro, then a line of categories (Featured, Music, Puzzles, Experiences) and the tile row of the current one, over a living preview, with kind, name, description and Enter. Browsing runs through all categories as one loop; from Featured the kind links to the game's own category. It remembers the last game and category.
 - **Game intro:** kind, name, description, Begin, and saved stats if there are any. Rules go in a How to play sheet; very short ones can sit inline. Over a busy scene, darken the scene behind the text so it reads.
 - **Top bar:** back to the launcher, game title (returns to the game's intro), counters, a few game buttons, settings. Back and settings show on the intro too.
-- **Settings menu** (shared): haptics, sound, effects and ambient volume, language, pixel size (3D games), reset progress. Don't duplicate these in the bar.
+- **Settings menu** (shared): fullscreen (where the browser allows it; not on iPhone), haptics, sound, effects and ambient volume, language, pixel size (3D games), reset progress. Don't duplicate these in the bar.
 - **Play area** centred and fitted between the bar and a short message line at the bottom. Fit, don't scroll.
 - **Message line** (`Calmwell.line`): full for 4 s, dimmed for 4 s, then gone. Only a goal or turn state stays until it no longer applies (the game passes `keep`).
 - **Popups and menus:** a tap outside closes one, and so does pressing the button that opened it, where the popup leaves it uncovered.
