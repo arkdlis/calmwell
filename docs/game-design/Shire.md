@@ -62,7 +62,7 @@ Each level is a hand-made map, big enough to move around enemies and slip past t
 | Level | Map | Shrines | Carolers |
 | --- | --- | --- | --- |
 | 1. The woods | Clearings in spruce and birch, thinner than the village woods so you can see something through them | 3 | 2 |
-| 2. The meadow | Wide open ground, frozen ponds, reed beds, hedgerows and old stone walls | 4 | 3 |
+| 2. The meadow | A wide open field in the middle, a frozen lake along it, hedgerows and old stone walls around | 4 | 3, and 3 standing |
 | 3. The barrows | Old burial mounds and standing stones on a hillside, rocks for walls | 5 | 4 |
 
 The number of carolers grows with each level, so the dread builds.
@@ -84,7 +84,7 @@ A small wooden shrine on a post, with a candle inside.
 
 Masked mummers from an older time, seen only as dark silhouettes in the fog, like the man. One of them carries a lantern on a pole that turns slowly, a wheel of paper and straw lit from inside. They walk slow, heavy rounds of the rooms, humming an old tune in parts, slightly wrong: each sings one voice of it, all in one time, so two or three heard together make one hymn.
 
-- **The light cone.** Their lantern throws a cone of light a few metres long. Only the cone matters, as in the old stealth games: they don't hear you, and walking speed doesn't change anything. Keep out of the light and don't brush past them: close up, within about 3 m, they see all round them.
+- **The light cone.** Their lantern throws a cone of light a few metres long. Only the cone matters, as in the old stealth games: they don't hear you, and walking speed doesn't change anything. Keep out of the light and don't brush past them: close up, within about 6 m, they see all round them.
 - **Standing still.** If the edge of the cone brushes you and you stand completely still, they may not notice you. This doesn't work close up.
 - **Seen.** When you step into the cone, they turn and come straight at you, faster than you can walk. Once seen, you can't outrun them; you can only avoid being seen.
 - **Caught.** As they close in, the screen grows noisier and brighter, though never fully white, and a static noise rises. When they reach you, everything goes black, and you wake at the last shrine you lit. Shrines you lit stay lit.
@@ -116,7 +116,7 @@ The story beats are triggers on the map: when you enter an area or light a shrin
 - play a sound: the dog, a door banging, the carolers' tune far off;
 - show or hide the man.
 
-A **flock of crows** is one such event: at once a whole wood of crows rises cawing, wheels overhead and settles again. It is set in the barrows, the longest level, a while after the third shrine, breaking the silence to keep it interesting.
+A **flock of crows** is one such event: at once a whole wood of crows rises cawing, wheels low overhead, then climbs and stays up over the hill. It is set in the barrows, the longest level, a while after the third shrine, breaking the silence to keep it interesting.
 
 ### Look and sound of the game
 
@@ -150,7 +150,7 @@ The same map every time: ten clearings joined by fifteen paths, about 190 m acro
 
 - **Start** in the southern clearing, facing north. The objective line reads "Light the shrines in the woods. Three of them."; after each shrine it counts down ("Two shrines are still dark.").
 - **Shrines** stand in three clearings, facing into them. The first stands in the clearing you come in by, straight ahead of you, to show what you are looking for; the other two are far apart, east and north-west. Lighting one shows its tale line at the top for a few seconds, then the objective returns. The woods' lines tell the carolers' story. After the third, the woods fade out to the meadow's page.
-- **Carolers.** Two masked mummers in long robes, one in a tall straw hat, one horned, each carrying a lantern wheel on a pole. They walk rounds through the clearings at 1.2 m/s, stopping in each clearing to turn slowly and sweep it. Their cone is 9.5 m long and about 69° wide, swinging gently as they walk, and the trees block it; they also see all round them within 3 m. Inside it you are seen in a quarter of a second. At its edge, standing still and more than 4.5 m away, it takes about five seconds. Seen, they stop humming and come at you at 4.3 m/s (you walk 3.4), losing you after 3 s out of their light, which rarely happens before they reach you; they look around, then go back to their round. Caught: black, then you wake by the last shrine you lit (or at the start), and any caroler near there is back at the far side of its round.
+- **Carolers.** Two masked mummers in long robes, one in a tall straw hat, one horned, each carrying a lantern wheel on a pole. They walk rounds through the clearings at 1.2 m/s, stopping in each clearing to turn slowly and sweep it. Their cone is 9.5 m long and about 69° wide, swinging gently as they walk, and the trees block it; they also see all round them within 6 m. Inside it you are seen in a quarter of a second. At its edge, standing still and more than 6 m away, it takes about five seconds. Seen, they stop humming and come at you at 4.3 m/s (you walk 3.4), losing you after 3 s out of their light, which rarely happens before they reach you; they look around, then go back to their round. Caught: black, then you wake by the last shrine you lit (or at the start), and any caroler near there is back at the far side of its round.
 - **The man** appears now and then (first after about 35 s, then every 70 to 110 s), 28 to 40 m ahead on the path to a dark shrine, only where you aren't looking and away from the carolers. He fades when you come within 15 m, or after 30 s.
 - **Shrines to find.** No lantern of your own. An unlit shrine's silver glow and its ring carry far (the ring is heard from about 130 m); a lit one throws a wide warm pool.
 - **Look.** Moonlight falls in patches through gaps in the canopy, pale on the snow of the clearings and paths. Grain and a restless dither throughout, rising as a caroler comes within 30 m; as one closes in on you, the screen grows noisier and brighter, never white. The light is a little colder than on the road.
@@ -159,10 +159,13 @@ Every level works the same way: start in the southern room facing north, the obj
 
 ### The meadow
 
-Four shrines, three carolers, about 230 m across: thirteen rooms, wide and open, joined by twenty paths. The two in the middle run together into one open field, with a frozen pond and a hedge clump in it.
+Four shrines, three carolers walking their rounds and three standing still, about 230 m across. The meadow is a hub: one wide open field in the middle, and around it three groups of rooms that meet only through the field, so you cross it at least twice. Every way out of the field leads round a loop of rooms and back, never into a dead end.
 
-- **Walls.** Hedgerows of dark blackthorn tangles with twigs poking out and snow on top, taller than you, with a thorn tree here and there; along some stretches a tumbled dry-stone wall of rounded stones instead, low enough to see over. Past the walls, open snow, clumps of spruce and the woods far off.
-- **Frozen ponds** at the edges of four rooms, ringed with reeds. You can't walk on the ice, but you see across it, and so do the carolers.
+- **The field.** Four rooms run together into open snow about 100 m across, with a copse and a hedge clump in it. Its east side is the shore of a big frozen lake: you can walk down to the reeds but not onto the ice, and past it, through the fog, black spruce on the far shore.
+- **The three in the middle.** In the middle of the field three carolers stand still in a ring, facing each other, their lanterns together, each humming its own part, so the hymn sounds from one place as a held chord. There is room to go round them. Come too near or step into their light and they come after you like the others; afterwards they go back to their places.
+- **The groups.** From the start you come up into the field from the south; on the way, a path along the lake's southern shore leads to a shrine by the ice. Westward a loop of three rooms has one shrine, and northward a loop of three rooms has two. Each group's caroler walks its loop, the southern one crossing the field.
+- **Walls.** Hedgerows of dark blackthorn tangles with twigs poking out and snow on top, taller than you, with a thorn tree here and there; along some stretches a tumbled dry-stone wall of rounded stones instead, low enough to see over. Past the walls, open snow, clumps of spruce and the woods far off. Two small frozen ponds lie at the edges of rooms.
+- **Weather.** Snow falls properly here, bigger flakes among the fine ones, and a low mist drifts over the snow, thicker in the hollows and over the ice.
 - **The tale** turns to your father: how he carried you out here once, lit each shrine with a single match, what he said the dead need, and how that winter he came home late with snow on his coat.
 - More grain than the woods, a little colder.
 
@@ -170,9 +173,9 @@ Four shrines, three carolers, about 230 m across: thirteen rooms, wide and open,
 
 Five shrines, four carolers, on a hillside rising north: fifteen rooms joined by twenty-three paths. Two east of the middle run together into one open stretch of hillside, round a barrow.
 
-- **Walls** of rounded boulders, bigger further in, snow on their tops, with patches of heather and gorse between them.
+- **Walls** of rounded boulders, bigger further in, snow on their tops, with patches of heather between them; along some stretches a thicket of gorse and juniper instead, taller than you, that hides what lies past it.
 - **The barrows:** grass-grown mounds with kerbstones round their foot, some with a doorway of stones into the dark. Two stand in the middle of rooms, so you walk round them; the rest lie out past the walls. Three rooms have a broken ring of standing stones, and lone stones stand out on the hill.
-- **The crows.** Woods of dead field trees stand past the walls by the upper rooms. A while after the third shrine, as you walk toward one of them (or before long anyway), the whole wood of crows rises at once, close by, with a rush of wings and cawing that breaks the silence. They wheel low overhead for a quarter of a minute, black against the pale cloud over the barrows (the moon shows through a little more while they fly), then settles back into the trees.
+- **The crows.** Woods of dead field trees stand past the walls by the upper rooms. A while after the third shrine, as you walk toward one of them (or before long anyway), the whole wood of crows rises at once, close by, with a rush of wings and cawing that breaks the silence. They wheel low overhead for a quarter of a minute, black against the pale cloud over the barrows (the moon shows through a little more while they fly), then climb and stay up there until you leave, a flock drifting slowly after you over the hill, cawing now and then far off.
 - **The tale** turns to the man: the barrows' old dead, the longest night opening the way home, the man who was always ahead of you, your grandmother who didn't bar her door, and the plate set where your father used to sit.
 - The most grain of the three, and the coldest light.
 
@@ -207,7 +210,7 @@ Shore's engine and dither, with a palette of its own: four ramps instead of an a
 
 - **Moonlight.** A low moon, hidden in the fog, lies roughly down the valley. Open snow is pale, and trees and houses leave long, near-black shadows across it.
 - **Fog.** Heavy fog drifts in banks, and mist lies low on the valley floor. Far trees fade into the murk; lit windows glow through it as soft halos.
-- **Snow.** Fine snow falls around you. Frost glints twinkle on the snow nearby as you move.
+- **Snow.** Fine snow falls around you; in the meadow bigger flakes fall among it. Frost glints twinkle on the snow nearby as you move.
 - **Grain.** A permanent vignette, like an old print. Film grain and dither noise as the story sets them: a little over the intro, none on the road, more in each level, fading away on the walk home.
 
 The launcher preview is the intro in miniature. Seen from above, the view drifts down the winding road. Spruces cast long pointed shadows all one way, farms with snowy roofs and lit windows stand beside the road, fog banks pass, snow falls, and now and then the figure stands on the road.
@@ -220,7 +223,7 @@ The launcher preview is the intro in miniature. Seen from above, the view drifts
 - Now and then, far off and in a big cold reverb: an owl, a church bell tolling a few strokes, a dog barking.
 - The church fire crackles as you start.
 - A door unlatched and creaking open on the walk home, and the carol growing from the carolers' far-off tune to every part, the valley singing.
-- In the barrows, the crows: a rush of wings and hoarse caws from the wood ahead, then dozens more all around. Each caw is a wavering, rasping throat with breath under it, never an even buzz.
+- In the barrows, the crows: a rush of wings and hoarse caws from the wood ahead, then dozens more all around, then a few far off now and then while they stay up. Each caw is a wavering, rasping throat with breath under it, never an even buzz.
 - In the levels: each dark shrine rings softly every few seconds, a high D, panned and fading with distance. Lighting one is a match struck and a warm low chord. The carolers hum the lullaby's tune as a hymn in parts, reedy and an octave down: the first the tune, the second a bass under it, the third an alto a third below (an open fifth on the D), the fourth the tune a fifth up, the old way. They keep one time, a voice joining only at the top of the tune or its second phrase, so near two or more the parts lock into chords. The tune and the fifth are a little sour on some notes; the humming stops the moment they see you. Static rises as one closes in.
 
 ## Controls

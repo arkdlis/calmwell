@@ -306,18 +306,20 @@ function blob(B,x,g,z,sx,sy,sz,ry,mat,snow,rnd){
 }
 
 /* the levels: rooms (x, z, radius), the paths between them, the rooms with a shrine, the carolers' rounds (rooms in order) and where
-   on its round each one starts; room 0 is where you come in. The meadow has frozen ponds at the rooms' edges (x, z, radius);
+   on its round each one starts (a point on it: three to a room); room 0 is where you come in. merge: rooms that run together into
+   one open space. The meadow is a hub: its open middle is the only way between three groups of rooms, a lake along one side of it,
+   three more carolers standing in a ring in the middle (trio: x, z); frozen ponds (x, z, radius, how ragged the shore is);
    the barrows have mounds in some rooms (x, z, radius, height) and rings of standing stones */
 const LEVELS={
   woods:{seed:97,key:'w',tale:'s.',grain:.55,cold:.12,next:'meadow',
     rooms:[[0,-88,11],[-38,-62,13],[34,-58,15],[-62,-18,14],[2,-22,17],[56,-8,13],[-34,30,15],[32,36,14],[-2,78,13],[-72,58,11]],
     links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,4],[3,9],[4,6],[4,7],[5,7],[6,9],[6,8],[7,8],[6,7]],
     shrines:[0,5,9],routes:[[1,3,9,6,4],[2,5,7,8,6,4]],route0:[4,4],merge:[4,6,7],islands:2},
-  meadow:{seed:131,key:'m',tale:'ms.',grain:.7,cold:.16,next:'barrows',
-    rooms:[[0,-100,13],[-50,-78,18],[48,-82,17],[-88,-30,16],[-10,-40,22],[62,-28,18],[-60,22,19],[20,14,20],[88,30,15],[-96,70,14],[-28,80,18],[46,78,19],[8,118,13]],
-    links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,4],[3,6],[4,7],[5,7],[5,8],[6,7],[6,9],[6,10],[7,11],[8,11],[9,10],[10,12],[11,12],[10,11]],
-    shrines:[3,8,9,12],routes:[[1,3,6,7,4],[2,5,8,11,7,4],[6,9,10,12,11,7]],route0:[4,4,6],merge:[4,7],islands:1,
-    ponds:[[-20,-26,7],[38,12,7],[-40,96,6],[-64,-90,7]]},
+  meadow:{seed:131,key:'m',tale:'ms.',grain:.7,cold:.16,next:'barrows',mist:.3,
+    rooms:[[-6,-110,12],[-14,-70,15],[6,-22,18],[-26,-2,20],[50,2,20],[8,30,20],[40,-70,15],[88,-52,13],[-70,-54,16],[-104,-6,14],[-72,46,17],[-38,88,16],[14,112,14],[62,80,16]],
+    links:[[0,1],[1,2],[1,6],[6,7],[7,4],[2,4],[3,8],[8,9],[9,10],[10,3],[5,11],[11,12],[12,13],[13,5]],
+    shrines:[7,9,11,13],routes:[[2,1,6,7,4],[3,8,9,10],[5,11,12,13]],route0:[9,6,6],merge:[2,4,5,3],islands:2,trio:[12,4],
+    ponds:[[108,4,44,.4],[-100,-20,6],[-48,98,6]]},
   barrows:{seed:173,key:'b',tale:'bs.',grain:.9,cold:.2,next:'home',
     rooms:[[0,-104,12],[-44,-84,15],[40,-88,14],[-82,-48,14],[-4,-58,17],[70,-52,15],[-50,-12,16],[32,-14,17],[96,0,13],[-94,30,13],[-20,34,17],[54,40,15],[-62,82,14],[10,84,16],[76,96,12]],
     links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,6],[3,9],[4,6],[4,7],[5,7],[5,8],[6,9],[6,10],[7,10],[7,11],[8,11],[9,12],[10,12],[10,13],[11,13],[11,14],[13,14]],
@@ -339,8 +341,9 @@ function build(kind){
   /* frozen ponds: an irregular shore; pondD is under 1 on the ice */
   const ponds=[],mounds=[],stones=[];
   const pondD=(p,x,z)=>{const dx=x-p.x,dz=z-p.z,a=Math.atan2(dz,dx);
-    return Math.hypot(dx,dz)/(p.R*(1+.32*(vn(Math.cos(a)*1.6+ox,Math.sin(a)*1.6)-.5)+.12*Math.sin(a*3+ox)));};
+    return Math.hypot(dx,dz)/(p.R*(1+(p.wob??1)*(.32*(vn(Math.cos(a)*1.6+ox,Math.sin(a)*1.6)-.5)+.12*Math.sin(a*3+ox))));};
   const pdAll=(x,z)=>{let d=9;for(const p of ponds)d=Math.min(d,pondD(p,x,z));return d;};
+  const pondM=(x,z)=>{let d=99;for(const p of ponds)d=Math.min(d,(pondD(p,x,z)-1)*p.R);return d;};   // metres from the nearest shore, under 0 on the ice
   const ax=Math.SQRT1_2,az=Math.SQRT1_2;                                  // the valley runs along the square's diagonal
   if(road){
     U=(x,z)=>x*ax+z*az;V=(x,z)=>-x*az+z*ax;                              // along the valley, and across it
@@ -388,21 +391,24 @@ function build(kind){
         d=smin(d,e-w,4.5);}                                                // the ways open out into the clearings: no doorways
       if(MG){const P=MG.pts;let e;                                   // the open ground: a few rooms run together into one wide space
         if(P.length===2)e=segD(x,z,P[0][0],P[0][1],P[1][0],P[1][1]);
-        else{const sg=(a,b)=>(P[b][0]-P[a][0])*(z-P[a][1])-(P[b][1]-P[a][1])*(x-P[a][0]),s0=sg(0,1),s1=sg(1,2),s2=sg(2,0);
-          e=(s0>=0&&s1>=0&&s2>=0)||(s0<=0&&s1<=0&&s2<=0)?0:Math.min(segD(x,z,...P[0],...P[1]),segD(x,z,...P[1],...P[2]),segD(x,z,...P[2],...P[0]));}
+        else{let pos=true,neg=true;e=1e9;                         // a convex outline, its corners in order
+          for(let a=0;a<P.length;a++){const b=(a+1)%P.length,sg=(P[b][0]-P[a][0])*(z-P[a][1])-(P[b][1]-P[a][1])*(x-P[a][0]);
+            if(sg<0)pos=false;if(sg>0)neg=false;e=Math.min(e,segD(x,z,...P[a],...P[b]));}
+          if(pos||neg)e=0;}
         d=smin(d,e-MG.r,12);}
       return d;};
     /* islands of cover out in the open ground: a copse, a hedge clump. Never on a caroler's way or by a room's middle */
     const isl=[];
     if(MG)for(let k=0,t=0;k<(LV.islands||0)&&t<400;t++){const r0=rooms[LV.merge[t%LV.merge.length]],a=rng()*TAU,rr=8+rng()*16,x=r0.x+Math.cos(a)*rr,z=r0.z+Math.sin(a)*rr,R=4.5+rng()*3;
       if(wdBase(x,z)>-R-4||rooms.some(r=>Math.hypot(r.x-x,r.z-z)<R+6)||isl.some(q=>Math.hypot(q.x-x,q.z-z)<q.R+R+8))continue;
-      if(links.some(l=>{for(let i=0;i<3;i++)if(segD(x,z,...l.pts[i],...l.pts[i+1])<R+4)return true;return false;}))continue;
+      if(LV.trio&&Math.hypot(LV.trio[0]-x,LV.trio[1]-z)<R+18)continue;
+      if(links.some(l=>{if(LV.merge.includes(l.a)&&LV.merge.includes(l.b))return false;for(let i=0;i<3;i++)if(segD(x,z,...l.pts[i],...l.pts[i+1])<R+4)return true;return false;}))continue;
       isl.push({x,z,R,ph:rng()*9});k++;}
     wdRooms=(x,z)=>{let d=wdBase(x,z);
       for(const q of isl){const a=Math.atan2(z-q.z,x-q.x);d=Math.max(d,q.R*(1+.35*(vn(Math.cos(a)*1.2+q.ph,Math.sin(a)*1.2)-.5))-Math.hypot(x-q.x,z-q.z));}
       return d;};
     /* what stands in the way inside the rooms: ponds (you can't see far over the ice, but they can), barrows, standing stones */
-    for(const[x,z,R]of LV.ponds||[])ponds.push({x,z,R,lvl:0});
+    for(const[x,z,R,wob]of LV.ponds||[])ponds.push({x,z,R,wob,lvl:0});
     for(const[x,z,R,h]of LV.mounds||[])mounds.push({x,z,R,h,inRoom:true});
     if(kind==='barrows'){
       for(let k=0,t=0;k<26&&t<800;t++){const x=(rng()-.5)*250,z=(rng()-.5)*250,R=5+rng()*5;
@@ -413,7 +419,7 @@ function build(kind){
         if(d<-4&&d>-9){stones.push({x,z,h:1.8+rng()*1.6,w:.8+rng()*.4,ry:rng()*TAU});k++;}}
     }
     const wdRaw=(x,z)=>{let d=wdRooms(x,z);
-      for(const p of ponds)d=Math.max(d,Math.min(1,(1.12-pondD(p,x,z))*p.R));
+      for(const p of ponds)d=Math.max(d,Math.min(1,.85-(pondD(p,x,z)-1)*p.R));   // you can walk right up to the ice
       for(const m of mounds)d=Math.max(d,m.R*.9-Math.hypot(x-m.x,z-m.z));
       for(const s of stones)d=Math.max(d,Math.min(.7,.9-Math.hypot(x-s.x,z-s.z)));
       return d;};
@@ -429,7 +435,8 @@ function build(kind){
     land=kind==='meadow'?(x,z)=>{const d=wd(x,z);return 1.6*vn(x*.015+ox,z*.015)+.8*vn(x*.05,z*.05+ox)+.25*vn(x*.2,z*.2)+1.5*sm(2,20,d)*vn(x*.04+3,z*.04)+wall(x,z);}
       :kind==='barrows'?(x,z)=>{const d=wd(x,z);return .06*z+1.8*vn(x*.02+ox,z*.02)+1*vn(x*.05,z*.05+ox)+.3*vn(x*.2,z*.2)+3*sm(2,24,d)*vn(x*.04+3,z*.04)+mnd(x,z)+wall(x,z);}   // a hillside, rising north
       :(x,z)=>{const d=wd(x,z);return 2.4*vn(x*.02+ox,z*.02)+1.3*vn(x*.05,z*.05+ox)+.3*vn(x*.2,z*.2)+3.5*sm(2,24,d)*vn(x*.04+3,z*.04)+wall(x,z);};
-    for(const p of ponds)p.lvl=land(p.x,p.z)-.25;
+    for(const p of ponds){p.lvl=land(p.x,p.z);if(p.R>20)for(let a=0;a<TAU;a+=.2){let r=p.R*.7;while(pondD(p,p.x+Math.cos(a)*r,p.z+Math.sin(a)*r)<1.05)r+=1;
+      p.lvl=Math.min(p.lvl,land(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r));}p.lvl-=.25;}
   }
   /* the heightfield: the land, the road pressed in, the yards levelled, the ponds dug */
   const H=new Float32Array(N*N),RD=new Float32Array(N*N);
@@ -438,7 +445,7 @@ function build(kind){
     for(const f of yards){const w=1-sm(f.r,f.r+9,Math.hypot(x-f.x,z-f.z));if(w>0)h+=(f.h-h)*w;}
     for(const p of ponds){const d=pondD(p,x,z);
       if(d<1)h=p.lvl-.12-1.3*sm(1,.45,d);
-      else if(d<1.7)h=h+(p.lvl+.2-h)*sm(1.7,1,d);}
+      else{const m=(d-1)*p.R,B=Math.min(.7*p.R,12);if(m<B)h=h+(p.lvl+.2-h)*sm(B,0,m);}}
     H[k]=h;RD[k]=rdOf(x,z);
   }
   const ground=(x,z)=>sample(H,x,z);
@@ -559,13 +566,13 @@ function build(kind){
       lamps.push({x:x+fx*.9,y:g+1.6,z:z+fz*.9,i:1.4,ph:rng()*TAU,tags:[t]});
       block(x,z,.2,.2,ry);occ.push({type:'trunk',x,z,g,ht:2.8,R:.4});
       shrines.push({x,z,g,tag:t,fx,fz,room:ri});taken.push({x,z,r:3});});
-    for(const p of ponds)taken.push({x:p.x,z:p.z,r:p.R*1.3});
+    for(const p of ponds)taken.push({x:p.x,z:p.z,r:p.R*(p.R>20?1.15:1.3)});
     for(const m of mounds)taken.push({x:m.x,z:m.z,r:m.R*1.1});
     /* over the edges of the rooms and paths, every metre or so: d is how far into the wall */
     const dress=(st,fn)=>{for(let z=-130;z<130;z+=st)for(let x=-130;x<130;x+=st){const px=x+J(st*.8),pz=z+J(st*.8);fn(px,pz,wdRooms(px,pz));}};
     if(kind==='meadow'){
       /* hedgerows: dark tangles of blackthorn, twigs poking out, snow on top; and here and there an old dry-stone wall instead */
-      dress(.9,(x,z,d)=>{if(d<.2||d>3.6)return;const g=ground(x,z),stone=vn(x*.025+ox,z*.025+11)>.56;
+      dress(.9,(x,z,d)=>{if(d<.2||d>3.6||pondM(x,z)<.6)return;const g=ground(x,z),stone=vn(x*.025+ox,z*.025+11)>.56;
         if(stone){if(d>1.6||rng()<.3)return;const s=.45+rng()*.35;                // a tumbled wall: rounded stones, some fallen off it
           blob(P,x,g,z,s*1.2,s*(1+rng()*.6)+.15,s,rng()*TAU,9,4,rng);
           if(rng()<.25)blob(P,x+J(2.5),ground(x,z),z+J(2.5),s*.7,s*.6,s*.6,rng()*TAU,9,4,rng);
@@ -578,7 +585,14 @@ function build(kind){
         if(rng()<.01&&clear(x,z,2)){bare(x,z,7+rng()*4,false);taken.push({x,z,r:3});}});
     }else if(kind==='barrows'){
       /* rocks for walls: boulders, bigger further in, snow on some */
-      dress(1.3,(x,z,d)=>{if(d<.1||d>3.8||rng()>.5)return;const g=ground(x,z);
+      dress(1.3,(x,z,d)=>{if(d<.1||d>3.8)return;const g=ground(x,z);
+        if(vn(x*.02+ox+31,z*.02+17)>.6){if(d>3||rng()>.8)return;                // stretches of thicket instead: gorse and juniper, taller than you
+          const s=1+rng()*.8,h=2+rng()*1.8*sm(0,1.5,d)+.3;
+          blob(P,x,g,z,s*.8,h,s*(.65+rng()*.25),rng()*TAU,rng()<.5?7:1,rng()<.35?4:0,rng);
+          for(let k=0;k<5;k++)blade(x+J(s),g+h*.65,z+J(s),.6+rng()*.9,.03,rng()*TAU,[rng()*TAU,.3*rng()]);
+          occ.push({type:'trunk',x,z,g,ht:h,R:s*.5});
+          if(rng()<.012&&clear(x,z,2)){bare(x,z,7+rng()*4,false);taken.push({x,z,r:3});}return;}
+        if(rng()>.5)return;
         if(vn(x*.06+ox,z*.06+7)>.55&&rng()<.7){const s=.7+rng()*.7;                // heather and gorse between the rocks
           blob(P,x,g,z,s,s*(.7+rng()*.5),s*.85,rng()*TAU,7,rng()<.4?4:0,rng);
           for(let k=0;k<3;k++)blade(x+J(s),g+s*.5,z+J(s),.5+rng()*.6,.03,rng()*TAU,[rng()*TAU,.3*rng()]);
@@ -707,7 +721,7 @@ function build(kind){
     let p,shrubP=.12,reed=false;
     if(road){const nr=nearRoad(x,z),pd=pdAll(x,z),u=U(x,z),av=Math.abs(V(x,z)-mid(u)),w=wid(u),f=clamp(sm(w*.5,w*1.05,av),0,1);
       reed=pd<1.5&&pd>.9;p=reed?.95:nr<3.2?0:(.5-.4*f)*(.4+.8*vn(x*.05+ox,z*.05));}
-    else{const d=wd(x,z),pd=pdAll(x,z);if(d>30)continue;reed=pd<1.5&&pd>.95;p=reed?.95:d<-1.2?.26*(.4+.8*vn(x*.05+ox,z*.05)):d<2.8?.92:.3;shrubP=d>-1.2&&d<2.8?.5:.1;}
+    else{const d=wd(x,z),pd=pdAll(x,z);if(d>30)continue;reed=pondM(x,z)<3.5&&pondM(x,z)>-.35;p=reed?.95:d<-1.2?.26*(.4+.8*vn(x*.05+ox,z*.05)):d<2.8?.92:.3;shrubP=d>-1.2&&d<2.8?.5:.1;}
     if(rng()>p)continue;
     if(taken.some(t=>Math.hypot(t.x-x,t.z-z)<(road?6:2.5)&&t.r<10))continue;
     const g=ground(x,z),shrub=rng()<shrubP,n=reed?7+(rng()*5|0):shrub?9+(rng()*6|0):3+(rng()*4|0);
@@ -827,7 +841,7 @@ float won(float a){if(a<1.5)return 1.;int i=clamp(int(a+.5)-2,0,47);return WON[i
 `;
 /* every pass writes four numbers: brightness, how far toward the olive murk, toward the cold frost, toward candlelight */
 const SKYF=HEAD+`
-uniform float time,floorY,fogK,lift;uniform vec3 moon;
+uniform float time,floorY,fogK,lift,mist;uniform vec3 moon;
 float skyV(vec3 d){
   vec2 hd=normalize(d.xz+1e-5),hm=normalize(moon.xz);
   float am=.5+.5*dot(hd,hm),e=max(d.y,0.);
@@ -840,6 +854,7 @@ vec4 veil(vec4 col,vec3 P,float dist,vec3 dir,float k){
   float dn=.012*(.7+.6*n2(P.xz*.014+vec2(time*.011,-time*.007)));
   float fog=1.-exp(-dist*dn);
   fog+=(1.-fog)*.35*exp(-max(P.y-floorY-1.,0.)/4.)*smoothstep(6.,60.,dist);
+  fog+=(1.-fog)*mist*exp(-max(P.y-floorY,0.)/2.)*smoothstep(4.,30.,dist)*(.3+1.2*n2(P.xz*.03+vec2(time*.016,time*.009)));   // low mist drifting over the meadow
   fog=clamp(fog*k*fogK,0.,1.);
   float h=skyV(normalize(vec3(dir.x,.03,dir.z)))*.95;
   return vec4(mix(col.xyz,vec3(h,.72,.08),fog),col.w*(1.-fog));
@@ -861,7 +876,7 @@ void main(){vec3 p=aP,nn=aN;
 /* lights: candles and fires (LMP), the carolers' lantern cones (CN: the bearer's foot and heading; CQ: length, cos of the half angle, strength),
    and your own lantern on the road home, a faint circle on the snow (LAN: where; LANI: strength, radius, ground) */
 const FS_MESH=SKYF+`
-uniform vec3 eye,L;uniform float mat,fade,hw;uniform vec4 LMP[16];uniform sampler2D shm;uniform vec4 CN[4],CQ[4],LAN,LANI;
+uniform vec3 eye,L;uniform float mat,fade,hw;uniform vec4 LMP[16];uniform sampler2D shm;uniform vec4 CN[6],CQ[6],LAN,LANI;
 in vec3 vP;in vec3 vN;in vec3 vS;out vec4 o;
 void main(){
   if(fade<.999&&fade<=bayer4(gl_FragCoord.xy*.5)+.01)discard;
@@ -872,7 +887,7 @@ void main(){
   if((m_==8||m_==14)&&dot(n,dir)>0.)n=-n;
   float dif=smoothstep(-.05,.42,dot(n,L))*lt;
   float wl=0.;for(int i=0;i<16;i++){vec3 e=vP-LMP[i].xyz;float q=dot(e,e);wl+=LMP[i].w*exp(-q/42.)*(.4+.6*max(dot(n,-e)*inversesqrt(q+.01),0.));}
-  for(int i=0;i<4;i++){if(CQ[i].z<=0.)continue;vec3 e=vP-CN[i].xyz;vec2 fd=vec2(sin(CN[i].w),cos(CN[i].w));float dd=length(e.xz),al=dot(e.xz,fd),cs=al/max(dd,.01);
+  for(int i=0;i<6;i++){if(CQ[i].z<=0.)continue;vec3 e=vP-CN[i].xyz;vec2 fd=vec2(sin(CN[i].w),cos(CN[i].w));float dd=length(e.xz),al=dot(e.xz,fd),cs=al/max(dd,.01);
     float kk=smoothstep(CQ[i].y-.03,CQ[i].y+.04,cs)*smoothstep(CQ[i].x+.4,CQ[i].x-2.,dd)*smoothstep(.1,1.,al);
     kk+=.45*exp(-dd*dd/5.);
     wl+=CQ[i].z*kk*smoothstep(4.2,2.,e.y)*(.55+.45*max(n.y,0.));}
@@ -931,14 +946,15 @@ const FS_HL=HEAD+`
 in float vA;in float vK;out vec4 o;
 void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),a=vA*exp(-r*4.)*max(1.-r,0.);
   if(a<=bayer4(gl_FragCoord.xy)+.02)discard;o=vK>.5?vec4(.3+.45*a,.25,1.,0.):vec4(.45+.35*a,0.,0.,1.);}`;
-/* the crows: each one leaves its perch in the wood, wheels high over you a while, and comes back to settle. ct: seconds since they rose */
+/* the crows: each one leaves its perch in the wood and wheels low over you, then climbs, and the flock stays up over the hill,
+   drifting after you. ct: seconds since they rose */
 const VS_CR=`#version 300 es
 layout(location=0) in vec4 aC;uniform mat4 vp;uniform vec3 eye,roost,wc;uniform float ct,proj,time;out float vF;
 void main(){float tu=ct-aC.w*2.;
   vec3 perch=roost+vec3((aC.x-.5)*16.,5.+aC.y*7.,(aC.z-.5)*16.);
-  float a=aC.x*6.283+tu*(.3+.25*aC.y)*(aC.z<.85?1.:-1.),rad=12.+aC.z*28.;
-  vec3 wh=wc+vec3(cos(a)*rad,9.+aC.y*11.+2.5*sin(tu*.8+aC.x*9.),sin(a)*rad);
-  float w=smoothstep(0.,6.,tu)*(1.-smoothstep(15.+aC.y*5.,24.+aC.y*4.,tu));
+  float up=smoothstep(14.,34.,tu),a=aC.x*6.283+tu*(.3+.25*aC.y)*(1.-.4*up)*(aC.z<.85?1.:-1.),rad=12.+aC.z*28.+up*10.;
+  vec3 wh=wc+vec3(cos(a)*rad,9.+aC.y*11.+up*(8.+aC.y*10.)+2.5*sin(tu*.8+aC.x*9.),sin(a)*rad);
+  float w=smoothstep(0.,6.,tu);
   vec3 p=mix(perch,wh,w)+vec3(0.,4.*sin(w*3.1416),0.);
   float d=length(p-eye);vF=fract(time*(2.+aC.y)+aC.x*7.);
   gl_Position=vp*vec4(p,1);gl_PointSize=w<.03?0.:clamp(proj*1.5/d,3.,56.);}`;
@@ -957,13 +973,13 @@ const FS_SM=HEAD+`
 in float vA;out vec4 o;
 void main(){vec2 q=gl_PointCoord*2.-1.;float a=vA*max(1.-dot(q,q),0.);if(a<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.3,.85,.1,0);}`;
 const VS_SN=`#version 300 es
-layout(location=0) in vec4 aA;uniform mat4 vp;uniform vec3 eye;uniform float time,psz;out float vA;
-void main(){vec3 q=aA.xyz+vec3(sin(time*.5+aA.w*30.)*.5+time*.3,-time*(.6+.5*aA.w),cos(time*.4+aA.w*40.)*.5+time*.15);
-  vec3 p=eye+mod(q-eye,28.)-14.;float d=length(p-eye);vA=.9*(1.-smoothstep(5.,14.,d))*smoothstep(.4,1.5,d);
-  gl_Position=vp*vec4(p,1);gl_PointSize=clamp(psz*2./d,1.,2.);}`;
+layout(location=0) in vec4 aA;uniform mat4 vp;uniform vec3 eye;uniform float time,psz,big;out float vA;
+void main(){vec3 q=aA.xyz+vec3(sin(time*.5+aA.w*30.)*.5+time*.3,-time*(.6+.5*aA.w)*(1.-.4*big),cos(time*.4+aA.w*40.)*.5+time*.15)+big*vec3(9.1,4.3,13.7);
+  vec3 p=eye+mod(q-eye,28.)-14.;float d=length(p-eye);vA=(big>.5&&aA.w>.45?0.:.9)*(1.-smoothstep(5.,14.,d))*smoothstep(.4,1.5,d);
+  gl_Position=vp*vec4(p,1);gl_PointSize=big>.5?clamp(psz*4.5/d,1.5,3.5):clamp(psz*2./d,1.,2.);}`;
 const FS_SN=HEAD+`
 in float vA;out vec4 o;
-void main(){if(vA<=bayer4(gl_FragCoord.xy)+.02)discard;o=vec4(.62,.35,.35,0);}`;
+void main(){vec2 q=gl_PointCoord*2.-1.;if(vA<=bayer4(gl_FragCoord.xy)+.02||dot(q,q)>1.2)discard;o=vec4(.62,.35,.35,0);}`;
 /* grain: film grain and a restless dither, none in the village, more as the night goes on and when carolers are near.
    noise: as they close in, noisier and brighter, never white. black: the cuts and the waking */
 const FS_COMP=HEAD+`
@@ -1000,13 +1016,13 @@ function program(vs,fs,names){
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SK=['time','floorY','moon','fogK','lift','WON'];
+const SK=['time','floorY','moon','fogK','lift','mist','WON'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
 const MESH=program(VS_MESH,FS_MESH,['vp','xf','xr','eye','L','mat','fade','hw','LMP','shm','CN','CQ','LAN','LANI',...SK]);
 const ICE=program(VS_MESH,FS_ICE,['vp','xf','xr','eye',...SK]);
 const HL=program(VS_HL,FS_HL,['vp','eye','proj','time','WON']);
 const SMK=program(VS_SM,FS_SM,['vp','eye','SMK','time','psz']);
-const SN=program(VS_SN,FS_SN,['vp','eye','time','psz']);
+const SN=program(VS_SN,FS_SN,['vp','eye','time','psz','big']);
 const CRW=program(VS_CR,FS_CR,['vp','eye','roost','wc','ct','proj','time']);
 const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','grain','nzv','black','cold']);
 const SS=2;
@@ -1047,7 +1063,7 @@ const SMV=(()=>{const a=[];for(let i=0;i<12;i++)for(let k=0;k<70;k++)a.push(i,Ma
 const CROWS=(()=>{const a=[];for(let i=0;i<240;i++)a.push(Math.random(),Math.random(),Math.random(),Math.random());return vao(new Float32Array(a),[4]);})();
 const FIG=vao(figureMesh(),L9),COW=vao(cowMesh(),L9),CAR=[vao(carolerMesh(false),L9),vao(carolerMesh(true),L9)],STR=vao(starMesh(),L9);
 let Wd=null,GT=null,GP=null,GI=null,GH=null;
-const LMP=new Float32Array(64),SMKU=new Float32Array(48),MOON=new Float32Array(3),WONV=new Float32Array(48),WONT=new Float32Array(48),WONR=new Float32Array(48),CNU=new Float32Array(16),CQU=new Float32Array(16);
+const LMP=new Float32Array(64),SMKU=new Float32Array(48),MOON=new Float32Array(3),WONV=new Float32Array(48),WONT=new Float32Array(48),WONR=new Float32Array(48),CNU=new Float32Array(24),CQU=new Float32Array(24);
 const worlds={};
 function show(w){
   for(const m of[GT,GP,GI,GH])freeVao(m);Wd=w;
@@ -1374,7 +1390,7 @@ function step(dt,t){
   if(Wd.kind==='road'&&(mode==='walk'||mode==='page'))(R.back?homeStep:roadStep)(dt);
   if(Wd.lvl)woodsStep(dt,t);
   if(Wd.houses)for(const h of Wd.houses){const i=h.smk*4+3;SMKU[i]+=(h.smkT-SMKU[i])*Math.min(1,dt*.4);}   // smoke at the chimneys
-  if(Cr.t>=0){Cr.t+=dt;if(Cr.t>32)Cr.t=-1;}
+  if(Cr.t>=0){Cr.t+=dt;if(Cr.t>18&&Wd.lvl){const k=Math.min(1,dt*.04);Cr.wc[0]+=(S.x-Cr.wc[0])*k;Cr.wc[2]+=(S.z-Cr.wc[2])*k;Cr.wc[1]+=(sample(Wd.H,S.x,S.z)-Cr.wc[1])*k;}}
   for(let i=0;i<48;i++)if(WONV[i]!==WONT[i])WONV[i]=WONV[i]<WONT[i]?Math.min(WONT[i],WONV[i]+dt*WONR[i]):Math.max(WONT[i],WONV[i]-dt*WONR[i]);
   G.grain+=((DBG.grain??G.grainT)-G.grain)*Math.min(1,dt*.8);G.cold+=(G.coldT-G.cold)*Math.min(1,dt*.5);
   lights(t);
@@ -1387,7 +1403,8 @@ function figure(dt){
   const d=Math.hypot(Fg.x-S.x,Fg.z-S.z);
   if(Fg.st==='stand'&&(d<Fg.near||simT>Fg.until))Fg.st='go';
   else if(Fg.st==='go'){Fg.a=Math.max(0,Fg.a-dt/2.4);if(!Fg.a)Fg.st='away';}
-  else if(Fg.st==='back'&&!seen(Fg.x,Fg.z)){Fg.a=Math.min(1,Fg.a+dt/3);if(Fg.a===1)Fg.st='stand';}
+  else if(Fg.st==='back'){if(d<Fg.near||simT>Fg.until)Fg.st='go';                  // he can be half there: then he still goes
+    else if(Fg.a>0||!seen(Fg.x,Fg.z)){Fg.a=Math.min(1,Fg.a+dt/3);if(Fg.a===1)Fg.st='stand';}}
 }
 function manAt(x,z,yaw,{near=40,until=1e9,now=false}={}){Fg.x=x;Fg.z=z;Fg.y=sample(Wd.H,x,z);Fg.yaw=yaw;Fg.near=near;Fg.until=simT+until;
   if(now){Fg.a=1;Fg.st='stand';}else{Fg.a=0;Fg.st='back';}}
@@ -1517,7 +1534,7 @@ function startHouse(){
 }
 
 /* ---------- the levels: the woods (three shrines, two carolers), the meadow (four, three), the barrows (five, four) ---------- */
-const CONE_L=9.5,CONE_A=.6,CONE_C=Math.cos(CONE_A),NEAR=3,PATROL=1.2,CHASE=4.3;   // chasing, they are faster than you: once seen, you can't outrun them
+const CONE_L=9.5,CONE_A=.6,CONE_C=Math.cos(CONE_A),NEAR=6,PATROL=1.2,CHASE=4.3;   // chasing, they are faster than you: once seen, you can't outrun them
 const PARTS_=[0,2,1,3];                                              // who sings what: the tune, then the bass, the alto, the fifth
 const Wo={cs:[],lit:[],last:-1,field:null,manNext:0,warned:false,done:false,chimeAt:[]};
 const cellOf=(x,z)=>{const i=Math.round((x+HALF)/STEP),j=Math.round((z+HALF)/STEP);return i<0||j<0||i>=N||j>=N?-1:j*N+i;};
@@ -1544,14 +1561,18 @@ function startLevel(k,e){
   show(world(k));
   const w=Wd,L=w.lvl;Wo.lit=w.shrines.map(()=>false);Wo.last=-1;Wo.done=false;Wo.warned=false;
   Wo.chimeAt=w.shrines.map((_,i)=>simT+1+i*1.3);
-  Wo.cs=w.routes.map((r,i)=>{const wi=L.route0[i],p=r[wi];return{x:p.x,z:p.z,g:sample(w.H,p.x,p.z),yaw:Math.atan2(r[wi+1].x-p.x,r[wi+1].z-p.z),route:r,wi:(wi+1)%r.length,
-    st:'walk',aw:0,lost:0,wait:0,ph:Math.random()*TAU,dir:0,fld:null,fldT:0,v:Wo.cs[i]?.v||null,i};});
-  if(Snd.ac)for(const c of Wo.cs){if(!c.v)c.v=Snd.voice();c.v.part=PARTS_[c.i%4];Snd.hum(c.v,true);}
+  const old=Wo.cs;Wo.cs=w.routes.map((r,i)=>{const wi=L.route0[i],p=r[wi];return{x:p.x,z:p.z,g:sample(w.H,p.x,p.z),yaw:Math.atan2(r[wi+1].x-p.x,r[wi+1].z-p.z),route:r,wi:(wi+1)%r.length,
+    st:'walk',aw:0,lost:0,wait:0,ph:Math.random()*TAU,dir:0,fld:null,fldT:0,v:Wo.cs[i]?.v||null,i,part:PARTS_[i%4]};});
+  /* the meadow's three, standing still in a ring in the open, facing each other, each singing its own part */
+  if(L.trio)[0,2,1].forEach((part,k)=>{const i=Wo.cs.length,a=.4+k*TAU/3,x=L.trio[0]+Math.sin(a)*2.6,z=L.trio[1]+Math.cos(a)*2.6,yaw=a+Math.PI;
+    Wo.cs.push({x,z,g:sample(w.H,x,z),yaw,post:{x,z,yaw},st:'stand',aw:0,lost:0,wait:0,ph:Math.random()*TAU,dir:yaw,fld:null,fldT:0,v:old[i]?.v||null,i,part});});
+  for(const o of old)if(o.v&&!Wo.cs.some(c=>c.v===o.v))Snd.hum(o.v,false);
+  if(Snd.ac)for(const c of Wo.cs){if(!c.v)c.v=Snd.voice();c.v.part=c.part;Snd.hum(c.v,true);}
   relean();respawnAt(-1);
   Fg.a=0;Fg.st='away';Wo.manNext=simT+35;
   mode='walk';ctl=true;G.grainT=L.grain;G.coldT=L.cold;G.noise=0;Bk.v=1;fade(0,2.5);
   goal(L.key+'.first');if(k==='woods')later(2.5,()=>say(tr('say.shrine')));
-  Wo.crowArm=0;Wo.crowDone=false;
+  Wo.crowArm=0;Wo.crowDone=false;Wo.cawT=0;
   if(e&&(e.pointerType==='mouse'||(!touch&&!e.pointerType)))lock();
 }
 function respawnAt(k){const w=Wd;
@@ -1599,6 +1620,7 @@ function caught(){
   later(2.4,()=>{respawnAt(Wo.last);
     /* the carolers go back to their rounds, well away from where you wake */
     for(const c of Wo.cs){c.st='walk';c.aw=0;c.lost=0;
+      if(c.post){Object.assign(c,{x:c.post.x,z:c.post.z,yaw:c.post.yaw,st:'stand',g:sample(Wd.H,c.post.x,c.post.z)});Snd.hum(c.v,true);continue;}
       if(Math.hypot(c.x-S.x,c.z-S.z)<35){let bi=0,bd=-1;c.route.forEach((p,i)=>{const d=Math.hypot(p.x-S.x,p.z-S.z);if(d>bd){bd=d;bi=i;}});
         c.x=c.route[bi].x;c.z=c.route[bi].z;c.wi=(bi+1)%c.route.length;}
       Snd.hum(c.v,true);}
@@ -1631,8 +1653,8 @@ function woodsStep(dt,t){
   let near=1e9,close=0;
   for(const c of Wo.cs){
     const dx=S.x-c.x,dz=S.z-c.z,d=Math.hypot(dx,dz);near=Math.min(near,d);
-    if(!c.v&&Snd.ac){c.v=Snd.voice();c.v.part=PARTS_[c.i%4];Snd.hum(c.v,c.st!=='chase');}
-    c.dir=c.yaw+(c.st==='chase'?0:.3*Math.sin(t*.35+c.ph));
+    if(!c.v&&Snd.ac){c.v=Snd.voice();c.v.part=c.part;Snd.hum(c.v,c.st!=='chase');}
+    c.dir=c.yaw+(c.st==='chase'?0:(c.st==='stand'?.12:.3)*Math.sin(t*.35+c.ph));
     if(DBG.freeze||mode==='caught'){c.g=sample(w.H,c.x,c.z);continue;}
     const vis=!DBG.blind&&ctl&&mode==='walk'?inCone(c,S.x,S.z,c.st==='chase'?1.4:1):0;
     if(c.st!=='chase'){
@@ -1641,13 +1663,16 @@ function woodsStep(dt,t){
     }
     if(c.st==='walk'){const p=c.route[c.wi];carolerMove(c,p.x,p.z,PATROL,dt,1.4);
       if(Math.hypot(p.x-c.x,p.z-c.z)<1.3){c.wi=(c.wi+1)%c.route.length;if(p.room){c.st='look';c.wait=3+Math.random()*3;c.turn=Math.random()<.5?1:-1;}}}
+    else if(c.st==='stand'){c.yaw+=angD(c.post.yaw,c.yaw)*Math.min(1,dt*1.5);}
+    else if(c.st==='home'){carolerMove(c,c.post.x,c.post.z,PATROL,dt,1.4);if(Math.hypot(c.post.x-c.x,c.post.z-c.z)<.6){c.st='stand';Snd.hum(c.v,true);}}
     else if(c.st==='look'){c.yaw+=c.turn*.45*dt;c.wait-=dt;if(c.wait<=0)c.st='walk';}
     else if(c.st==='chase'){carolerMove(c,S.x,S.z,CHASE,dt,3);close=Math.max(close,sm(13,1.4,d));
       c.lost=vis?0:c.lost+dt;
       if(d<1.25&&ctl){caught();break;}
       if(c.lost>3.2){c.st='search';c.wait=3;c.turn=Math.random()<.5?1:-1;}}
     else if(c.st==='search'){c.yaw+=c.turn*.7*dt;c.wait-=dt;
-      if(c.wait<=0){let bi=0,bd=1e9;c.route.forEach((p,i)=>{const e=Math.hypot(p.x-c.x,p.z-c.z);if(e<bd){bd=e;bi=i;}});c.wi=bi;c.st='walk';c.fld=null;Snd.hum(c.v,true);}}
+      if(c.wait<=0&&c.post){c.st='home';c.fld=null;}
+      else if(c.wait<=0){let bi=0,bd=1e9;c.route.forEach((p,i)=>{const e=Math.hypot(p.x-c.x,p.z-c.z);if(e<bd){bd=e;bi=i;}});c.wi=bi;c.st='walk';c.fld=null;Snd.hum(c.v,true);}}
     if(!Wo.warned&&d<24&&ctl){Wo.warned=true;say(tr('say.light'));}
   }
   G.noise+=(close-G.noise)*Math.min(1,dt*3);if(mode!=='walk')G.noise=0;
@@ -1655,6 +1680,8 @@ function woodsStep(dt,t){
     c.v.g.gain.setTargetAtTime(.1*sm(55,3,d)*(mode==='page'?0:1),tt,.3);c.v.p.pan.setTargetAtTime(panOf(c.x,c.z),tt,.2);}}
   G.grainT=w.lvl.grain+.75*sm(30,5,near)+.4*G.noise;
   crowsStep();
+  if(Cr.t>22&&Snd.ac&&mode==='walk'&&simT>(Wo.cawT||0)){Wo.cawT=simT+8+Math.random()*16;   // still up there: now and then a few caws, far off
+    const n=1+(Math.random()*3|0),pan=(Math.random()-.5)*1.4;for(let k=0;k<n;k++)later(k*(.3+Math.random()*.4),()=>Snd.caw(pan+(Math.random()-.5)*.3,.35));}
   /* the man, now and then, ahead on the way to a dark shrine */
   if(Wo.field&&Fg.st==='away'&&simT>Wo.manNext&&ctl){
     const[k,prev]=alongField(S.x,S.z,14+(Math.random()*6|0)),[x,z]=cellXZ(k),[px_,pz_]=cellXZ(prev),e=Math.hypot(x-S.x,z-S.z);
@@ -1667,7 +1694,7 @@ function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=
 function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
 let fovH=1;
-const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform1f(P.u.floorY,Wd.floorY);gl.uniform3fv(P.u.moon,MOON);gl.uniform1f(P.u.fogK,DBG.fog*(1-.92*airE));gl.uniform1f(P.u.lift,Wd.lvl&&Wd.lvl.key==='b'?.15+.08*(Cr.t<0?0:sm(1,6,Cr.t)*(1-sm(18,28,Cr.t))):0);if(P.u.WON)gl.uniform4fv(P.u.WON,WONV);};
+const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform1f(P.u.floorY,Wd.floorY);gl.uniform3fv(P.u.moon,MOON);gl.uniform1f(P.u.fogK,DBG.fog*(1-.92*airE));gl.uniform1f(P.u.lift,Wd.lvl&&Wd.lvl.key==='b'?.15+.08*(Cr.t<0?0:sm(1,6,Cr.t)*(1-.5*sm(18,28,Cr.t))):0);gl.uniform1f(P.u.mist,Wd.lvl?.mist||0);if(P.u.WON)gl.uniform4fv(P.u.WON,WONV);};
 function drawMesh(m,x,y,z,yaw,rp=0,ry=0){gl.uniform4f(MESH.u.xf,x,y,z,yaw);gl.uniform2f(MESH.u.xr,rp,ry);gl.bindVertexArray(m.v);gl.drawArrays(gl.TRIANGLES,0,m.n);}
 function render(t){
   const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(40*Math.PI/180)/asp),50*Math.PI/180,85*Math.PI/180),ty=Math.tan(fy/2);
@@ -1686,7 +1713,7 @@ function render(t){
   gl.uniform4fv(MESH.u.LMP,LMP);gl.uniform1i(MESH.u.shm,0);gl.uniform1f(MESH.u.hw,HALF+.5);gl.uniform1f(MESH.u.fade,1);
   /* the carolers' cones, and your lantern */
   CNU.fill(0);CQU.fill(0);
-  if(Wd.lvl)Wo.cs.forEach((c,i)=>{const o=xfp(STAR[0],0,STAR[2],c.x,c.g,c.z,c.yaw);CNU.set([o[0],c.g,o[2],c.dir],i*4);CQU.set([CONE_L,CONE_C,DBG.cones?2.4:1.25,0],i*4);});
+  if(Wd.lvl)Wo.cs.slice(0,6).forEach((c,i)=>{const o=xfp(STAR[0],0,STAR[2],c.x,c.g,c.z,c.yaw);CNU.set([o[0],c.g,o[2],c.dir],i*4);CQU.set([CONE_L,CONE_C,DBG.cones?2.4:1.25,0],i*4);});
   gl.uniform4fv(MESH.u.CN,CNU);gl.uniform4fv(MESH.u.CQ,CQU);
   const lan=Wd.kind==='road'&&(mode==='walk'||mode==='page');
   gl.uniform4f(MESH.u.LAN,S.x,S.z,0,0);gl.uniform4f(MESH.u.LANI,lan&&!S.fly?.42:0,2.6,S.y-EYE,0);
@@ -1706,7 +1733,8 @@ function render(t){
   if(Wd.smoke.length){gl.useProgram(SMK.p);gl.uniformMatrix4fv(SMK.u.vp,false,VP);gl.uniform3fv(SMK.u.eye,e);gl.uniform4fv(SMK.u.SMK,SMKU);gl.uniform1f(SMK.u.time,tt);gl.uniform1f(SMK.u.psz,sh*SS/270);
     gl.bindVertexArray(SMV.v);gl.drawArrays(gl.POINTS,0,SMV.n);}
   gl.useProgram(SN.p);gl.uniformMatrix4fv(SN.u.vp,false,VP);gl.uniform3fv(SN.u.eye,e);gl.uniform1f(SN.u.time,tt);gl.uniform1f(SN.u.psz,sh*SS/270);
-  gl.bindVertexArray(SNOW.v);gl.drawArrays(gl.POINTS,0,SNOW.n);
+  gl.uniform1f(SN.u.big,0);gl.bindVertexArray(SNOW.v);gl.drawArrays(gl.POINTS,0,SNOW.n);
+  if(Wd.lvl?.mist){gl.uniform1f(SN.u.big,1);gl.drawArrays(gl.POINTS,0,SNOW.n);}   // the meadow: snow falling properly, bigger flakes
   gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.depthMask(true);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
