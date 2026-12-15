@@ -30,7 +30,7 @@ Featured games first, in launcher order, then the rest.
 | Threads | Puzzles | Connect pairs of lights and cover every square. |
 | Breakout | Puzzles | An endless, unhurried brick breaker. |
 | Shoal | Experience | Sail a small boat between endless islets at dusk, over a mirror sea (prototype). |
-| Shire | Experience | Walk a snowy valley on a winter night, between dark woods and lit windows (environment prototype). |
+| Shire | Experience | A winter night's tale: walk home through a darkening village, then light the shrines in the woods past the carolers (prototype). |
 
 ## Start a new game
 
