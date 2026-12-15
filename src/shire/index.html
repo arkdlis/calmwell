@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* IDEA: a one-night folk tale in the first person (docs/game-design/Shire.md). Built so far: the intro, the road home,
-   the house, and the first level, the woods.
+/* IDEA: a one-night folk tale in the first person (docs/game-design/Shire.md): the intro, the road home, the house,
+   three levels (the woods, the meadow, the barrows), the road home again, and the end.
    PICTURE: Shore's engine. WebGL 3D drawn at twice the dither grid, averaged down, then mapped through four ramps
    (sepia light, olive murk, cold frost, candle) with an ordered dither, grain and a vignette, like an old print.
    Debug tools live on window.shire in the console (shire.help()). */
@@ -70,46 +70,81 @@ const tr=Calmwell.i18n({en:{
   how:'How to play',
   'how.1':'<b>Walk</b>: drag on the left side of the screen, or use WASD or the arrow keys. <b>Look</b>: drag on the right side. With a mouse, click the scene to look around; Esc or a right click frees the pointer.',
   'how.2':'<b>Shrines</b>: walk up to one to light it. Light them all. Unlit shrines glow silver and ring softly.',
-  'how.3':'<b>Carolers</b>: keep out of their lantern light. At its very edge, standing still may go unnoticed. If they catch you, you wake by the last shrine you lit.',
+  'how.3':'<b>Carolers</b>: keep out of their lantern light. At its very edge, you may go unnoticed if you stand still. If they catch you, you wake by the last shrine you lit.',
   'say.touch':'Drag on the left to walk, on the right to look.',
   'say.keys':'WASD to walk, the mouse to look. Esc frees the pointer.',
   'say.lock':'Click the scene to look around.',
   'say.shrine':'Walk up to a shrine to light it.',
   'say.light':'Keep out of their lantern light.',
   'say.wake':'You wake by the last shrine you lit.',
-  'say.wake0':'You wake where you came into the woods.',
+  'say.wake0':'You wake back where you started.',
   'i.1':'On the longest night of winter, the valley keeps an old custom.',
-  'i.2':'Each house sets one extra plate at the table, for the wanderer: whoever comes to the door out of the dark.',
+  'i.2':'Each house sets one plate more at the table, for the wanderer: whoever comes to the door out of the dark.',
   'i.3':'Each house keeps a candle in the window, so the dead walking home can find their own door.',
-  'i.4':'And the shrines in the woods are lit, so the dead can find their way out of the woods and back to the road.',
+  'i.4':'And out past the village, the shrines are lit, so the dead can find their way back to the road.',
   'i.5':'Your father lit the shrines every year. Since he died, your grandmother has gone out to light them.',
-  'i.6':'This winter she can no longer walk that far. Tonight there is no one else.',
-  'i.7':'And tonight, a tall man in a long coat stands on the road.',
+  'i.6':'This winter she can no longer walk that far. Tonight, there is only you.',
   'r.start':'At the fire by the church, you light your lantern.',
   'r.goal':'Go home. Your house is the last one on the road.',
-  'r.dark':'One by one, the houses put out their candles and bar their doors.',
+  'r.dark':'One by one, the houses put out their candles and bar their doors. No one opens a door to a stranger tonight.',
   'r.home':'Only your window is still lit.',
   'h.text':['Your grandmother sits by the stove, a shawl over her knees. The table is set, with one plate more than there are people to sit at it.',
     '“The shrines are dark,” she says. “Your father would have been out hours ago.”',
     'She nods at the shelf. The matches are there, where they have always been.',
-    '“Light them before the night is through, child. And if you hear singing in the woods, keep out of their light.”'],
+    '“Light them before the night is through, child. And if you hear the carolers singing, keep out of their light.”'],
   'h.go':'Go out',
   'w.text':['The road ends where the woods begin: spruce and birch, and clearings between them, pale under the hidden moon.',
     'Three shrines stand in the woods. Your father knew the way to each of them.',
-    'Somewhere among the trees, someone is singing.'],
+    'Somewhere among the trees, someone is singing, not quite in tune.'],
   'w.go':'Into the woods',
   'w.first':'Light the shrines in the woods. Three of them.',
-  'w.left2':'Two shrines are still dark.',
-  'w.left1':'One shrine is still dark.',
+  'left.4':'Four shrines are still dark.',
+  'left.3':'Three shrines are still dark.',
+  'left.2':'Two shrines are still dark.',
+  'left.1':'One shrine is still dark.',
   'w.done':'The woods are lit.',
   's.1':'Long ago, on a night like this one, the carolers went out singing from house to house.',
   's.2':'The shrines were dark that year, and the carolers never found the road home.',
-  's.3':'They still walk the woods with their lantern, looking for the way.',
-  'e.text':['The last candle catches. Behind you, among the trees, the singing stops.',
-    'The woods are lit. The meadow and the barrows are still dark.',
-    'This is as far as the prototype goes.'],
-  'e.again':'The woods again',
-  'e.start':'From the start'
+  's.3':'They still walk the woods with their lanterns, looking for the way.',
+  'm.text':['The third shrine catches. Behind you, among the trees, the singing stops.',
+    'Past the woods lies the meadow: open snow, frozen ponds and old stone walls, and four shrines along the hedgerows.',
+    'Out there, the carolers’ lanterns can be seen from far off. So can you.'],
+  'm.go':'Into the meadow',
+  'm.first':'Light the shrines in the meadow. Four of them.',
+  'm.done':'The meadow is lit.',
+  'ms.1':'Your father carried you out here once, on his shoulders, the winter before he died.',
+  'ms.2':'He lit each shrine with one match, cupped in his hands against the wind. He never needed a second.',
+  'ms.3':'“The dead don’t need much,” he told you. “A little light, and someone waiting.”',
+  'ms.4':'The next winter he went out alone. He came home late, with snow on his coat, and never went out again.',
+  'b.text':['The fourth shrine catches. Behind you, the meadow is lit.',
+    'Above the meadow, on the hillside, lie the barrows: the old dead under their mounds, older than the village, older than the church.',
+    'Five shrines stand among the stones. Your father always lit them last.'],
+  'b.go':'Up to the barrows',
+  'b.first':'Light the shrines among the barrows. Five of them.',
+  'b.done':'The barrows are lit.',
+  'bs.1':'Those who sleep under the mounds were walking home on this night long before the church was built.',
+  'bs.2':'The old people say the longest night opens the way home, and only light shows the dead where it goes.',
+  'bs.3':'The tall man in the long coat and the wide hat never came near tonight. He was always ahead of you, where the way went.',
+  'bs.4':'Your grandmother did not bar the door tonight. She pulled her chair to the window to watch the road.',
+  'bs.5':'She set the extra plate where your father used to sit.',
+  'r2.text':['The fifth shrine catches. Below you, every shrine you lit is burning: a path of small lights down through the meadow and the woods to the road.',
+    'Down in the woods, the carolers are singing again. This time the tune is right.',
+    'You come down to the road by the church. The night is nearly through.'],
+  'r2.go':'Go home',
+  'r2.start':'The fire by the church has burned low, but your lantern still holds its flame.',
+  'r2.goal':'Go home.',
+  'r2.lit':'One by one, the candles are lit again, and the doors stand open.',
+  'r2.home':'Your window has been lit all night.',
+  'f.1':['You come in out of the cold. Your grandmother has kept the stove going. The extra plate is on the table, where it was.',
+    'You put the matches back on the shelf. She looks at you for a long time, then at the door, and says nothing.',
+    'Then someone knocks.'],
+  'f.open':'Open the door',
+  'f.2':['The tall man in the long coat stands on the step, snow on his shoulders. He comes in without a word and sits down at the table, before the extra plate.',
+    'He takes off his hat. It is your father.',
+    'Your grandmother fills his plate.',
+    '“They are all burning,” he says. “I saw every one.”',
+    'He stays until the candles burn low. Outside, every window in the valley is lit.'],
+  'f.again':'From the start'
 },pl:{
   how:'Jak grać',
   'how.1':'<b>Chodzenie</b>: przeciągnij po lewej stronie ekranu albo użyj WASD lub strzałek. <b>Rozglądanie</b>: przeciągnij po prawej stronie. Myszą: kliknij scenę, by się rozglądać; Esc albo prawy przycisk uwalnia kursor.',
@@ -121,39 +156,74 @@ const tr=Calmwell.i18n({en:{
   'say.shrine':'Podejdź do kapliczki, by ją zapalić.',
   'say.light':'Nie wchodź w światło ich latarni.',
   'say.wake':'Budzisz się przy ostatniej zapalonej kapliczce.',
-  'say.wake0':'Budzisz się tam, gdzie zaczyna się las.',
+  'say.wake0':'Budzisz się z powrotem na początku drogi.',
   'i.1':'W najdłuższą noc zimy dolina dochowuje starego zwyczaju.',
   'i.2':'W każdym domu stawia się na stole jeden talerz więcej, dla wędrowca: dla każdego, kto przyjdzie do drzwi z ciemności.',
   'i.3':'W każdym oknie pali się świeca, żeby zmarli wracający do domu trafili do swoich drzwi.',
-  'i.4':'A w lesie zapala się kapliczki, żeby zmarli znaleźli drogę z lasu z powrotem na gościniec.',
+  'i.4':'A za wsią zapala się kapliczki, żeby zmarli trafili z powrotem na drogę.',
   'i.5':'Co roku kapliczki zapalał twój ojciec. Odkąd umarł, chodziła do nich babcia.',
-  'i.6':'Tej zimy nie da już rady zajść tak daleko. Dziś nie ma nikogo innego.',
-  'i.7':'A dziś na drodze stoi wysoki mężczyzna w długim płaszczu.',
+  'i.6':'Tej zimy nie da już rady zajść tak daleko. Dziś nie ma nikogo poza tobą.',
   'r.start':'Przy ognisku pod kościołem zapalasz latarnię.',
   'r.goal':'Wracaj do domu. Twój dom stoi ostatni przy drodze.',
-  'r.dark':'Dom za domem gasną świece w oknach, a drzwi zamyka się na zasuwę.',
+  'r.dark':'Dom za domem gasną świece w oknach, a drzwi zamyka się na zasuwę. Dziś nikt nie otworzy obcemu.',
   'r.home':'Świeci się już tylko twoje okno.',
   'h.text':['Babcia siedzi przy piecu, z chustą na kolanach. Stół jest nakryty: jeden talerz więcej, niż jest osób, które przy nim usiądą.',
     '— Kapliczki są ciemne — mówi. — Twój ojciec dawno byłby już w drodze.',
     'Kiwa głową w stronę półki. Zapałki leżą tam, gdzie zawsze.',
-    '— Zapal je, zanim minie noc, dziecko. A jeśli usłyszysz w lesie śpiew, nie wchodź w ich światło.'],
+    '— Zapal je, zanim minie noc, dziecko. A jeśli usłyszysz śpiew kolędników, nie wchodź w ich światło.'],
   'h.go':'Wyjdź',
   'w.text':['Droga kończy się tam, gdzie zaczyna się las: świerki i brzozy, a między nimi polany, blade pod ukrytym księżycem.',
     'W lesie stoją trzy kapliczki. Twój ojciec znał drogę do każdej z nich.',
-    'Gdzieś między drzewami ktoś śpiewa.'],
+    'Gdzieś między drzewami ktoś śpiewa, trochę fałszując.'],
   'w.go':'Do lasu',
   'w.first':'Zapal kapliczki w lesie. Są trzy.',
-  'w.left2':'Dwie kapliczki są jeszcze ciemne.',
-  'w.left1':'Jedna kapliczka jest jeszcze ciemna.',
-  'w.done':'Las jest oświetlony.',
+  'left.4':'Cztery kapliczki są jeszcze ciemne.',
+  'left.3':'Trzy kapliczki są jeszcze ciemne.',
+  'left.2':'Dwie kapliczki są jeszcze ciemne.',
+  'left.1':'Jedna kapliczka jest jeszcze ciemna.',
+  'w.done':'W lesie płoną wszystkie kapliczki.',
   's.1':'Dawno temu, w taką samą noc, kolędnicy wyszli śpiewać od domu do domu.',
   's.2':'Tamtego roku kapliczki były ciemne i kolędnicy nie znaleźli drogi do domu.',
-  's.3':'Wciąż chodzą po lesie ze swoją latarnią i szukają drogi.',
-  'e.text':['Ostatnia świeca zajmuje się płomieniem. Za tobą, między drzewami, milknie śpiew.',
-    'Las jest oświetlony. Łąka i kurhany wciąż są ciemne.',
-    'Na tym kończy się prototyp.'],
-  'e.again':'Las jeszcze raz',
-  'e.start':'Od początku'
+  's.3':'Wciąż chodzą po lesie ze swoimi latarniami i szukają drogi.',
+  'm.text':['Trzecia kapliczka zajmuje się płomieniem. Za tobą, między drzewami, milknie śpiew.',
+    'Za lasem leży łąka: otwarty śnieg, zamarznięte stawy i stare kamienne murki, a wzdłuż żywopłotów cztery kapliczki.',
+    'Tam latarnie kolędników widać z daleka. Ciebie też.'],
+  'm.go':'Na łąkę',
+  'm.first':'Zapal kapliczki na łące. Są cztery.',
+  'm.done':'Na łące płoną wszystkie kapliczki.',
+  'ms.1':'Ojciec zabrał cię tu kiedyś na barana, zimą przed swoją śmiercią.',
+  'ms.2':'Każdą kapliczkę zapalał jedną zapałką, osłanianą dłońmi od wiatru. Nigdy nie potrzebował drugiej.',
+  'ms.3':'„Zmarłym niewiele trzeba — mówił. — Trochę światła i kogoś, kto czeka”.',
+  'ms.4':'Następnej zimy poszedł sam. Wrócił późno, ze śniegiem na płaszczu, i więcej już nie wyszedł.',
+  'b.text':['Czwarta kapliczka zajmuje się płomieniem. Za tobą, na łące, płoną wszystkie kapliczki.',
+    'Nad łąką, na zboczu, leżą kurhany: dawni zmarli pod swoimi kopcami, starsi niż wieś, starsi niż kościół.',
+    'Między kamieniami stoi pięć kapliczek. Twój ojciec zawsze zapalał je na końcu.'],
+  'b.go':'Pod kurhany',
+  'b.first':'Zapal kapliczki wśród kurhanów. Jest ich pięć.',
+  'b.done':'Wśród kurhanów płoną wszystkie kapliczki.',
+  'bs.1':'Ci, którzy śpią pod kopcami, wracali tej nocy do domu na długo przed tym, nim zbudowano kościół.',
+  'bs.2':'Starzy ludzie mówią, że najdłuższa noc otwiera drogę do domu, a tylko światło pokazuje zmarłym, dokąd ona wiedzie.',
+  'bs.3':'Wysoki mężczyzna w długim płaszczu i szerokim kapeluszu ani razu nie podszedł dziś bliżej. Zawsze był przed tobą, tam, dokąd wiodła droga.',
+  'bs.4':'Babcia nie zaryglowała dziś drzwi. Przysunęła krzesło do okna i patrzyła na drogę.',
+  'bs.5':'Dodatkowy talerz postawiła tam, gdzie dawniej siadał twój ojciec.',
+  'r2.text':['Piąta kapliczka zajmuje się płomieniem. W dole płoną wszystkie zapalone przez ciebie kapliczki: ścieżka małych świateł przez łąkę i las aż do drogi.',
+    'W lesie kolędnicy znów śpiewają. Tym razem czysto.',
+    'Schodzisz na drogę przy kościele. Noc ma się ku końcowi.'],
+  'r2.go':'Wracaj do domu',
+  'r2.start':'Ognisko pod kościołem przygasło, ale twoja latarnia wciąż się pali.',
+  'r2.goal':'Wracaj do domu.',
+  'r2.lit':'Dom za domem znów zapala się świece, a drzwi stoją otworem.',
+  'r2.home':'Twoje okno świeciło się przez całą noc.',
+  'f.1':['Wchodzisz z zimna do środka. Babcia podtrzymała ogień w piecu. Dodatkowy talerz stoi na stole, tam gdzie stał.',
+    'Odkładasz zapałki na półkę. Babcia długo na ciebie patrzy, potem na drzwi, i nic nie mówi.',
+    'Wtedy ktoś puka.'],
+  'f.open':'Otwórz drzwi',
+  'f.2':['Na progu stoi wysoki mężczyzna w długim płaszczu, ze śniegiem na ramionach. Wchodzi bez słowa i siada przy stole, przed dodatkowym talerzem.',
+    'Zdejmuje kapelusz. To twój ojciec.',
+    'Babcia nakłada mu na talerz.',
+    '— Wszystkie się palą — mówi. — Widziałem każdą.',
+    'Zostaje, aż świece się dopalą. Na dworze w całej dolinie świecą się wszystkie okna.'],
+  'f.again':'Od początku'
 }});
 const cv=$('#gl'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
@@ -222,22 +292,42 @@ function tri(B,a,b,c,hint,mat,lit=-2){
   for(const p of[a,b,c])B.push(p[0],p[1],p[2],n[0],n[1],n[2],lit,AO,mat);
 }
 
-/* the woods: rooms (x, z, radius) and the paths between them */
-const ROOMS=[[0,-88,11],[-38,-62,13],[34,-58,15],[-62,-18,14],[2,-22,17],[56,-8,13],[-34,30,15],[32,36,14],[-2,78,13],[-72,58,11]];
-const LINKS=[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,4],[3,9],[4,6],[4,7],[5,7],[6,9],[6,8],[7,8],[6,7]];
+/* the levels: rooms (x, z, radius), the paths between them, the rooms with a shrine, the carolers' rounds (rooms in order) and where
+   on its round each one starts; room 0 is where you come in. The meadow has frozen ponds at the rooms' edges (x, z, radius);
+   the barrows have mounds in some rooms (x, z, radius, height) and rings of standing stones */
+const LEVELS={
+  woods:{seed:97,key:'w',tale:'s.',grain:.55,cold:.12,next:'meadow',
+    rooms:[[0,-88,11],[-38,-62,13],[34,-58,15],[-62,-18,14],[2,-22,17],[56,-8,13],[-34,30,15],[32,36,14],[-2,78,13],[-72,58,11]],
+    links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,4],[3,9],[4,6],[4,7],[5,7],[6,9],[6,8],[7,8],[6,7]],
+    shrines:[3,5,8],routes:[[1,3,9,6,4],[2,5,7,8,6,4]],route0:[4,4]},
+  meadow:{seed:131,key:'m',tale:'ms.',grain:.7,cold:.16,next:'barrows',
+    rooms:[[0,-100,13],[-50,-78,18],[48,-82,17],[-88,-30,16],[-10,-40,22],[62,-28,18],[-60,22,19],[20,14,20],[88,30,15],[-96,70,14],[-28,80,18],[46,78,19],[8,118,13]],
+    links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,4],[3,6],[4,7],[5,7],[5,8],[6,7],[6,9],[6,10],[7,11],[8,11],[9,10],[10,12],[11,12],[10,11]],
+    shrines:[3,8,9,12],routes:[[1,3,6,7,4],[2,5,8,11,7,4],[6,9,10,12,11,7]],route0:[4,4,6],
+    ponds:[[-20,-26,7],[38,12,7],[-40,96,6],[-64,-90,7]]},
+  barrows:{seed:173,key:'b',tale:'bs.',grain:.9,cold:.2,next:'home',
+    rooms:[[0,-104,12],[-44,-84,15],[40,-88,14],[-82,-48,14],[-4,-58,17],[70,-52,15],[-50,-12,16],[32,-14,17],[96,0,13],[-94,30,13],[-20,34,17],[54,40,15],[-62,82,14],[10,84,16],[76,96,12]],
+    links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,6],[3,9],[4,6],[4,7],[5,7],[5,8],[6,9],[6,10],[7,10],[7,11],[8,11],[9,12],[10,12],[10,13],[11,13],[11,14],[13,14]],
+    shrines:[3,8,10,12,14],routes:[[1,3,6,4],[2,5,8,11,7,4],[6,9,12,10],[7,10,13,14,11]],route0:[4,4,2,4],
+    mounds:[[-4,-58,6,3],[54,40,5,2.6]],rings:[7,10,13]}
+};
 const RU0=-205,RU1=100;                                               // where the road runs, along the valley
-const SHRINE_ROOMS=[3,5,8],ROUTES=[[1,3,9,6,4],[2,5,7,8,6,4]],ROUTE0=[4,4];
 
 function build(kind){
-  const road=kind==='road';
-  SEED=road?41:97;const rng=mul32(SEED*7919),J=a=>(rng()-.5)*a;
+  const road=kind==='road',LV=LEVELS[kind];
+  SEED=road?41:LV.seed;const rng=mul32(SEED*7919),J=a=>(rng()-.5)*a;
   const ox=rng()*200;let tags=0;
   const edge=(x,z)=>Math.max(Math.abs(x),Math.abs(z))/HALF;
   const wall=(x,z)=>46*sm(.8,1,edge(x,z))**2;                          // steep ground at the edges: you can't walk out
   const P=buf(),blk=[],occ=[],lamps=[],halos=[],smoke=[],taken=[],cows=[],houses=[],shrines=[];
   const block=(x,z,hx,hz,ry)=>blk.push({x,z,hx,hz,c:Math.cos(ry),s:Math.sin(ry)});
-  let land,rdOf=()=>20,U=null,V=null,rv=null,at=null,roadAt=null,mid=null,wid=null,pond=null,pondD=null,church=null,yards=[];
-  let wd=null,rooms=null,links=null;
+  let land,rdOf=()=>20,U=null,V=null,rv=null,at=null,roadAt=null,mid=null,wid=null,church=null,yards=[];
+  let wd=null,wdRooms=null,rooms=null,links=null,roost=null;
+  /* frozen ponds: an irregular shore; pondD is under 1 on the ice */
+  const ponds=[],mounds=[],stones=[];
+  const pondD=(p,x,z)=>{const dx=x-p.x,dz=z-p.z,a=Math.atan2(dz,dx);
+    return Math.hypot(dx,dz)/(p.R*(1+.32*(vn(Math.cos(a)*1.6+ox,Math.sin(a)*1.6)-.5)+.12*Math.sin(a*3+ox)));};
+  const pdAll=(x,z)=>{let d=9;for(const p of ponds)d=Math.min(d,pondD(p,x,z));return d;};
   const ax=Math.SQRT1_2,az=Math.SQRT1_2;                                  // the valley runs along the square's diagonal
   if(road){
     U=(x,z)=>x*ax+z*az;V=(x,z)=>-x*az+z*ax;                              // along the valley, and across it
@@ -263,46 +353,68 @@ function build(kind){
     {const u=-166,sd=side(u,-1,20),[x,z]=at(u,rv(u)+sd*20);church={u,sd,x,z,h:land(x,z)};yards.push({x,z,h:church.h,r:13});}
     [-136,-104,-72,-40,-8,24,56].forEach((u,i)=>{const off=17+rng()*4,sd=side(u,i%3===2?1:i%2?-1:1,off),[x,z]=at(u,rv(u)+sd*off);
       const f={u,side:sd,x,z,h:land(x,z),own:i===6,i};houses.push(f);yards.push({x,z,h:f.h,r:11});});
-    for(let t=0;t<300&&!pond;t++){const u=(rng()-.5)*260,v=mid(u)+(rng()-.5)*wid(u)*1.1,[x,z]=at(u,v);
+    for(let t=0;t<300&&!ponds.length;t++){const u=(rng()-.5)*260,v=mid(u)+(rng()-.5)*wid(u)*1.1,[x,z]=at(u,v);
       if(Math.abs(v-rv(u))<26||edge(x,z)>.7||yards.some(f=>Math.hypot(f.x-x,f.z-z)<38))continue;
-      pond={x,z,R:9+rng()*6,lvl:land(x,z)-.25};}
-    if(pond)pondD=(x,z)=>{const dx=x-pond.x,dz=z-pond.z,a=Math.atan2(dz,dx);
-      return Math.hypot(dx,dz)/(pond.R*(1+.32*(vn(Math.cos(a)*1.6+ox,Math.sin(a)*1.6)-.5)+.12*Math.sin(a*3+ox)));};
+      ponds.push({x,z,R:9+rng()*6,lvl:land(x,z)-.25});}
   }else{
-    /* the woods: the walkable ground is the rooms and the paths; the rest is trees, thickets and deadfall */
-    rooms=ROOMS.map(([x,z,R],i)=>({x,z,R,i,ph:rng()*9}));
-    links=LINKS.map(([a,b])=>{const A=rooms[a],B=rooms[b],dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz),o=J(.5)*L*.4;
+    /* a level: the walkable ground is the rooms and the paths; the rest is its walls (trees, hedges, stone walls, rocks) */
+    rooms=LV.rooms.map(([x,z,R],i)=>({x,z,R,i,ph:rng()*9}));
+    links=LV.links.map(([a,b])=>{const A=rooms[a],B=rooms[b],dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz),o=J(.5)*L*.4;
       return{a,b,m:[(A.x+B.x)/2-dz/L*o,(A.z+B.z)/2+dx/L*o],w:2.2+rng()*.6};});
-    const wdRaw=(x,z)=>{let d=1e9;
+    wdRooms=(x,z)=>{let d=1e9;
       for(const r of rooms){const dx=x-r.x,dz=z-r.z,a=Math.atan2(dz,dx);
         d=Math.min(d,Math.hypot(dx,dz)-r.R*(1+.42*(vn(Math.cos(a)*1.4+r.i*5.3,Math.sin(a)*1.4+r.ph)-.5)));}
       for(const p of links){const A=rooms[p.a],B=rooms[p.b],w=p.w*(1+.5*(vn(x*.07+ox,z*.07)-.5));
         d=Math.min(d,segD(x,z,A.x,A.z,p.m[0],p.m[1])-w,segD(x,z,p.m[0],p.m[1],B.x,B.z)-w);}
       return d;};
+    /* what stands in the way inside the rooms: ponds (you can't see far over the ice, but they can), barrows, standing stones */
+    for(const[x,z,R]of LV.ponds||[])ponds.push({x,z,R,lvl:0});
+    for(const[x,z,R,h]of LV.mounds||[])mounds.push({x,z,R,h,inRoom:true});
+    if(kind==='barrows'){
+      for(let k=0,t=0;k<26&&t<800;t++){const x=(rng()-.5)*250,z=(rng()-.5)*250,R=5+rng()*5;
+        if(wdRooms(x,z)<R+4||mounds.some(m=>Math.hypot(m.x-x,m.z-z)<m.R+R+3))continue;mounds.push({x,z,R,h:1.8+rng()*2.2});k++;}
+      for(const ri of LV.rings){const r=rooms[ri],rr=Math.min(7.5,r.R*.46),n=7,a0=rng()*TAU,gap=rng()*n|0;
+        for(let s=0;s<n;s++)if(s!==gap){const a=a0+s/n*TAU;stones.push({x:r.x+Math.cos(a)*rr,z:r.z+Math.sin(a)*rr,h:2.2+rng()*1.4,w:.8+rng()*.35,ry:a+J(.3)});}}
+      for(let k=0,t=0;k<16&&t<400;t++){const x=(rng()-.5)*240,z=(rng()-.5)*240,d=wdRooms(x,z);   // lone stones, out on the hill
+        if(d<-4&&d>-9){stones.push({x,z,h:1.8+rng()*1.6,w:.8+rng()*.4,ry:rng()*TAU});k++;}}
+    }
+    const wdRaw=(x,z)=>{let d=wdRooms(x,z);
+      for(const p of ponds)d=Math.max(d,Math.min(1,(1.12-pondD(p,x,z))*p.R));
+      for(const m of mounds)d=Math.max(d,m.R*.9-Math.hypot(x-m.x,z-m.z));
+      for(const s of stones)d=Math.max(d,Math.min(.7,.9-Math.hypot(x-s.x,z-s.z)));
+      return d;};
     const WK=new Float32Array(N1*N1);
     for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const x=-HALF+i,z=-HALF+j;WK[j*N1+i]=Math.abs(x)<140&&Math.abs(z)<140?wdRaw(x,z):99;}
     wd=(x,z)=>{const fx=clamp(x+HALF,0,N1-1.001),fz=clamp(z+HALF,0,N1-1.001),i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*N1+i;
       return WK[k]+(WK[k+1]-WK[k])*u+(WK[k+N1]-WK[k])*v+(WK[k]-WK[k+1]-WK[k+N1]+WK[k+N1+1])*u*v;};
-    land=(x,z)=>{const d=wd(x,z);return 2.4*vn(x*.02+ox,z*.02)+1.3*vn(x*.05,z*.05+ox)+.3*vn(x*.2,z*.2)+3.5*sm(2,24,d)*vn(x*.04+3,z*.04)+wall(x,z);};
+    const mnd=(x,z)=>{let h=0;for(const m of mounds){const q=clamp(1-(Math.hypot(x-m.x,z-m.z)/(m.R*1.15))**2,0,1);h=Math.max(h,m.h*q**.6);}return h;};
+    land=kind==='meadow'?(x,z)=>{const d=wd(x,z);return 1.6*vn(x*.015+ox,z*.015)+.8*vn(x*.05,z*.05+ox)+.25*vn(x*.2,z*.2)+1.5*sm(2,20,d)*vn(x*.04+3,z*.04)+wall(x,z);}
+      :kind==='barrows'?(x,z)=>{const d=wd(x,z);return .06*z+1.8*vn(x*.02+ox,z*.02)+1*vn(x*.05,z*.05+ox)+.3*vn(x*.2,z*.2)+3*sm(2,24,d)*vn(x*.04+3,z*.04)+mnd(x,z)+wall(x,z);}   // a hillside, rising north
+      :(x,z)=>{const d=wd(x,z);return 2.4*vn(x*.02+ox,z*.02)+1.3*vn(x*.05,z*.05+ox)+.3*vn(x*.2,z*.2)+3.5*sm(2,24,d)*vn(x*.04+3,z*.04)+wall(x,z);};
+    for(const p of ponds)p.lvl=land(p.x,p.z)-.25;
   }
-  /* the heightfield: the land, the road pressed in, the yards levelled, the pond dug */
+  /* the heightfield: the land, the road pressed in, the yards levelled, the ponds dug */
   const H=new Float32Array(N*N),RD=new Float32Array(N*N);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
     const x=-HALF+i*STEP,z=-HALF+j*STEP,k=j*N+i;let h=land(x,z);
     for(const f of yards){const w=1-sm(f.r,f.r+9,Math.hypot(x-f.x,z-f.z));if(w>0)h+=(f.h-h)*w;}
-    if(pond){const d=pondD(x,z);
-      if(d<1)h=pond.lvl-.12-1.3*sm(1,.45,d);
-      else if(d<1.7)h=h+(pond.lvl+.2-h)*sm(1.7,1,d);}
+    for(const p of ponds){const d=pondD(p,x,z);
+      if(d<1)h=p.lvl-.12-1.3*sm(1,.45,d);
+      else if(d<1.7)h=h+(p.lvl+.2-h)*sm(1.7,1,d);}
     H[k]=h;RD[k]=rdOf(x,z);
   }
   const ground=(x,z)=>sample(H,x,z);
   const pool=new Uint8Array(N*N),IV=[];
-  if(pond){for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(H[k]<pond.lvl-.02&&pondD(-HALF+i*STEP,-HALF+j*STEP)<1.2)pool[k]=1;}
-    for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const k=j*N+i;if(!(pool[k]||pool[k+1]||pool[k+N]||pool[k+N+1]))continue;
-      const x0=-HALF+i*STEP,z0=-HALF+j*STEP,x1=x0+STEP,z1=z0+STEP,y=pond.lvl;
-      for(const v of[[x0,z0],[x0,z1],[x1,z0],[x1,z0],[x0,z1],[x1,z1]])IV.push(v[0],y,v[1],0,1,0,1,1,0);}}
+  ponds.forEach((p,pi)=>{for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(H[k]<p.lvl-.02&&pondD(p,-HALF+i*STEP,-HALF+j*STEP)<1.2)pool[k]=pi+1;}});
+  for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const k=j*N+i,pv=pool[k]||pool[k+1]||pool[k+N]||pool[k+N+1];if(!pv)continue;
+    const x0=-HALF+i*STEP,z0=-HALF+j*STEP,x1=x0+STEP,z1=z0+STEP,y=ponds[pv-1].lvl;
+    for(const v of[[x0,z0],[x0,z1],[x1,z0],[x1,z0],[x0,z1],[x1,z1]])IV.push(v[0],y,v[1],0,1,0,1,1,0);}
   const nearRoad=(x,z)=>{if(!road)return 99;const u=U(x,z),o=u<RU0?RU0-u:u>RU1?u-RU1:0;return Math.hypot(V(x,z)-rv(u),o*2);};
   const sw=()=>{const t=tags++;AO=2+t;return t;};                       // the next light switch
+  const clear=(x,z,r)=>taken.every(t=>Math.hypot(t.x-x,t.z-z)>t.r+r)&&nearRoad(x,z)>6.5+r;
+  /* a blade of dry grass, a twig, a reed */
+  const blade=(x,g,z,h,w,a,lean)=>{const c=Math.cos(a),s=Math.sin(a),lx=Math.cos(lean[0])*lean[1],lz=Math.sin(lean[0])*lean[1];
+    tri(P,[x-c*w,g-.1,z-s*w],[x+c*w,g-.1,z+s*w],[x+lx,g+h,z+lz],[-s,.3,c],8,-1);};
 
   /* ---------- what stands on the land ---------- */
   /* a building's frame: local x toward the road (out of the front), z along it */
@@ -318,6 +430,9 @@ function build(kind){
     block(x,z,d/2,l/2,ry);occ.push({type:'house',x,z,d,l,ry,g,h,ridge});
     if(barn){const[a,b]=Lc(lx0+d/2+.05,lz0);box(P,a,g+1.4,b,.1,2.8,2.6,0,ry,3);return;}
     const[dx,dz]=Lc(lx0+d/2+.04,lz0+l*.3);box(P,dx,g+.95,dz,.12,1.9,.95,0,ry,3);   // the door
+    {const td=sw(),[ox_,oz]=Lc(lx0+d/2+.12,lz0+l*.3);box(P,ox_,g+.95,oz,.03,1.8,.85,0,ry,5);AO=1;   // standing open: the firelight inside
+      const[hx,hz]=Lc(lx0+d/2+.6,lz0+l*.3),[lx,lz]=Lc(lx0+d/2+1.6,lz0+l*.3);halos.push(hx,g+1,hz,3,2+td,0);
+      lamps.push({x:lx,y:g+1,z:lz,i:.7,ph:x+z,tags:[td]});hr.doorTag=td;}
     hr.door=Lc(lx0+d/2+1.1,lz0+l*.3);
     for(let k=0;k<windows;k++){const lz=lz0+(-.32+.64*(windows>1?k/(windows-1):.5))*l*.75-(k===windows-1?l*.06:0);
       const[a,b]=Lc(lx0+d/2+.02,lz),t=sw();box(P,a,g+1.45,b,.1,.85,.75,0,ry,5);AO=1;
@@ -326,7 +441,7 @@ function build(kind){
       const[hx,hz]=Lc(lx0+d/2+.45,lz);halos.push(hx,g+1.45,hz,3.4,2+t,0);hr.wins.push(t);}
     const[a,b]=Lc(lx0+d/2+1.8,lz0);lamps.push({x:a,y:g+1.3,z:b,i:Math.min(1,.45+.3*windows),ph:rng()*TAU,tags:hr.wins,hearth:true});
     const[c,e]=Lc(lx0-d*.18,lz0-l*.28);box(P,c,g+ridge+.2,e,.7,2.2,.7,0,ry,9);   // the chimney
-    smoke.push(c,g+ridge+1.4,e,1);
+    hr.smk=smoke.length/4;smoke.push(c,g+ridge+1.4,e,1);
     hr.x=x;hr.z=z;
   };
   function fence(x0,z0,x1,z1){
@@ -391,10 +506,10 @@ function build(kind){
     {const u=-20+rng()*40,sd=rng()<.5?1:-1,[x,z]=at(u,rv(u)+sd*5.5),g=ground(x,z),ry=rng()*TAU;
       box(P,x,g+2,z,.26,4.8,.26,J(.05),ry,3);for(const y of[1.4,2.4,3.4])box(P,x,g+y,z,.34,.18,.34,0,ry+.78,3);
       box(P,x,g+4.5,z,.5,.12,.5,0,ry,4);block(x,z,.15,.15,ry);taken.push({x,z,r:4});}
-    if(pond)taken.push({x:pond.x,z:pond.z,r:pond.R*1.4});
+    for(const p of ponds)taken.push({x:p.x,z:p.z,r:p.R*1.4});
   }else{
     /* the shrines: a small wooden house on a post, facing into its clearing, a candle inside */
-    SHRINE_ROOMS.forEach((ri,k)=>{const r=rooms[ri];let x=r.x,z=r.z;
+    LV.shrines.forEach((ri,k)=>{const r=rooms[ri];let x=r.x,z=r.z;
       for(let t=0;t<60;t++){const a=rng()*TAU,rr=r.R*(.35+rng()*.2);x=r.x+Math.cos(a)*rr;z=r.z+Math.sin(a)*rr;if(wd(x,z)<-3.5)break;}
       const fl=Math.hypot(r.x-x,r.z-z)||1,fx=(r.x-x)/fl,fz=(r.z-z)/fl,ry=Math.atan2(-fz,fx),cy=Math.cos(ry),sy=Math.sin(ry),g=ground(x,z);
       box(P,x,g+.95,z,.2,2.3,.2,0,ry,3);box(P,x,g+2.25,z,.62,.7,.62,0,ry,3);
@@ -406,6 +521,46 @@ function build(kind){
       lamps.push({x:x+fx*.9,y:g+1.6,z:z+fz*.9,i:1.4,ph:rng()*TAU,tags:[t]});
       block(x,z,.2,.2,ry);occ.push({type:'trunk',x,z,g,ht:2.8,R:.4});
       shrines.push({x,z,g,tag:t,fx,fz,room:ri});taken.push({x,z,r:3});});
+    for(const p of ponds)taken.push({x:p.x,z:p.z,r:p.R*1.3});
+    for(const m of mounds)taken.push({x:m.x,z:m.z,r:m.R*1.1});
+    /* over the edges of the rooms and paths, every metre or so: d is how far into the wall */
+    const dress=(st,fn)=>{for(let z=-130;z<130;z+=st)for(let x=-130;x<130;x+=st){const px=x+J(st*.8),pz=z+J(st*.8);fn(px,pz,wdRooms(px,pz));}};
+    if(kind==='meadow'){
+      /* hedgerows: dark tangles of blackthorn, twigs poking out, snow on top; and here and there an old dry-stone wall instead */
+      dress(.9,(x,z,d)=>{if(d<.2||d>3.6)return;const g=ground(x,z),stone=vn(x*.025+ox,z*.025+11)>.56;
+        if(stone){if(d>1.4||rng()<.15)return;const s=.55+rng()*.4;
+          box(P,x,g+.25+rng()*.15,z,s*1.3,s*.8,s,J(.25),rng()*TAU,9);
+          if(rng()<.7)box(P,x+J(.3),g+.8+rng()*.15,z+J(.3),s*1.1,s*.6,s*.8,J(.3),rng()*TAU,9);
+          if(rng()<.3)box(P,x,g+1.12,z,s*1.1,.12,s*.8,0,rng()*TAU,4);
+          occ.push({type:'trunk',x,z,g,ht:1.2,R:.5});return;}
+        if(rng()>.42)return;
+        const s=.9+rng()*.9,h=1.3+rng()*1.1*sm(.2,1.5,d)+.3;
+        box(P,x,g+h/2-.2,z,s,h,s*(.8+rng()*.4),J(.2),rng()*TAU,7);
+        if(rng()<.45)box(P,x+J(.2),g+h-.12,z+J(.2),s*.8,.14,s*.7,J(.1),rng()*TAU,4);
+        for(let k=0;k<5;k++)blade(x+J(s),g+h*.6,z+J(s),.6+rng()*.9,.03,rng()*TAU,[rng()*TAU,.3*rng()]);
+        occ.push({type:'trunk',x,z,g,ht:h,R:s*.5});
+        if(rng()<.01&&clear(x,z,2)){bare(x,z,7+rng()*4,false);taken.push({x,z,r:3});}});
+    }else if(kind==='barrows'){
+      /* rocks for walls: boulders, bigger further in, snow on some */
+      dress(1.3,(x,z,d)=>{if(d<.1||d>3.8||rng()>.5)return;const g=ground(x,z),s=.9+rng()*1.6*sm(0,2.5,d);
+        box(P,x,g+s*.25,z,s*(1+rng()*.5),s*(.6+rng()*.6),s*(.8+rng()*.5),J(.5),rng()*TAU,9);
+        if(rng()<.3)box(P,x,g+s*.55,z,s*.8,.12,s*.6,J(.2),rng()*TAU,4);
+        occ.push({type:'trunk',x,z,g,ht:s*.8,R:s*.5});});
+      /* the barrows: kerbstones round the foot, and on some a doorway of stones into the dark, facing the nearest room */
+      for(const m of mounds){const n=Math.round(m.R*1.6);
+        for(let s=0;s<n;s++){if(rng()<.3)continue;const a=s/n*TAU+J(.2),x=m.x+Math.cos(a)*m.R*1.08,z=m.z+Math.sin(a)*m.R*1.08,g=ground(x,z);
+          box(P,x,g+.2,z,.7+rng()*.4,.6+rng()*.4,.5,J(.2),a,9);}
+        if(m.inRoom||rng()<.5){let bi=0,bd=1e9;rooms.forEach((r,i)=>{const e=Math.hypot(r.x-m.x,r.z-m.z);if(e<bd){bd=e;bi=i;}});
+          const r=rooms[bi];let fx=r.x-m.x,fz=r.z-m.z;if(m.inRoom){fx=Math.cos(m.R);fz=Math.sin(m.R);}const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;
+          const ex=m.x+fx*m.R*.92,ez=m.z+fz*m.R*.92,g=ground(m.x+fx*m.R*1.2,m.z+fz*m.R*1.2)-.2,ry=Math.atan2(fx,fz),cy=Math.cos(ry),sy=Math.sin(ry);
+          for(const s of[1,-1])box(P,ex+s*.75*cy,g+1,ez-s*.75*sy,.45,2.2,.55,J(.05),ry,9);
+          box(P,ex,g+2.2,ez,2.2,.38,.7,0,ry,9);box(P,ex,g+2.42,ez,2,.12,.6,0,ry,4);
+          box(P,ex-fx*.15,g+1,ez-fz*.15,1.1,2,.1,0,ry,11);
+          occ.push({type:'trunk',x:ex,z:ez,g,ht:2.4,R:.8});}}
+      /* standing stones, in rings and alone */
+      for(const s of stones){const g=ground(s.x,s.z);box(P,s.x,g+s.h/2-.3,s.z,s.w,s.h+.6,.5+rng()*.15,J(.12),s.ry,9);
+        box(P,s.x,g+s.h+.02,s.z,s.w*.8,.1,.4,0,s.ry,4);block(s.x,s.z,s.w*.5,.3,s.ry);occ.push({type:'trunk',x:s.x,z:s.z,g,ht:s.h,R:.5});}
+    }else
     /* deadfall and rocks along the edges of the clearings and paths */
     for(let k=0,t=0;k<520&&t<20000;t++){const x=(rng()-.5)*240,z=(rng()-.5)*240,d=wd(x,z);if(d<.6||d>3.2)continue;k++;
       const g=ground(x,z);
@@ -415,7 +570,6 @@ function build(kind){
   }
 
   /* ---------- trees ---------- */
-  const clear=(x,z,r)=>taken.every(t=>Math.hypot(t.x-x,t.z-z)>t.r+r)&&nearRoad(x,z)>6.5+r;
   /* a spruce: a dark trunk and tiers of drooping boughs, snow on their tops */
   function pine(x,z,ht){
     const g=ground(x,z)-.2,R=ht*(.2+rng()*.07),a0=rng()*TAU;
@@ -458,15 +612,15 @@ function build(kind){
       if(edge(x,z)>.97)continue;
       const f=forest(x,z),r=rng();
       if(r>f*.72||!clear(x,z,1.5))continue;
-      if(pond&&pondD(x,z)<1.5)continue;
+      if(pdAll(x,z)<1.5)continue;
       if(rng()<.8-.25*(1-f))pine(x,z,(7+rng()*8)*(.75+.45*f));
       else if(rng()<.5)bare(x,z,8+rng()*5,true);
     }
     for(let k=0,t=0;k<8&&t<300;t++){const u=(rng()-.5)*300,v=mid(u)+(rng()-.5)*wid(u),[x,z]=at(u,v);
-      if(edge(x,z)>.8||forest(x,z)>.35||!clear(x,z,4)||(pond&&pondD(x,z)<2))continue;bare(x,z,10+rng()*5,false);taken.push({x,z,r:6});k++;}
+      if(edge(x,z)>.8||forest(x,z)>.35||!clear(x,z,4)||pdAll(x,z)<2)continue;bare(x,z,10+rng()*5,false);taken.push({x,z,r:6});k++;}
     for(let k=0,t=0;k<46&&t<900;t++){const x=(rng()-.5)*2*HALF*.85,z=(rng()-.5)*2*HALF*.85,f=forest(x,z);
-      if(f<.2||f>.55||!clear(x,z,2)||(pond&&pondD(x,z)<1.6))continue;bare(x,z,8+rng()*5,true);k++;}
-  }else{
+      if(f<.2||f>.55||!clear(x,z,2)||pdAll(x,z)<1.6)continue;bare(x,z,8+rng()*5,true);k++;}
+  }else if(kind==='woods'){
     /* spruce and birch, thinner than the village woods: you can see a little way through */
     const TG=Math.round(HALF*2/3.4);
     for(let j=0;j<TG;j++)for(let i=0;i<TG;i++){
@@ -476,18 +630,32 @@ function build(kind){
       if(rng()<.68||d>30)pine(x,z,(8+rng()*7)*(d<4?.85:1));                // far off, spruce only: past the fog, one dark wall
       else bare(x,z,8+rng()*5,rng()<.85);
     }
+  }else{
+    /* the meadow and the barrows are open: a clump of spruce or a dead field tree past the walls, and the woods far off */
+    if(kind==='barrows'){                                                // the crows' wood, ahead as you come in
+      const r0=rooms[0];let bv=0,bx=r0.x,bz=r0.z+30;
+      for(let a=-1;a<=1.001;a+=.1)for(let r=24;r<=46;r+=2){const x=r0.x+Math.sin(a)*r,z=r0.z+Math.cos(a)*r,v=wd(x,z);if(v>bv){bv=v;bx=x;bz=z;}}
+      for(let k=0,t=0;k<9&&t<80;t++){const x=bx+J(14),z=bz+J(14);if(wd(x,z)<3||!clear(x,z,1.5))continue;bare(x,z,11+rng()*4,false);taken.push({x,z,r:2.5});k++;}
+      roost=[bx,ground(bx,bz),bz];}
+    const TG=Math.round(HALF*2/3.4),far=kind==='meadow'?42:46;
+    for(let j=0;j<TG;j++)for(let i=0;i<TG;i++){
+      const x=-HALF+(i+.5+J(.8))*3.4,z=-HALF+(j+.5+J(.8))*3.4,d=wd(x,z);
+      if(d<5||d>70||edge(x,z)>.97)continue;
+      const cl=kind==='meadow'?.03+.4*sm(.5,.72,vn(x*.018+ox,z*.018+5)):.025;
+      if(rng()>(d>far?.5:cl)||!clear(x,z,1.5))continue;
+      if(d>far||(kind==='meadow'&&rng()<.75))pine(x,z,8+rng()*7);
+      else bare(x,z,8+rng()*5,kind==='meadow'&&rng()<.5);
+    }
   }
   /* dry grass and bare twigs poking through the snow; shrubs; reeds by the pond; thickets at the woods' edges */
-  const blade=(x,g,z,h,w,a,lean)=>{const c=Math.cos(a),s=Math.sin(a),lx=Math.cos(lean[0])*lean[1],lz=Math.sin(lean[0])*lean[1];
-    tri(P,[x-c*w,g-.1,z-s*w],[x+c*w,g-.1,z+s*w],[x+lx,g+h,z+lz],[-s,.3,c],8,-1);};
   const GG=Math.round(HALF*2/3);
   for(let j=0;j<GG;j++)for(let i=0;i<GG;i++){
     const x=-HALF+(i+.5+J(.9))*3,z=-HALF+(j+.5+J(.9))*3;
     if(edge(x,z)>.92)continue;
     let p,shrubP=.12,reed=false;
-    if(road){const nr=nearRoad(x,z),pd=pond?pondD(x,z):9,u=U(x,z),av=Math.abs(V(x,z)-mid(u)),w=wid(u),f=clamp(sm(w*.5,w*1.05,av),0,1);
+    if(road){const nr=nearRoad(x,z),pd=pdAll(x,z),u=U(x,z),av=Math.abs(V(x,z)-mid(u)),w=wid(u),f=clamp(sm(w*.5,w*1.05,av),0,1);
       reed=pd<1.5&&pd>.9;p=reed?.95:nr<3.2?0:(.5-.4*f)*(.4+.8*vn(x*.05+ox,z*.05));}
-    else{const d=wd(x,z);if(d>30)continue;p=d<-1.2?.26*(.4+.8*vn(x*.05+ox,z*.05)):d<2.8?.92:.3;shrubP=d>-1.2&&d<2.8?.5:.1;}
+    else{const d=wd(x,z),pd=pdAll(x,z);if(d>30)continue;reed=pd<1.5&&pd>.95;p=reed?.95:d<-1.2?.26*(.4+.8*vn(x*.05+ox,z*.05)):d<2.8?.92:.3;shrubP=d>-1.2&&d<2.8?.5:.1;}
     if(rng()>p)continue;
     if(taken.some(t=>Math.hypot(t.x-x,t.z-z)<(road?6:2.5)&&t.r<10))continue;
     const g=ground(x,z),shrub=rng()<shrubP,n=reed?7+(rng()*5|0):shrub?9+(rng()*6|0):3+(rng()*4|0);
@@ -518,7 +686,7 @@ function build(kind){
     return res;};
   const SHM=new Float32Array(N1*N1);
   for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const x=-HALF+i,z=-HALF+j;SHM[j*N1+i]=edge(x,z)>.9?.5:lit(x,ground(x,z)+.08,z,.6);
-    if(!road&&wd(x,z)<4){const pa=sm(.58,.7,vn(x*.06+ox,z*.06+7))+.8*sm(.7,.8,vn(x*.17+3,z*.17+ox));SHM[j*N1+i]=Math.max(SHM[j*N1+i],Math.min(1,pa));}}   // in the woods, moonlight through gaps in the canopy
+    if(kind==='woods'&&wd(x,z)<4){const pa=sm(.58,.7,vn(x*.06+ox,z*.06+7))+.8*sm(.7,.8,vn(x*.17+3,z*.17+ox));SHM[j*N1+i]=Math.max(SHM[j*N1+i],Math.min(1,pa));}}   // in the woods, moonlight through gaps in the canopy
   const blur=(A,r)=>{const T=new Float32Array(A.length);
     for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){let s=0;for(let k=-r;k<=r;k++)s+=A[j*N1+clamp(i+k,0,N1-1)];T[j*N1+i]=s/(2*r+1);}
     for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){let s=0;for(let k=-r;k<=r;k++)s+=T[clamp(j+k,0,N1-1)*N1+i];A[j*N1+i]=s/(2*r+1);}};
@@ -545,11 +713,13 @@ function build(kind){
     Object.assign(W,{roadAt,U,houses,church,floorY:mids[mids.length>>2],singer:houses[0]});
   }else{
     const hs=rooms.map(r=>ground(r.x,r.z)).sort((a,b)=>a-b);
-    Object.assign(W,{wd,rooms,links,shrines,floorY:hs[2]-.5});
+    Object.assign(W,{wd,rooms,links,shrines,floorY:hs[2]-.5,lvl:LV,roost});
     /* the walkable grid for finding the way, at 2 m */
     const G=new Uint8Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++)G[j*N+i]=wd(-HALF+i*STEP,-HALF+j*STEP)<-.7?1:0;W.G=G;
-    W.routes=ROUTES.map(r=>{const pts=[];r.forEach((a,k)=>{const b=r[(k+1)%r.length],L=links.find(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));
-      pts.push({x:rooms[a].x,z:rooms[a].z,room:true},{x:L.m[0],z:L.m[1]});});return pts;});
+    /* the carolers' rounds; a point taken by a barrow or a pond moves to open ground beside it */
+    const open_=(x,z)=>{if(wd(x,z)<-2.2)return{x,z};for(let r=1;r<16;r++)for(let a=0;a<16;a++){const px=x+Math.cos(a/16*TAU)*r,pz=z+Math.sin(a/16*TAU)*r;if(wd(px,pz)<-2.2)return{x:px,z:pz};}return{x,z};};
+    W.routes=LV.routes.map(r=>{const pts=[];r.forEach((a,k)=>{const b=r[(k+1)%r.length],L=links.find(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));
+      pts.push({...open_(rooms[a].x,rooms[a].z),room:true},open_(L.m[0],L.m[1]));});return pts;});
   }
   return W;
 }
@@ -604,12 +774,13 @@ float won(float a){if(a<1.5)return 1.;int i=clamp(int(a+.5)-2,0,47);return WON[i
 `;
 /* every pass writes four numbers: brightness, how far toward the olive murk, toward the cold frost, toward candlelight */
 const SKYF=HEAD+`
-uniform float time,floorY,fogK;uniform vec3 moon;
+uniform float time,floorY,fogK,lift;uniform vec3 moon;
 float skyV(vec3 d){
   vec2 hd=normalize(d.xz+1e-5),hm=normalize(moon.xz);
   float am=.5+.5*dot(hd,hm),e=max(d.y,0.);
   float v=.07+.26*exp(-e*3.)+.1*am*am*exp(-e*2.)+.12*pow(max(dot(d,moon),0.),10.);
   v*=.85+.3*n2(vec2(atan(d.z,d.x)*2.5+time*.004,e*5.-time*.006));
+  v+=lift*smoothstep(.05,.45,e)*(.6+.8*n2(d.xz/max(d.y,.1)*1.5+time*.01));   // moonlit cloud overhead: the crows show against it
   return v;
 }
 vec4 veil(vec4 col,vec3 P,float dist,vec3 dir,float k){
@@ -707,6 +878,22 @@ const FS_HL=HEAD+`
 in float vA;in float vK;out vec4 o;
 void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),a=vA*exp(-r*4.)*max(1.-r,0.);
   if(a<=bayer4(gl_FragCoord.xy)+.02)discard;o=vK>.5?vec4(.3+.45*a,.25,1.,0.):vec4(.45+.35*a,0.,0.,1.);}`;
+/* the crows: each one leaves its perch in the wood, wheels high over you a while, and comes back to settle. ct: seconds since they rose */
+const VS_CR=`#version 300 es
+layout(location=0) in vec4 aC;uniform mat4 vp;uniform vec3 eye,roost,wc;uniform float ct,proj,time;out float vF;
+void main(){float tu=ct-aC.w*2.;
+  vec3 perch=roost+vec3((aC.x-.5)*16.,5.+aC.y*7.,(aC.z-.5)*16.);
+  float a=aC.x*6.283+tu*(.3+.25*aC.y)*(aC.z<.85?1.:-1.),rad=12.+aC.z*28.;
+  vec3 wh=wc+vec3(cos(a)*rad,9.+aC.y*11.+2.5*sin(tu*.8+aC.x*9.),sin(a)*rad);
+  float w=smoothstep(0.,6.,tu)*(1.-smoothstep(15.+aC.y*5.,24.+aC.y*4.,tu));
+  vec3 p=mix(perch,wh,w)+vec3(0.,4.*sin(w*3.1416),0.);
+  float d=length(p-eye);vF=fract(time*(2.+aC.y)+aC.x*7.);
+  gl_Position=vp*vec4(p,1);gl_PointSize=w<.03?0.:clamp(proj*1.5/d,3.,56.);}`;
+const FS_CR=HEAD+`
+in float vF;out vec4 o;
+void main(){vec2 q=gl_PointCoord*2.-1.;float fl=sin(vF*6.283)*.7,y=-abs(q.x)*fl;
+  float body=step(length(q*vec2(1.,1.7)),.2),wing=step(abs(q.y-y),.15)*step(abs(q.x),.95);
+  if(max(body,wing)<.5)discard;o=vec4(.0,.6,0.,0.);}`;
 const VS_SM=`#version 300 es
 layout(location=0) in vec2 aS;uniform mat4 vp;uniform vec3 eye;uniform vec4 SMK[12];uniform float time,psz;out float vA;
 void main(){int i=int(aS.x+.5);vec4 s=SMK[i];float age=fract(aS.y*7.31+time*.045);
@@ -760,13 +947,14 @@ function program(vs,fs,names){
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SK=['time','floorY','moon','fogK','WON'];
+const SK=['time','floorY','moon','fogK','lift','WON'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
 const MESH=program(VS_MESH,FS_MESH,['vp','xf','xr','eye','L','mat','fade','hw','LMP','shm','CN','CQ','LAN','LANI',...SK]);
 const ICE=program(VS_MESH,FS_ICE,['vp','xf','xr','eye',...SK]);
 const HL=program(VS_HL,FS_HL,['vp','eye','proj','time','WON']);
 const SMK=program(VS_SM,FS_SM,['vp','eye','SMK','time','psz']);
 const SN=program(VS_SN,FS_SN,['vp','eye','time','psz']);
+const CRW=program(VS_CR,FS_CR,['vp','eye','roost','wc','ct','proj','time']);
 const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','grain','nzv','black','cold']);
 const SS=2;
 const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
@@ -803,6 +991,7 @@ const GRID_I=(()=>{const I=new Uint16Array((N-1)*(N-1)*6);let o=0;
 const L9=[3,3,3];
 const SNOW=(()=>{const a=[];for(let i=0;i<700;i++)a.push(Math.random()*28,Math.random()*28,Math.random()*28,Math.random());return vao(new Float32Array(a),[4]);})();
 const SMV=(()=>{const a=[];for(let i=0;i<12;i++)for(let k=0;k<70;k++)a.push(i,Math.random());return vao(new Float32Array(a),[2]);})();
+const CROWS=(()=>{const a=[];for(let i=0;i<240;i++)a.push(Math.random(),Math.random(),Math.random(),Math.random());return vao(new Float32Array(a),[4]);})();
 const FIG=vao(figureMesh(),L9),COW=vao(cowMesh(),L9),CAR=[vao(carolerMesh(false),L9),vao(carolerMesh(true),L9)],STR=vao(starMesh(),L9);
 let Wd=null,GT=null,GP=null,GI=null,GH=null;
 const LMP=new Float32Array(64),SMKU=new Float32Array(48),MOON=new Float32Array(3),WONV=new Float32Array(48),WONT=new Float32Array(48),WONR=new Float32Array(48),CNU=new Float32Array(16),CQU=new Float32Array(16);
@@ -817,6 +1006,7 @@ function show(w){
   SMKU.fill(0);SMKU.set(w.smoke);MOON.set(norm([w.L[0],w.L[1]*.55,w.L[2]]));
   WONV.fill(1);WONT.fill(1);WONR.fill(3);
   if(w.shrines)for(const s of w.shrines){WONV[s.tag]=WONT[s.tag]=0;}
+  if(w.houses)for(const h of w.houses){WONV[h.doorTag]=WONT[h.doorTag]=0;h.smkT=1;}   // doors shut
   Fg.a=0;Fg.st='away';
 }
 const world=k=>worlds[k]||(worlds[k]=build(k));
@@ -944,6 +1134,34 @@ const Snd={ac:null,
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(hp).connect(g).connect(p);s.start(t,Math.random());s.stop(t+.35);
     const b=ac.createGain(),vs=ac.createGain();b.gain.setValueAtTime(0,t+.2);b.gain.linearRampToValueAtTime(.055,t+.7);b.gain.exponentialRampToValueAtTime(.0001,t+4.5);vs.gain.value=.6;b.connect(p);b.connect(vs).connect(this.verb);
     for(const f of[146.83,220,293.66])Calmwell.audio.partials(ac,f,[[1,1],[2,.3],[3,.1]],b,t+.2,t+4.6);},
+  /* a door unlatched and swung open, its hinges creaking */
+  latch(pan,lv){const ac=this.ac;if(!ac||lv<.01)return;const out=this.far(.12*lv,pan,1400),t=ac.currentTime+.05;
+    const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();s.buffer=this.noise;bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=4;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1.5,t+.005);g.gain.exponentialRampToValueAtTime(.001,t+.08);s.connect(bp).connect(g).connect(out);s.start(t,Math.random());s.stop(t+.12);
+    const o=ac.createOscillator(),cb=ac.createBiquadFilter(),am=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain(),og=ac.createGain();
+    o.type='sawtooth';cb.type='bandpass';cb.frequency.value=900;cb.Q.value=3;am.gain.value=.5;lfo.frequency.value=19+Math.random()*8;lg.gain.value=.5;lfo.connect(lg).connect(am.gain);
+    o.frequency.setValueAtTime(105,t+.25);o.frequency.linearRampToValueAtTime(150+Math.random()*30,t+1.2);
+    og.gain.setValueAtTime(0,t+.25);og.gain.linearRampToValueAtTime(.45,t+.4);og.gain.linearRampToValueAtTime(0,t+1.3);
+    o.connect(cb).connect(am).connect(og).connect(out);o.start(t+.25);o.stop(t+1.35);lfo.start(t+.25);lfo.stop(t+1.35);},
+  /* a crow: one to three rough caws */
+  caw(pan,lv){const ac=this.ac;if(!ac)return;const out=this.far(.05*lv,pan,2600),t0=ac.currentTime+.02,f=380+Math.random()*160,n=1+(Math.random()*3|0);
+    for(let k=0;k<n;k++){const t=t0+k*(.3+Math.random()*.12),d=.2+Math.random()*.1,o=ac.createOscillator(),bp=ac.createBiquadFilter(),r=ac.createGain(),am=ac.createOscillator(),ag=ac.createGain(),g=ac.createGain();
+      o.type='sawtooth';o.frequency.setValueAtTime(f*1.08,t);o.frequency.linearRampToValueAtTime(f*.85,t+d);bp.type='bandpass';bp.frequency.value=1250;bp.Q.value=1.3;
+      r.gain.value=.5;am.frequency.value=55+Math.random()*30;ag.gain.value=.5;am.connect(ag).connect(r.gain);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8,t+.025);g.gain.setValueAtTime(.7,t+d*.6);g.gain.exponentialRampToValueAtTime(.001,t+d);
+      o.connect(bp).connect(r).connect(g).connect(out);o.start(t);o.stop(t+d+.05);am.start(t);am.stop(t+d+.05);}},
+  /* a whole wood of wings */
+  /* many wings, not one: eight rustling layers, each flapping at its own slow rate, out of step, taking off one after another */
+  wings(lv,dur){const ac=this.ac;if(!ac)return;const n=8;
+    for(let k=0;k<n;k++){const t=ac.currentTime+.02+Math.random()*.8,d=dur*(.7+Math.random()*.3),l=lv/Math.sqrt(n)*(.6+Math.random()*.8);
+      const s=ac.createBufferSource(),bp=ac.createBiquadFilter(),am=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain(),g=ac.createGain(),p=ac.createStereoPanner();
+      s.buffer=this.noise;s.loop=true;bp.type='bandpass';bp.frequency.value=900+Math.random()*1700;bp.Q.value=1.1;
+      am.gain.value=.55;lfo.frequency.value=3+Math.random()*3.5;lg.gain.value=.4;lfo.connect(lg).connect(am.gain);p.pan.value=(Math.random()-.5)*1.4;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(l,t+.3+Math.random()*.5);g.gain.setValueAtTime(l,t+d*.35);g.gain.linearRampToValueAtTime(0,t+d);
+      s.connect(bp).connect(am).connect(g).connect(p).connect(this.fx);s.start(t,Math.random()*2);s.stop(t+d+.1);lfo.start(t);lfo.stop(t+d+.1);}},
+  /* the carolers far off, singing the tune right at last */
+  healed(){const ac=this.ac;if(!ac)return;const pan=(Math.random()-.5)*.8,t=ac.currentTime+.1;
+    for(const[lv,cut]of[[.045,700],[.03,500]]){const g=ac.createGain();g.gain.value=lv;g.connect(this.far(1,pan,cut));this.tune(t,g,0);}},
   static(lv){if(this.ac)this.stg.gain.setTargetAtTime(.11*lv,this.ac.currentTime,lv>this.stLv?.08:.03);this.stLv=lv;},
   /* a caroler's voice: humming into s, its distance in g */
   voice(){const ac=this.ac,g=ac.createGain(),s=ac.createGain(),lp=ac.createBiquadFilter(),p=ac.createStereoPanner(),vs=ac.createGain();
@@ -1022,11 +1240,11 @@ function step(dt,t){
   simT+=dt;
   const due=Q.filter(e=>e.at<=simT);if(due.length){for(const e of due)Q.splice(Q.indexOf(e),1);for(const e of due)e.fn();}
   shownV=Math.min(1,shownV+dt*(began?.9:.45));
-  veilV+=((mode==='aerial'?1:mode==='intro'&&I.t<DESC-2?.45:0)-veilV)*Math.min(1,dt*.7);
+  veilV+=((mode==='aerial'||mode==='end'?1:mode==='intro'&&I.t<DESC-2?.45:0)-veilV)*Math.min(1,dt*.7);
   if(Bk.v!==Bk.to){Bk.v=Bk.v<Bk.to?Math.min(Bk.to,Bk.v+dt*Bk.rate):Math.max(Bk.to,Bk.v-dt*Bk.rate);}
   else if(Bk.cb){const c=Bk.cb;Bk.cb=null;c();}
   let mx=0,my=0;
-  if(mode==='aerial'){airE=1;S.yaw=I.yaw0+.1*Math.sin(t*.04);S.pitch=-1.2;const p=Wd.roadAt(I.u);S.x=p.x;S.z=p.z;S.y=p.h+FLY_H+AIRH;}
+  if(mode==='aerial'||mode==='end'){airE=1;S.yaw=I.yaw0+.1*Math.sin(t*.04);S.pitch=-1.2;const p=Wd.roadAt(I.u);S.x=p.x;S.z=p.z;S.y=p.h+FLY_H+AIRH;}
   else if(mode==='intro')introStep(dt);
   else{airE=0;
     if(ctl&&!S.fly){
@@ -1063,8 +1281,10 @@ function step(dt,t){
   if(moving&&ctl)uiWake=false;
   const quiet=rest>.5&&!uiWake;if(document.body.classList.contains('rest')!==quiet)document.body.classList.toggle('rest',quiet);
   figure(dt);
-  if(Wd.kind==='road'&&(mode==='walk'||mode==='page'))roadStep(dt,t);
-  if(Wd.kind==='woods')woodsStep(dt,t);
+  if(Wd.kind==='road'&&(mode==='walk'||mode==='page'))(R.back?homeStep:roadStep)(dt);
+  if(Wd.lvl)woodsStep(dt,t);
+  if(Wd.houses)for(const h of Wd.houses){const i=h.smk*4+3;SMKU[i]+=(h.smkT-SMKU[i])*Math.min(1,dt*.4);}   // smoke at the chimneys
+  if(Cr.t>=0){Cr.t+=dt;if(Cr.t>32)Cr.t=-1;}
   for(let i=0;i<48;i++)if(WONV[i]!==WONT[i])WONV[i]=WONV[i]<WONT[i]?Math.min(WONT[i],WONV[i]+dt*WONR[i]):Math.max(WONT[i],WONV[i]-dt*WONR[i]);
   G.grain+=((DBG.grain??G.grainT)-G.grain)*Math.min(1,dt*.8);G.cold+=(G.coldT-G.cold)*Math.min(1,dt*.5);
   lights(t);
@@ -1087,14 +1307,14 @@ function lights(t){
   for(const l of Wd.lamps){let on=1;if(l.tags){on=0;for(const g of l.tags)on+=WONV[g];on/=l.tags.length;}l.on=on;
     const i=l.i*on*(.9+.1*Math.sin(t*6.3+l.ph)*Math.sin(t*3.7+l.ph*2))*(l.fire?1+.12*Math.sin(t*11+l.ph):1);
     if(i>.01)L.push([l.x,l.y,l.z,i]);}
-  if(Wd.kind==='woods')for(const c of Wo.cs){const p=xfp(STAR[0],STAR[1],STAR[2],c.x,c.g,c.z,c.yaw);c.star=p;L.push([p[0],p[1]-.4,p[2],.5]);}
+  if(Wd.lvl)for(const c of Wo.cs){const p=xfp(STAR[0],STAR[1],STAR[2],c.x,c.g,c.z,c.yaw);c.star=p;L.push([p[0],p[1]-.4,p[2],.5]);}
   L.sort((a,b)=>Math.hypot(a[0]-S.x,a[2]-S.z)-Math.hypot(b[0]-S.x,b[2]-S.z));
   LMP.fill(0);for(let i=0;i<Math.min(16,L.length);i++)LMP.set(L[i],i*4);
 }
 
 /* ---------- the intro: the valley from high above; Begin brings you down while the tale is told, then a few seconds along the road,
    to the man standing at its end. The scene cuts before you reach him ---------- */
-const DESC=41,LINE0=1.5,LINE_T=6.8,LINE7=6,FLY_V=4.5;
+const DESC=41,LINE0=1.5,LINE_T=6.8,QUIET=6,FLY_V=4.5;
 const I={u:-62,u0:-62,uMan:6,t:0,v:0,yaw0:0,said:0};
 function introSet(){const w=Wd,p=w.roadAt(I.u0),q=w.roadAt(I.u0+12);I.u=I.u0;I.yaw0=Math.atan2(q.x-p.x,q.z-p.z);S.yaw=I.yaw0;}
 function startIntro(){
@@ -1107,8 +1327,8 @@ function introStep(dt){
   const p=Wd.roadAt(I.u),q=Wd.roadAt(I.u+14);
   S.yaw+=angD(Math.atan2(q.x-p.x,q.z-p.z),S.yaw)*Math.min(1,dt*1.2);
   S.x=p.x;S.z=p.z;S.y=p.h+FLY_H+AIRH*airE;S.pitch=-.04-1.16*Math.pow(airE,.6);
-  while(I.said<7&&I.t>LINE0+I.said*LINE_T){narr('i.'+(I.said+1),I.said<6?LINE_T-2:0);I.said++;}
-  if(Fg.a&&dm<34&&I.t>LINE0+6*LINE_T+LINE7){      // the cut
+  while(I.said<6&&I.t>LINE0+I.said*LINE_T){narr('i.'+(I.said+1),LINE_T-2);I.said++;}   // then quiet: you see the man
+  if(Fg.a&&dm<34&&I.t>LINE0+6*LINE_T+QUIET){      // the cut
     mode='page';Bk.v=1;fade(1,.01);narr(null);Fg.a=0;Fg.st='away';later(1.8,startRoad);}
 }
 
@@ -1119,8 +1339,8 @@ function startRoad(){
   WONV.fill(1);WONT.fill(1);WONR.fill(3);
   const w=Wd,c=w.church,p=w.roadAt(c.u+3),q=w.roadAt(c.u+9);
   S.x=p.x;S.z=p.z;S.y=p.h+EYE;S.yaw=Math.atan2(q.x-p.x,q.z-p.z);S.pitch=.02;S.vx=S.vz=0;S.fly=false;
-  Object.assign(R,{darkN:0,home:false,dogOn:false,done:false});
-  for(const h of w.houses)h.dark=false;
+  Object.assign(R,{back:false,darkN:0,home:false,dogOn:false,done:false});
+  for(const h of w.houses){h.dark=false;h.smkT=1;WONV[h.doorTag]=WONT[h.doorTag]=0;}
   const m=w.roadAt(c.u+50),n=w.roadAt(c.u+56);manAt(m.x,m.z,Math.atan2(n.x-m.x,n.z-m.z),{near:30,now:true});
   mode='walk';ctl=true;G.grainT=0;G.coldT=0;Bk.v=1;fade(0,2.5);
   Snd.songReset();Snd.dogOn=false;
@@ -1131,7 +1351,8 @@ function startRoad(){
 function roadStep(dt){
   if(mode!=='walk')return;
   const w=Wd,pu=w.U(S.x,S.z),hs=w.houses,last=hs.length-2;
-  hs.forEach((h,i)=>{if(h.own||h.dark||pu<h.u-32)return;   // well ahead, so you see it from the corner of your eyeh.dark=true;
+  hs.forEach((h,i)=>{if(h.own||h.dark||pu<h.u-32)return;   // well ahead, so you see it from the corner of your eye
+    h.dark=true;
     const first=!R.darkN++,d0=.4+Math.random()*1.4;
     h.wins.forEach((g,k)=>later(d0+k*(.6+Math.random()*.6),()=>{WONT[g]=0;WONR[g]=2.5;}));
     const end=d0+h.wins.length*.9;
@@ -1148,14 +1369,58 @@ function roadStep(dt){
     Snd.dogStop();setTop('',false);goal('');fade(1,2.2,startHouse);}
 }
 
+/* ---------- the road home, again: down from the barrows by the church, the grain fading as you go. The windows light again
+   as you pass, the doors open and the chimneys smoke. At your door, the end ---------- */
+function startHome(){
+  Q.length=0;noPage();narr(null);clearTimeout(taleTo);taleTo=0;Cr.t=-1;
+  for(const k in LEVELS)delete worlds[k];
+  show(world('road'));const w=Wd;
+  WONV.fill(1);WONT.fill(1);WONR.fill(3);
+  for(const h of w.houses){h.lit=!!h.own;h.smkT=h.own?1:0;SMKU[h.smk*4+3]=h.smkT;WONV[h.doorTag]=WONT[h.doorTag]=0;
+    if(!h.own)for(const g of h.wins)WONV[g]=WONT[g]=0;}
+  const u0=w.church.u-19,p=w.roadAt(u0),q=w.roadAt(u0+6);
+  S.x=p.x;S.z=p.z;S.y=p.h+EYE;S.yaw=Math.atan2(q.x-p.x,q.z-p.z);S.pitch=.02;S.vx=S.vz=0;S.fly=false;
+  Object.assign(R,{back:true,u0,litN:0,done:false});
+  mode='walk';ctl=true;G.grainT=G.grain=.5;G.coldT=.1;G.noise=0;Bk.v=1;fade(0,3);
+  Snd.songStop();Snd.dogOn=false;Snd.static(0);
+  later(2,()=>topTale_('r2.start',9));goal('r2.goal');later(6,()=>Snd.healed());
+}
+function homeStep(dt){
+  if(mode!=='walk')return;
+  const w=Wd,pu=w.U(S.x,S.z),hs=w.houses,own=hs[hs.length-1],k=clamp((pu-R.u0)/(own.u-R.u0),0,1);
+  G.grainT=.5*(1-k)**1.5;G.coldT=.1*(1-k);
+  hs.forEach((h,i)=>{if(h.lit||pu<h.u-32)return;
+    h.lit=true;
+    const first=!R.litN++,d0=.4+Math.random(),lv=()=>sm(60,8,Math.hypot(h.x-S.x,h.z-S.z));
+    h.wins.forEach((g,j)=>later(d0+j*(.7+Math.random()*.6),()=>{WONT[g]=1;WONR[g]=1.2;}));
+    const end=d0+h.wins.length*1;
+    later(end+.6,()=>{WONT[h.doorTag]=1;WONR[h.doorTag]=.8;h.smkT=1;Snd.latch(panOf(h.x,h.z),lv());});
+    if(i===0)later(end,()=>Snd.songReset());
+    if(first)later(end+1.5,()=>topTale_('r2.lit',10.5));
+    if(i===hs.length-2)later(end+5,()=>topTale_('r2.home',9));
+  });
+  if(!R.done&&own.door&&Math.hypot(own.door[0]-S.x,own.door[1]-S.z)<2.6){R.done=true;ctl=false;S.vx*=.3;S.vz*=.3;
+    setTop('',false);goal('');fade(1,2.2,startEnd);}
+}
+/* the end: two pages over the dark, the knock and your father; behind the last one, the valley from above, every window lit */
+function startEnd(){
+  mode='page';ctl=false;Q.length=0;Bk.v=1;fade(1,.01);G.grainT=0;
+  page('f.1',[['f.open',()=>{page('f.2',[['f.again',()=>location.reload()]]);finale();}]]);
+}
+function finale(){
+  if(Wd!==worlds.road)show(world('road'));
+  WONT.fill(1);WONR.fill(.4);for(const h of Wd.houses)h.smkT=1;
+  introSet();I.u=I.u0;mode='end';ctl=false;G.grainT=.12;fade(.4,10);
+}
+
 /* ---------- the house: a page; then the woods ---------- */
 function startHouse(){
   mode='page';ctl=false;Q.length=0;Bk.v=1;fade(1,.01);
-  page('h.text',[['h.go',()=>page('w.text',[['w.go',startWoods]])]]);
+  page('h.text',[['h.go',()=>page('w.text',[['w.go',e=>startLevel('woods',e)]])]]);
   setTimeout(()=>world('woods'),1800);                              // the woods are built while you read
 }
 
-/* ---------- the woods: three shrines, two carolers ---------- */
+/* ---------- the levels: the woods (three shrines, two carolers), the meadow (four, three), the barrows (five, four) ---------- */
 const CONE_L=9.5,CONE_A=.5,CONE_C=Math.cos(CONE_A),PATROL=1.2,CHASE=2.15;
 const Wo={cs:[],lit:[],last:-1,field:null,manNext:0,warned:false,done:false,chimeAt:[]};
 const cellOf=(x,z)=>{const i=Math.round((x+HALF)/STEP),j=Math.round((z+HALF)/STEP);return i<0||j<0||i>=N||j>=N?-1:j*N+i;};
@@ -1176,17 +1441,20 @@ function navNext(F,x,z){let k=cellOf(x,z);if(k<0)return null;if(F[k]<0){k=nearWa
   for(const[di,dj]of NB){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=N||jj>=N)continue;const kk=jj*N+ii;if(F[kk]>=0&&F[kk]<bd){bd=F[kk];best=kk;}}
   return best;}
 const lineFree=(x0,z0,x1,z1,lim=-.3)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.ceil(L);for(let s=1;s<n;s++){const f=s/n;if(Wd.wd(x0+(x1-x0)*f,z0+(z1-z0)*f)>lim)return false;}return true;};
-function startWoods(e){
-  Q.length=0;noPage();narr(null);clearTimeout(taleTo);taleTo=0;Fg.a=0;show(world('woods'));
-  const w=Wd;Wo.lit=w.shrines.map(()=>false);Wo.last=-1;Wo.done=false;Wo.warned=false;
+function startLevel(k,e){
+  Q.length=0;noPage();narr(null);clearTimeout(taleTo);taleTo=0;Fg.a=0;Cr.t=-1;
+  for(const o in LEVELS)if(o!==k&&o!==LEVELS[k].next)delete worlds[o];   // only the level you are in, and the next, being built
+  show(world(k));
+  const w=Wd,L=w.lvl;Wo.lit=w.shrines.map(()=>false);Wo.last=-1;Wo.done=false;Wo.warned=false;
   Wo.chimeAt=w.shrines.map((_,i)=>simT+1+i*1.3);
-  Wo.cs=w.routes.map((r,i)=>{const wi=ROUTE0[i],p=r[wi];return{x:p.x,z:p.z,g:sample(w.H,p.x,p.z),yaw:Math.atan2(r[wi+1].x-p.x,r[wi+1].z-p.z),route:r,wi:(wi+1)%r.length,
+  Wo.cs=w.routes.map((r,i)=>{const wi=L.route0[i],p=r[wi];return{x:p.x,z:p.z,g:sample(w.H,p.x,p.z),yaw:Math.atan2(r[wi+1].x-p.x,r[wi+1].z-p.z),route:r,wi:(wi+1)%r.length,
     st:'walk',aw:0,lost:0,wait:0,ph:Math.random()*TAU,dir:0,fld:null,fldT:0,v:Wo.cs[i]?.v||null,i};});
   if(Snd.ac)for(const c of Wo.cs){if(!c.v)c.v=Snd.voice();Snd.hum(c.v,true);}
   relean();respawnAt(-1);
   Fg.a=0;Fg.st='away';Wo.manNext=simT+35;
-  mode='walk';ctl=true;G.grainT=.55;G.coldT=.12;Bk.v=1;fade(0,2.5);
-  goal('w.first');later(7,()=>say(tr('say.shrine')));
+  mode='walk';ctl=true;G.grainT=L.grain;G.coldT=L.cold;G.noise=0;Bk.v=1;fade(0,2.5);
+  goal(L.key+'.first');if(k==='woods')later(7,()=>say(tr('say.shrine')));
+  if(k==='barrows')later(5,crows);
   if(e&&(e.pointerType==='mouse'||(!touch&&!e.pointerType)))lock();
 }
 function respawnAt(k){const w=Wd;
@@ -1200,10 +1468,23 @@ function alongField(x,z,n){let k=cellOf(x,z),prev=k;for(let s=0;s<n;s++){const n
 function lightShrine(k){const w=Wd,s=w.shrines[k];if(Wo.lit[k])return;
   Wo.lit[k]=true;Wo.last=k;WONT[s.tag]=1;WONR[s.tag]=.8;relean();
   const n=Wo.lit.filter(Boolean).length;Snd.kindle(panOf(s.x,s.z));Hap.go(15);
-  topTale_('s.'+n,9);
-  if(n===w.shrines.length){Wo.done=true;goal('w.done');
-    later(9,()=>{ctl=false;fade(1,3,()=>{mode='page';for(const c of Wo.cs)Snd.hum(c.v,false);Snd.static(0);page('e.text',[['e.again',startWoods],['e.start',()=>location.reload()]]);});});}
-  else goal(n===1?'w.left2':'w.left1');
+  const L=w.lvl;topTale_(L.tale+n,9);
+  if(n===w.shrines.length){Wo.done=true;goal(L.key+'.done');
+    later(9,()=>{ctl=false;fade(1,3,()=>{mode='page';for(const c of Wo.cs)Snd.hum(c.v,false);Snd.static(0);levelEnd(L.next);});});}
+  else goal('left.'+(w.shrines.length-n));
+}
+/* between levels: a page of the tale over the dark, while the next level is built */
+function levelEnd(nx){
+  if(nx==='home'){page('r2.text',[['r2.go',startHome]]);return;}
+  const K=LEVELS[nx].key;page(K+'.text',[[K+'.go',e=>startLevel(nx,e)]]);setTimeout(()=>world(nx),1800);
+}
+/* the crows: a whole wood of them rises cawing, wheels overhead, black against the moonlit cloud, and settles again */
+const Cr={t:-1,wc:[0,0,0]};
+function crows(){const w=Wd;if(!w.roost)return;
+  Cr.t=0;Cr.wc=[S.x+Math.sin(S.yaw)*14,sample(w.H,S.x,S.z),S.z+Math.cos(S.yaw)*14];
+  if(!Snd.ac)return;const rp=()=>panOf(w.roost[0],w.roost[2])+(Math.random()-.5)*.4;
+  Snd.wings(.14,6);later(16,()=>Snd.wings(.07,8));
+  for(let k=0;k<40;k++){const at=k<16?k*.22+Math.random()*.3:3.5+Math.random()*20;later(at,()=>Snd.caw(at<4?rp():(Math.random()-.5)*1.6,at<4?1:at<16?.8:.5));}
 }
 function caught(){
   if(mode!=='walk')return;mode='caught';ctl=false;Bk.v=1;fade(1,.01);Snd.static(0);Hap.go([30,60,30]);S.vx=S.vz=0;
@@ -1264,7 +1545,7 @@ function woodsStep(dt,t){
   G.noise+=(close-G.noise)*Math.min(1,dt*3);if(mode!=='walk')G.noise=0;
   if(Snd.ac&&t-(Wo.sndT||0)>.1){Wo.sndT=t;Snd.static(G.noise);const tt=Snd.ac.currentTime;for(const c of Wo.cs)if(c.v){const d=Math.hypot(c.x-S.x,c.z-S.z);
     c.v.g.gain.setTargetAtTime(.1*sm(55,3,d)*(mode==='page'?0:1),tt,.3);c.v.p.pan.setTargetAtTime(panOf(c.x,c.z),tt,.2);}}
-  G.grainT=.55+.75*sm(30,5,near)+.4*G.noise;
+  G.grainT=w.lvl.grain+.75*sm(30,5,near)+.4*G.noise;
   /* the man, now and then, ahead on the way to a dark shrine */
   if(Wo.field&&Fg.st==='away'&&simT>Wo.manNext&&ctl){
     const[k,prev]=alongField(S.x,S.z,14+(Math.random()*6|0)),[x,z]=cellXZ(k),[px_,pz_]=cellXZ(prev),e=Math.hypot(x-S.x,z-S.z);
@@ -1277,7 +1558,7 @@ function persp(fy,asp,n,f){const t=1/Math.tan(fy/2),m=new Float32Array(16);m[0]=
 function look(e,r,u,f){return new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1]);}
 function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
 let fovH=1;
-const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform1f(P.u.floorY,Wd.floorY);gl.uniform3fv(P.u.moon,MOON);gl.uniform1f(P.u.fogK,DBG.fog*(1-.92*airE));if(P.u.WON)gl.uniform4fv(P.u.WON,WONV);};
+const setSK=(P,tt)=>{gl.uniform1f(P.u.time,tt);gl.uniform1f(P.u.floorY,Wd.floorY);gl.uniform3fv(P.u.moon,MOON);gl.uniform1f(P.u.fogK,DBG.fog*(1-.92*airE));gl.uniform1f(P.u.lift,Wd.lvl&&Wd.lvl.key==='b'?.15+.08*(Cr.t<0?0:sm(1,6,Cr.t)*(1-sm(18,28,Cr.t))):0);if(P.u.WON)gl.uniform4fv(P.u.WON,WONV);};
 function drawMesh(m,x,y,z,yaw,rp=0,ry=0){gl.uniform4f(MESH.u.xf,x,y,z,yaw);gl.uniform2f(MESH.u.xr,rp,ry);gl.bindVertexArray(m.v);gl.drawArrays(gl.TRIANGLES,0,m.n);}
 function render(t){
   const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(40*Math.PI/180)/asp),50*Math.PI/180,85*Math.PI/180),ty=Math.tan(fy/2);
@@ -1296,17 +1577,19 @@ function render(t){
   gl.uniform4fv(MESH.u.LMP,LMP);gl.uniform1i(MESH.u.shm,0);gl.uniform1f(MESH.u.hw,HALF+.5);gl.uniform1f(MESH.u.fade,1);
   /* the carolers' cones, and your lantern */
   CNU.fill(0);CQU.fill(0);
-  if(Wd.kind==='woods')Wo.cs.forEach((c,i)=>{const o=xfp(STAR[0],0,STAR[2],c.x,c.g,c.z,c.yaw);CNU.set([o[0],c.g,o[2],c.dir],i*4);CQU.set([CONE_L,CONE_C,DBG.cones?2.4:1.25,0],i*4);});
+  if(Wd.lvl)Wo.cs.forEach((c,i)=>{const o=xfp(STAR[0],0,STAR[2],c.x,c.g,c.z,c.yaw);CNU.set([o[0],c.g,o[2],c.dir],i*4);CQU.set([CONE_L,CONE_C,DBG.cones?2.4:1.25,0],i*4);});
   gl.uniform4fv(MESH.u.CN,CNU);gl.uniform4fv(MESH.u.CQ,CQU);
   const lan=Wd.kind==='road'&&(mode==='walk'||mode==='page');
   gl.uniform4f(MESH.u.LAN,S.x,S.z,0,0);gl.uniform4f(MESH.u.LANI,lan&&!S.fly?.42:0,2.6,S.y-EYE,0);
   gl.uniform1f(MESH.u.mat,0);gl.uniform4f(MESH.u.xf,0,0,0,0);gl.uniform2f(MESH.u.xr,0,0);gl.bindVertexArray(GT.v);gl.drawElements(gl.TRIANGLES,GT.n,gl.UNSIGNED_SHORT,0);
   gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(GP.v);gl.drawArrays(gl.TRIANGLES,0,GP.n);
   for(const c of Wd.cows)drawMesh(COW,c.x,sample(Wd.H,c.x,c.z)-.05,c.z,c.yaw);
-  if(Wd.kind==='woods'){
+  if(Wd.lvl){
     for(const c of Wo.cs){drawMesh(CAR[c.i&1],c.x,c.g-.05,c.z,c.yaw);const p=c.star||xfp(STAR[0],STAR[1],STAR[2],c.x,c.g,c.z,c.yaw);drawMesh(STR,p[0],p[1],p[2],c.yaw,0,t*.6+c.ph);}
   }
   if(Fg.a>0){gl.uniform1f(MESH.u.fade,Fg.a);drawMesh(FIG,Fg.x,Fg.y-.05,Fg.z,Fg.yaw);gl.uniform1f(MESH.u.fade,1);}
+  if(Cr.t>=0&&Wd.roost){gl.useProgram(CRW.p);gl.uniformMatrix4fv(CRW.u.vp,false,VP);gl.uniform3fv(CRW.u.eye,e);gl.uniform3fv(CRW.u.roost,Wd.roost);gl.uniform3fv(CRW.u.wc,Cr.wc);
+    gl.uniform1f(CRW.u.ct,Cr.t);gl.uniform1f(CRW.u.proj,sh*SS/(2*ty));gl.uniform1f(CRW.u.time,tt);gl.bindVertexArray(CROWS.v);gl.drawArrays(gl.POINTS,0,CROWS.n);}
   if(GI){gl.useProgram(ICE.p);gl.uniformMatrix4fv(ICE.u.vp,false,VP);gl.uniform4f(ICE.u.xf,0,0,0,0);gl.uniform2f(ICE.u.xr,0,0);gl.uniform3fv(ICE.u.eye,e);setSK(ICE,tt);gl.bindVertexArray(GI.v);gl.drawArrays(gl.TRIANGLES,0,GI.n);}
   gl.depthMask(false);
   if(GH){gl.useProgram(HL.p);gl.uniformMatrix4fv(HL.u.vp,false,VP);gl.uniform3fv(HL.u.eye,e);gl.uniform1f(HL.u.proj,sh*SS/(2*ty));gl.uniform1f(HL.u.time,tt);gl.uniform4fv(HL.u.WON,WONV);
@@ -1409,18 +1692,19 @@ $('#go').onclick=e=>{begin(e);startIntro();};
 
 /* ---------- debug tools, in the console ---------- */
 const PARTS={intro:()=>{if(Wd!==worlds.road)show(world('road'));introSet();Q.length=0;noPage();Bk.v=0;fade(0,.01);startIntro();},
-  road:startRoad,house:startHouse,woods:()=>startWoods(),end:()=>{startWoods();Wd.shrines.forEach((_,i)=>lightShrine(i));}};
+  road:startRoad,house:startHouse,woods:()=>startLevel('woods'),meadow:()=>startLevel('meadow'),barrows:()=>startLevel('barrows'),
+  home:startHome,end:startEnd};
 window.shire={
-  help(){console.log(`shire.part('intro'|'road'|'house'|'woods'|'end')   jump to a part
-shire.lightAll() · shire.lightAllButOne()                    light the woods' shrines
+  help(){console.log(`shire.part('intro'|'road'|'house'|'woods'|'meadow'|'barrows'|'home'|'end')   jump to a part
+shire.lightAll() · shire.lightAllButOne()                    light the level's shrines (all: the level ends)
 shire.blind(on) · shire.freeze(on) · shire.cones(on)          the carolers: can't see you, stand still, brighter cones
 shire.grain(v|null) · shire.fog(v) · shire.light(v) · shire.cold(v)   grain and noise (null: as the story sets it), fog, scene light, cold
-shire.fire('dark'|'lit'|'man'|'dog'|'dogStop'|'door'|'tune'|'bell'|'owl'|'caught')   a scripted event
+shire.fire('dark'|'lit'|'man'|'dog'|'dogStop'|'door'|'latch'|'tune'|'healed'|'bell'|'owl'|'caught'|'crows')   a scripted event
 shire.fly(on)                                                 fly freely: WASD along your view
 shire.tp(x, z, yaw) · shire.where()                           move, or where you are`);},
   part(p){begin();PARTS[p]?.();},
-  lightAll(){if(Wd.kind==='woods')Wd.shrines.forEach((_,i)=>lightShrine(i));},
-  lightAllButOne(){if(Wd.kind==='woods')Wd.shrines.slice(0,-1).forEach((_,i)=>lightShrine(i));},
+  lightAll(){if(Wd.lvl)Wd.shrines.forEach((_,i)=>lightShrine(i));},
+  lightAllButOne(){if(Wd.lvl)Wd.shrines.slice(0,-1).forEach((_,i)=>lightShrine(i));},
   blind(v=true){DBG.blind=v;},freeze(v=true){DBG.freeze=v;},cones(v=true){DBG.cones=v;},
   grain(v){DBG.grain=v;},fog(v){DBG.fog=v;},light(v){DBG.light=v;},cold(v){G.coldT=v;},
   fire(ev){const ac=Snd.ac,p=(Math.random()-.5)*1.4;({
@@ -1428,6 +1712,7 @@ shire.tp(x, z, yaw) · shire.where()                           move, or where yo
     man:()=>{const a=S.yaw,x=S.x+Math.sin(a)*30,z=S.z+Math.cos(a)*30;manAt(x,z,a,{near:12,now:true});},
     dog:()=>Snd.dogStart(p,1),dogStop:()=>Snd.dogStop(),door:()=>Snd.door(p,1),bell:()=>Snd.bell(p),owl:()=>Snd.owl(p),
     tune:()=>{if(ac){const g=ac.createGain();g.gain.value=.05;const q=Snd.far(1,p,600);g.connect(q);Snd.tune(ac.currentTime+.1,g,1);}},
+    latch:()=>Snd.latch(p,1),healed:()=>Snd.healed(),crows:()=>crows(),
     caught:()=>caught()})[ev]?.();},
   fly(v=true){S.fly=v;},
   tp(x,z,yaw){S.x=x;S.z=z;S.y=sample(Wd.H,x,z)+EYE;if(yaw!=null)S.yaw=yaw;},

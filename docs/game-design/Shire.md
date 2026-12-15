@@ -1,6 +1,6 @@
 # Shire
 
-**Status: prototype, first level built.** Built so far: the intro, the road home, the house and the first level, the woods (parts 1 to 4, one level of three). After the woods a page says the prototype ends there. Not built yet: the meadow, the barrows, the road home again, the crows. Id `shire` (`src/shire/`), Polish name "Głusza". In the launcher under Experiences.
+**Status: prototype, playable from start to end.** Every part is built: the intro, the road home, the house, the three levels (the woods, the meadow, the barrows, with the crows), the road home again and the end. Id `shire` (`src/shire/`), Polish name "Głusza". In the launcher under Experiences.
 
 *Experience.* A short narrative game, 15–20 minutes, played in the first person over one winter night. It feels like a dark tale told by the fire before bed: folklore and fairy tale, with dread outside and warmth to come home to. Sombre folk horror with a warm heart: black woods, fog and a figure on the road outside; candlelit windows and an empty plate waiting inside.
 
@@ -102,7 +102,7 @@ Taller and broader than in the prototype, so he reads as a grown man: a long coa
 Wandering is part of it, but you are never lost for long:
 
 - **Unlit shrines ring softly and glow silver**, so you can find them by ear from far off and by eye through the fog.
-- **One line of objective at the top of the screen**, in the tale's voice, after each beat: "Light the shrines in the wood. Three of them."
+- **One line of objective at the top of the screen**, in the tale's voice, after each beat: "Light the shrines in the woods. Three of them."
 - **The man**, now and then, as above.
 
 ### Scripted events
@@ -116,17 +116,17 @@ The story beats are triggers on the map: when you enter an area or light a shrin
 - play a sound: the dog, a door banging, the carolers' tune far off;
 - show or hide the man.
 
-A **flock of crows** is one such event: at once a whole wood of crows rises cawing, wheels overhead, darkens the sky and settles again. It is set in the barrows, as the last level begins.
+A **flock of crows** is one such event: at once a whole wood of crows rises cawing, wheels overhead and settles again. It is set in the barrows, as the last level begins.
 
 ### Look and sound of the game
 
 The grain and noise is part of the storytelling. It is not there at the start, it grows as the night goes on and when carolers are near, and it fades away on the walk home. Window light is the clearest sign of the village's mood: warm and lit at the start, going dark out of fear, then coming back on one by one.
 
-## Built so far
+## As built
 
 ### The intro
 
-The title sits over the valley seen from high above, looking straight down the road. Lit windows glow through the dark, the trees cast long shadows, and the view turns slowly. Fog is thinned at that height so the whole valley shows. Begin brings the camera down over about forty seconds while six lines of the tale appear one by one, high on the screen, each held about five seconds. Near the ground it drifts slowly along the road a few metres up, and the seventh line names the man, standing on the road ahead. The line stays about six seconds; then, before the camera reaches him, the scene cuts to black, and the road home begins at the church.
+The title sits over the valley seen from high above, looking straight down the road. Lit windows glow through the dark, the trees cast long shadows, and the view turns slowly. Fog is thinned at that height so the whole valley shows. Begin brings the camera down over about forty seconds while six lines of the tale appear one by one, high on the screen, each held about five seconds. Near the ground it drifts slowly along the road a few metres up, in silence, toward the man standing on the road ahead; no line names him. A few seconds later, before the camera reaches him, the scene cuts to black, and the road home begins at the church.
 
 ### The road home
 
@@ -136,7 +136,7 @@ The valley is the same every time: about 400 m square, walled by steep ground yo
 - Seven farmsteads along the road, every window lit. Each has a log house under a steep snowy roof facing the road, smoke from the chimney and light spilling on the snow; most have a barn and a leaning fence around the yard. Your house is the last one.
 - A road of trodden snow with two dark wheel ruts, a fence along it here and there, a tall carved post at a bend, a frozen pond out in the meadow, a black cow behind a farmyard fence.
 - The man stands on the road about 50 m ahead, his back to you, and fades away when you come within 30 m.
-- As you come within about 30 m of each house, still ahead of it, its candles go out one by one, so you see it happen without turning to look. With the first, the tale line "One by one, the houses put out their candles and bar their doors." Someone in the first house hums a lullaby until its candles go out. Two houses bang their doors shut and drop the bar. A dog barks from a farm ahead and stops mid-bark as that house goes dark. When only your house is left, "Only your window is still lit."
+- As you come within about 30 m of each house, still ahead of it, its candles go out one by one, so you see it happen without turning to look. With the first, the tale line "One by one, the houses put out their candles and bar their doors. No one opens a door to a stranger tonight." Someone in the first house hums a lullaby until its candles go out. Two houses bang their doors shut and drop the bar. A dog barks from a farm ahead and stops mid-bark as that house goes dark. When only your house is left, "Only your window is still lit."
 - No grain at all. Your lantern is a faint warm circle on the snow around you.
 - At your door the screen fades to black.
 
@@ -149,11 +149,44 @@ Two pages over the dark, each with one button: the grandmother by the stove, the
 The same map every time: ten clearings joined by fifteen paths, about 190 m across. The walls are spruce and birch, with thickets, deadfall and rocks along every edge; you can see a little way through the trees but can't pass them. Most clearings have two or three ways out, so there is always a way around a caroler.
 
 - **Start** in the southern clearing, facing north. The objective line reads "Light the shrines in the woods. Three of them."; after each shrine it counts down ("Two shrines are still dark.").
-- **Shrines** stand in three clearings, facing into them. Lighting one shows its tale line at the top for a few seconds, then the objective returns. After the third, the woods fade out to a closing page with "The woods again" and "From the start".
+- **Shrines** stand in three clearings, facing into them. Lighting one shows its tale line at the top for a few seconds, then the objective returns. The woods' lines tell the carolers' story. After the third, the woods fade out to the meadow's page.
 - **Carolers.** Two masked mummers in long robes, one in a tall straw hat, one horned, each carrying a lantern wheel on a pole. They walk rounds through the clearings at 1.2 m/s, stopping in each clearing to turn slowly and sweep it. Their cone is 9.5 m long and about 58° wide, swinging gently as they walk, and the trees block it. Inside it you are seen in a quarter of a second. At its edge, standing still and more than 4.5 m away, it takes about five seconds. Seen, they stop humming and come at you at 2.15 m/s (you walk 3.4), losing you after 3 s out of their light; they look around, then go back to their round. Caught: black, then you wake by the last shrine you lit (or at the start), and any caroler near there is back at the far side of its round.
 - **The man** appears now and then (first after about 35 s, then every 70 to 110 s), 28 to 40 m ahead on the path to a dark shrine, only where you aren't looking and away from the carolers. He fades when you come within 15 m, or after 30 s.
 - **Shrines to find.** No lantern of your own. An unlit shrine's silver glow and its ring carry far (the ring is heard from about 130 m); a lit one throws a wide warm pool.
 - **Look.** Moonlight falls in patches through gaps in the canopy, pale on the snow of the clearings and paths. Grain and a restless dither throughout, rising as a caroler comes within 30 m; as one closes in on you, the screen grows noisier and brighter, never white. The light is a little colder than on the road.
+
+Every level works the same way: start in the southern room facing north, the objective counting down the dark shrines, the man now and then, carolers walking their rounds, caught means waking by the last shrine you lit. Each level opens with a page that closes the one before. The levels differ in their walls, in what stands in the rooms, and in how much grain there is.
+
+### The meadow
+
+Four shrines, three carolers, about 230 m across: thirteen rooms, wide and open, joined by twenty paths.
+
+- **Walls.** Hedgerows of dark blackthorn tangles with twigs poking out and snow on top, taller than you, with a thorn tree here and there; along some stretches an old dry-stone wall instead, low enough to see over. Past the walls, open snow, clumps of spruce and the woods far off.
+- **Frozen ponds** at the edges of four rooms, ringed with reeds. You can't walk on the ice, but you see across it, and so do the carolers.
+- **The tale** turns to your father: how he carried you out here once, lit each shrine with a single match, what he said the dead need, and how that winter he came home late with snow on his coat.
+- More grain than the woods, a little colder.
+
+### The barrows
+
+Five shrines, four carolers, on a hillside rising north: fifteen rooms joined by twenty-three paths.
+
+- **Walls** of boulders, bigger further in, snow on some.
+- **The barrows:** grass-grown mounds with kerbstones round their foot, some with a doorway of stones into the dark. Two stand in the middle of rooms, so you walk round them; the rest lie out past the walls. Three rooms have a broken ring of standing stones, and lone stones stand out on the hill.
+- **The crows.** A few seconds in, a whole wood of crows ahead of you rises at once with a roar of wings and cawing, wheels low overhead for a quarter of a minute, black against the pale cloud over the barrows (the moon shows through a little more while they fly), then settles back into the trees.
+- **The tale** turns to the man: the barrows' old dead, the longest night opening the way home, the man who was always ahead of you, your grandmother who didn't bar her door, and the plate set where your father used to sit.
+- The most grain of the three, and the coldest light.
+
+### The road home, again
+
+After the barrows, a page: the shrines below you, a path of small lights down to the road; the carolers far behind, singing again, the tune right this time. You come down onto the road behind the church, its fire burned low, and walk the whole road home, about 250 m.
+
+- Every window is dark but your own. About 30 m before each house, its candles are lit again one by one, then its door swings open with a creak, firelight spilling out, and smoke rises from its chimney. The first house's lullaby starts again. Tale lines: "One by one, the candles are lit again, and the doors stand open.", then "Your window is still lit."
+- Far behind you, the carolers' tune, in tune and reedless.
+- The grain is there as you come down and fades away as you near home. Your lantern is lit again; no man on the road.
+
+### The end
+
+At your door the screen goes dark. Two pages: you come in, the stove, the plate, the matches back on the shelf, your grandmother looking at the door; then someone knocks ("Open the door"). The man stands on the step, comes in, sits before the extra plate and takes off his hat: it is your father. "They are all burning," he says. "I saw every one." Behind this last page the valley comes up from the dark, seen from high above with every window lit. One button: "From the start".
 
 ## Silhouettes
 
@@ -175,7 +208,7 @@ Shore's engine and dither, with a palette of its own: four ramps instead of an a
 - **Moonlight.** A low moon, hidden in the fog, lies roughly down the valley. Open snow is pale, and trees and houses leave long, near-black shadows across it.
 - **Fog.** Heavy fog drifts in banks, and mist lies low on the valley floor. Far trees fade into the murk; lit windows glow through it as soft halos.
 - **Snow.** Fine snow falls around you. Frost glints twinkle on the snow nearby as you move.
-- **Grain.** A permanent vignette, like an old print. Film grain and dither noise as the story sets them: a little over the intro, none on the road, more in the woods.
+- **Grain.** A permanent vignette, like an old print. Film grain and dither noise as the story sets them: a little over the intro, none on the road, more in each level, fading away on the walk home.
 
 The launcher preview is the intro in miniature. Seen from above, the view drifts down the winding road. Pines cast long shadows, lanterns glow beside it, fog banks pass, snow falls, and now and then the figure stands on the road.
 
@@ -186,7 +219,9 @@ The launcher preview is the intro in miniature. Seen from above, the view drifts
 - Near a lit house, a fire crackles behind the wall; in one house someone hums a slow lullaby in D minor.
 - Now and then, far off and in a big cold reverb: an owl, a church bell tolling a few strokes, a dog barking.
 - The church fire crackles as you start.
-- In the woods: each dark shrine rings softly every few seconds, a high D, panned and fading with distance. Lighting one is a match struck and a warm low chord. Each caroler hums the lullaby's tune, reedy, an octave down, some notes off-pitch and held too long; the humming stops the moment they see you. Static rises as one closes in.
+- A door unlatched and creaking open on the walk home; the carolers' tune far off and in tune at its start.
+- In the barrows, the crows: a rush of wings and dozens of rough caws, first from the wood ahead, then all around.
+- In the levels: each dark shrine rings softly every few seconds, a high D, panned and fading with distance. Lighting one is a match struck and a warm low chord. Each caroler hums the lullaby's tune, reedy, an octave down, some notes off-pitch and held too long; the humming stops the moment they see you. Static rises as one closes in.
 
 ## Controls
 
@@ -196,9 +231,9 @@ As in Shore: walk with a floating stick on the left half or WASD, look by draggi
 
 Console commands on `shire` (`shire.help()` lists them), so you can test a scene without playing up to it:
 
-- jump to any part built so far: the intro, the road home, the house page, the woods, or the woods' end;
-- light all the shrines, or all but one;
+- jump to any part: the intro, the road home, the house page, any of the three levels, the road home again, or the end;
+- light all the level's shrines (which ends the level), or all but one;
 - make the carolers blind, freeze them, or brighten their cones;
 - set the grain and noise, the fog, the scene light and its coldness by hand;
-- fire a scripted event: windows out or lit, the man ahead of you, the dog and its stop, a door, the carolers' tune far off, the bell, the owl, being caught;
+- fire a scripted event: windows out or lit, the man ahead of you, the dog and its stop, a door banging or opening, the carolers' tune far off (wrong or right), the bell, the owl, the crows, being caught;
 - fly freely above the trees, teleport, and print where you are.
