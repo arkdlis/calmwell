@@ -1,6 +1,6 @@
 # Shoal
 
-**Status: prototype of build steps 1, 3 and the start of 4.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Patches of silver mist lie on the sea and the boat clears them; where one lifts, three small fish can be caught (needle-fish, moonfish, grouper), and now and then a great one (sunfish, eel, leviathan), the whole loop from cast to release. Great fish don't yet return in the sky. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
+**Status: prototype of build steps 1, 3 and 4, and part of 2.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon. Three of the events are built (little shoals, flying fish, the whale); for now one of them comes after each great fish. No fireflies or octopus yet. Patches of silver mist lie on the sea and the boat clears them; where one lifts, three small fish can be caught (needle-fish, moonfish, grouper), and now and then a great one (sunfish, eel, leviathan), the whole loop from cast to release. Great fish don't yet return in the sky. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
 
 *Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. Small patches of silver mist lie on it here and there; clear one and it lifts, and fish rise where it lay. You fish with a crane, playing the fish with the boat itself.
 
@@ -39,6 +39,14 @@ The sea is one continuous space; time gives it shape. Long calm, then signs, the
 Common events are small and close. The whale and octopus are rare, so they stay a surprise. No two in a row are the same.
 
 Events are not earned or triggered: they come to anyone who is sailing. Later, each great fish you release joins them, returning now and then as a figure of stars.
+
+For now, as a prototype, one of the three built events comes 10 to 20 seconds after a great fish is let go, once the line is in, never the same one twice running:
+
+- **Little shoals:** three schools of small dark fish drift into the reflection, milling as one, and now and then turn all at once with a flash of silver and a faint shimmer of bells. Sailing over one at speed scatters it outward; it gathers again. They stay a little over a minute.
+- **Flying fish:** a few seconds of small splashes ahead, with glassy ticks, then a swarm of a dozen or so silver fish with wide wing-fins bursts out around the boat. They leap again and again, racing alongside if you sail, and pull ahead over half a minute. Past the top of each leap the fish's picture in the water climbs on into the sky and fades, while the fish itself drops back with a splash.
+- **Whale:** a long low call; any shoals in the sky leave. Then a whale far bigger than the view crosses the reflection slowly, over more than a minute, its belly toward you, rowing with long pale flippers, stars streaming from them and its flukes and fading behind it. It calls twice more as it goes. Islands and the boat pass in front of it.
+
+The music swells when one arrives and thins back out over the next half minute.
 
 ## How to play
 

@@ -15,8 +15,9 @@
    angle and heading; the water shows a mirrored pass of the sky and the world, broken by ripples and the wake.
    COLOUR: Shore's Drowned court at blue twilight: rose light, plum shade, blue rising to silver; ember for windows, the lantern and the lighthouses.
    TYPE: IBM Plex Sans light, spaced capitals.
-   Build steps 1, 3 and part of 4 of docs/game-design/Shoal.md: sailing, the mirror sea, endless islands, wake, mist; the mist patches; fishing (needle-fish, moonfish, grouper; great fish: sunfish, eel, leviathan).
-   Add #debug to the URL for window.__shoal. */
+   Build steps 1, 3, 4 and part of 2 of docs/game-design/Shoal.md: sailing, the mirror sea, endless islands, wake, mist; the mist patches; fishing (needle-fish, moonfish, grouper; great fish: sunfish, eel, leviathan);
+   the visitors after a great fish (little shoals, flying fish, whale).
+   Add #debug to the URL for window.__shoal; __shoal.event('shoal'|'flying'|'whale') calls a visitor up, __shoal.event() a random one. */
 #stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
 #stick{border:1px solid var(--ink);border-radius:50%}
 #nub{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink)}
@@ -203,15 +204,45 @@ vec4 mist(vec4 col,vec3 p,float dist,float bm){
   return mix(col,vec4(.96,.15,.3,.5),clamp(bm*1.5,0.,.9));
 }
 `;
+const NSH=4,NST=64;
 const FS_SKY=SKYF+`
-uniform vec2 sres,tn;uniform vec3 cr,cu,cf;out vec4 o;
+uniform vec2 sres,tn;uniform vec3 cr,cu,cf;uniform vec4 SHO[${NSH}],SHB[${NSH}],STR[${NST}];out vec4 o;
+/* the sky's visitors, on its flat map (uv): little shoals, dark against the sky, flashing silver as they turn together;
+   the stars a whale trails. SHO: place, heading, how much there; SHB: size, how scattered, seed, flash. STR: place, size, brightness */
+vec4 visitors(vec4 col,vec2 uv,float pw){
+  for(int s=0;s<${NSH};s++){vec4 A=SHO[s],B=SHB[s];if(A.w<=0.)continue;
+    vec2 d0=uv-A.xy;float R=B.x*(2.+3.*B.y);if(dot(d0,d0)>R*R)continue;
+    vec2 hd=vec2(cos(A.z),sin(A.z)),sd=vec2(-hd.y,hd.x);float dk=0.,fl=0.;
+    for(int i=0;i<48;i++){float fi=float(i)*1.37+B.z;
+      float h1=hash(vec2(fi,1.3)),h2=hash(vec2(fi,2.7)),h3=hash(vec2(fi,4.1)),h4=hash(vec2(fi,5.9));
+      float a=h1*6.2832,r=sqrt(h2);
+      vec2 lp=vec2(cos(a)*1.6,sin(a)*.7)*r*B.x;                                     // a lens of a school along its heading
+      lp+=.16*B.x*vec2(sin(time*(.5+.4*h3)+h4*9.),cos(time*(.4+.3*h4)+h3*9.));      // each one milling in it
+      vec2 ou=normalize(lp+1e-4),ow=hd*ou.x+sd*ou.y;
+      vec2 P=A.xy+hd*lp.x+sd*lp.y+ow*B.y*B.x*(1.2+1.5*h3);                          // scattered, they burst outward
+      float an=A.z+.3*sin(time*.8+h4*12.);vec2 fd=normalize(mix(vec2(cos(an),sin(an)),ow,B.y*.85));
+      vec2 q=uv-P;q=vec2(dot(q,fd),dot(q,vec2(-fd.y,fd.x)));
+      float L=max(.011*(.8+.4*h2),1.7*pw),Wd=max(.0035,.6*pw);
+      float b=1.-sm(.5,1.,length(q/vec2(L,Wd)));
+      dk=max(dk,b);fl=max(fl,b*B.w*sm(.35,.9,.5+.5*sin(time*2.1+h1*30.)));
+    }
+    col.x*=1.-.5*dk*A.w;col.y=mix(col.y,.8,dk*A.w*.6);col.z=mix(col.z,.35,dk*A.w*.4);
+    col=mix(col,vec4(.9,.05,.6,0.),fl*A.w);
+  }
+  for(int i=0;i<${NST};i++){vec4 s=STR[i];if(s.w<=0.)continue;vec2 q=uv-s.xy;float r=max(s.z,1.2*pw);
+    float b=min(1.,s.w*exp(-dot(q,q)/(r*r)));col.x+=b*.55;col.z=mix(col.z,.55,b);col.y*=1.-b;col.w*=1.-b;}
+  return col;
+}
 void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);
-  float bm=shaft(eye,d,700.,-1.);d.y=-d.y;o=sky(d);o=mix(o,vec4(.96,.15,.3,.5),clamp(bm*1.5,0.,.9));}`;
+  float bm=shaft(eye,d,700.,-1.);d.y=-d.y;o=sky(d);
+  vec2 uv=d.xz/max(d.y,.04);o=visitors(o,uv,length(fwidth(uv)));
+  o=mix(o,vec4(.96,.15,.3,.5),clamp(bm*1.5,0.,.9));}`;
 const VS_MESH=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aM;
 uniform mat4 vp,model;uniform vec4 WB;out vec3 vP;out vec3 vN;flat out float vM;
 void main(){vec3 p=aP;
-  if(WB.x>0.&&aM>5.5&&aM<6.95){float b=clamp(.5-p.z,0.,1.3);p.x+=WB.x*(WB.w+b*b)*sin(WB.y-p.z*WB.z);}   // a fish: a wave runs down its body, strongest at the tail
+  if(WB.x>0.&&aM>6.68&&aM<6.78){float b=clamp(.35-p.z,0.,1.);p.y+=WB.x*b*b*sin(WB.y-p.z*WB.z)+WB.w*max(abs(p.x)-.1,0.)*sin(WB.y-.8);}   // the whale: a slow beat of the flukes, its long flippers rowing
+  else if(WB.x>0.&&aM>5.5&&aM<6.95){float b=clamp(.5-p.z,0.,1.3);p.x+=WB.x*(WB.w+b*b)*sin(WB.y-p.z*WB.z);}   // a fish: a wave runs down its body, strongest at the tail
   vec4 w=model*vec4(p,1);vP=w.xyz;vN=mat3(model)*aN;vM=aM;gl_Position=vp*w;}`;
 /* land and things: rose where the afterglow reaches, plum in the shade, blue from the sky above. Materials: 0 land, 1 wood, 2 pale paint,
    3 trees, 4 lit windows and lamps, 5 dark (roofs, hull bottom) */
@@ -245,15 +276,19 @@ void main(){
     else if(s<.53){v=.22+.14*up+.24*sun;m=.15;c=.7*(1.-.4*sun);}           // eel: blue-black, a sheen where the light falls
     else if(s<.58){v=.3+.15*sun;m=.4;c=.55;}
     else if(s<.63){v=.3+.22*up+.24*sun;m=.1;c=.85*(1.-.35*sun);}           // leviathan: deep blue, paler in the light
-    else{v=.92;m=0.;c=0.;a=1.;}}                                           // its lights
+    else if(s<.68){v=.92;m=0.;c=0.;a=1.;}                                  // its lights
+    else if(s<.78){float fc=abs(dot(mir>.5?vec3(n.x,-n.y,n.z):n,normalize(eye-q)));   // the whale in the sky, seen from below: dusk blue, lighter where it faces you
+      if(s<.73){v=.24+.34*fc;m=.5;c=.45;}else{v=.36+.32*fc;m=.4;c=.4;}}                     // its flippers and flukes paler
+    else if(s<.83){v=.6+.2*up+.25*sun;m=.1;c=.7*(1.-.5*sun);}              // flying fish: silver, blue along the back
+    else{v=.66+.25*sun;m=.45;c=.25;}}                                      // their wings, pale rose
   else{float T=clamp(vM-8.,0.,1.);v=.45+.5*T;m=.25*(1.-T);c=.55*(1.-T);a=.75*T*T;}   // the line: brighter and warmer as it strains
   if(vM<3.5||(vM>4.5&&vM<5.5)){vec2 d=vP.xz-LAN.xz;float lg=LAN.w*exp(-dot(d,d)/9.)*(1.-sm(1.,4.,abs(vP.y-LAN.y)));v+=lg*.3;a=max(a,lg*.8);}   // the lantern warms what is near it
-  if(mir>.5&&a<.5){v*=.72;m=mix(m,1.,.3);}                // in the water things show darker than the sky around them
+  if(mir>.5&&a<.5&&abs(vM-6.73)>.05){v*=.72;m=mix(m,1.,.3);}   // in the water things show darker than the sky around them; the whale is the sky's own
   o=mist(vec4(v,m,c,a),q,dist,shaft(eye,normalize(q-eye),dist,mir>.5?-1.:1.));
 }`.replace('uniform vec3 L;','uniform vec3 L;uniform vec4 LAN;');
 /* the water: a mirror, far brighter than real water at this angle. Gentle ripples in the shader on flat water; the wake breaks the picture up,
    then it settles. Shallows show over the sand, with a lapping edge */
-const NW=44;
+const NW=56;
 const NR=8;
 const FS_WATER=SKYF+`
 uniform sampler2D refl,inkM;uniform vec2 rres;uniform vec4 WK[${NW}];uniform vec4 RP[${NR}];uniform vec4 MP[${NP}];uniform vec4 LAN,FSH;uniform vec2 FSS;uniform float wkA,inkS;
@@ -363,7 +398,7 @@ function program(vs,fs,names){
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
 const SK=['time','eye','sunH','LH','seed'];
-const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
+const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf','SHO','SHB','STR',...SK]);
 const MESH=program(VS_MESH,FS_MESH,['vp','model','WB','L','mir','LAN',...SK]);
 const WATER=program(VS_MESH,FS_WATER,['vp','model','FSH','FSS','refl','inkM','inkS','MP','rres','WK','RP','LAN','wkA',...SK]);
 const PT=program(VS_PT,FS_PT,['vp','eye','psz','mir']);
@@ -566,7 +601,16 @@ const FISHM={
     [[0,.02,-.4],[0,.26,-.6],[0,.05,-.5],6.6],[[0,-.02,-.4],[0,-.22,-.58],[0,-.05,-.5],6.6],
     [[0,.13,.05],[0,.2,-.12],[0,.09,-.25],6.6],
     ...mirrorX([[[.11,-.03,.18],[.42,-.1,-.15],[.1,-.07,.08],6.6],[[.11,-.03,.18],[.5,-.12,-.3],[.42,-.1,-.15],6.6]]),
-    ...mirrorX(Array.from({length:6},(_,i)=>{const z=-.2+i*.09,w=.135,y=-.01+.025*(i%2);return[[w,y+.03,z],[w,y-.03,z+.035],[w,y-.03,z-.035],6.65];}))])};
+    ...mirrorX(Array.from({length:6},(_,i)=>{const z=-.2+i*.09,w=.135,y=-.01+.025*(i%2);return[[w,y+.03,z],[w,y-.03,z+.035],[w,y-.03,z-.035],6.65];}))]),
+  /* the sky's visitors. The whale: broad, with long flippers like wings and wide flukes; 6.7, 6.75 its fins */
+  whale:fishMesh([[-.5,.008,.006],[-.42,.025,.02],[-.32,.05,.045],[-.15,.09,.08],[.05,.12,.105],[.22,.115,.1],[.36,.095,.085],[.46,.07,.06],[.51,.035,.03],[.525,.005,.005]],6.7,[
+    ...mirrorX([[[0,0,-.44],[.22,-.01,-.65],[.07,0,-.57],6.75],[[0,0,-.44],[.07,0,-.57],[0,0,-.54],6.75],
+      [[.1,-.04,.25],[.34,-.08,.06],[.1,-.07,.1],6.75],[[.34,-.08,.06],[.38,-.09,0],[.3,-.08,.03],6.75]]),
+    [[0,.09,-.14],[0,.13,-.22],[0,.06,-.26],6.75]]),
+  /* the flying fish: slim and silver, with great wings of fins; 6.8, 6.85 its wings */
+  fly:fishMesh([[-.42,.01,.015],[-.3,.03,.04],[-.05,.05,.06],[.2,.045,.05],[.38,.025,.03],[.45,.005,.008]],6.8,[
+    [[0,0,-.4],[0,.12,-.6],[0,.02,-.5],6.85],[[0,0,-.4],[0,-.16,-.62],[0,-.02,-.5],6.85],
+    ...mirrorX([[[.04,.02,.2],[.42,.03,0],[.36,.02,-.18],6.85],[[.04,.02,.2],[.36,.02,-.18],[.04,0,-.05],6.85],[[.03,-.03,-.12],[.18,-.04,-.26],[.03,-.03,-.24],6.85]])])};
 /* how each fights. spd: speed in a run (base, + by size); dur: run length; drain: stamina a run takes; curve: turn in a run;
    zig: it switches side every so many seconds; pull: on the boat; leap: how high; wob: tail-beat [amount, waves along the body, how much the head sways] */
 const SPECIES={
@@ -672,6 +716,25 @@ const Snd={ac:null,
     if(k==='creak')this.grain(t,(260+Math.random()*90)*(1+.5*x),9,.07+.04*Math.random(),.025+.06*x);         // the line, held hard
     if(k==='great'){const b=TONES[0]/2;this.bell(b,.06,6);this.bell(b*1.5,.04,6,.5);this.bell(b*2,.03,5,1.1);}   // something great: low, slow bells
     if(k==='catch'){const b=TONES[2]*2*(1.25-.45*x);this.bell(b,.05,3.6);this.bell(b*1.5,.035,3.2,.18);this.bell(b*2,.025,3,.36);}
+  },
+  swell(){                                             // a visitor comes: the music swells, then thins out into the calm
+    const ac=this.ac;if(!ac)return;const g=this.mus.gain,t=ac.currentTime;
+    g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(1.8,t+6);g.linearRampToValueAtTime(1.8,t+24);g.linearRampToValueAtTime(1,t+45);this.next=Math.min(this.next,t+1);
+  },
+  ev(k){                                               // the visitors' voices: glassy ticks of flying fish, a shimmer of shoals, the whale's long call
+    const ac=this.ac;if(!ac||ac.state!=='running')return;const t=ac.currentTime+.02;
+    if(k==='tick')this.grain(t,4200+Math.random()*2400,14,.03,.012);
+    if(k==='leap'){this.grain(t,5200+Math.random()*1800,16,.04,.018);this.noiseHit(t,2600,700,.16,.012,'bandpass',1.2);}
+    if(k==='dive')this.noiseHit(t,1800,400,.22,.02,'bandpass',1.2);
+    if(k==='shoal')for(let i=0;i<6;i++)this.bell(TONES[2+(Math.random()*5|0)]*4,.007,1.6,i*.09+Math.random()*.05);
+    if(k==='turn')for(let i=0;i<3;i++)this.bell(TONES[3+(Math.random()*4|0)]*4,.004,1.2,i*.07);
+    if(k==='call'){const d=5.5+Math.random()*1.5,f0=52+Math.random()*14,o=ac.createOscillator(),o2=ac.createOscillator(),v=ac.createOscillator(),vg=ac.createGain(),f=ac.createBiquadFilter(),g=ac.createGain();
+      o.type='sawtooth';o2.type='sine';
+      for(const[x,m]of[[o,1],[o2,2]]){x.frequency.setValueAtTime(f0*m,t);x.frequency.linearRampToValueAtTime(f0*1.6*m,t+d*.45);x.frequency.linearRampToValueAtTime(f0*1.2*m,t+d);}
+      v.frequency.value=4.2;vg.gain.value=2.2;v.connect(vg);vg.connect(o.frequency);vg.connect(o2.frequency);
+      f.type='bandpass';f.Q.value=3;f.frequency.setValueAtTime(240,t);f.frequency.linearRampToValueAtTime(520,t+d*.5);f.frequency.linearRampToValueAtTime(280,t+d);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+d*.3);g.gain.linearRampToValueAtTime(.04,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d);
+      o.connect(f);o2.connect(f);f.connect(g);g.connect(this.fx);g.connect(this.send);for(const x of[o,o2,v]){x.start(t);x.stop(t+d+.1);}}
   },
   chime(){                                             // a patch is clear: something rises there
     const ac=this.ac;if(!ac||ac.state!=='running')return;
@@ -884,7 +947,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
       if(f.k>3.6){f.go('release');}
     }else if(f.st==='release'){                         // and goes back by itself
       if(f.k>.55&&!f.dropped){f.dropped=true;const p=f.tip;emit(p[0],p[2],.45,t);Snd.fishSnd('splash');
-        if(SPECIES[f.sp].great)f.gone={x:p[0],z:p[2],h:Math.atan2(p[2]-S.z,p[0]-S.x),t0:t,sp:f.sp,wk:0};
+        if(SPECIES[f.sp].great){f.gone={x:p[0],z:p[2],h:Math.atan2(p[2]-S.z,p[0]-S.x),t0:t,sp:f.sp,wk:0};Ev.after(t);}
         const i=Mist.rises.indexOf(r);if(i>=0)Mist.rises.splice(i,1);}
       if(f.k>1.1){f.dropped=false;f.end(2);}
     }
@@ -953,6 +1016,94 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
     const dx=this.fx-S.x,dz=this.fz-S.z,l=Math.hypot(dx,dz)||1,sx=(dx*Math.cos(S.hd)-dz*Math.sin(S.hd))/l;
     return -sx*(.03+.14*this.T);}
 };
+/* ---------- the visitors: little shoals turning among the stars, flying fish racing the boat, a whale crossing the whole sky trailing stars.
+   One comes a little after a great fish is let go; with #debug, __shoal.event('shoal'|'flying'|'whale') calls one up.
+   The sky's things live on its flat map (its picture at height 1 above the eye), so they hold still on screen as the sea passes ---------- */
+const HS=260,CL=2.6;                                    // how high the whale flies; how fast a flying fish's picture climbs on into the sky
+const SC=k=>new Float32Array([k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]);
+const Ev={k:'',last:'',due:0,t0:0,sh:[],fly:[],gh:[],wh:null,st:[],sT:0,A:null,view:null,
+  SHO:new Float32Array(NSH*4),SHB:new Float32Array(NSH*4),STR:new Float32Array(NST*4),
+  uv(nx,ny){const v=this.view;if(!v)return[0,1.1];const d=[0,1,2].map(i=>v.f[i]+nx*v.tx*v.r[i]+ny*v.ty*v.u[i]);return[d[0]/-d[1],d[2]/-d[1]];},   // the sky at a point of the screen
+  after(t){if(!this.k)this.due=t+8+Math.random()*10;},
+  start(k,t){
+    const ks=['shoal','flying','whale'];if(!ks.includes(k)){const o=ks.filter(q=>q!==this.last);k=o[Math.random()*o.length|0];}
+    this.stop(t);this.k=this.last=k;this.t0=t;this.due=0;Snd.swell();
+    if(k==='shoal'){for(let i=0;i<3;i++){const p=this.uv((Math.random()-.5)*1.3,(Math.random()-.5)*1.1);
+        this.sh.push({x:p[0],y:p[1],h:Math.random()*TAU,a:0,w:0,tw:0,tt:2,r:.08+.05*Math.random(),sc:0,seed:Math.random()*99,t0:t+i*4,end:t+75+i*6+Math.random()*15,go:0});}
+      this.sh=this.sh.slice(-NSH);Snd.ev('shoal');}
+    if(k==='flying'){const h=S.spd>2.5?Math.atan2(S.vx,S.vz):Math.random()*TAU;this.A={h,u:0};
+      this.fly=Array.from({length:14},()=>({st:'u',k:-(3.5+Math.random()*3.5),n:3+(Math.random()*4|0),ox:(Math.random()-.5)*14,oz:(Math.random()-.5)*10,sz:1.5+.6*Math.random(),x:0,y:0,z:0,h,vh:0,T:1,hm:1}));}
+    if(k==='whale'){Snd.ev('call');
+      const sd=Math.random()<.5?1:-1,P0=this.uv(-1.45*sd,(Math.random()-.5)*.6),P1=this.uv(1.45*sd,(Math.random()-.5)*.6);
+      const wx=Math.abs(this.uv(1,0)[0]-this.uv(-1,0)[0]),wy=Math.abs(this.uv(0,1)[1]-this.uv(0,-1)[1]),L=.52*Math.max(wx,.7*wy);
+      const dx=P1[0]-P0[0],dy=P1[1]-P0[1],dl=Math.hypot(dx,dy);
+      this.wh={x0:P0[0]-dx/dl*L*.55,y0:P0[1]-dy/dl*L*.55,dx:dx/dl,dy:dy/dl,len:dl+L*1.1,L,t0:t+5,D:80,h:Math.atan2(dx,dy),x:0,y:0,ph:0,eT:0,calls:[t+32,t+62]};}
+    return k;
+  },
+  stop(t){for(const s of this.sh){s.go=1;s.end=Math.min(s.end,t+5);}this.fly=[];this.wh=null;this.k='';},   // the small fish leave
+  my(f){return f.k<f.T/2?f.y:f.hm+(f.k-f.T/2)*CL;},      // a flying fish's picture in the water: past the top of its leap it climbs on
+  step(dt,t){
+    if(this.due&&t>this.due&&!this.k&&Fish.st==='idle')this.start('',t);
+    const E=this.view?this.view.e:[Cam.x,36,Cam.z-34];
+    /* little shoals: they drift and turn together, now and then all at once; the boat's picture passing over scatters them, and they gather again */
+    const bu=[(S.x-E[0])/E[1],(S.z-E[2])/E[1]],c=this.uv(0,0);
+    for(const s of this.sh){if(t<s.t0)continue;
+      s.a=sm(s.t0,s.t0+6,t)*(1-sm(s.end-5,s.end,t));
+      if((s.tt-=dt)<0){s.tt=3+Math.random()*6;const sharp=Math.random()<.35;s.tw=(Math.random()-.5)*(sharp?3.4:1);if(sharp&&s.a>.5)Snd.ev('turn');}
+      let want=s.tw;const dx=c[0]-s.x,dy=c[1]-s.y;
+      if(Math.hypot(dx,dy)>.55&&!s.go){let da=Math.atan2(dy,dx)-s.h;da=Math.atan2(Math.sin(da),Math.cos(da));want=clamp(da*1.4,-1.3,1.3);}
+      s.w+=(want-s.w)*Math.min(1,dt*1.4);s.h+=s.w*dt;
+      const v=.025+.04*s.sc+(s.go?.16:0);s.x+=Math.cos(s.h)*v*dt;s.y+=Math.sin(s.h)*v*dt;
+      if(S.spd>2.5&&Math.hypot(bu[0]-s.x,bu[1]-s.y)<s.r*1.8)s.sc=Math.min(1,s.sc+dt*1.6);else s.sc=Math.max(0,s.sc-dt*.18);
+    }
+    this.sh=this.sh.filter(s=>t<s.end);if(this.k==='shoal'&&!this.sh.length)this.k='';
+    this.SHO.fill(0);this.SHB.fill(0);
+    this.sh.forEach((s,i)=>{this.SHO.set([s.x,s.y,s.h,s.a],i*4);this.SHB.set([s.r,s.sc,s.seed,clamp(Math.abs(s.w)*.6+s.sc*.7,0,1)],i*4);});
+    /* flying fish: first small splashes ahead; then they break the surface all round the boat and race it, leap after leap, and pull ahead */
+    if(this.fly.length){const A=this.A;A.u+=dt;
+      if(S.spd>2.5){let da=Math.atan2(S.vx,S.vz)-A.h;da=Math.atan2(Math.sin(da),Math.cos(da));A.h+=da*Math.min(1,dt*.8);}
+      const fx=Math.sin(A.h),fz=Math.cos(A.h),ahead=-10+30*sm(3.5,30,A.u),bv=Math.max(0,S.vx*fx+S.vz*fz),ax=S.x+fx*ahead,az=S.z+fz*ahead;
+      if(A.u<3.5&&(this.sT-=dt)<0){this.sT=.2+Math.random()*.3;const d=14+Math.random()*10,o=(Math.random()-.5)*12;emit(S.x+fx*d+fz*o,S.z+fz*d-fx*o,.14,t);Snd.ev('tick');}
+      let live=0;
+      for(const f of this.fly){if(f.st==='done')continue;live++;f.k+=dt;
+        if(f.st==='u'&&f.k>=0){if(f.n--<=0){f.st='done';continue;}
+          f.x=ax+fx*f.oz+fz*f.ox;f.z=az+fz*f.oz-fx*f.ox;f.h=A.h+(Math.random()-.5)*.35;f.vh=bv+4+3*Math.random();f.T=1.1+Math.random()*1.1;f.hm=.6+Math.random()*1.1;
+          f.st='a';f.k=0;emit(f.x,f.z,.22,t);Snd.ev('leap');}
+        if(f.st==='a'){f.x+=Math.sin(f.h)*f.vh*dt;f.z+=Math.cos(f.h)*f.vh*dt;const u=Math.min(1,f.k/f.T);f.y=4*f.hm*u*(1-u);
+          if(f.k>=f.T){this.gh.push({x:f.x,z:f.z,h:f.h,vh:f.vh,y:this.my(f),k:0,sz:f.sz});f.st='u';f.y=0;f.k=-(.4+Math.random()*1.2);emit(f.x,f.z,.2,t);Snd.ev('dive');}}
+      }
+      if(!live){this.fly=[];if(this.k==='flying')this.k='';}
+    }
+    for(const g of this.gh){g.k+=dt;g.x+=Math.sin(g.h)*g.vh*dt;g.z+=Math.cos(g.h)*g.vh*dt;g.y+=CL*dt;}
+    this.gh=this.gh.filter(g=>g.k<1.8);
+    /* the whale: a long call first, then it crosses the whole sky slowly, rowing with its flippers, stars streaming from them and its flukes */
+    const w=this.wh;
+    if(w){const u=Math.max(0,(t-w.t0)/w.D);w.x=w.x0+w.dx*w.len*u;w.y=w.y0+w.dy*w.len*u;w.ph=(w.ph+dt*TAU/3.4)%TAU;
+      if(w.calls.length&&t>w.calls[0]){w.calls.shift();Snd.ev('call');}
+      if(t>w.t0&&(w.eT-=dt)<0){w.eT=.13;const ch=Math.random(),sd=Math.random()<.5?1:-1;
+        const lp=ch<.35?[0,-.58]:ch<.75?[.48*sd,-.06]:[(Math.random()-.5)*.16,-.1-.4*Math.random()],ca=Math.cos(w.h),sa=Math.sin(w.h);
+        const x=w.x+(lp[0]*ca+lp[1]*sa)*w.L,y=w.y+(-lp[0]*sa+lp[1]*ca)*w.L;
+        this.st.push({x,y,t0:t,life:7+Math.random()*8,sz:.004+.008*Math.random()**2,vx:(Math.random()-.5)*.006,vy:(Math.random()-.5)*.006});
+        if(this.st.length>NST)this.st.shift();}
+      if(u>1){this.wh=null;if(this.k==='whale')this.k='';}}
+    this.st=this.st.filter(s=>t-s.t0<s.life);this.STR.fill(0);
+    this.st.forEach((s,i)=>{const a=t-s.t0;s.x+=s.vx*dt;s.y+=s.vy*dt;this.STR.set([s.x,s.y,s.sz,sm(0,.5,a)*(1-sm(s.life*.35,s.life,a))*(.75+.25*Math.sin(t*3.1+i*1.7))],i*4);});
+  },
+  /* drawn with the world: the whale only in the water's picture, high in the sky; the flying fish in the air, their pictures climbing on */
+  draw(mir,e){
+    const w=this.wh;
+    if(mir&&w){gl.uniform4f(MESH.u.WB,.05,w.ph,.5*TAU,.12);
+      const d=norm([w.x,1,w.y]),hv=[Math.sin(w.h),0,Math.cos(w.h)],k=dot(hv,d),fw=norm([hv[0]-d[0]*k,-d[1]*k,hv[2]-d[2]*k]),sx=cross(d,fw),z=w.L*HS;   // its belly turned to the eye
+      gl.uniformMatrix4fv(MESH.u.model,false,new Float32Array([...sx.map(a=>a*z),0,...d.map(a=>a*z),0,...fw.map(a=>a*z),0,e[0]+w.x*HS,HS-e[1],e[2]+w.y*HS,1]));
+      gl.bindVertexArray(FISHM.whale.v);gl.drawArrays(gl.TRIANGLES,0,FISHM.whale.n);gl.uniform4f(MESH.u.WB,0,0,0,0);}
+    if(!this.fly.length&&!this.gh.length)return;
+    const M=FISHM.fly;gl.bindVertexArray(M.v);
+    const one=(x,y,z,h,p,k)=>{gl.uniformMatrix4fv(MESH.u.model,false,mul(T4(x,y,z),mul(RY(h),mul(RX(p),SC(k)))));gl.drawArrays(gl.TRIANGLES,0,M.n);};
+    for(const f of this.fly)if(f.st==='a'){if(mir&&f.k>f.T/2)one(f.x,this.my(f),f.z,f.h,-Math.atan2(CL,f.vh),f.sz);
+      else one(f.x,f.y,f.z,f.h,-Math.atan2(4*f.hm*(1-2*f.k/f.T)/f.T,f.vh),f.sz);}
+    if(mir)for(const g of this.gh)one(g.x,g.y,g.z,g.h,-Math.atan2(CL,g.vh),g.sz*(1-g.k/1.8));
+  }
+};
 const MAXV=12,ACC=6.2,BRK=6;
 function step(dt,t){
   let ix=0,iy=0;
@@ -1014,6 +1165,7 @@ function step(dt,t){
   Cam.zoom+=((Fish.st==='show'||Fish.st==='release'?(SPECIES[Fish.sp].great?.7:1):Fish.st==='fight'?(SPECIES[Fish.sp].great?.15:.4):0)-Cam.zoom)*Math.min(1,dt*(Cam.zoom<.5?1.2:.8));   // it leans in to look at a catch
   Mist.step(dt,t,nfx,nfz);
   Fish.step(dt,t,mag,hold);
+  Ev.step(dt,t);
   Snd.update(S.spd,Mist.contact);
   if(began&&moved&&(saveT-=dt)<0){saveT=4;keep();}
 }
@@ -1091,6 +1243,7 @@ function render(t){
     if(FM){const Q=SPECIES[Fish.sp],M=FISHM[Fish.sp];gl.uniform4f(MESH.u.WB,Fish.wa*Q.wob[0],Fish.wp,Q.wob[1]*6.2832,Q.wob[2]);
       gl.uniformMatrix4fv(MESH.u.model,false,FM);gl.bindVertexArray(M.v);gl.drawArrays(gl.TRIANGLES,0,M.n);gl.uniform4f(MESH.u.WB,0,0,0,0);}
     if(lineOn){gl.uniformMatrix4fv(MESH.u.model,false,ID);gl.bindVertexArray(LINEV.v);gl.drawArrays(gl.TRIANGLE_STRIP,0,LINEN*2);}
+    Ev.draw(mir,e);
   };
   const halos=(vp,mir,scale)=>{
     gl.depthMask(false);gl.useProgram(PT.p);gl.uniformMatrix4fv(PT.u.vp,false,vp);gl.uniform3fv(PT.u.eye,e);gl.uniform1f(PT.u.psz,scale/(2*ty));gl.uniform1f(PT.u.mir,mir);
@@ -1101,6 +1254,7 @@ function render(t){
   gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
   gl.bindVertexArray(null);gl.useProgram(SKY.p);
   gl.uniform2f(SKY.u.sres,sw,sh);gl.uniform2f(SKY.u.tn,ty*asp,ty);gl.uniform3fv(SKY.u.cr,r);gl.uniform3fv(SKY.u.cu,u);gl.uniform3fv(SKY.u.cf,f);setSK(SKY);
+  gl.uniform4fv(SKY.u.SHO,Ev.SHO);gl.uniform4fv(SKY.u.SHB,Ev.SHB);gl.uniform4fv(SKY.u.STR,Ev.STR);Ev.view={f,r,u,tx:ty*asp,ty,e};
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.DEPTH_TEST);world(MV,1);halos(MV,1,sh);
   /* the scene: the water, then everything above it */
@@ -1259,7 +1413,7 @@ function frame(){
   requestAnimationFrame(frame);
 }
 resize();addEventListener('resize',resize);ensureChunks(true);Mist.recentre(true);
-if(debug)window.__shoal={get LHv(){return [...LHv];},S,Cam,H,step,render,chunks,ensureChunks,lighthouse,Mist,Fish,MASK,Cue,begin:()=>$('#go').click(),
+if(debug)window.__shoal={get LHv(){return [...LHv];},S,Cam,H,step,render,chunks,ensureChunks,lighthouse,Mist,Fish,MASK,Cue,Ev,event:k=>Ev.start(k,now()),begin:()=>$('#go').click(),
   set:(x,y,p)=>{inX=x;inY=y;pid=p??null;},tp:(x,z)=>{S.x=Cam.x=x;S.z=Cam.z=z;S.vx=S.vz=0;ensureChunks(true);}};
 requestAnimationFrame(frame);
 })();
