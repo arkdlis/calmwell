@@ -59,11 +59,12 @@ const tr=Calmwell.i18n({en:{
   'how.2':'There is nothing to win and nothing to lose. Sail between the islands for as long as you like. The sea waits where you left it.',
   'say.touch':'Drag the way you want to go.',
   'say.keys':'WASD or the arrow keys to sail.',
-  'how.3':'<b>Fish</b>: sail through the patches of silver mist. Clear about a third of one and it lifts, and small rings rise where it lay; left too long, a patch lifts by itself and takes its fish along. Now and then rings rise on open water too. Come to rest beside them: the crane swings out and drops the hook. When the line snaps taut, the fish runs and rests in turns. Hold anywhere, or Space, to reel while it rests; let go when it runs, or the line creaks, glows and slips. A swirl warns of a run. Spent, it leaps once and comes in. Every fish goes back.',
+  'how.3':'<b>Fish</b>: sail through the patches of silver mist. Clear about a third of one and it lifts, and small rings rise where it lay; left too long, a patch lifts by itself and takes its fish along. Now and then rings rise on open water too. Come to rest beside them: the crane swings out and drops the hook. When the line snaps taut, the fish runs and rests in turns. Hold a finger still anywhere, or Space, to reel while it rests; drawn in too close before it tires, it bolts. Let go when it runs, or the line creaks, glows and slips, and drag (or use the arrow keys) against its run to turn its head and tire it sooner. A swirl warns of a run. Spent, it leaps once and comes in. Every fish goes back, and after three, a great fish rises close by.',
   'say.rise':'Something rises where the mist was. Come to rest beside it.',
   'say.bite':'Hold to reel while it rests. Let go when it runs.',
   'say.slip':'It slipped away. It will rise again.',
-  'cue.hold':'Hold to reel','cue.holdK':'Hold Space to reel','cue.reel':'Reeling','cue.ready':'Ready to let go','cue.let':'Let go','cue.run':'Let it run','cue.in':'Hold to bring it in','cue.inK':'Hold Space to bring it in',
+  'say.turn':'Steer against a run to turn its head.',
+  'cue.hold':'Hold to reel','cue.holdK':'Hold Space to reel','cue.reel':'Reeling','cue.ready':'Ready to let go','cue.let':'Let go','cue.run':'Let it run','cue.turn':'Turning it','cue.in':'Hold to bring it in','cue.inK':'Hold Space to bring it in',
   'fish.needle':'Needle-fish · {w} kg',
   'fish.moon':'Moonfish · {w} kg',
   'fish.grouper':'Grouper · {w} kg',
@@ -77,11 +78,12 @@ const tr=Calmwell.i18n({en:{
   'how.2':'Nie ma tu nic do wygrania ani do stracenia. Pływaj między wyspami, jak długo chcesz. Morze czeka tam, gdzie je zostawisz.',
   'say.touch':'Przeciągnij w stronę, w którą chcesz płynąć.',
   'say.keys':'Płyń klawiszami WASD albo strzałkami.',
-  'how.3':'<b>Łów</b>: przepływaj przez płaty srebrnej mgły. Gdy oczyścisz mniej więcej jedną trzecią, mgła się uniesie, a tam, gdzie leżała, zaczną wschodzić drobne kręgi; zostawiona zbyt długo, uniesie się sama i zabierze rybę ze sobą. Czasem kręgi wschodzą też na otwartej wodzie. Zatrzymaj się obok: żuraw wychyli się i opuści haczyk. Gdy żyłka się napnie, ryba na zmianę ucieka i odpoczywa. Przytrzymaj palec w dowolnym miejscu albo spację, by zwijać, gdy odpoczywa; puść, gdy ucieka, bo żyłka zaskrzypi, rozjarzy się i ryba się zerwie. Wir na wodzie zapowiada ucieczkę. Zmęczona wyskoczy raz z wody i podpłynie. Każda ryba wraca do wody.',
+  'how.3':'<b>Łów</b>: przepływaj przez płaty srebrnej mgły. Gdy oczyścisz mniej więcej jedną trzecią, mgła się uniesie, a tam, gdzie leżała, zaczną wschodzić drobne kręgi; zostawiona zbyt długo, uniesie się sama i zabierze rybę ze sobą. Czasem kręgi wschodzą też na otwartej wodzie. Zatrzymaj się obok: żuraw wychyli się i opuści haczyk. Gdy żyłka się napnie, ryba na zmianę ucieka i odpoczywa. Przytrzymaj nieruchomo palec w dowolnym miejscu albo spację, by zwijać, gdy odpoczywa; przyciągnięta za blisko, zanim się zmęczy, rzuci się do ucieczki. Puść, gdy ucieka, bo żyłka zaskrzypi, rozjarzy się i ryba się zerwie, a przeciągnij (albo użyj strzałek) pod prąd jej ucieczki, by ją zawrócić i szybciej zmęczyć. Wir na wodzie zapowiada ucieczkę. Zmęczona wyskoczy raz z wody i podpłynie. Każda ryba wraca do wody, a po trzech w pobliżu wynurzy się wielka ryba.',
   'say.rise':'Coś wschodzi tam, gdzie leżała mgła. Zatrzymaj się obok.',
   'say.bite':'Trzymaj, by zwijać, gdy odpoczywa. Puść, gdy ucieka.',
   'say.slip':'Wymknęła się. Jeszcze wróci.',
-  'cue.hold':'Przytrzymaj, by zwijać','cue.holdK':'Trzymaj spację, by zwijać','cue.reel':'Zwijasz','cue.ready':'Zaraz ucieknie','cue.let':'Puść','cue.run':'Niech płynie','cue.in':'Przytrzymaj, by przyciągnąć','cue.inK':'Trzymaj spację, by przyciągnąć',
+  'say.turn':'Steruj pod prąd ucieczki, by ją zawrócić.',
+  'cue.hold':'Przytrzymaj, by zwijać','cue.holdK':'Trzymaj spację, by zwijać','cue.reel':'Zwijasz','cue.ready':'Zaraz ucieknie','cue.let':'Puść','cue.run':'Niech płynie','cue.turn':'Zawracasz ją','cue.in':'Przytrzymaj, by przyciągnąć','cue.inK':'Trzymaj spację, by przyciągnąć',
   'fish.needle':'Iglica · {w} kg',
   'fish.moon':'Strojnik · {w} kg',
   'fish.grouper':'Granik · {w} kg',
@@ -765,7 +767,7 @@ if(H(S.x,S.z)>-1.4){S.x=S.z=0;}                         // never start aground
 const Cam={x:S.x,z:S.z,zoom:0};
 const now=()=>performance.now()/1000;
 const say=Calmwell.line(lineEl);
-let began=false,startT=0,inX=0,inY=0,pid=null,ax0=0,ay0=0,knockCd=0,saveT=0,moved=false;
+let began=false,startT=0,inX=0,inY=0,inM=0,pid=null,ax0=0,ay0=0,knockCd=0,saveT=0,moved=false;
 const keys=new Set();
 const WK=new Float32Array(NW*4);let wkI=0,wkT=0,bobT=0;
 function emit(x,z,a,t){WK.set([x,z,t,a],wkI*4);wkI=(wkI+1)%NW;}
@@ -842,6 +844,15 @@ const Mist={ox:0,oz:0,lo:1e9,hi:-1e9,p:[],rises:[],contact:0,mt:0,
       gl.texSubImage2D(gl.TEXTURE_2D,0,0,r,NM,h,gl.RED,gl.UNSIGNED_BYTE,MASK,r*NM);J+=h;}
     this.lo=1e9;this.hi=-1e9;
   },
+  /* a great fish's rise: deep open water close to the boat, in view if it can be, about 22 m off; fades in from t0 */
+  great(t,t0,far){
+    const hz=18,hx=clamp(hz*sw/sh,10,34);let best=null,bs=1e9;
+    for(let i=0;i<24;i++)for(const d of[18,22,26,32,40,50,60]){if(d>far)continue;
+      const a=i/24*TAU,x=S.x+Math.cos(a)*d,z=S.z+Math.sin(a)*d,s=Math.abs(d-22)+(Math.abs(x-S.x)>hx||Math.abs(z-S.z)>hz?25:0);
+      if(s<bs&&H(x,z)<-2.95&&[0,1,2,3,4,5].every(j=>H(x+Math.cos(j)*8,z+Math.sin(j)*8)<-2.6)&&!this.p.some(P=>!P.out&&Math.hypot(P.x-x,P.z-z)<P.r*1.2)){bs=s;best=[x,z];}}
+    if(!best)return null;
+    const q={x:best[0],z:best[1],t0,ph:Math.random()*3,end:t0+240,open:true,great:true,sp:pickSpecies(true)};this.rises.push(q);return q;
+  },
   step(dt,t,fx,fz){
     this.recentre(false);
     /* the patches around: lift the ones cleared or left too long, forget the far ones, keep a few about */
@@ -855,11 +866,11 @@ const Mist={ox:0,oz:0,lo:1e9,hi:-1e9,p:[],rises:[],contact:0,mt:0,
       if(this.rises.filter(q=>q.open&&Math.hypot(q.x-S.x,q.z-S.z)<170).length<1&&Math.random()<.5/25){   // rare, on open water
         const a=Math.random()*TAU,d=50+Math.random()*90,x=S.x+Math.cos(a)*d,z=S.z+Math.sin(a)*d;
         if(H(x,z)<-2.2&&!this.p.some(P=>Math.hypot(P.x-x,P.z-z)<P.r*1.4))this.rises.push({x,z,t0:t,ph:Math.random()*3,end:t+90,open:true});}
-      /* after a few small catches a great fish shows: a huge slow shadow and wider rings, in deep open water */
-      if((store.small||0)>=3&&!this.rises.some(q=>q.great)&&Math.random()<.5/15){
-        const a=Math.random()*TAU,d=60+Math.random()*60,x=S.x+Math.cos(a)*d,z=S.z+Math.sin(a)*d;
-        if([0,1,2,3,4,5].every(i=>H(x+Math.cos(i)*9,z+Math.sin(i)*9)<-2.6)&&H(x,z)<-3&&!this.p.some(P=>Math.hypot(P.x-x,P.z-z)<P.r*1.5)){
-          this.rises.push({x,z,t0:t,ph:Math.random()*3,end:t+240,open:true,great:true,sp:pickSpecies(true)});Snd.fishSnd('great');}}
+      /* after three small catches a great fish shows close by. The third one released leads the way to it (Fish, 'release');
+         this is the fallback, for a sea reopened with three catches, or a great fish left to go */
+      if(this.greatT==null)this.greatT=t+8;
+      if(this.rises.some(q=>q.great))this.greatT=t+20;
+      else if((store.small||0)>=3&&Fish.st==='idle'&&t>this.greatT){if(this.great(t,t,60))Snd.fishSnd('great');else this.greatT=t+3;}
     }
     /* the hull parts the mist a little wider than itself, wider with speed */
     const R=2.6+.25*S.spd,near=this.p.filter(P=>!P.out&&Math.hypot(P.x-S.x,P.z-S.z)<P.r*1.3+R+3);let got=0;
@@ -887,7 +898,7 @@ const RY=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0
 const RX=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);};
 const RZ=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]);};
 const xf=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
-const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle',wp:0,wa:0,wf:0,
+const Fish={st:'idle',k:0,turn:0,hold:false,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle',wp:0,wa:0,wf:0,
   hook:[0,0,0],tip:[0,2,0],
   local(x,z){const dx=x-S.x,dz=z-S.z,c=Math.cos(S.hd),s=Math.sin(S.hd);return[dx*c-dz*s,dx*s+dz*c];},   // into the boat's frame (x, z)
   aim(x,z){const[lx,lz]=this.local(x,z);return clamp(Math.atan2(-lx,-(lz+1.95*1.25)),-2.3,2.3);},     // the crane's turn toward a point
@@ -898,9 +909,13 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
     if(f.st==='fight'){if(ph==='run'){a=.07;fr=2.2+1.2*f.stam;}else if(ph==='leap'){a=.12;fr=3.2;}else if(ph==='tell'){a=.06;fr=2.5;}else{a=.025;fr=.8;}}
     else if(f.st==='show'||f.st==='release'){const e=Math.max(0,1-f.k/3.2);a=.02+.075*e*(.55+.45*Math.sin(f.k*4.1));fr=1.2+1.8*e;}
     f.wa+=(a-f.wa)*Math.min(1,dt*5);f.wf+=(fr-f.wf)*Math.min(1,dt*4);f.wp=(f.wp+f.wf*6.2832*dt)%6.2832;},
-  step(dt,t,mag,hold){
+  step(dt,t,mag,hold,steer){
     this.k+=dt;this.cd-=dt;this.wob(dt);
-    const G=this.gone;if(G){const k=t-G.t0;G.x+=Math.cos(G.h)*2.4*dt;G.z+=Math.sin(G.h)*2.4*dt;G.h+=.12*dt;   // released, a great fish glides away and sinks into the sky
+    const G=this.gone;
+    if(G&&G.to){const k=t-G.t0,dx=G.to.x-G.x,dz=G.to.z-G.z,d=Math.hypot(dx,dz)||1,v=Math.min(9,1.5+k*6)*sm(0,5,d);   // a small one leading to a great fish's rise
+      G.h=Math.atan2(dz,dx);G.x+=dx/d*v*dt;G.z+=dz/d*v*dt;G.a=sm(1.5,6,d)*sm(0,.6,k);
+      if((G.wk-=dt)<0){G.wk=.12;emit(G.x,G.z,.2*G.a,t);}if(d<1.6||k>9)this.gone=null;}
+    else if(G){const k=t-G.t0;G.x+=Math.cos(G.h)*2.4*dt;G.z+=Math.sin(G.h)*2.4*dt;G.h+=.12*dt;   // released, a great fish glides away and sinks into the sky
       if((G.wk-=dt)<0){G.wk=.45;emit(G.x,G.z,.25*Math.max(0,1-k/6),t);}if(k>7)this.gone=null;}
     const f=this,r=f.rise;
     if(f.st==='idle'){
@@ -924,7 +939,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
       else if(f.k>f.wait){                              // the bite: the line snaps taut, a swirl, and it runs
         f.go('fight');r.off=true;f.size=.55+.45*Math.random()**1.6;f.sp=r.great?r.sp:pickSpecies();f.zt=0;
         f.fx=tx;f.fz=tz;f.L=Math.max(6,Math.hypot(tx-f.tip[0],tz-f.tip[2]));
-        f.stam=1;f.strain=0;f.T=.6;f.G=0;f.dir=Math.random()<.5?-1:1;f.wk=0;f.clk=0;f.cr=0;
+        f.stam=1;f.strain=0;f.turn=0;f.runs=0;f.T=.6;f.G=0;f.dir=Math.random()<.5?-1:1;f.wk=0;f.clk=0;f.cr=0;
         f.fh=f.h=Math.atan2(tz-f.tip[2],tx-f.tip[0]);f.phase('tell',.6);
         emit(tx,tz,.6,t);Snd.fishSnd('bite');Hap.go([18,40,24]);
         if(!store.toldBite){store.toldBite=1;say(tr('say.bite'));}
@@ -932,7 +947,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
     }else if(f.st==='reel'){                            // you sailed off: the hook comes back
       const u=clamp(f.k/.6,0,1);f.hook=[tx+(f.tip[0]-tx)*u,-.3+(f.tip[1]+.3)*u,tz+(f.tip[2]-tz)*u];
       if(u>=1){f.end(1.5);}
-    }else if(f.st==='fight')f.fight(dt,t,hold);
+    }else if(f.st==='fight')f.fight(dt,t,hold,steer);
     else if(f.st==='slip'){                             // the line goes slack, the fish swims off
       f.bend+=(0-f.bend)*Math.min(1,dt*4);f.G+=(0-f.G)*Math.min(1,dt*4);
       f.fx+=Math.cos(f.h)*5*dt;f.fz+=Math.sin(f.h)*5*dt;if((f.wk-=dt)<0){f.wk=.08;emit(f.fx,f.fz,.3*Math.max(0,1-f.k),t);}
@@ -945,16 +960,27 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
     }else if(f.st==='release'){                         // and goes back by itself
       if(f.k>.55&&!f.dropped){f.dropped=true;const p=f.tip;emit(p[0],p[2],.45,t);Snd.fishSnd('splash');
         if(SPECIES[f.sp].great){f.gone={x:p[0],z:p[2],h:Math.atan2(p[2]-S.z,p[0]-S.x),t0:t,sp:f.sp,wk:0};Ev.after(t);}
+        else if((store.small||0)>=3&&!Mist.rises.some(q=>q.great)){   // the third small one swims off to where a great fish rises
+          const g=Mist.great(t,t+3,45);if(g){f.gone={x:p[0],z:p[2],h:Math.atan2(g.z-p[2],g.x-p[0]),t0:t,sp:f.sp,wk:0,to:g,a:0};setTimeout(()=>Snd.fishSnd('great'),3000);}}
         const i=Mist.rises.indexOf(r);if(i>=0)Mist.rises.splice(i,1);}
       if(f.k>1.1){f.dropped=false;f.end(2);}
     }
   },
-  run0(){this.phase('run',(1.4+1.6*this.stam)*(.85+.3*Math.random())*SPECIES[this.sp].dur);this.zt=SPECIES[this.sp].zig;Snd.fishSnd('run');Hap.go(10);},
-  fight(dt,t,hold){
-    const f=this,Q=SPECIES[f.sp],sf=(f.size-.55)/.45;f.pk+=dt;
+  run0(){const Q=SPECIES[this.sp];this.phase('run',(1.4+1.6*this.stam)*(.85+.3*Math.random())*Q.dur);this.zt=Q.zig;
+    this.dr=Q.drain*(1-.3*(this.size-.55)/.45)/this.pd;this.runs=(this.runs||0)+1;   // a run's share of its strength, spent as it runs
+    if(this.runs===2&&!store.toldTurn){store.toldTurn=1;say(tr('say.turn'));}
+    Snd.fishSnd('run');Hap.go(10);},
+  fight(dt,t,hold,steer){
+    const f=this,Q=SPECIES[f.sp],sf=(f.size-.55)/.45;
+    /* turning its head: steering against a run bends it round, slows it, ends it sooner and tires it faster */
+    let turn=0;const sl=Math.hypot(steer[0],steer[1]);
+    if(f.ph==='run'&&sl>.08)turn=clamp(-(steer[0]*Math.cos(f.h)+steer[1]*Math.sin(f.h))/sl,0,1)*Math.min(1,sl*1.4);
+    f.turn+=(turn-f.turn)*Math.min(1,dt*5);
+    f.pk+=dt*(f.ph==='run'?1+1.2*f.turn:1);
+    if(f.ph==='run'){f.stam=Math.max(0,f.stam-f.dr*dt*(1+2*f.turn));if(f.turn>.3&&Math.random()<dt*3)Hap.go(3);}
     /* the turns: run, rest, the swirl that warns of the next run; spent, a leap, then it comes in */
-    if(f.ph==='run'&&f.pk>f.pd){f.stam=Math.max(0,f.stam-Q.drain*(1-.3*sf));
-      if(f.stam<=0){f.phase('leap',1);f.ly=0;emit(f.fx,f.fz,.6,t);Snd.fishSnd('splash');Hap.go(16);}
+    if(f.ph==='run'&&(f.pk>f.pd||f.stam<=0)){
+      if(f.stam<=.002){f.stam=0;f.phase('leap',1);f.ly=0;emit(f.fx,f.fz,.6,t);Snd.fishSnd('splash');Hap.go(16);}
       else f.phase('rest',(2.6+1.6*(1-f.stam)+Math.random())*Q.rest);}
     else if(f.ph==='rest'&&f.pk>f.pd)f.phase('tell',.75);
     else if(f.ph==='tell'&&f.pk>f.pd){if(Math.random()<.6)f.dir=-f.dir;
@@ -966,7 +992,8 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
       if(f.pk<dt*1.5){Snd.fishSnd('tell');Hap.go(14);}}
     /* how it swims: fast in curving runs, still at rest */
     let sp=0;
-    if(ph==='run'){sp=(Q.spd[0]+Q.spd[1]*f.size)*(.55+.45*f.stam)*sm(0,.3,f.pk)*(1-.5*sm(f.pd-.6,f.pd,f.pk));f.h+=f.dir*Q.curve*dt;
+    if(ph==='run'){sp=(Q.spd[0]+Q.spd[1]*f.size)*(.55+.45*f.stam)*sm(0,.3,f.pk)*(1-.5*sm(f.pd-.6,f.pd,f.pk))*(1-.4*f.turn);f.h+=f.dir*Q.curve*dt;
+      if(f.turn>.02){const da=Math.atan2(steer[1],steer[0])-f.h;f.h+=Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,dt*1.3*f.turn);}   // its head comes round
       if(Q.zig&&(f.zt-=dt)<0){f.zt=Q.zig;f.dir=-f.dir;}}                     // the moonfish weaves
     else if(ph==='leap')sp=4.5;
     else if(ph==='rest')sp=.25;
@@ -978,6 +1005,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
     if(reeling){dL=-Math.min((ph==='spent'?3.4:2.4)*dt,Math.max(0,f.L-minL));f.L+=dL;}
     else if(!hold&&d>f.L){dL=Math.min(d,Q.tow||30)-f.L;f.L+=dL;}
     if(d>f.L){const k=f.L/d;nx=f.tip[0]+(nx-f.tip[0])*k;nz=f.tip[2]+(nz-f.tip[2])*k;d=f.L;}
+    if(reeling&&ph==='rest'&&f.L<=minL+.05)f.phase('tell',.75);              // drawn in close before it tires, it bolts
     if(Math.abs(nx-f.fx)+Math.abs(nz-f.fz)>1e-4&&sp>1)f.fh=Math.atan2(nz-f.fz,nx-f.fx);
     else if(reeling){const o=Math.atan2(f.fz-f.tip[2],f.fx-f.tip[0]);f.fh+=Math.atan2(Math.sin(o-f.fh),Math.cos(o-f.fh))*Math.min(1,dt*1.5);}   // drawn in, it turns to face away
     f.fx=nx;f.fz=nz;
@@ -989,7 +1017,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
     const T=ph==='run'?(hold?.7+.3*f.strain:.45):reeling?.45:ph==='tell'?.15:ph==='leap'?.3:.0;
     f.T+=(T-f.T)*Math.min(1,dt*6);f.G+=((against?.25+.75*f.strain:0)-f.G)*Math.min(1,dt*8);
     /* it pulls the boat while it runs, harder when held */
-    if(ph==='run'){const ux=(f.fx-S.x)/(d||1),uz=(f.fz-S.z)/(d||1),P=(hold?2:.9)*(.4+.6*f.stam)*Q.pull*(Q.tow?sm(f.L*.75,f.L,d):1);S.vx+=ux*P*dt;S.vz+=uz*P*dt;}   // the leviathan tows you along
+    if(ph==='run'){const ux=(f.fx-S.x)/(d||1),uz=(f.fz-S.z)/(d||1),P=(hold?2:.9)*(1-.6*f.turn)*(.4+.6*f.stam)*Q.pull*(Q.tow?sm(f.L*.75,f.L,d):1);S.vx+=ux*P*dt;S.vz+=uz*P*dt;}   // the leviathan tows you along
     f.psi+=(f.aim(f.fx,f.fz)-f.psi)*Math.min(1,dt*4);f.bend+=(.08+.42*f.T-f.bend)*Math.min(1,dt*6);
     /* the water tells it: a V-wake in a run, a smaller one drawn in, a breath of rings at rest */
     if((f.wk-=dt)<0){
@@ -1011,7 +1039,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
   end(cd){this.go('idle');this.cd=cd;this.rise=null;this.T=0;this.G=0;},
   roll(){if(this.st!=='fight')return 0;
     const dx=this.fx-S.x,dz=this.fz-S.z,l=Math.hypot(dx,dz)||1,sx=(dx*Math.cos(S.hd)-dz*Math.sin(S.hd))/l;
-    return -sx*(.03+.14*this.T);}
+    return -sx*(.03+.14*this.T)+sx*.12*this.turn;}   // turning its head, the boat leans away
 };
 /* ---------- the visitors: little shoals turning among the stars, flying fish racing the boat, a whale crossing the whole sky trailing stars.
    One comes a little after a great fish is let go; with #debug, __shoal.event('shoal'|'flying'|'whale') calls one up.
@@ -1130,8 +1158,12 @@ function step(dt,t){
     if(pid!==null){ix=inX;iy=inY;}
     else{ix=(keys.has('r')?1:0)-(keys.has('l')?1:0);iy=(keys.has('u')?1:0)-(keys.has('d')?1:0);const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l;}}
   }
-  const hold=began&&(pid!==null||keys.size>0);              // in a fight, any touch or key reels
-  const fighting=Fish.st==='fight';if(fighting){ix=iy=0;}document.body.classList.toggle('haul',fighting);       // the boat holds its course while you haul
+  /* in a fight, a finger held still (or Space) reels and a drag (or the arrows) steers, gently, to turn the fish's head */
+  const fighting=Fish.st==='fight';document.body.classList.toggle('haul',fighting);
+  let hold=began&&(pid!==null||keys.size>0);
+  if(fighting){if(pid!==null){hold=inM<.35;if(hold)ix=iy=0;}else hold=keys.has('h');}
+  const steer=fighting?[-ix,iy]:[0,0];if(fighting){ix*=.45;iy*=.45;}
+  Fish.hold=hold;
   const wx=-ix,wz=iy,mag=Math.min(1,Math.hypot(wx,wz));    // screen right is world -x, screen up is world +z
   const fx=Math.sin(S.hd),fz=Math.cos(S.hd);
   let vf=S.vx*fx+S.vz*fz,vs=S.vx*fz-S.vz*fx;
@@ -1183,7 +1215,7 @@ function step(dt,t){
   Cam.x+=(lx-Cam.x)*Math.min(1,dt*2.5);Cam.z+=(lz-Cam.z)*Math.min(1,dt*2.5);
   Cam.zoom+=((Fish.st==='show'||Fish.st==='release'?(SPECIES[Fish.sp].great?.7:1):Fish.st==='fight'?(SPECIES[Fish.sp].great?.15:.4):0)-Cam.zoom)*Math.min(1,dt*(Cam.zoom<.5?1.2:.8));   // it leans in to look at a catch
   Mist.step(dt,t,nfx,nfz);
-  Fish.step(dt,t,mag,hold);
+  Fish.step(dt,t,mag,hold,steer);
   Ev.step(dt,t);
   Snd.update(S.spd,Mist.contact);
   if(began&&moved&&(saveT-=dt)<0){saveT=4;keep();}
@@ -1298,7 +1330,7 @@ function render(t){
 /* ---------- the cues: drawn crisp over the picture, around a hooked fish. A ring that empties as it tires, a warm arc for the strain,
    the way it runs, and a word on what to do ---------- */
 const cue=$('#cue'),cx=cue.getContext('2d');
-const Cue={a:0,ph:'',pk:0,lab:'',strain:0,stam:1,x:0,y:0};
+const Cue={a:0,ph:'',pk:0,lab:'',strain:0,stam:1,turn:0,x:0,y:0};
 function drawCue(VP,t){
   const d=Math.min(devicePixelRatio||1,2),cw=Math.round(W*d),ch=Math.round(H_*d);
   if(cue.width!==cw||cue.height!==ch){cue.width=cw;cue.height=ch;}
@@ -1311,9 +1343,9 @@ function drawCue(VP,t){
   const P=(x,y,z)=>{const w=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];return[(VP[0]*x+VP[4]*y+VP[8]*z+VP[12])/w*.5*W+W/2,H_/2-(VP[1]*x+VP[5]*y+VP[9]*z+VP[13])/w*.5*H_];};
   if(on){const[x,y]=P(f.fx,f.ph==='leap'?f.ly:0,f.fz),m=56;Cue.tx=clamp(x,m,W-m);Cue.ty=clamp(y,m,H_-m-40);
     const[hx,hy]=P(f.fx+Math.cos(f.fh),0,f.fz+Math.sin(f.fh));Cue.dx=hx-x;Cue.dy=hy-y;
-    Cue.strain=f.strain;Cue.stam=f.stam;
-    const hold=pid!==null||keys.size>0,ph=f.ph;
-    const lab=ph==='tell'?'ready':ph==='run'?(hold?'let':'run'):ph==='leap'?'':ph==='spent'?(hold?'reel':touch?'in':'inK'):(hold?'reel':touch?'hold':'holdK');
+    Cue.strain=f.strain;Cue.stam=f.stam;Cue.turn=f.turn;
+    const hold=f.hold,ph=f.ph;
+    const lab=ph==='tell'?'ready':ph==='run'?(hold?'let':f.turn>.3?'turn':'run'):ph==='leap'?'':ph==='spent'?(hold?'reel':touch?'in':'inK'):(hold?'reel':touch?'hold':'holdK');
     if(lab!==Cue.lab){Cue.lab=lab;Cue.pk=0;}if(ph!==Cue.ph){Cue.ph=ph;}}
   if(Cue.x===0&&Cue.y===0){Cue.x=Cue.tx;Cue.y=Cue.ty;}
   Cue.x+=(Cue.tx-Cue.x)*Math.min(1,dt*10);Cue.y+=(Cue.ty-Cue.y)*Math.min(1,dt*10);
@@ -1340,7 +1372,10 @@ function drawCue(VP,t){
     cx.strokeStyle=`rgba(${danger?emb:glow},.9)`;cx.lineWidth=2.5;
     for(let i=0;i<3;i++){const o=R+10+i*9+((t*30*mo)%9),al=1-i/3;cx.globalAlpha=A*al;
       cx.save();cx.translate(ux*o,uy*o);cx.rotate(a);cx.beginPath();cx.moveTo(-4,-6);cx.lineTo(2,0);cx.lineTo(-4,6);cx.stroke();cx.restore();}
-    cx.globalAlpha=A;}
+    cx.globalAlpha=A;
+    /* the other side: where to push from to turn its head, lit while you do */
+    if(ph==='run'&&!danger){const k=Cue.turn;cx.strokeStyle=`rgba(${glow},${.3+.65*k})`;cx.lineWidth=3+2*k;cx.shadowColor=`rgba(${glow},.8)`;cx.shadowBlur=10*k;
+      cx.beginPath();cx.arc(0,0,R+7,a+Math.PI-.55,a+Math.PI+.55);cx.stroke();cx.shadowBlur=0;}}
   /* the word */
   const w=tr('cue.'+Cue.lab);
   if(Cue.lab&&w){const pop=1+.25*Math.max(0,1-Cue.pk/.25)*mo;
@@ -1382,6 +1417,7 @@ function shadow(t){
   const F=Fish,Q=SPECIES[F.sp],sc=Q.great?gsc(F.sp):[1,1];
   if(F.st==='fight'&&F.ph!=='leap')return[[F.fx,F.fz,F.fh||0,.6+.4*F.size],sc];
   if(F.st==='slip')return[[F.fx,F.fz,F.fh||0,Math.max(0,1-F.k)],sc];
+  if(F.gone&&F.gone.to){const G=F.gone;return[[G.x,G.z,G.h,.8*G.a],[1,1]];}
   if(F.gone){const G=F.gone,P=SPECIES[G.sp];const c=gsc(G.sp),e=1+.4*sm(1,7,t-G.t0);return[[G.x,G.z,G.h,.9*(1-sm(1,7,t-G.t0))],[c[0]*e,c[1]*e]];}
   const g=Mist.rises.find(q=>q.great&&!q.off&&Math.hypot(q.x-Cam.x,q.z-Cam.z)<90);
   if(g){const a=t*.12+g.ph,r=6;return[[g.x+Math.cos(a)*r,g.z+Math.sin(a)*r,a+Math.PI/2,.75*sm(g.t0,g.t0+5,t)*(1-sm(g.end-6,g.end,t))],gsc(g.sp)];}
@@ -1396,7 +1432,7 @@ function moveStick(e){
   let dx=e.clientX-ax0,dy=e.clientY-ay0;const r=stickR(),l=Math.hypot(dx,dy);
   if(l>r){ax0+=dx*(1-r/l);ay0+=dy*(1-r/l);dx*=r/l;dy*=r/l;}           // the stick follows a finger that goes past its edge
   const m=Math.hypot(dx,dy)/r,dead=.12,s=m<dead?0:sm(0,1,(m-dead)/(1-dead))/Math.max(m,1e-6);
-  inX=dx/r*s;inY=-dy/r*s;
+  inX=dx/r*s;inY=-dy/r*s;inM=m;
   Object.assign(stick.style,{width:2*r+'px',height:2*r+'px',transform:`translate(${ax0-r}px,${ay0-r}px)`});
   nub.style.transform=`translate(${ax0+dx}px,${ay0+dy}px)`;
 }
@@ -1406,7 +1442,7 @@ cv.addEventListener('pointerdown',e=>{
   try{cv.setPointerCapture(pid);}catch(_){}moveStick(e);document.body.classList.add('steer');
 });
 cv.addEventListener('pointermove',e=>{if(e.pointerId===pid)moveStick(e);});
-const release=e=>{if(e.pointerId!==pid)return;pid=null;inX=inY=0;document.body.classList.remove('steer');};
+const release=e=>{if(e.pointerId!==pid)return;pid=null;inX=inY=inM=0;document.body.classList.remove('steer');};
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 const KEY={Space:'h',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
@@ -1433,7 +1469,7 @@ function frame(){
 }
 resize();addEventListener('resize',resize);ensureChunks(true);Mist.recentre(true);
 if(debug)window.__shoal={get LHv(){return [...LHv];},S,Cam,H,step,render,chunks,ensureChunks,lighthouse,Mist,Fish,MASK,Cue,Ev,event:k=>Ev.start(k,now()),begin:()=>$('#go').click(),
-  set:(x,y,p)=>{inX=x;inY=y;pid=p??null;},tp:(x,z)=>{S.x=Cam.x=x;S.z=Cam.z=z;S.vx=S.vz=0;ensureChunks(true);}};
+  store,set:(x,y,p)=>{inX=x;inY=y;inM=Math.hypot(x,y);pid=p??null;},tp:(x,z)=>{S.x=Cam.x=x;S.z=Cam.z=z;S.vx=S.vz=0;ensureChunks(true);}};
 requestAnimationFrame(frame);
 })();
 </script>

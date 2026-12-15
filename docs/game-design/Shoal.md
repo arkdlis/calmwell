@@ -54,9 +54,9 @@ The music swells when one arrives and thins back out over the next half minute.
 | --- | --- | --- |
 | Sail | A floating stick where the finger lands, as in Soar. Push the way you want to go; push back against the way she goes to brake (the bow dips and pushes up a ring), and once nearly still she turns round | Drag the same way, or WASD / arrows |
 | Fish | Come to rest near a rise (rings where mist has lifted, now and then on open water); the crane swings out and drops the hook. Sail off to reel it back in | The same |
-| Fight | Hold anywhere to reel while the fish rests; let go while it runs | Space (or any sailing key) held to reel |
+| Fight | Hold a finger still anywhere to reel while the fish rests; let go while it runs, and drag against the run to turn its head | Space held to reel; WASD / arrows against the run |
 
-One stick does everything. Stick directions match screen directions, and the boat turns toward them with weight.
+One stick does everything: in a fight a finger held still reels and a drag steers. Stick directions match screen directions, and the boat turns toward them with weight.
 
 ## The boat and the camera
 
@@ -91,21 +91,22 @@ Each kind has its own shape and colour and is told apart by how it moves as much
 | **Eel** (built) | Great fish (18 to 45 kg) | Long and thin, blue-black, one fin along back and belly; bends its whole body as it swims | Weaves, so the pull keeps changing side |
 | **Leviathan** (built) | Great fish, rarest (0.9 to 1.8 t) | A long whale of a fish, deep blue, a row of warm lights along each side, long ribbon fins | The line runs out short and it tows you across the sea in long fast runs before it tires, a scenic sleigh ride |
 
-A great fish shows now and then, after three small catches, somewhere in deep open water 60 to 120 m off, with a low slow bell: a huge dark shadow circling under wider, slower rings. It stays about four minutes. Its fight is longer (half a minute to a minute), its wake bigger, and the ring around it wider; the camera leans in less, so all of it is in view. Of the three, the sunfish and eel are about as likely, the leviathan half as likely.
+A great fish is the reward for three small catches. As the third is let go, its shadow swims off fast, trailing a wake, to deep open water about 20 m away, in view; there a low slow bell sounds and a huge dark shadow circles under wider, slower rings. It stays about four minutes; if it goes uncaught, or the sea is reopened after three catches, another shows close by a little later. Its fight is longer (half a minute to a minute), its wake bigger, and the ring around it wider; the camera leans in less, so all of it is in view. Of the three, the sunfish and eel are about as likely, the leviathan half as likely.
 
 ## The fight
 
 - After the hook drops, a short wait with a few nibbles, then the line snaps taut with a thump.
 - The fish rests and runs in turns. A swirl on the water warns of each run, about half a second ahead, with a deep thump and a haptic pulse. The fight opens with one.
-- **Rest:** it lies still just under the surface, a dark shadow, the line slack. **Hold** anywhere to reel: the line tightens and it is drawn toward the boat, the reel ticking as it winds. Each turn of reeling tires it a little.
-- **Run:** its back cuts the surface in a curve with a V-shaped wake, the reel clicks quickly as it takes line, and it drags the boat. **Let go** and nothing is lost.
+- **Rest:** it lies still just under the surface, a dark shadow, the line slack. **Hold** anywhere to reel: the line tightens and it is drawn toward the boat, the reel ticking as it winds. Each turn of reeling tires it a little. Drawn in to a few boat lengths before it is spent, it bolts: the swirl comes at once and it runs.
+- **Run:** its back cuts the surface in a curve with a V-shaped wake, the reel clicks quickly as it takes line, and it drags the boat. Running is what tires it most, steadily as it goes. **Let go** and nothing is lost.
+- **Turning its head:** steer against a run and the boat digs in and leans away: the fish's head comes round, it slows, pulls the boat less, and the run ends sooner and tires it faster. Optional; a fish left to run tires all the same. The first fight says it once, at the second run.
 - **Holding against a run** strains the line: it creaks, glows warm, the crane bends further. About a second of it and it slips. The fish swims off, and its rise returns a few seconds later.
-- The boat holds its course during the fight; steering does nothing until it ends.
+- Steering is gentle during the fight, about half its usual push, so the boat can work against the fish without sailing off.
 - Each run is shorter and each rest longer. Spent, it leaps once, a short arc out of the water, then comes in as you reel. It never comes closer than a few boat lengths before that.
 - The first bite of a sea says once how it works.
 - The fight reads by eye alone (the swirl, the wake, the slack or taut line, its glow), so it works muted.
 - The camera leans in a little and frames the boat and the fish together.
-- **Cues**, drawn crisp over the dithered picture and following the fish: a thin ring whose bright arc empties as it tires; a warm arc growing the other way as the line strains, the ring shaking with it; a glowing mark and a ring that draws in before a run; chevrons the way it runs. A word in a small pill says what to do: Hold to reel (Hold Space on a keyboard), Reeling, Ready to let go, Let it run, Let go (red and pulsing while you hold against a run), Hold to bring it in. A new word pops in. Reduced motion stills the pulsing, shaking and popping.
+- **Cues**, drawn crisp over the dithered picture and following the fish: a thin ring whose bright arc empties as it tires; a warm arc growing the other way as the line strains, the ring shaking with it; a glowing mark and a ring that draws in before a run; chevrons the way it runs, and on the far side an arc that marks where to push from to turn its head, glowing while you do. A word in a small pill says what to do: Hold to reel (Hold Space on a keyboard), Reeling, Ready to let go, Let it run, Turning it, Let go (red and pulsing while you hold against a run), Hold to bring it in. A new word pops in. Reduced motion stills the pulsing, shaking and popping.
 
 ## The catch
 
