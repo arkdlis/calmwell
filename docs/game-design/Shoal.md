@@ -1,8 +1,8 @@
 # Shoal
 
-**Status: prototype of build steps 1, 3 and the start of 4.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Ink lies over parts of the sea and the boat clears it; where it is cleared, needle-fish can be caught, the whole loop from cast to release. The other fish are not built. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
+**Status: prototype of build steps 1, 3 and the start of 4.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Patches of silver mist lie on the sea and the boat clears them; where one lifts, needle-fish can be caught, the whole loop from cast to release. The other fish are not built. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
 
-*Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. A film of dark ink lies over parts of it, to clear from the mirror, and where it is cleared fish rise. You fish with a crane, playing the fish with the boat itself.
+*Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. Small patches of silver mist lie on it here and there; clear one and it lifts, and fish rise where it lay. You fish with a crane, playing the fish with the boat itself.
 
 ## Pillars
 
@@ -45,7 +45,7 @@ Events are not earned or triggered: they come to anyone who is sailing. Later, e
 | Action | Touch | Mouse and keys |
 | --- | --- | --- |
 | Sail | A floating stick where the finger lands, as in Soar. Push the way you want to go | Drag the same way, or WASD / arrows |
-| Fish | Come to rest near a rise (rings where ink was cleared); the crane swings out and drops the hook. Sail off to reel it back in | The same |
+| Fish | Come to rest near a rise (rings where mist has lifted, now and then on open water); the crane swings out and drops the hook. Sail off to reel it back in | The same |
 | Fight | Hold anywhere to reel while the fish rests; let go while it runs | Space (or any sailing key) held to reel |
 
 One stick does everything. Stick directions match screen directions, and the boat turns toward them with weight.
@@ -59,13 +59,16 @@ One stick does everything. Stick directions match screen directions, and the boa
 - Huts and jetties are solid too, in the same soft way.
 - A small crane on the stern, with a lantern hanging from its arm. It turns to swing the hook out, and the lantern swings out over the water with it.
 
-## The ink
+## The mist
 
-- A heavy, oily film of deep indigo lying in drifts over about a third of the sea, a few tens of metres to a couple of hundred across, often within a minute's sail. It is night ink, not pollution. It has its own slow swell with sheen sliding over it and a dim violet picture of the sky, so it reads as liquid you can sail through. Its edge is crisp, with a thin iridescent rim.
-- The boat clears a path somewhat wider than its hull, wider with speed, with a slowly swirling edge that carries the same rim. What you clear stays while you are near; far behind you, out of sight, the ink drifts back. It is not saved.
-- Open water surrounds the start, so the mirror is seen before it is earned.
-- No percentage and no mopping up: once enough of a patch is clear (two or three passes), small rings start rising there again and again, as if something lives under it, with a soft two-note bell. These rises are where you fish; a caught fish takes its rise with it, so new ones come from clearing more ink.
-- Hulls sound heavy and muffled in ink, crisp and glassy in clean water, with faint chimes.
+- Small soft patches of silver mist lying on the water, about twenty to thirty metres across, each its own shape, drifting in wisps over the mirror. Around six lie within a couple of hundred metres at a time, scattered through open water, and one lies close to the start to show how it goes.
+- The boat clears a path somewhat wider than its hull, wider with speed, with a soft, swirling edge.
+- Every patch has a fish under it, one or two rises. Clear about a third of it (two or three passes) and the whole patch lifts in a couple of seconds, with a soft two-note bell, and its rises show: small rings, again and again. No percentage is shown and there is no mopping up.
+- Left alone for two minutes or so, a patch lifts by itself and its fish goes with it, so a patch is worth sailing to while it lasts, and then the next is somewhere else.
+- Rises on open water, with no mist, are rare: now and then one, for a minute and a half.
+- A caught fish takes its rise with it; a slipped one comes back. Uncaught rises fade after a couple of minutes.
+- Hulls sound hushed and muffled in mist, crisp and glassy in clean water, with faint chimes.
+- Nothing about the mist is saved.
 
 ## Fish
 
@@ -104,7 +107,7 @@ The fish hangs level from the crane for a few seconds, turning, drawn plumper th
 - Hut windows are lit.
 - It is the same sea each visit: where you left it is where you start.
 - Low mist lies over the distance and the edges of the view.
-- Islets come in clusters, with channels between them and open water between clusters. Shallows show the sand under the water, and a few reefs lie just under the surface.
+- Islets come in clusters, with channels between them and open water between clusters. Land covers about a third of the sea, so some island is in view almost everywhere. Shallows show the sand under the water, and a few reefs lie just under the surface.
 
 ## Look
 
@@ -131,7 +134,7 @@ Saved: which sea it is, where the boat is, and the great fish released. Reset pr
 
 ## Scope
 
-**First:** sailing, the mirror sea, endless islands, mist, sky events, ink, fishing with the needle-fish.
+**First:** sailing, the mirror sea, endless islands, mist, sky events, mist patches, fishing with the needle-fish.
 
 **Later:** the three great fish, great fish returning in the sky.
 
@@ -143,8 +146,8 @@ Each step is playable on a tablet and judged before the next.
 
 1. **Sail.** Boat, camera, sea with reflections, endless islands, wake, mist. Question: is it good to just sail?
 2. **Sky.** Stars, clouds, shoals, then the events one at a time. Question: does the water read as a sky with fish in it?
-3. **Ink.** Question: does uncovering stay pleasant for five minutes?
-4. **Fishing.** Crane, line, one fish, then the rest. Question: does pulling with the boat read and feel right on one stick?
+3. **Mist patches.** Question: does finding and clearing them stay pleasant for five minutes?
+4. **Fishing.** Crane, line, one fish, then the rest. Question: does the fight read and feel right with one touch?
 
 Main risks: reflections staying smooth on a phone, and the sky reading as a sky when seen only in water.
 

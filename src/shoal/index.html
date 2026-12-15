@@ -15,7 +15,7 @@
    angle and heading; the water shows a mirrored pass of the sky and the world, broken by ripples and the wake.
    COLOUR: Shore's Drowned court at blue twilight: rose light, plum shade, blue rising to silver; ember for windows, the lantern and the lighthouses.
    TYPE: IBM Plex Sans light, spaced capitals.
-   Build steps 1, 3 and part of 4 of docs/game-design/Shoal.md: sailing, the mirror sea, endless islands, wake, mist; the ink; fishing (needle-fish).
+   Build steps 1, 3 and part of 4 of docs/game-design/Shoal.md: sailing, the mirror sea, endless islands, wake, mist; the mist patches; fishing (needle-fish).
    Add #debug to the URL for window.__shoal. */
 #stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
 #stick{border:1px solid var(--ink);border-radius:50%}
@@ -55,8 +55,8 @@ const tr=Calmwell.i18n({en:{
   'how.2':'There is nothing to win and nothing to lose. Sail between the islands for as long as you like. The sea waits where you left it.',
   'say.touch':'Drag the way you want to go.',
   'say.keys':'WASD or the arrow keys to sail.',
-  'how.3':'<b>Fish</b>: clear the dark ink and small rings start rising there. Come to rest beside them: the crane swings out and drops the hook. When the line snaps taut, the fish runs and rests in turns. Hold anywhere, or Space, to reel while it rests; let go when it runs, or the line creaks, glows and slips. A swirl warns of a run. Spent, it leaps once and comes in. Every fish goes back.',
-  'say.rise':'Something rises where the ink is gone. Come to rest beside it.',
+  'how.3':'<b>Fish</b>: sail through the patches of silver mist. Clear about a third of one and it lifts, and small rings rise where it lay; left too long, a patch lifts by itself and takes its fish along. Now and then rings rise on open water too. Come to rest beside them: the crane swings out and drops the hook. When the line snaps taut, the fish runs and rests in turns. Hold anywhere, or Space, to reel while it rests; let go when it runs, or the line creaks, glows and slips. A swirl warns of a run. Spent, it leaps once and comes in. Every fish goes back.',
+  'say.rise':'Something rises where the mist was. Come to rest beside it.',
   'say.bite':'Hold to reel while it rests. Let go when it runs.',
   'say.slip':'It slipped away. It will rise again.',
   'fish.needle':'Needle-fish · {w} kg'
@@ -67,8 +67,8 @@ const tr=Calmwell.i18n({en:{
   'how.2':'Nie ma tu nic do wygrania ani do stracenia. Pływaj między wyspami, jak długo chcesz. Morze czeka tam, gdzie je zostawisz.',
   'say.touch':'Przeciągnij w stronę, w którą chcesz płynąć.',
   'say.keys':'Płyń klawiszami WASD albo strzałkami.',
-  'how.3':'<b>Łów</b>: oczyść ciemny tusz, a zaczną tam wschodzić drobne kręgi. Zatrzymaj się obok: żuraw wychyli się i opuści haczyk. Gdy żyłka się napnie, ryba na zmianę ucieka i odpoczywa. Przytrzymaj palec w dowolnym miejscu albo spację, by zwijać, gdy odpoczywa; puść, gdy ucieka, bo żyłka zaskrzypi, rozjarzy się i ryba się zerwie. Wir na wodzie zapowiada ucieczkę. Zmęczona wyskoczy raz z wody i podpłynie. Każda ryba wraca do wody.',
-  'say.rise':'Coś wschodzi tam, gdzie zniknął tusz. Zatrzymaj się obok.',
+  'how.3':'<b>Łów</b>: przepływaj przez płaty srebrnej mgły. Gdy oczyścisz mniej więcej jedną trzecią, mgła się uniesie, a tam, gdzie leżała, zaczną wschodzić drobne kręgi; zostawiona zbyt długo, uniesie się sama i zabierze rybę ze sobą. Czasem kręgi wschodzą też na otwartej wodzie. Zatrzymaj się obok: żuraw wychyli się i opuści haczyk. Gdy żyłka się napnie, ryba na zmianę ucieka i odpoczywa. Przytrzymaj palec w dowolnym miejscu albo spację, by zwijać, gdy odpoczywa; puść, gdy ucieka, bo żyłka zaskrzypi, rozjarzy się i ryba się zerwie. Wir na wodzie zapowiada ucieczkę. Zmęczona wyskoczy raz z wody i podpłynie. Każda ryba wraca do wody.',
+  'say.rise':'Coś wschodzi tam, gdzie leżała mgła. Zatrzymaj się obok.',
   'say.bite':'Trzymaj, by zwijać, gdy odpoczywa. Puść, gdy ucieka.',
   'say.slip':'Wymknęła się. Jeszcze wróci.',
   'fish.needle':'Iglica · {w} kg'
@@ -90,10 +90,11 @@ function vn(x,y){const i=Math.floor(x),j=Math.floor(y);let fx=x-i,fy=y-j;fx=fx*f
   const a=hash2(i,j),b=hash2(i+1,j),c=hash2(i,j+1),d=hash2(i+1,j+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy;}
 /* clusters of islets; regions blend from wide open water to tight channels; in places, scattered stacks.
    Beaches shelve into the water, rock rises behind them. Open water all round the start */
+const LAND=.78;                                      // lower: more land
 function H(x,z){
   const c=vn(x*.005+.5,z*.005+.5),d=vn((x*.8-z*.6)*.028+3.1,(x*.6+z*.8)*.028+7.3),e=vn((x*.6+z*.8)*.07+9.2,(z*.6-x*.8)*.07+1.7);   // turned, so the noise's grid doesn't show
   const reg=vn(x*.0021+31.7,z*.0021+11.3),stk=vn(x*.0019+71.1,z*.0019+5.9),s=vn(x*.055+5.5,z*.055+2.2);
-  const u=.72*d+.28*e-(.845-.28*sm(.3,.75,c)-.08*sm(.5,.8,reg));
+  const u=.72*d+.28*e-(LAND-.28*sm(.3,.75,c)-.08*sm(.5,.8,reg));
   let h=-3+3*sm(-.06,0,u)+(2+10*e)*sm(0,.16,u);
   h=Math.max(h,-3+(1+22*sm(.6,.78,stk))*sm(.84,.9,s)*(.6+.4*e));
   return h+(-3-h)*sm(120,55,Math.hypot(x,z));
@@ -107,20 +108,18 @@ float vn(vec2 p){vec2 fl=floor(p);ivec2 c=ivec2(fl);vec2 f=p-fl;f=f*f*(3.-2.*f);
 float Hg(vec2 p){float x=p.x,z=p.y;
   float c=vn(vec2(x*.005+.5,z*.005+.5)),d=vn(vec2((x*.8-z*.6)*.028+3.1,(x*.6+z*.8)*.028+7.3)),e=vn(vec2((x*.6+z*.8)*.07+9.2,(z*.6-x*.8)*.07+1.7));
   float reg=vn(vec2(x*.0021+31.7,z*.0021+11.3)),stk=vn(vec2(x*.0019+71.1,z*.0019+5.9)),s=vn(vec2(x*.055+5.5,z*.055+2.2));
-  float u=.72*d+.28*e-(.845-.28*sm(.3,.75,c)-.08*sm(.5,.8,reg));
+  float u=.72*d+.28*e-(${LAND}-.28*sm(.3,.75,c)-.08*sm(.5,.8,reg));
   float h=-3.+3.*sm(-.06,0.,u)+(2.+10.*e)*sm(0.,.16,u);
   h=max(h,-3.+(1.+22.*sm(.6,.78,stk))*sm(.84,.9,s)*(.6+.4*e));
   return h+(-3.-h)*sm(120.,55.,length(p));
 }`;
 const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 function grad(x,z){const e=.7;return[(H(x+e,z)-H(x-e,z))/(2*e),(H(x,z+e)-H(x,z-e))/(2*e)];}
-/* the ink: night ink lying in wide drifts over parts of the sea, none near the start. 1 in a drift, 0 in clean water. The shader's copy
-   (inkF in FS_WATER) adds wisps along the edges */
-const INK0=.58;
-function inkF(x,z){
-  const a=.7*vn(x*.009+13.1,z*.009+41.7)+.3*vn((x*.6-z*.8)*.03+5.3,(x*.8+z*.6)*.03+8.9);
-  return sm(INK0-.004,INK0+.004,a)*sm(60,110,Math.hypot(x,z));
-}
+/* the mist: small soft patches of silver lying on the water, each its own shape. 1 inside, fading out over its edge. The shader's copy
+   (mistA in FS_WATER) adds drifting wisps */
+const NP=8;
+function mistSeed(x,z){return ((x*.0137+z*.0291)%1+1)%1*100;}
+function mistShape(P,x,z){const d=Math.hypot(x-P.x,z-P.z)/P.r;if(d>1.3)return 0;return 1-sm(.45,1,d+.35*(vn(x*.09+P.s,z*.09-P.s)-.5));}
 
 /* ---------- picture. Every pass writes brightness, how far toward the plum ramp, how far toward the night-blue ramp, and in alpha
    how far toward the warm ember ramp (windows, the lantern, the lighthouses). The compositor maps them through the palette with the dither ---------- */
@@ -233,14 +232,15 @@ void main(){
 const NW=44;
 const NR=8;
 const FS_WATER=SKYF+`
-uniform sampler2D refl,refl2,inkM;uniform vec2 rres;uniform vec4 WK[${NW}];uniform vec4 RP[${NR}];uniform vec4 LAN,FSH;uniform float wkA,inkS;
+uniform sampler2D refl,refl2,inkM;uniform vec2 rres;uniform vec4 WK[${NW}];uniform vec4 RP[${NR}];uniform vec4 MP[${NP}];uniform vec4 LAN,FSH;uniform float wkA,inkS;
 in vec3 vP;in vec3 vN;flat in float vM;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
-const float I0=${INK0};
-float inkA(vec2 p){
-  float a=.7*vn(p*.009+vec2(13.1,41.7))+.3*vn(vec2(p.x*.6-p.y*.8,p.x*.8+p.y*.6)*.03+vec2(5.3,8.9));
-  return a+.012*(n2(p*.2)-.5)+.006*(n2(p*.5+vec2(time*.04,0.))-.5);   // a little wavering along the edge
+float mistA(vec2 p){                                  // the patches, their edges wavering a little in the drift
+  float a=0.,w2=.25*(n2(p*.3+vec2(time*.06,time*.02))-.5);
+  for(int i=0;i<${NP};i++){vec4 m=MP[i];if(m.w<=0.)continue;float r=length(p-m.xy)/m.z;if(r>1.4)continue;
+    float s=fract(m.x*.0137+m.y*.0291)*100.;a=max(a,(1.-sm(.45,1.,r+.35*(vn(p*.09+vec2(s,-s))-.5)+w2))*m.w);}
+  return a;
 }
-/* where a patch of ink has been cleared, something rises: small rings, two at a time, again and again */
+/* where a fish waits, something rises: small rings, two at a time, again and again */
 vec3 rises(vec2 p){
   vec2 g=vec2(0);float l=0.;
   for(int i=0;i<${NR};i++){vec4 r=RP[i];if(r.w<=0.)continue;
@@ -266,37 +266,29 @@ void main(){
   vec3 dv=vP-eye;float dist=length(dv);vec2 p=vP.xz;float t=time;
   vec2 g=.014*vec2(sin(p.x*.31+t*.7)+sin(p.x*.13+p.y*.21-t*.5),sin(p.y*.27+t*.6)+sin(p.y*.11-p.x*.19+t*.45));   // a slow swell, kept low so the mirror reads
   g+=.03*(vec2(n2(p*.6+vec2(t*.15,0.)),n2(p*.6+vec2(5.3,1.1-t*.12)))-.5);
-  /* the ink: a heavy, oily liquid with its own slow swell, a dim violet picture and sheen drifting over it. A crisp edge with a bright
-     iridescent rim, also along what the boat has cleared, which swirls slowly */
-  vec2 sw=(vec2(n2(p*.28+vec2(t*.05,0.)),n2(p*.28+vec2(4.1,t*.04)))-.5)*1.6;
-  float far=sm(60.,110.,length(p)),ia=inkA(p),raw=sm(I0-.004,I0+.004,ia)*far;
-  float cl=sm(.4,.6,texture(inkM,(p+sw)/inkS).r),ink=raw*(1.-cl);
-  float rim=max(exp(-pow((ia-I0)/.007,2.))*far*(1.-cl),raw*exp(-pow((cl-.5)/.17,2.)));
-  float wv=dot(p,vec2(.5,.3))-t*.7+4.*n2(p*.06);vec2 gi=.08*vec2(.5,.3)*cos(wv)+.04*vec2(sin(p.y*.15-p.x*.05+t*.38),sin(p.x*.17+t*.45));
-  vec3 wk=wake(p),rs=rises(p);g+=wk.xy+rs.xy*(1.-ink);g=mix(g,gi+.5*g,ink);
+  /* the mist: a silver veil lying on the water, drifting in wisps; what the boat has cleared opens softly and swirls */
+  vec2 sw=(vec2(n2(p*.2+vec2(t*.05,0.)),n2(p*.2+vec2(4.1,t*.04)))-.5)*3.;
+  float ma=mistA(p),cl=sm(.1,.9,texture(inkM,(p+sw)/inkS).r),ms=ma*(1.-cl);
+  vec3 wk=wake(p),rs=rises(p);g+=wk.xy+rs.xy;
   float gm=length(g);if(gm>.3)g*=.3/gm;
   float h=Hg(p),sh=sm(-2.95,-.2,h);
   vec4 R=texture(refl,gl_FragCoord.xy/rres+g*vec2(.55,.8));
-  float fr=.86*(1.-.4*sh)*(1.-.45*ink);
+  float fr=.86*(1.-.4*sh);
   vec4 base=mix(vec4(.14,.6,.5,0.),vec4(.36,.3,.22,0.),sh);  // deep water; sand in the shallows
-  base=mix(base,vec4(.14,.55,.75,0.),ink);
-  vec4 Rc=mix(vec4(R.x*.94,R.yzw),vec4(R.x*.55+.05,.45+.3*R.y,.75,0.),ink);   // in ink the picture is dim and violet
-  vec4 col=mix(base,Rc,fr);
-  float sl=pow(.5+.5*sin(wv),6.)*(.6+.4*n2(p*.15+t*.05));
-  col=mix(col,vec4(.62,.55,.75,0.),ink*sl*.55);col.x+=ink*dot(gi,vec2(.2,.9))*.8;   // sheen on its swell
-  float ph=6.2832*(n2(p*.13)*1.6+t*.03);
-  col=mix(col,vec4(.72,.5+.5*cos(ph),.5+.5*cos(ph+2.1),.35*max(cos(ph+4.2),0.)),clamp(rim,0.,1.)*.8);
+  vec4 col=mix(base,vec4(R.x*.94,R.yzw),fr);
   col.x+=length(wk.xy)*.5+dot(g,vec2(.1,.6))*.25;              // the wake's crests catch the light
   col=mix(col,vec4(.9,.1,.75,0.),clamp(rs.z,0.,.8));           // so do the rings where something rises
   if(FSH.w>0.){vec2 fd=p-FSH.xy,fa=vec2(cos(FSH.z),sin(FSH.z));float fl=dot(fd,fa),fs=dot(fd,vec2(-fa.y,fa.x));   // a hooked fish, a shadow under the surface
     col=mix(col,vec4(.07,.8,.55,0.),FSH.w*.8*exp(-fl*fl/1.4-fs*fs/.06));}
+  float wp=.6*n2(p*.11+vec2(t*.05,t*.02))+.4*n2(p*.32-vec2(t*.08,0.));
+  col=mix(col,vec4(.8+.16*wp,0.,.82,0.),ms*(.58+.37*sm(.25,.8,wp)));    // the mist, silver, over the picture
   float lap=sm(.16,0.,abs(h+.3+.12*sin(t*1.1+dot(p,vec2(.05,.07)))))*sh;
   float foam=clamp(wk.z,0.,1.)*(.55+.45*n2(p*1.8+t*1.5))+lap*.55;
   col=mix(col,vec4(.82,.12,.72,0.),clamp(foam,0.,1.)*.85);
   vec2 ld=p-LAN.xz;float lg=LAN.w*exp(-dot(ld,ld)/12.);      // the lantern's light on the water
   col.x+=lg*.3;col.w=max(col.w,lg*.85);
   o=mist(col,vP,dist,shaft(eye,dv/dist,dist,1.));
-  o2=vec4(texture(refl2,gl_FragCoord.xy/rres+g*vec2(.55,.8)).r*fr*(1.-ink)*(1.-MF),0,0,0);   // islands' olive, in the mirror
+  o2=vec4(texture(refl2,gl_FragCoord.xy/rres+g*vec2(.55,.8)).r*fr*(1.-ms)*(1.-MF),0,0,0);   // islands' olive, in the mirror
 }`;
 /* warm halos: windows, the lantern, the lighthouses' lamps. Dithered soft points */
 const VS_PT=`#version 300 es
@@ -351,7 +343,7 @@ function program(vs,fs,names){
 const SK=['time','eye','sunH','LH','seed'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
 const MESH=program(VS_MESH,FS_MESH,['vp','model','L','mir','LAN',...SK]);
-const WATER=program(VS_MESH,FS_WATER,['vp','model','FSH','refl','refl2','inkM','inkS','rres','WK','RP','LAN','wkA',...SK]);
+const WATER=program(VS_MESH,FS_WATER,['vp','model','FSH','refl','refl2','inkM','inkS','MP','rres','WK','RP','LAN','wkA',...SK]);
 const PT=program(VS_PT,FS_PT,['vp','eye','psz','mir']);
 const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','scene2']);
 const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges as it moves
@@ -573,7 +565,7 @@ const Snd={ac:null,
       g.connect(p).connect(this.mus);Calmwell.audio.partials(ac,hz,PAD.map((a,h)=>[h,a]).slice(1),g,s,s+dur+.05,4);}
     this.next=t+5+Math.random()*5;
   },
-  update(spd,ink){                                      // in ink the hull is heavy and muffled; in clean water crisp, with faint glassy chimes
+  update(spd,ink){                                      // in mist the hull is hushed and muffled; in clean water crisp, with faint glassy chimes
     const ac=this.ac;if(!ac)return;const t=ac.currentTime;
     this.hp.frequency.setTargetAtTime(420+spd*80-ink*(260+spd*45),t,.4);this.hp.Q.setTargetAtTime(.6+.9*(1-ink),t,.4);
     this.hg.gain.setTargetAtTime(spd*spd*.00045*(1+.8*ink),t,.4);
@@ -657,17 +649,17 @@ const keys=new Set();
 const WK=new Float32Array(NW*4);let wkI=0,wkT=0,bobT=0;
 function emit(x,z,a,t){WK.set([x,z,t,a],wkI*4);wkI=(wkI+1)%NW;}
 
-/* ---------- the ink: what the boat has cleared is a mask over a window of the sea around it, half-metre texels, wrapping. When the
-   window moves on, what falls out of it is forgotten: far behind you, out of sight, the ink drifts back. Patches are counted in cells,
-   never shown: once enough of a cell's ink is cleared, something starts rising there ---------- */
-const TX=.5,NM=512,CELL=24,CT=(CELL/TX)**2;
+/* ---------- the mist: patches lie scattered over the sea, a few around you at a time, each with a rise under it. What the boat has
+   cleared is a mask over a window of the sea around it, half-metre texels, wrapping. Clear about a third of a patch and it lifts,
+   showing its rise; left alone too long it lifts by itself, and its fish goes with it. Now and then a rise shows on open water ---------- */
+const TX=.5,NM=512;
 const MASK=new Uint8Array(NM*NM),wrap=v=>((v%NM)+NM)%NM;
-const inkTex=gl.createTexture();
-gl.bindTexture(gl.TEXTURE_2D,inkTex);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+const mistTex=gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D,mistTex);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,NM,NM,0,gl.RED,gl.UNSIGNED_BYTE,MASK);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
-const Ink={ox:0,oz:0,lo:1e9,hi:-1e9,cells:new Map(),rises:[],contact:0,
+const Mist={ox:0,oz:0,lo:1e9,hi:-1e9,p:[],rises:[],contact:0,mt:0,
   recentre(force){                                     // keep the boat near the middle of the window
     const cx=Math.floor(S.x/TX)-NM/2,cz=Math.floor(S.z/TX)-NM/2;
     if(!force&&Math.abs(cx-this.ox)<48&&Math.abs(cz-this.oz)<48)return;
@@ -679,53 +671,84 @@ const Ink={ox:0,oz:0,lo:1e9,hi:-1e9,cells:new Map(),rises:[],contact:0,
       if(cz>this.oz)row(this.oz+NM,cz+NM);else row(cz,this.oz);
     }
     this.ox=cx;this.oz=cz;
-    const x0=cx*TX,z0=cz*TX,x1=x0+NM*TX,z1=z0+NM*TX,inW=(x,z)=>x>x0&&x<x1&&z>z0&&z<z1;
-    for(const[k,c]of this.cells)if(!inW((c.i+.5)*CELL,(c.j+.5)*CELL))this.cells.delete(k);
-    this.rises=this.rises.filter(r=>inW(r.x,r.z));
-    gl.bindTexture(gl.TEXTURE_2D,inkTex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NM,NM,gl.RED,gl.UNSIGNED_BYTE,MASK);this.lo=1e9;this.hi=-1e9;
+    gl.bindTexture(gl.TEXTURE_2D,mistTex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NM,NM,gl.RED,gl.UNSIGNED_BYTE,MASK);this.lo=1e9;this.hi=-1e9;
   },
-  cell(i,j){
-    const k=i+','+j;let c=this.cells.get(k);
-    if(!c){let s=0;for(let a=0;a<12;a++)for(let b=0;b<12;b++)s+=inkF((i+(a+.5)/12)*CELL,(j+(b+.5)/12)*CELL);
-      c={i,j,tot:s/144*CT,clr:0,sx:0,sz:0,done:false};this.cells.set(k,c);}
-    return c;
+  deep(x,z,h){return H(x,z)<h;},
+  spawn(t,d0,d1){                                      // a new patch somewhere around, in open water, with one or two rises under it
+    for(let k=0;k<16;k++){
+      const a=Math.random()*TAU,d=d0+Math.random()*(d1-d0),x=S.x+Math.cos(a)*d,z=S.z+Math.sin(a)*d,r=9+Math.random()*8;
+      if(H(x,z)>-2.4||this.p.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+r+30))continue;
+      const R=[],want=r>13&&Math.random()<.5?2:1;
+      for(let j=0;j<12&&R.length<want;j++){const b=Math.random()*TAU,e=Math.random()*.45*r,rx=x+Math.cos(b)*e,rz=z+Math.sin(b)*e;
+        if(H(rx,rz)<-1.8&&R.every(q=>Math.hypot(q.x-rx,q.z-rz)>5))R.push({x:rx,z:rz,t0:0,ph:Math.random()*3,end:1e9});}
+      if(!R.length)continue;
+      const P={x,z,r,s:mistSeed(x,z),t0:t,end:t+100+Math.random()*60,out:0,clr:0,tot:0,R};
+      for(let i=-1.3*r;i<1.3*r;i++)for(let j=-1.3*r;j<1.3*r;j++)P.tot+=mistShape(P,x+i+.5,z+j+.5);
+      P.tot/=TX*TX;                                     // in texels, as cleared is counted
+      this.wipe(P);for(const q of R){q.hid=P;this.rises.push(q);}
+      this.p.push(P);return P;
+    }
+    return null;
   },
-  stamp(x,z,R,t){                                      // clear a soft disc; returns the ink it cleared, in square metres
+  wipe(P){                                             // no old clearing shows through a new patch
+    const n=Math.ceil(1.3*P.r/TX),ci=Math.floor(P.x/TX),cj=Math.floor(P.z/TX);
+    for(let j=cj-n;j<=cj+n;j++){if(j<this.oz||j>=this.oz+NM)continue;
+      for(let i=ci-n;i<=ci+n;i++)if(i>=this.ox&&i<this.ox+NM)MASK[wrap(j)*NM+wrap(i)]=0;}
+    this.lo=Math.min(this.lo,cj-n);this.hi=Math.max(this.hi,cj+n);
+  },
+  stamp(x,z,R,near){                                   // clear a soft disc; returns the mist it cleared, in square metres
     const n=Math.ceil(R/TX),ci=Math.floor(x/TX),cj=Math.floor(z/TX);let got=0;
     for(let j=cj-n;j<=cj+n;j++)for(let i=ci-n;i<=ci+n;i++){
       const wx=(i+.5)*TX,wz=(j+.5)*TX,d=Math.hypot(wx-x,wz-z);if(d>R)continue;
-      const v=Math.round(255*sm(R,R-.9,d)),k=wrap(j)*NM+wrap(i);if(v<=MASK[k])continue;
+      const v=Math.round(255*sm(R,R-1.6,d)),k=wrap(j)*NM+wrap(i);if(v<=MASK[k])continue;
       const dm=(v-MASK[k])/255;MASK[k]=v;
-      const ink=inkF(wx,wz)*dm;if(ink<=0)continue;
-      got+=ink*TX*TX;
-      const c=this.cell(Math.floor(wx/CELL),Math.floor(wz/CELL));c.clr+=ink;c.sx+=wx*ink;c.sz+=wz*ink;
-      if(!c.done&&c.tot>CT*.2&&c.clr>c.tot*.4){c.done=true;this.bloom(c,t);}
+      let m=0;for(const P of near){const a=mistShape(P,wx,wz);if(a>0){P.clr+=a*dm;m=Math.max(m,a);}}
+      got+=m*dm*TX*TX;
     }
     this.lo=Math.min(this.lo,cj-n);this.hi=Math.max(this.hi,cj+n);
     return got;
   },
-  bloom(c,t){                                          // where most of it was cleared, in deep enough water
-    let x=c.sx/c.clr,z=c.sz/c.clr;if(H(x,z)>-1.6){x=(c.i+.5)*CELL;z=(c.j+.5)*CELL;if(H(x,z)>-1.6)return;}
-    this.rises.push({x,z,t0:t+.6,ph:Math.random()*3});Snd.chime();Hap.go(6);
-    if(!store.toldRise&&began){store.toldRise=1;say(tr('say.rise'));}
+  lift(P,t,cleared){                                   // the patch lifts: cleared, it shows its rises; left too long, they go with it
+    P.out=t;
+    for(const q of P.R){q.hid=null;if(cleared){q.t0=t+.8;q.end=t+150;}else q.gone=true;}
+    if(cleared){Snd.chime();Hap.go(6);if(!store.toldRise&&began){store.toldRise=1;say(tr('say.rise'));}}
+    this.rises=this.rises.filter(q=>!q.gone);
   },
   upload(){                                            // the rows changed this frame
-    if(this.hi<this.lo)return;gl.bindTexture(gl.TEXTURE_2D,inkTex);
+    if(this.hi<this.lo)return;gl.bindTexture(gl.TEXTURE_2D,mistTex);
+    this.lo=Math.max(this.lo,this.oz);this.hi=Math.min(this.hi,this.oz+NM-1);
     for(let J=this.lo;J<=this.hi;){const r=wrap(J),h=Math.min(this.hi-J+1,NM-r);
       gl.texSubImage2D(gl.TEXTURE_2D,0,0,r,NM,h,gl.RED,gl.UNSIGNED_BYTE,MASK,r*NM);J+=h;}
     this.lo=1e9;this.hi=-1e9;
   },
-  step(dt,t,fx,fz){                                    // the hull parts the ink a little wider than itself, wider with speed
+  step(dt,t,fx,fz){
     this.recentre(false);
-    const R=2.3+.2*S.spd;let got=0;
-    for(const o of[-2,0,2])got+=this.stamp(S.x+fx*o,S.z+fz*o,R,t);
-    const swept=Math.max(S.spd*dt*2*R,.05);           // how much of what the hull swept was ink: heavy or glassy
+    /* the patches around: lift the ones cleared or left too long, forget the far ones, keep a few about */
+    if((this.mt-=dt)<0){this.mt=.5;
+      for(const P of this.p)if(!P.out&&t>P.end)this.lift(P,t,false);
+      const far=q=>Math.hypot(q.x-S.x,q.z-S.z)>280;
+      this.p=this.p.filter(P=>!far(P)&&!(P.out&&t>P.out+4));
+      this.rises=this.rises.filter(q=>q===Fish.rise||!(far(q)||t>q.end));
+      if(!this.first)this.first=this.spawn(t,35,55);     // one near the start, to show how it goes
+      if(this.p.filter(P=>!P.out&&Math.hypot(P.x-S.x,P.z-S.z)<210).length<6)this.spawn(t,110,200);
+      if(this.rises.filter(q=>q.open&&Math.hypot(q.x-S.x,q.z-S.z)<170).length<1&&Math.random()<.5/25){   // rare, on open water
+        const a=Math.random()*TAU,d=50+Math.random()*90,x=S.x+Math.cos(a)*d,z=S.z+Math.sin(a)*d;
+        if(H(x,z)<-2.2&&!this.p.some(P=>Math.hypot(P.x-x,P.z-z)<P.r*1.4))this.rises.push({x,z,t0:t,ph:Math.random()*3,end:t+90,open:true});}
+    }
+    /* the hull parts the mist a little wider than itself, wider with speed */
+    const R=2.6+.25*S.spd,near=this.p.filter(P=>!P.out&&Math.hypot(P.x-S.x,P.z-S.z)<P.r*1.3+R+3);let got=0;
+    for(const o of[-2,0,2])got+=this.stamp(S.x+fx*o,S.z+fz*o,R,near);
+    for(const P of near)if(P.clr>=.3*P.tot)this.lift(P,t,true);
+    const swept=Math.max(S.spd*dt*2*R,.05);           // how much of what the hull swept was mist: the hull goes hushed in it
     this.contact+=(clamp(got/swept,0,1)*(S.spd>.5?1:0)-this.contact)*Math.min(1,dt*3);
   },
-  RP:new Float32Array(NR*4),
-  near(t){                                             // the rises nearest the view, for the shader
-    this.RP.fill(0);const l=this.rises.filter(r=>!r.off).map(r=>[Math.hypot(r.x-Cam.x,r.z-Cam.z),r]).filter(a=>a[0]<110).sort((a,b)=>a[0]-b[0]).slice(0,NR);
-    l.forEach(([,r],i)=>this.RP.set([r.x,r.z,r.t0+r.ph,sm(r.t0,r.t0+2,t)],i*4));
+  alpha(P,t){return sm(P.t0,P.t0+4,t)*(P.out?1-sm(P.out,P.out+(P.end<=P.out?4:2.5),t):1);},
+  RP:new Float32Array(NR*4),MP:new Float32Array(NP*4),
+  near(t){                                             // the rises and patches nearest the view, for the shader
+    this.RP.fill(0);const l=this.rises.filter(r=>!r.off&&!r.hid).map(r=>[Math.hypot(r.x-Cam.x,r.z-Cam.z),r]).filter(a=>a[0]<110).sort((a,b)=>a[0]-b[0]).slice(0,NR);
+    l.forEach(([,r],i)=>this.RP.set([r.x,r.z,r.t0+r.ph,sm(r.t0,r.t0+2,t)*(1-sm(r.end-4,r.end,t))],i*4));
+    this.MP.fill(0);const m=this.p.map(P=>[Math.hypot(P.x-Cam.x,P.z-Cam.z)-P.r,P]).filter(a=>a[0]<120).sort((a,b)=>a[0]-b[0]).slice(0,NP);
+    m.forEach(([,P],i)=>this.MP.set([P.x,P.z,P.r,this.alpha(P,t)],i*4));
   }
 };
 
@@ -749,7 +772,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,
     if(f.st==='idle'){
       f.psi+=(0-f.psi)*Math.min(1,dt*2);f.bend+=(0-f.bend)*Math.min(1,dt*3);
       let best=null,bd=1e9;
-      if(began&&f.cd<=0&&S.spd<1.4&&mag<.1&&!hold)for(const q of Ink.rises){if(q.off||t<q.t0+1)continue;const d=Math.hypot(q.x-S.x,q.z-S.z);if(d<14&&d<bd&&H(q.x,q.z)<-1.2){bd=d;best=q;}}
+      if(began&&f.cd<=0&&S.spd<1.4&&mag<.1&&!hold)for(const q of Mist.rises){if(q.off||q.hid||t<q.t0+1||t>q.end-5)continue;const d=Math.hypot(q.x-S.x,q.z-S.z);if(d<14&&d<bd&&H(q.x,q.z)<-1.2){bd=d;best=q;}}
       f.rest=best?f.rest+dt:0;
       if(f.rest>.7){f.rise=best;f.go('cast');f.rest=0;Snd.fishSnd('cast');}
       return;
@@ -787,7 +810,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,
       if(f.k>3.6){f.go('release');}
     }else if(f.st==='release'){                         // and goes back by itself
       if(f.k>.55&&!f.dropped){f.dropped=true;const p=f.tip;emit(p[0],p[2],.45,t);Snd.fishSnd('splash');
-        Ink.rises.splice(Ink.rises.indexOf(r),1);}
+        const i=Mist.rises.indexOf(r);if(i>=0)Mist.rises.splice(i,1);}
       if(f.k>1.1){f.dropped=false;f.end(2);}
     }
   },
@@ -843,7 +866,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,
     if(f.clk<0){f.clk=dL<0?.22:.16;if(Math.abs(dL)>1e-4)Snd.fishSnd('click',dL<0?0:1);}
     if(against&&(f.cr-=dt)<0){f.cr=.05+.1*Math.random()*(1-.6*f.strain);Snd.fishSnd('creak',f.strain);if(Math.random()<.35)Hap.go(4);}
     f.hook=[f.fx,-.4,f.fz];
-    if(f.strain>=1){f.go('slip');f.h=f.fh;f.wk=0;Snd.fishSnd('slip');const r=f.rise;r.off=false;r.t0=t+5;Hap.go(12);say(tr('say.slip'));}
+    if(f.strain>=1){f.go('slip');f.h=f.fh;f.wk=0;Snd.fishSnd('slip');const r=f.rise;r.off=false;r.t0=t+5;r.end=Math.max(r.end,t+60);Hap.go(12);say(tr('say.slip'));}
     else if(ph==='spent'&&f.L<=2.2){f.go('show');f.spin=0;f.G=0;Snd.fishSnd('splash');emit(f.fx,f.fz,.5,t);
       const kg=(.3+1.2*((f.size-.55)/.45)**1.5).toLocaleString(document.documentElement.lang||'en',{minimumFractionDigits:1,maximumFractionDigits:1});
       setTimeout(()=>{Snd.fishSnd('catch',(f.size-.55)/.45);Hap.go([10,60,30]);say(tr('fish.needle',{w:kg}));},450);}
@@ -907,9 +930,9 @@ function step(dt,t){
   const lx=S.x+S.vx*.35,lz=S.z+S.vz*.35;
   Cam.x+=(lx-Cam.x)*Math.min(1,dt*2.5);Cam.z+=(lz-Cam.z)*Math.min(1,dt*2.5);
   Cam.zoom+=((Fish.st==='show'||Fish.st==='release'?1:0)-Cam.zoom)*Math.min(1,dt*(Cam.zoom<.5?1.2:.8));   // it leans in to look at a catch
-  Ink.step(dt,t,nfx,nfz);
+  Mist.step(dt,t,nfx,nfz);
   Fish.step(dt,t,mag,hold);
-  Snd.update(S.spd,Ink.contact);
+  Snd.update(S.spd,Mist.contact);
   if(began&&moved&&(saveT-=dt)<0){saveT=4;keep();}
 }
 function keep(){store.x=+S.x.toFixed(1);store.z=+S.z.toFixed(1);store.h=+S.hd.toFixed(3);Calmwell.save('shoal',store);}
@@ -1001,8 +1024,8 @@ function render(t){
   gl.bindFramebuffer(gl.FRAMEBUFFER,MAIN.fbo);gl.viewport(0,0,sw*SS,sh*SS);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.useProgram(WATER.p);gl.uniformMatrix4fv(WATER.u.vp,false,VP);gl.uniformMatrix4fv(WATER.u.model,false,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,Cam.x,0,Cam.z,1]));
   setSK(WATER);gl.uniform4fv(WATER.u.FSH,Fish.st==='fight'&&Fish.ph!=='leap'?[Fish.fx,Fish.fz,Fish.fh||0,.6+.4*Fish.size]:Fish.st==='slip'?[Fish.fx,Fish.fz,Fish.fh||0,Math.max(0,1-Fish.k)]:[0,0,0,0]);gl.uniform4fv(WATER.u.WK,WK);gl.uniform4fv(WATER.u.LAN,LAN);gl.uniform1f(WATER.u.wkA,still?.6:1);
-  Ink.upload();Ink.near(t);gl.uniform4fv(WATER.u.RP,Ink.RP);gl.uniform1f(WATER.u.inkS,NM*TX);
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,inkTex);gl.uniform1i(WATER.u.inkM,1);
+  Mist.upload();Mist.near(t);gl.uniform4fv(WATER.u.RP,Mist.RP);gl.uniform4fv(WATER.u.MP,Mist.MP);gl.uniform1f(WATER.u.inkS,NM*TX);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mistTex);gl.uniform1i(WATER.u.inkM,1);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,REFL.tex2);gl.uniform1i(WATER.u.refl2,2);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,REFL.tex);gl.uniform1i(WATER.u.refl,0);gl.uniform2f(WATER.u.rres,sw*SS,sh*SS);
   gl.bindVertexArray(WATER_V.v);gl.drawArrays(gl.TRIANGLES,0,WATER_V.n);
@@ -1060,8 +1083,8 @@ function frame(){
   step(dt,t);ensureChunks(false);render(t);
   requestAnimationFrame(frame);
 }
-resize();addEventListener('resize',resize);ensureChunks(true);Ink.recentre(true);
-if(debug)window.__shoal={get LHv(){return [...LHv];},S,Cam,H,step,render,chunks,ensureChunks,lighthouse,Ink,Fish,inkF,MASK,begin:()=>$('#go').click(),
+resize();addEventListener('resize',resize);ensureChunks(true);Mist.recentre(true);
+if(debug)window.__shoal={get LHv(){return [...LHv];},S,Cam,H,step,render,chunks,ensureChunks,lighthouse,Mist,Fish,MASK,begin:()=>$('#go').click(),
   set:(x,y,p)=>{inX=x;inY=y;pid=p??null;},tp:(x,z)=>{S.x=Cam.x=x;S.z=Cam.z=z;S.vx=S.vz=0;ensureChunks(true);}};
 requestAnimationFrame(frame);
 })();
