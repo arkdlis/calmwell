@@ -1,6 +1,6 @@
 # Shoal
 
-**Status: prototype of build steps 1, 3 and the start of 4.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Patches of silver mist lie on the sea and the boat clears them; where one lifts, needle-fish can be caught, the whole loop from cast to release. The other fish are not built. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
+**Status: prototype of build steps 1, 3 and the start of 4.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Patches of silver mist lie on the sea and the boat clears them; where one lifts, three small fish can be caught (needle-fish, moonfish, grouper), the whole loop from cast to release. The great fish are not built. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
 
 *Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. Small patches of silver mist lie on it here and there; clear one and it lifts, and fish rise where it lay. You fish with a crane, playing the fish with the boat itself.
 
@@ -72,14 +72,16 @@ One stick does everything. Stick directions match screen directions, and the boa
 
 ## Fish
 
-Four shapes, scaled to different sizes and told apart by movement as much as by look.
+Each kind has its own shape and colour and is told apart by how it moves as much as by its look. All of them swim with a wave down the body, strongest at the tail: a quick wide beat in a run, a slow sway at rest, thrashing in the leap and on the crane until it tires.
 
-| Fish | How common | The fight |
-| --- | --- | --- |
-| **Needle-fish** (built) | Common, small | Short curving runs, three to five, soon over (20 to 30 seconds). Teaches give and take |
-| **Sunfish** | Great fish | Heavy and slow, long steady pulls |
-| **Eel** | Great fish | Weaves, so the pull keeps changing side |
-| **Leviathan** | Great fish, rarest | Tows you across the sea before it tires, a scenic sleigh ride |
+| Fish | How common | Look | The fight |
+| --- | --- | --- | --- |
+| **Needle-fish** (built) | Most bites, small (0.3 to 1.5 kg) | Slim and silver-blue, a long needle of a beak | Short curving runs, three or four, soon over. Teaches give and take |
+| **Moonfish** (built) | About one bite in four (1 to 4 kg) | Round and flat as a plate, lavender, red sickle fins; hangs on its side from the crane | Many short runs that weave from side to side, quick rests |
+| **Grouper** (built) | About one bite in six, heavy (3 to 9 kg) | Broad and dusky plum, wide side fins, a fan of a tail | Few long, slow runs that drag the boat hard, long rests; a low heavy leap |
+| **Sunfish** | Great fish | | Heavy and slow, long steady pulls |
+| **Eel** | Great fish | | Weaves, so the pull keeps changing side |
+| **Leviathan** | Great fish, rarest | | Tows you across the sea before it tires, a scenic sleigh ride |
 
 A great fish shows now and then, after a few small catches, as a huge slow shadow and wider rings.
 
@@ -134,7 +136,7 @@ Saved: which sea it is, where the boat is, and the great fish released. Reset pr
 
 ## Scope
 
-**First:** sailing, the mirror sea, endless islands, mist, sky events, mist patches, fishing with the needle-fish.
+**First:** sailing, the mirror sea, endless islands, mist, sky events, mist patches, fishing with the three small fish.
 
 **Later:** the three great fish, great fish returning in the sky.
 
