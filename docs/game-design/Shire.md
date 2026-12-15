@@ -57,7 +57,7 @@ The parts, in order:
 
 ### The levels
 
-Each level is a hand-made map, big enough to move around enemies and slip past them. It is built like a landscaped garden, from enclosed rooms: clearings walled by trees, rocks or stone walls, joined by passable paths into a loop-rich labyrinth. The rooms are uneven, lobed clearings, and the paths wander and open out into them, so it reads as a landscape rather than a floor plan. No path is ever closed. The shrines stand in different rooms, and you can light them in any order.
+Each level is a hand-made map, big enough to move around enemies and slip past them. It is built like a landscaped garden, from enclosed rooms: clearings walled by trees, rocks or stone walls, joined by passable paths into a loop-rich labyrinth. The rooms are uneven, lobed clearings, and the paths wander and open out into them, so it reads as a landscape rather than a floor plan. In each level a few rooms in the middle run together into one wide open space, with an island or two of cover in it (a copse, a hedge clump, a barrow): a change of pace, where you see far and watch the lanterns cross before you go. It never holds a shrine. No path is ever closed. The shrines stand in different rooms, and you can light them in any order.
 
 | Level | Map | Shrines | Carolers |
 | --- | --- | --- | --- |
@@ -146,7 +146,7 @@ Two pages over the dark, each with one button: the grandmother by the stove, the
 
 ### The woods
 
-The same map every time: ten clearings joined by fifteen paths, about 190 m across. The walls are spruce and birch, with thickets, deadfall and rocks along every edge; you can see a little way through the trees but can't pass them. Most clearings have two or three ways out, so there is always a way around a caroler.
+The same map every time: ten clearings joined by fifteen paths, about 190 m across. The walls are spruce and birch, with thickets, deadfall and rocks along every edge; you can see a little way through the trees but can't pass them. Most clearings have two or three ways out, so there is always a way around a caroler. Three clearings in the middle run together into one wide glade with two copses of spruce in it, and both carolers' rounds cross it.
 
 - **Start** in the southern clearing, facing north. The objective line reads "Light the shrines in the woods. Three of them."; after each shrine it counts down ("Two shrines are still dark.").
 - **Shrines** stand in three clearings, facing into them. Lighting one shows its tale line at the top for a few seconds, then the objective returns. The woods' lines tell the carolers' story. After the third, the woods fade out to the meadow's page.
@@ -159,7 +159,7 @@ Every level works the same way: start in the southern room facing north, the obj
 
 ### The meadow
 
-Four shrines, three carolers, about 230 m across: thirteen rooms, wide and open, joined by twenty paths.
+Four shrines, three carolers, about 230 m across: thirteen rooms, wide and open, joined by twenty paths. The two in the middle run together into one open field, with a frozen pond and a hedge clump in it.
 
 - **Walls.** Hedgerows of dark blackthorn tangles with twigs poking out and snow on top, taller than you, with a thorn tree here and there; along some stretches a tumbled dry-stone wall of rounded stones instead, low enough to see over. Past the walls, open snow, clumps of spruce and the woods far off.
 - **Frozen ponds** at the edges of four rooms, ringed with reeds. You can't walk on the ice, but you see across it, and so do the carolers.
@@ -168,7 +168,7 @@ Four shrines, three carolers, about 230 m across: thirteen rooms, wide and open,
 
 ### The barrows
 
-Five shrines, four carolers, on a hillside rising north: fifteen rooms joined by twenty-three paths.
+Five shrines, four carolers, on a hillside rising north: fifteen rooms joined by twenty-three paths. Two east of the middle run together into one open stretch of hillside, round a barrow.
 
 - **Walls** of rounded boulders, bigger further in, snow on their tops, with patches of heather and gorse between them.
 - **The barrows:** grass-grown mounds with kerbstones round their foot, some with a doorway of stones into the dark. Two stand in the middle of rooms, so you walk round them; the rest lie out past the walls. Three rooms have a broken ring of standing stones, and lone stones stand out on the hill.

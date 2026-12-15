@@ -312,17 +312,17 @@ const LEVELS={
   woods:{seed:97,key:'w',tale:'s.',grain:.55,cold:.12,next:'meadow',
     rooms:[[0,-88,11],[-38,-62,13],[34,-58,15],[-62,-18,14],[2,-22,17],[56,-8,13],[-34,30,15],[32,36,14],[-2,78,13],[-72,58,11]],
     links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,4],[3,9],[4,6],[4,7],[5,7],[6,9],[6,8],[7,8],[6,7]],
-    shrines:[3,5,8],routes:[[1,3,9,6,4],[2,5,7,8,6,4]],route0:[4,4]},
+    shrines:[3,5,8],routes:[[1,3,9,6,4],[2,5,7,8,6,4]],route0:[4,4],merge:[4,6,7],islands:2},
   meadow:{seed:131,key:'m',tale:'ms.',grain:.7,cold:.16,next:'barrows',
     rooms:[[0,-100,13],[-50,-78,18],[48,-82,17],[-88,-30,16],[-10,-40,22],[62,-28,18],[-60,22,19],[20,14,20],[88,30,15],[-96,70,14],[-28,80,18],[46,78,19],[8,118,13]],
     links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,4],[3,6],[4,7],[5,7],[5,8],[6,7],[6,9],[6,10],[7,11],[8,11],[9,10],[10,12],[11,12],[10,11]],
-    shrines:[3,8,9,12],routes:[[1,3,6,7,4],[2,5,8,11,7,4],[6,9,10,12,11,7]],route0:[4,4,6],
+    shrines:[3,8,9,12],routes:[[1,3,6,7,4],[2,5,8,11,7,4],[6,9,10,12,11,7]],route0:[4,4,6],merge:[4,7],islands:1,
     ponds:[[-20,-26,7],[38,12,7],[-40,96,6],[-64,-90,7]]},
   barrows:{seed:173,key:'b',tale:'bs.',grain:.9,cold:.2,next:'home',
     rooms:[[0,-104,12],[-44,-84,15],[40,-88,14],[-82,-48,14],[-4,-58,17],[70,-52,15],[-50,-12,16],[32,-14,17],[96,0,13],[-94,30,13],[-20,34,17],[54,40,15],[-62,82,14],[10,84,16],[76,96,12]],
     links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,6],[3,9],[4,6],[4,7],[5,7],[5,8],[6,9],[6,10],[7,10],[7,11],[8,11],[9,12],[10,12],[10,13],[11,13],[11,14],[13,14]],
     shrines:[3,8,10,12,14],routes:[[1,3,6,4],[2,5,8,11,7,4],[6,9,12,10],[7,10,13,14,11]],route0:[4,4,2,4],
-    mounds:[[-4,-58,6,3],[54,40,5,2.6]],rings:[7,10,13]}
+    mounds:[[-4,-58,6,3],[54,40,5,2.6]],rings:[7,10,13],merge:[4,7],islands:0}
 };
 const RU0=-205,RU1=100;                                               // where the road runs, along the valley
 
@@ -377,7 +377,8 @@ function build(kind){
       const pts=[[A.x,A.z],[A.x+dx/3+nx*o1,A.z+dz/3+nz*o1],[A.x+dx*2/3+nx*o2,A.z+dz*2/3+nz*o2],[B.x,B.z]];
       return{a,b,pts,w:2.3+rng()*.7};});                                // a way that wanders, and swells and narrows as it goes
     const smin=(a,b,k)=>{const h=clamp(.5+.5*(b-a)/k,0,1);return b+(a-b)*h-k*h*(1-h);};
-    wdRooms=(x0,z0)=>{const x=x0+6*(vn(x0*.025+ox,z0*.025+2)-.5),z=z0+6*(vn(x0*.025+5,z0*.025+ox)-.5);   // the whole plan gently warped: no straight runs
+    const MG=LV.merge?{pts:LV.merge.map(i=>[rooms[i].x,rooms[i].z]),r:Math.min(...LV.merge.map(i=>rooms[i].R))*.85}:null;
+    const wdBase=(x0,z0)=>{const x=x0+6*(vn(x0*.025+ox,z0*.025+2)-.5),z=z0+6*(vn(x0*.025+5,z0*.025+ox)-.5);   // the whole plan gently warped: no straight runs
       let d=1e9;
       for(const r of rooms){const dx=x-r.x,dz=z-r.z,a=Math.atan2(dz,dx);
         const c=Math.hypot(dx,dz)-r.R*(1+.42*(vn(Math.cos(a)*1.4+r.i*5.3,Math.sin(a)*1.4+r.ph)-.5)),l=r.lobe;
@@ -385,6 +386,20 @@ function build(kind){
       for(const p of links){const w=p.w*(.95+.75*vn(x*.05+ox,z*.05)**2);let e=1e9;
         for(let k=0;k<3;k++)e=Math.min(e,segD(x,z,p.pts[k][0],p.pts[k][1],p.pts[k+1][0],p.pts[k+1][1]));
         d=smin(d,e-w,4.5);}                                                // the ways open out into the clearings: no doorways
+      if(MG){const P=MG.pts;let e;                                   // the open ground: a few rooms run together into one wide space
+        if(P.length===2)e=segD(x,z,P[0][0],P[0][1],P[1][0],P[1][1]);
+        else{const sg=(a,b)=>(P[b][0]-P[a][0])*(z-P[a][1])-(P[b][1]-P[a][1])*(x-P[a][0]),s0=sg(0,1),s1=sg(1,2),s2=sg(2,0);
+          e=(s0>=0&&s1>=0&&s2>=0)||(s0<=0&&s1<=0&&s2<=0)?0:Math.min(segD(x,z,...P[0],...P[1]),segD(x,z,...P[1],...P[2]),segD(x,z,...P[2],...P[0]));}
+        d=smin(d,e-MG.r,12);}
+      return d;};
+    /* islands of cover out in the open ground: a copse, a hedge clump. Never on a caroler's way or by a room's middle */
+    const isl=[];
+    if(MG)for(let k=0,t=0;k<(LV.islands||0)&&t<400;t++){const r0=rooms[LV.merge[t%LV.merge.length]],a=rng()*TAU,rr=8+rng()*16,x=r0.x+Math.cos(a)*rr,z=r0.z+Math.sin(a)*rr,R=4.5+rng()*3;
+      if(wdBase(x,z)>-R-4||rooms.some(r=>Math.hypot(r.x-x,r.z-z)<R+6)||isl.some(q=>Math.hypot(q.x-x,q.z-z)<q.R+R+8))continue;
+      if(links.some(l=>{for(let i=0;i<3;i++)if(segD(x,z,...l.pts[i],...l.pts[i+1])<R+4)return true;return false;}))continue;
+      isl.push({x,z,R,ph:rng()*9});k++;}
+    wdRooms=(x,z)=>{let d=wdBase(x,z);
+      for(const q of isl){const a=Math.atan2(z-q.z,x-q.x);d=Math.max(d,q.R*(1+.35*(vn(Math.cos(a)*1.2+q.ph,Math.sin(a)*1.2)-.5))-Math.hypot(x-q.x,z-q.z));}
       return d;};
     /* what stands in the way inside the rooms: ponds (you can't see far over the ice, but they can), barrows, standing stones */
     for(const[x,z,R]of LV.ponds||[])ponds.push({x,z,R,lvl:0});
