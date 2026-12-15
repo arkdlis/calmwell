@@ -1211,13 +1211,20 @@ const Snd={ac:null,
     o.frequency.setValueAtTime(105,t+.25);o.frequency.linearRampToValueAtTime(150+Math.random()*30,t+1.2);
     og.gain.setValueAtTime(0,t+.25);og.gain.linearRampToValueAtTime(.45,t+.4);og.gain.linearRampToValueAtTime(0,t+1.3);
     o.connect(cb).connect(am).connect(og).connect(out);o.start(t+.25);o.stop(t+1.35);lfo.start(t+.25);lfo.stop(t+1.35);},
-  /* a crow: one to three rough caws */
-  caw(pan,lv){const ac=this.ac;if(!ac)return;const out=this.far(.05*lv,pan,2600),t0=ac.currentTime+.02,f=380+Math.random()*160,n=1+(Math.random()*3|0);
-    for(let k=0;k<n;k++){const t=t0+k*(.3+Math.random()*.12),d=.2+Math.random()*.1,o=ac.createOscillator(),bp=ac.createBiquadFilter(),r=ac.createGain(),am=ac.createOscillator(),ag=ac.createGain(),g=ac.createGain();
-      o.type='sawtooth';o.frequency.setValueAtTime(f*1.08,t);o.frequency.linearRampToValueAtTime(f*.85,t+d);bp.type='bandpass';bp.frequency.value=1250;bp.Q.value=1.3;
-      r.gain.value=.5;am.frequency.value=55+Math.random()*30;ag.gain.value=.5;am.connect(ag).connect(r.gain);
-      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8,t+.025);g.gain.setValueAtTime(.7,t+d*.6);g.gain.exponentialRampToValueAtTime(.001,t+d);
-      o.connect(bp).connect(r).connect(g).connect(out);o.start(t);o.stop(t+d+.05);am.start(t);am.stop(t+d+.05);}},
+  /* a crow: one to three hoarse caws. A buzzing throat whose pitch wavers, roughened by noise rather than a steady wobble, breath under it,
+     through two soft formants: a bird, not a machine */
+  caw(pan,lv){const ac=this.ac;if(!ac)return;const out=this.far(.05*lv,pan,2400),t0=ac.currentTime+.02,f=300+Math.random()*110,n=1+(Math.random()*3|0);
+    const nz=(lp,t,d)=>{const s=ac.createBufferSource(),l=ac.createBiquadFilter();s.buffer=this.noise;l.type='lowpass';l.frequency.value=lp;s.connect(l);s.start(t,Math.random()*3);s.stop(t+d+.05);return l;};
+    for(let k=0;k<n;k++){const t=t0+k*(.3+Math.random()*.16),d=.24+Math.random()*.12,ff=f*(.94+Math.random()*.12);
+      const o=ac.createOscillator();o.type='sawtooth';
+      o.frequency.setValueAtTime(ff*.92,t);o.frequency.linearRampToValueAtTime(ff*1.1,t+d*.2);o.frequency.exponentialRampToValueAtTime(ff*.76,t+d);
+      const jg=ac.createGain();jg.gain.value=ff*.35;nz(25,t,d).connect(jg).connect(o.frequency);        // the pitch wavers
+      const rough=ac.createGain();rough.gain.value=.55;const rg=ac.createGain();rg.gain.value=2.2;nz(160,t,d).connect(rg).connect(rough.gain);   // a rasp, never even
+      const body=ac.createGain();body.gain.value=.5;o.connect(rough).connect(body);
+      const br=ac.createGain();br.gain.value=.6;nz(4000,t,d).connect(br).connect(body);                  // breath
+      const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.035);g.gain.setValueAtTime(.8,t+d*.55);g.gain.exponentialRampToValueAtTime(.001,t+d);
+      for(const[fq,q,a]of[[950+Math.random()*150,2.5,1.3],[1750+Math.random()*250,3.5,.8]]){const bp=ac.createBiquadFilter(),bg=ac.createGain();bp.type='bandpass';bp.frequency.value=fq;bp.Q.value=q;bg.gain.value=a;body.connect(bp).connect(bg).connect(g);}
+      g.connect(out);o.start(t);o.stop(t+d+.05);}},
   /* a whole wood of wings */
   /* many wings, not one: eight rustling layers, each flapping at its own slow rate, out of step, taking off one after another */
   wings(lv,dur){const ac=this.ac;if(!ac)return;const n=8;
@@ -1424,6 +1431,7 @@ function startRoad(){
   S.x=p.x;S.z=p.z;S.y=p.h+EYE;S.yaw=Math.atan2(q.x-p.x,q.z-p.z);S.pitch=.02;S.vx=S.vz=0;S.fly=false;
   Object.assign(R,{back:false,darkN:0,home:false,dogOn:false,done:false});
   for(const h of w.houses){h.dark=false;h.smkT=1;WONV[h.doorTag]=WONT[h.doorTag]=0;}
+  w.singer=w.houses[0];
   const m=w.roadAt(c.u+50),n=w.roadAt(c.u+56);manAt(m.x,m.z,Math.atan2(n.x-m.x,n.z-m.z),{near:30,now:true});
   mode='walk';ctl=true;G.grainT=0;G.coldT=0;Bk.v=1;fade(0,2.5);
   Snd.songReset();Snd.dogOn=false;Snd.carolStop();
@@ -1434,6 +1442,7 @@ function startRoad(){
 function roadStep(dt){
   if(mode!=='walk')return;
   const w=Wd,pu=w.U(S.x,S.z),hs=w.houses,last=hs.length-2;
+  const own=hs[hs.length-1];
   hs.forEach((h,i)=>{if(h.own||h.dark||pu<h.u-32)return;   // well ahead, so you see it from the corner of your eye
     h.dark=true;
     const first=!R.darkN++,d0=.4+Math.random()*1.4;
@@ -1445,9 +1454,9 @@ function roadStep(dt){
     if(i===1){R.dogOn=true;const g=hs[3];Snd.dogStart(panOf(g.x,g.z),.8+.5*sm(80,15,Math.hypot(g.x-S.x,g.z-S.z)));}
     if(i===3)later(end*.5,()=>Snd.dogStop());
     if(i===last)later(end+5,()=>topTale_('r.home',10.5));
+    if(i===last)later(end+2,()=>{Wd.singer=own;Snd.songReset();});   // then, from your own house ahead, your grandmother humming the same tune
   });
   if(R.dogOn&&Snd.dogOn){const g=hs[3];Snd.dogPan=panOf(g.x,g.z);Snd.dogLv=.8+.5*sm(80,15,Math.hypot(g.x-S.x,g.z-S.z));}
-  const own=hs[hs.length-1];
   if(!R.done&&own.door&&Math.hypot(own.door[0]-S.x,own.door[1]-S.z)<2.6){R.done=true;ctl=false;S.vx*=.3;S.vz*=.3;
     Snd.dogStop();setTop('',false);goal('');fade(1,2.2,startHouse);}
 }
@@ -1567,15 +1576,14 @@ function levelEnd(nx){
   if(nx==='home'){page('r2.text',[['r2.go',startHome]]);return;}
   const K=LEVELS[nx].key;page(K+'.text',[[K+'.go',e=>startLevel(nx,e)]]);setTimeout(()=>world(nx),1800);
 }
-/* the crows: a whole wood of them rises at once, cawing, close by: a start. They wheel overhead, black against the moonlit cloud, and settle again */
+/* the crows: a whole wood of them rises at once, cawing, close by, breaking the silence. They wheel overhead, black against the moonlit cloud, and settle again */
 const Cr={t:-1,wc:[0,0,0]};
 function crows(r){const w=Wd;if(!w.roosts?.length)return;
   if(!r){let bd=1e9;for(const q of w.roosts){const d=Math.hypot(q[0]-S.x,q[2]-S.z);if(d<bd){bd=d;r=q;}}}
-  w.roost=r;Cr.t=0;Cr.wc=[S.x+Math.sin(S.yaw)*14,sample(w.H,S.x,S.z),S.z+Math.cos(S.yaw)*14];Hap.go([20,30,20]);
+  w.roost=r;Cr.t=0;Cr.wc=[S.x+Math.sin(S.yaw)*14,sample(w.H,S.x,S.z),S.z+Math.cos(S.yaw)*14];
   if(!Snd.ac)return;const rp=()=>panOf(r[0],r[2])+(Math.random()-.5)*.4;
-  Snd.wings(.24,5);later(.8,()=>Snd.wings(.12,6));later(16,()=>Snd.wings(.07,8));
-  for(let k=0;k<6;k++)later(Math.random()*.35,()=>Snd.caw(rp(),1.6));
-  for(let k=0;k<40;k++){const at=k<16?.4+k*.2+Math.random()*.3:3.5+Math.random()*20;later(at,()=>Snd.caw(at<4?rp():(Math.random()-.5)*1.6,at<4?1.1:at<16?.8:.5));}
+  Snd.wings(.14,6);later(16,()=>Snd.wings(.07,8));
+  for(let k=0;k<40;k++){const at=k<16?k*.22+Math.random()*.3:3.5+Math.random()*20;later(at,()=>Snd.caw(at<4?rp():(Math.random()-.5)*1.6,at<4?1:at<16?.8:.5));}
 }
 /* when: once you're on the move again after the third shrine, as you come toward a wood of them, or before long anyway */
 function crowsStep(){const w=Wd;if(!Wo.crowArm||Wo.crowDone||Wo.done||!ctl||mode!=='walk'||!moving)return;

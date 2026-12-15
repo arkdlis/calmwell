@@ -14,7 +14,7 @@ A bleak, isolated countryside at night: pale snow with dry twigs poking through,
 
 - **The cold and the warm.** Outside is murky, quiet and a little wrong. Lit windows and lit shrines are the only warm colour in the picture. The contrast is the mood.
 - **A tale, not a chase.** Text tells the story, with no cutscenes and no voices. The story beats are the same every time, and you always know what you are trying to do.
-- **Folk, not gore.** Dread comes from stillness and absence: a light going out, a tree that tilts its head, a figure that won't let you near. Nothing is gory. The one start in the game is the crows rising in the barrows.
+- **Folk, not gore.** Dread comes from stillness and absence: a light going out, a tree that tilts its head, a figure that won't let you near. Nothing is gory and nothing jumps out; the most startling thing is the crows rising in the barrows, breaking the silence.
 - **Nothing lost for good.** Being caught costs a walk back from the last shrine you lit. There is no game over.
 - **Old, not churchly.** The village keeps old winter customs older than the church: fire, the longest night, the dead walking home. The celebration is never named, and there is no Christmas imagery.
 - **The valley is the reward.** Looking good and feeling good to walk come first.
@@ -116,7 +116,7 @@ The story beats are triggers on the map: when you enter an area or light a shrin
 - play a sound: the dog, a door banging, the carolers' tune far off;
 - show or hide the man.
 
-A **flock of crows** is one such event: at once a whole wood of crows rises cawing, wheels overhead and settles again. It is set in the barrows, the longest level, a while after the third shrine: a small start to keep it interesting.
+A **flock of crows** is one such event: at once a whole wood of crows rises cawing, wheels overhead and settles again. It is set in the barrows, the longest level, a while after the third shrine, breaking the silence to keep it interesting.
 
 ### Look and sound of the game
 
@@ -136,7 +136,7 @@ The valley is the same every time: about 400 m square, walled by steep ground yo
 - Seven farmsteads along the road, every window lit. Each has a log house under a steep snowy roof facing the road, smoke from the chimney and light spilling on the snow; most have a barn and a leaning fence around the yard. Your house is the last one.
 - A road of trodden snow with two dark wheel ruts, a fence along it here and there, a tall carved post at a bend, a frozen pond out in the meadow, a black cow behind a farmyard fence.
 - The man stands on the road about 50 m ahead, his back to you, and fades away when you come within 30 m.
-- As you come within about 30 m of each house, still ahead of it, its candles go out one by one, so you see it happen without turning to look. With the first, the tale line "One by one, the houses put out their candles and bar their doors. No one opens a door to a stranger tonight." Someone in the first house hums a lullaby until its candles go out. Two houses bang their doors shut and drop the bar. A dog barks from a farm ahead and stops mid-bark as that house goes dark. When only your house is left, "Only your window is still lit."
+- As you come within about 30 m of each house, still ahead of it, its candles go out one by one, so you see it happen without turning to look. With the first, the tale line "One by one, the houses put out their candles and bar their doors. No one opens a door to a stranger tonight." Someone in the first house hums a lullaby until its candles go out; when only your house is left, your grandmother is humming the same tune behind its wall, louder as you come near. Two houses bang their doors shut and drop the bar. A dog barks from a farm ahead and stops mid-bark as that house goes dark. When only your house is left, "Only your window is still lit."
 - No grain at all. Your lantern is a faint warm circle on the snow around you.
 - At your door the screen fades to black.
 
@@ -172,7 +172,7 @@ Five shrines, four carolers, on a hillside rising north: fifteen rooms joined by
 
 - **Walls** of rounded boulders, bigger further in, snow on their tops, with patches of heather and gorse between them.
 - **The barrows:** grass-grown mounds with kerbstones round their foot, some with a doorway of stones into the dark. Two stand in the middle of rooms, so you walk round them; the rest lie out past the walls. Three rooms have a broken ring of standing stones, and lone stones stand out on the hill.
-- **The crows.** Woods of dead field trees stand past the walls by the upper rooms. A while after the third shrine, as you walk toward one of them (or before long anyway), the whole wood of crows rises at once, close by, with a burst of wings and cawing: a start. They wheel low overhead for a quarter of a minute, black against the pale cloud over the barrows (the moon shows through a little more while they fly), then settles back into the trees.
+- **The crows.** Woods of dead field trees stand past the walls by the upper rooms. A while after the third shrine, as you walk toward one of them (or before long anyway), the whole wood of crows rises at once, close by, with a rush of wings and cawing that breaks the silence. They wheel low overhead for a quarter of a minute, black against the pale cloud over the barrows (the moon shows through a little more while they fly), then settles back into the trees.
 - **The tale** turns to the man: the barrows' old dead, the longest night opening the way home, the man who was always ahead of you, your grandmother who didn't bar her door, and the plate set where your father used to sit.
 - The most grain of the three, and the coldest light.
 
@@ -216,11 +216,11 @@ The launcher preview is the intro in miniature. Seen from above, the view drifts
 
 - A low drone in D under it all, a rumble of wind in the trees and a narrow band of wind that moans, rising and falling.
 - Footsteps squeak on fresh snow and thud duller on the road.
-- Near a lit house, a fire crackles behind the wall; in one house someone hums a slow lullaby in D minor.
+- Near a lit house, a fire crackles behind the wall; in the first house someone hums a slow lullaby in D minor, and at the end of the road your grandmother hums it in yours.
 - Now and then, far off and in a big cold reverb: an owl, a church bell tolling a few strokes, a dog barking.
 - The church fire crackles as you start.
 - A door unlatched and creaking open on the walk home, and the carol growing from the carolers' far-off tune to every part, the valley singing.
-- In the barrows, the crows: a sudden burst of wings and caws from the wood ahead, then dozens more all around.
+- In the barrows, the crows: a rush of wings and hoarse caws from the wood ahead, then dozens more all around. Each caw is a wavering, rasping throat with breath under it, never an even buzz.
 - In the levels: each dark shrine rings softly every few seconds, a high D, panned and fading with distance. Lighting one is a match struck and a warm low chord. The carolers hum the lullaby's tune as a hymn in parts, reedy and an octave down: the first the tune, the second a bass under it, the third an alto a third below (an open fifth on the D), the fourth the tune a fifth up, the old way. They keep one time, a voice joining only at the top of the tune or its second phrase, so near two or more the parts lock into chords. The tune and the fifth are a little sour on some notes; the humming stops the moment they see you. Static rises as one closes in.
 
 ## Controls
