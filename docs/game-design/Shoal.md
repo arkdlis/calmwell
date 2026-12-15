@@ -116,7 +116,7 @@ The fish hangs level from the crane for a few seconds, turning, drawn plumper th
 - The sky in the water must read as sky: slow clouds lit rose on their sunset side with plum bellies, stars in the gaps, and a thin moon low toward the afterglow. It holds still on screen while the sea passes, and the wake breaks it up.
 - Clean water is far more reflective than real water would be at this angle: sky, islands, huts, lamps and boat show clearly.
 - Gentle movement, done in the shader on flat water. Calm enough that reflections stay readable.
-- Islands are rose where the afterglow reaches and olive in the shade of grass and trees; rock and wood stay plum.
+- Islands are rose where the afterglow reaches and plum in the shade.
 - Warm spots against the cool: windows, the boat's lantern, the lighthouse.
 - The camera sees only a patch of the reflected sky, well above the horizon. Stars, clouds and creatures are placed for that patch; a horizon glow would never be seen.
 

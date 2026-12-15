@@ -182,42 +182,39 @@ float shaft(vec3 ro,vec3 rd,float mx,float my){
   return tot;
 }
 /* low mist over the distance; tall things rise out of it. The beams light the haze they pass through */
-float MF=0.;                                             // how much the mist and beams covered: the olive channel fades by it
 vec4 mist(vec4 col,vec3 p,float dist,float bm){
   float f=clamp(sm(58.,135.,dist)*(.7+.6*n2(p.xz*.018+vec2(time*.012,time*.004)))*exp(-abs(p.y)/10.),0.,1.);   // abs: a tall thing's picture in the water rises out of the mist too
-  col=mix(col,vec4(.6,.5,.42,0.),f);float b=clamp(bm*1.5,0.,.9);MF=1.-(1.-f)*(1.-b);
-  return mix(col,vec4(.96,.15,.3,.5),b);
+  col=mix(col,vec4(.6,.5,.42,0.),f);
+  return mix(col,vec4(.96,.15,.3,.5),clamp(bm*1.5,0.,.9));
 }
 `;
 const FS_SKY=SKYF+`
-uniform vec2 sres,tn;uniform vec3 cr,cu,cf;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+uniform vec2 sres,tn;uniform vec3 cr,cu,cf;out vec4 o;
 void main(){vec2 n=gl_FragCoord.xy/sres*2.-1.;vec3 d=normalize(cf+n.x*tn.x*cr+n.y*tn.y*cu);
-  float bm=shaft(eye,d,700.,-1.);d.y=-d.y;o=sky(d);o=mix(o,vec4(.96,.15,.3,.5),clamp(bm*1.5,0.,.9));o2=vec4(0);}`;
+  float bm=shaft(eye,d,700.,-1.);d.y=-d.y;o=sky(d);o=mix(o,vec4(.96,.15,.3,.5),clamp(bm*1.5,0.,.9));}`;
 const VS_MESH=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aM;
 uniform mat4 vp,model;out vec3 vP;out vec3 vN;flat out float vM;
 void main(){vec4 w=model*vec4(aP,1);vP=w.xyz;vN=mat3(model)*aN;vM=aM;gl_Position=vp*w;}`;
-/* land and things: rose where the afterglow reaches, olive in the shade of grass and trees, plum on rock and wood, blue from the sky above.
-   Olive goes out on a second channel (o2.r), as a fifth ramp. Materials: 0 land, 1 wood, 2 pale paint,
+/* land and things: rose where the afterglow reaches, plum in the shade, blue from the sky above. Materials: 0 land, 1 wood, 2 pale paint,
    3 trees, 4 lit windows and lamps, 5 dark (roofs, hull bottom) */
 const FS_MESH=SKYF+`
 uniform vec3 L;uniform float mir;
-in vec3 vP;in vec3 vN;flat in float vM;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+in vec3 vP;in vec3 vN;flat in float vM;out vec4 o;
 void main(){
   if(mir>.5&&vP.y<-.02)discard;                          // only what stands above the water is mirrored
   vec3 n=normalize(vN);
   vec3 q=mir>.5?vec3(vP.x,-vP.y,vP.z):vP;float dist=length(q-eye);
-  float sun=max(dot(n,L),0.),up=.5+.5*n.y,v,m,c,a=0.,ol=0.;
+  float sun=max(dot(n,L),0.),up=.5+.5*n.y,v,m,c,a=0.;
   if(vM<.5){
     float sand=1.-sm(.5,1.7,vP.y),steep=1.-sm(.55,.9,n.y);
     float grain=n2(vP.xz*.35+vP.y*.5)-.5;
     v=.13+.17*up+.36*sun+.1*sand+.05*grain*steep;
-    float sh=(1.-sm(.05,.45,sun))*(1.-.4*sand),gr=(1.-.75*steep)*(1.-sand);
-    ol=.85*sh*gr;m=.85*sh*(1.-gr*.75);
-    c=.55*up*(1.-sm(.1,.55,sun))*(1.-.5*sand)*(1.-.5*gr)+.1*steep;
+    m=.85*(1.-sm(.05,.45,sun))*(1.-.4*sand);
+    c=.55*up*(1.-sm(.1,.55,sun))*(1.-.5*sand)+.1*steep;
   }else if(vM<1.5){v=.1+.12*up+.28*sun;m=.8*(1.-sun);c=.3*up;}
   else if(vM<2.5){v=.32+.22*up+.36*sun;m=.35*(1.-sun);c=.3*up*(1.-sun);}
-  else if(vM<3.5){v=.08+.1*up+.16*sun;m=.25;ol=.85;c=.3*up;}
+  else if(vM<3.5){v=.08+.1*up+.16*sun;m=.9;c=.5*up;}
   else if(vM<4.5){v=.9;m=0.;c=0.;a=1.;}
   else if(vM<5.5){v=.07+.08*up+.1*sun;m=.7;c=.45;}
   else if(vM<6.5){v=.62+.2*up+.25*sun;m=0.;c=.75*(1.-.5*sun);}            // a fish: silver, blue along the back
@@ -225,15 +222,14 @@ void main(){
   if(vM<3.5||(vM>4.5&&vM<5.5)){vec2 d=vP.xz-LAN.xz;float lg=LAN.w*exp(-dot(d,d)/9.)*(1.-sm(1.,4.,abs(vP.y-LAN.y)));v+=lg*.3;a=max(a,lg*.8);}   // the lantern warms what is near it
   if(mir>.5&&a<.5){v*=.72;m=mix(m,1.,.3);}                // in the water things show darker than the sky around them
   o=mist(vec4(v,m,c,a),q,dist,shaft(eye,normalize(q-eye),dist,mir>.5?-1.:1.));
-  o2=vec4(ol*(1.-a)*(1.-MF),0,0,0);
 }`.replace('uniform vec3 L;','uniform vec3 L;uniform vec4 LAN;');
 /* the water: a mirror, far brighter than real water at this angle. Gentle ripples in the shader on flat water; the wake breaks the picture up,
    then it settles. Shallows show over the sand, with a lapping edge */
 const NW=44;
 const NR=8;
 const FS_WATER=SKYF+`
-uniform sampler2D refl,refl2,inkM;uniform vec2 rres;uniform vec4 WK[${NW}];uniform vec4 RP[${NR}];uniform vec4 MP[${NP}];uniform vec4 LAN,FSH;uniform float wkA,inkS;
-in vec3 vP;in vec3 vN;flat in float vM;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+uniform sampler2D refl,inkM;uniform vec2 rres;uniform vec4 WK[${NW}];uniform vec4 RP[${NR}];uniform vec4 MP[${NP}];uniform vec4 LAN,FSH;uniform float wkA,inkS;
+in vec3 vP;in vec3 vN;flat in float vM;out vec4 o;
 float mistA(vec2 p){                                  // the patches, their edges wavering a little in the drift
   float a=0.,w2=.25*(n2(p*.3+vec2(time*.06,time*.02))-.5);
   for(int i=0;i<${NP};i++){vec4 m=MP[i];if(m.w<=0.)continue;float r=length(p-m.xy)/m.z;if(r>1.4)continue;
@@ -288,7 +284,6 @@ void main(){
   vec2 ld=p-LAN.xz;float lg=LAN.w*exp(-dot(ld,ld)/12.);      // the lantern's light on the water
   col.x+=lg*.3;col.w=max(col.w,lg*.85);
   o=mist(col,vP,dist,shaft(eye,dv/dist,dist,1.));
-  o2=vec4(texture(refl2,gl_FragCoord.xy/rres+g*vec2(.55,.8)).r*fr*(1.-ms)*(1.-MF),0,0,0);   // islands' olive, in the mirror
 }`;
 /* warm halos: windows, the lantern, the lighthouses' lamps. Dithered soft points */
 const VS_PT=`#version 300 es
@@ -297,33 +292,31 @@ uniform mat4 vp;uniform vec3 eye;uniform float psz,mir;out float vA;
 void main(){vec3 p=aA.xyz;if(mir>.5&&p.y<0.){vA=0.;gl_Position=vec4(2,2,2,1);return;}
   float d=length(p-eye);vA=aB;gl_Position=vp*vec4(p,1);gl_PointSize=clamp(aA.w*psz/d,2.,64.);}`;
 const FS_PT=HEAD+`
-in float vA;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+in float vA;out vec4 o;
 void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);float a=vA*exp(-r*3.2);if(r>1.||a<=bayer4(gl_FragCoord.xy)*.9+.04)discard;
-  o=vec4(.55+.4*a,0.,0.,1.);o2=vec4(0);}`;
+  o=vec4(.55+.4*a,0.,0.,1.);}`;
 const FS_COMP=HEAD+`
-uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform sampler2D scene,scene2;out vec4 o;
-vec3 ramp(float v,float m,float c,float w,float g){
+uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform sampler2D scene;out vec4 o;
+vec3 ramp(float v,float m,float c,float w){
   vec3 A[6]=vec3[6](vec3(.05,.04,.05),vec3(.12,.06,.10),vec3(.40,.18,.26),vec3(.78,.40,.37),vec3(.92,.70,.58),vec3(.92,.87,.80));   // rose light
   vec3 B[6]=vec3[6](vec3(.05,.04,.06),vec3(.11,.06,.12),vec3(.47,.28,.44),vec3(.66,.42,.52),vec3(.82,.66,.68),vec3(.92,.87,.80));   // plum shade
   vec3 C[6]=vec3[6](vec3(.03,.03,.07),vec3(.06,.07,.17),vec3(.14,.17,.38),vec3(.27,.36,.66),vec3(.56,.66,.89),vec3(.88,.92,.97));   // blue rising to silver
-  vec3 G[6]=vec3[6](vec3(.04,.04,.03),vec3(.09,.09,.06),vec3(.24,.25,.14),vec3(.44,.45,.25),vec3(.70,.69,.46),vec3(.92,.87,.80));   // olive
   vec3 E[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(1.,.93,.78)); // ember
   float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
-  vec3 a=mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),clamp(m,0.,1.));a=mix(a,mix(G[i],G[i+1],f),clamp(g,0.,1.));
+  vec3 a=mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),clamp(m,0.,1.));
   return mix(mix(a,mix(C[i],C[i+1],f),clamp(c,0.,1.)),mix(E[i],E[i+1],f),clamp(w,0.,1.));
 }
 void main(){
   vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
   vec4 s=texture(scene,(vec2(dc.x,sres.y-1.-dc.y)+.5)/sres);       // the average of four scene pixels
-  vec2 st=(vec2(dc.x,sres.y-1.-dc.y)+.5)/sres;float g=texture(scene2,st).r;
   float bay=bayer4(dc);
   vec2 u=frag/res-.5;
   float ed=length(max(abs(u)*2.-vec2(.62,.5),0.)/vec2(.38,.5));       // mist at the edges of the view
   float em=sm(.2,1.25,ed)*.75*(.75+.5*n2(dc*.025+vec2(time*.02,0.)));
-  s=mix(s,vec4(.6,.5,.42,s.w*.5),clamp(em,0.,1.));g*=1.-clamp(em,0.,1.);
+  s=mix(s,vec4(.6,.5,.42,s.w*.5),clamp(em,0.,1.));
   vec2 q=(frag-res*.5)/vec2(min(res.x,res.y*1.5)*.5,res.y*.36);
   s.x*=1.-veil*.5*exp(-dot(q,q)*1.4);                                  // a dark oval behind the intro text
-  vec3 col=ramp(floor(s.x*9.+bay)/9.,s.y,s.z,s.w,g);
+  vec3 col=ramp(floor(s.x*9.+bay)/9.,s.y,s.z,s.w);
   float rr=length(frag-res*.5)/length(res*.5);
   col*=dim*(1.-.3*pow(rr,2.));
   col=mix(vec3(.09,.071,.055),col,step(bay+.001,clamp(shown*2.2-rr*1.1,0.,1.)));   // dithered reveal from the centre
@@ -343,21 +336,19 @@ function program(vs,fs,names){
 const SK=['time','eye','sunH','LH','seed'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
 const MESH=program(VS_MESH,FS_MESH,['vp','model','L','mir','LAN',...SK]);
-const WATER=program(VS_MESH,FS_WATER,['vp','model','FSH','refl','refl2','inkM','inkS','MP','rres','WK','RP','LAN','wkA',...SK]);
+const WATER=program(VS_MESH,FS_WATER,['vp','model','FSH','refl','inkM','inkS','MP','rres','WK','RP','LAN','wkA',...SK]);
 const PT=program(VS_PT,FS_PT,['vp','eye','psz','mir']);
-const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene','scene2']);
+const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene']);
 const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges as it moves
 function target(w,h,filter){
-  const tex=gl.createTexture(),tex2=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();   // tex2: the olive channel
-  for(const t of[tex,tex2]){gl.bindTexture(gl.TEXTURE_2D,t);
+  const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);}
-  return{tex,tex2,fbo,rb,size(w,h){
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  return{tex,fbo,rb,size(w,h){
     gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-    gl.bindTexture(gl.TEXTURE_2D,tex2);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,w,h,0,gl.RED,gl.UNSIGNED_BYTE,null);
     gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
     gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,tex2,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);}};
 }
 const MAIN=target(0,0,gl.LINEAR),REFL=target(0,0,gl.LINEAR);   // the scene; the water's mirror, at the grid's own size
@@ -1026,7 +1017,6 @@ function render(t){
   setSK(WATER);gl.uniform4fv(WATER.u.FSH,Fish.st==='fight'&&Fish.ph!=='leap'?[Fish.fx,Fish.fz,Fish.fh||0,.6+.4*Fish.size]:Fish.st==='slip'?[Fish.fx,Fish.fz,Fish.fh||0,Math.max(0,1-Fish.k)]:[0,0,0,0]);gl.uniform4fv(WATER.u.WK,WK);gl.uniform4fv(WATER.u.LAN,LAN);gl.uniform1f(WATER.u.wkA,still?.6:1);
   Mist.upload();Mist.near(t);gl.uniform4fv(WATER.u.RP,Mist.RP);gl.uniform4fv(WATER.u.MP,Mist.MP);gl.uniform1f(WATER.u.inkS,NM*TX);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mistTex);gl.uniform1i(WATER.u.inkM,1);
-  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,REFL.tex2);gl.uniform1i(WATER.u.refl2,2);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,REFL.tex);gl.uniform1i(WATER.u.refl,0);gl.uniform2f(WATER.u.rres,sw*SS,sh*SS);
   gl.bindVertexArray(WATER_V.v);gl.drawArrays(gl.TRIANGLES,0,WATER_V.n);
   world(VP,0);halos(VP,0,sh*SS);
@@ -1034,9 +1024,9 @@ function render(t){
   /* to the screen, through the palette and the dither */
   const veilV=began?Math.max(0,1-(t-startT)/1.4):1;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,MAIN.tex2);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,MAIN.tex);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,MAIN.tex);
   gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
-  gl.uniform1f(CP.u.shown,introT(t));gl.uniform1f(CP.u.dim,.82+.18*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);gl.uniform1i(CP.u.scene2,1);
+  gl.uniform1f(CP.u.shown,introT(t));gl.uniform1f(CP.u.dim,.82+.18*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 const T0=now(),introT=t=>still?1:Math.min(1,(t-T0)/2.4);
