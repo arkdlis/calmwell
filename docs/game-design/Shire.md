@@ -82,11 +82,11 @@ A small wooden shrine on a post, with a candle inside.
 
 ### The carolers
 
-Masked mummers from an older time, seen only as dark silhouettes in the fog, like the man. One of them carries a lantern on a pole that turns slowly, a wheel of paper and straw lit from inside. They walk slow, heavy rounds of the rooms, humming an old tune, slightly wrong.
+Masked mummers from an older time, seen only as dark silhouettes in the fog, like the man. One of them carries a lantern on a pole that turns slowly, a wheel of paper and straw lit from inside. They walk slow, heavy rounds of the rooms, humming an old tune in parts, slightly wrong: each sings one voice of it, all in one time, so two or three heard together make one hymn.
 
-- **The light cone.** Their lantern throws a cone of light a few metres long. Only the cone matters, as in the old stealth games: they don't hear you, and walking speed doesn't change anything. Keep out of the light, and you can pass close behind them.
+- **The light cone.** Their lantern throws a cone of light a few metres long. Only the cone matters, as in the old stealth games: they don't hear you, and walking speed doesn't change anything. Keep out of the light and don't brush past them: close up, within about 3 m, they see all round them.
 - **Standing still.** If the edge of the cone brushes you and you stand completely still, they may not notice you. This doesn't work close up.
-- **Seen.** When you step into the cone, they turn and come straight at you, a little faster than their usual pace.
+- **Seen.** When you step into the cone, they turn and come straight at you, faster than you can walk. Once seen, you can't outrun them; you can only avoid being seen.
 - **Caught.** As they close in, the screen grows noisier and brighter, though never fully white, and a static noise rises. When they reach you, everything goes black, and you wake at the last shrine you lit. Shrines you lit stay lit.
 - **Tuning.** How fast they come, how long they follow once you leave the cone, and how close is too close are set in play tests.
 
@@ -150,7 +150,7 @@ The same map every time: ten clearings joined by fifteen paths, about 190 m acro
 
 - **Start** in the southern clearing, facing north. The objective line reads "Light the shrines in the woods. Three of them."; after each shrine it counts down ("Two shrines are still dark.").
 - **Shrines** stand in three clearings, facing into them. Lighting one shows its tale line at the top for a few seconds, then the objective returns. The woods' lines tell the carolers' story. After the third, the woods fade out to the meadow's page.
-- **Carolers.** Two masked mummers in long robes, one in a tall straw hat, one horned, each carrying a lantern wheel on a pole. They walk rounds through the clearings at 1.2 m/s, stopping in each clearing to turn slowly and sweep it. Their cone is 9.5 m long and about 58° wide, swinging gently as they walk, and the trees block it. Inside it you are seen in a quarter of a second. At its edge, standing still and more than 4.5 m away, it takes about five seconds. Seen, they stop humming and come at you at 2.15 m/s (you walk 3.4), losing you after 3 s out of their light; they look around, then go back to their round. Caught: black, then you wake by the last shrine you lit (or at the start), and any caroler near there is back at the far side of its round.
+- **Carolers.** Two masked mummers in long robes, one in a tall straw hat, one horned, each carrying a lantern wheel on a pole. They walk rounds through the clearings at 1.2 m/s, stopping in each clearing to turn slowly and sweep it. Their cone is 9.5 m long and about 69° wide, swinging gently as they walk, and the trees block it; they also see all round them within 3 m. Inside it you are seen in a quarter of a second. At its edge, standing still and more than 4.5 m away, it takes about five seconds. Seen, they stop humming and come at you at 4.3 m/s (you walk 3.4), losing you after 3 s out of their light, which rarely happens before they reach you; they look around, then go back to their round. Caught: black, then you wake by the last shrine you lit (or at the start), and any caroler near there is back at the far side of its round.
 - **The man** appears now and then (first after about 35 s, then every 70 to 110 s), 28 to 40 m ahead on the path to a dark shrine, only where you aren't looking and away from the carolers. He fades when you come within 15 m, or after 30 s.
 - **Shrines to find.** No lantern of your own. An unlit shrine's silver glow and its ring carry far (the ring is heard from about 130 m); a lit one throws a wide warm pool.
 - **Look.** Moonlight falls in patches through gaps in the canopy, pale on the snow of the clearings and paths. Grain and a restless dither throughout, rising as a caroler comes within 30 m; as one closes in on you, the screen grows noisier and brighter, never white. The light is a little colder than on the road.
@@ -181,7 +181,7 @@ Five shrines, four carolers, on a hillside rising north: fifteen rooms joined by
 After the barrows, a page: the shrines below you, a path of small lights down to the road; the carolers far behind, singing again, the tune right this time. You come down onto the road behind the church, its fire burned low, and walk the whole road home, about 250 m.
 
 - Every window is dark but your own. About 30 m before each house, its candles are lit again one by one, then its door swings open with a creak, firelight spilling out, and smoke rises from its chimney. The first house's lullaby starts again. Tale lines: "One by one, the candles are lit again, and the doors stand open.", then "Your window is still lit."
-- Far behind you, the carolers' tune, in tune and reedless.
+- Far behind you, the carolers' tune, in tune and reedless, the tune, the alto and the bass together.
 - The grain is there as you come down and fades away as you near home. Your lantern is lit again; no man on the road.
 
 ### The end
@@ -221,7 +221,7 @@ The launcher preview is the intro in miniature. Seen from above, the view drifts
 - The church fire crackles as you start.
 - A door unlatched and creaking open on the walk home; the carolers' tune far off and in tune at its start.
 - In the barrows, the crows: a rush of wings and dozens of rough caws, first from the wood ahead, then all around.
-- In the levels: each dark shrine rings softly every few seconds, a high D, panned and fading with distance. Lighting one is a match struck and a warm low chord. Each caroler hums the lullaby's tune, reedy, an octave down, some notes off-pitch and held too long; the humming stops the moment they see you. Static rises as one closes in.
+- In the levels: each dark shrine rings softly every few seconds, a high D, panned and fading with distance. Lighting one is a match struck and a warm low chord. The carolers hum the lullaby's tune as a hymn in parts, reedy and an octave down: the first the tune, the second a bass under it, the third an alto a third below (an open fifth on the D), the fourth the tune a fifth up, the old way. They keep one time, a voice joining only at the top of the tune or its second phrase, so near two or more the parts lock into chords. The tune and the fifth are a little sour on some notes; the humming stops the moment they see you. Static rises as one closes in.
 
 ## Controls
 

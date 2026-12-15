@@ -70,7 +70,7 @@ const tr=Calmwell.i18n({en:{
   how:'How to play',
   'how.1':'<b>Walk</b>: drag on the left side of the screen, or use WASD or the arrow keys. <b>Look</b>: drag on the right side. With a mouse, click the scene to look around; Esc or a right click frees the pointer.',
   'how.2':'<b>Shrines</b>: walk up to one to light it. Light them all. Unlit shrines glow silver and ring softly.',
-  'how.3':'<b>Carolers</b>: keep out of their lantern light. At its very edge, you may go unnoticed if you stand still. If they catch you, you wake by the last shrine you lit.',
+  'how.3':'<b>Carolers</b>: keep out of their lantern light. Don’t pass too close: they see all round them. At the very edge of the light, you may go unnoticed if you stand still. Once they see you, you can’t outrun them. If they catch you, you wake by the last shrine you lit.',
   'say.touch':'Drag on the left to walk, on the right to look.',
   'say.keys':'WASD to walk, the mouse to look. Esc frees the pointer.',
   'say.lock':'Click the scene to look around.',
@@ -149,7 +149,7 @@ const tr=Calmwell.i18n({en:{
   how:'Jak grać',
   'how.1':'<b>Chodzenie</b>: przeciągnij po lewej stronie ekranu albo użyj WASD lub strzałek. <b>Rozglądanie</b>: przeciągnij po prawej stronie. Myszą: kliknij scenę, by się rozglądać; Esc albo prawy przycisk uwalnia kursor.',
   'how.2':'<b>Kapliczki</b>: podejdź do kapliczki, by ją zapalić. Zapal wszystkie. Niezapalone świecą srebrzyście i cicho dzwonią.',
-  'how.3':'<b>Kolędnicy</b>: nie wchodź w światło ich latarni. Na samym jego skraju można zostać niezauważonym, jeśli stoi się bez ruchu. Kiedy cię złapią, budzisz się przy ostatniej zapalonej kapliczce.',
+  'how.3':'<b>Kolędnicy</b>: nie wchodź w światło ich latarni. Nie przechodź zbyt blisko: widzą wszystko wokół siebie. Na samym skraju światła można zostać niezauważonym, jeśli stoi się bez ruchu. Kiedy cię zobaczą, nie uciekniesz im. Kiedy cię złapią, budzisz się przy ostatniej zapalonej kapliczce.',
   'say.touch':'Przeciągnij po lewej, by iść, po prawej, by się rozglądać.',
   'say.keys':'WASD: chodzenie, mysz: rozglądanie. Esc uwalnia kursor.',
   'say.lock':'Kliknij scenę, by się rozglądać.',
@@ -1090,7 +1090,7 @@ const Snd={ac:null,
       if(r<.5)this.owl(pan);else if(r<.8)this.bell(pan);else if(!this.dogOn)this.dog(pan);
       this.nextFar=t+22+Math.random()*30;}
     if(this.songOn&&t>this.songAt)this.songAt=this.tune(Math.max(t,this.songAt)+.2,this.sin,0)+3+Math.random()*4;
-    for(const v of this.voices)if(v.on&&t>v.at)v.at=this.tune(Math.max(t,v.at)+.2,v.s,1)+2+Math.random()*3;
+    for(const v of this.voices)if(v.on&&t>v.at){const[at,from]=this.choirJoin(t);v.at=this.tune(at,v.s,1,v.part||0,from)-.1;}
     if(this.dogOn&&t>this.dogAt){const b=this.dog(this.dogPan,this.dogLv);this.dogCut=b.cut;this.barks=b.times;this.dogAt=t+2.2+Math.random()*1.6;}
   },
   update(hearth,song,pan){
@@ -1098,18 +1098,29 @@ const Snd={ac:null,
     this.cg.gain.setTargetAtTime(.11*hearth,t,.5);this.song.gain.setTargetAtTime(.06*song,t,.6);this.sp.pan.setTargetAtTime(pan,t,.3);
     this.songOn=song>.02&&!this.songOff;
   },
-  /* a tune in D minor, hummed. wrong: the carolers' version, reedy and a little off, some notes held too long. Returns when it ends */
-  tune(t0,dest,wrong){
-    const ac=this.ac,M=[[69,2],[65,1],[67,1],[69,2],[67,1],[65,1],[64,2],[62,3],[0,1],[62,1],[64,1],[65,2],[67,1],[65,1],[64,2],[62,1],[60,1],[62,4]],b=wrong?.7:.6;
-    const OFF=[0,0,-38,0,24,0,0,-30,0,0,45,0,0,-26,0,0,30,0];
-    let t=t0;
-    M.forEach(([n,len],i)=>{const dur=len*b*(wrong&&i%5===3?1.4:1);if(n){const f=440*Math.pow(2,(n-69+(wrong?OFF[i]/100-12:0))/12),o=ac.createOscillator(),g=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();
-      o.type=wrong?'sawtooth':'triangle';o.frequency.value=f;v.frequency.value=wrong?3.1:4.8;vg.gain.value=f*(wrong?.01:.006);v.connect(vg).connect(o.frequency);
-      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.12);g.gain.setValueAtTime(.45,t+dur*.75);g.gain.linearRampToValueAtTime(0,t+dur+.05);
+  /* a tune in D minor, hummed, in four parts: 0 the tune, 1 an alto a third under it (an open fifth on D), 2 a bass, 3 the tune a fifth up,
+     the old way. wrong: the carolers' version, reedy, an octave down, the tune and the fifth a little sour. from: the beat to start at.
+     Returns when it ends */
+  TB:.7,TBEATS:28,
+  tune(t0,dest,wrong,part=0,from=0){
+    const ac=this.ac,M=[[69,2],[65,1],[67,1],[69,2],[67,1],[65,1],[64,2],[62,3],[0,1],[62,1],[64,1],[65,2],[67,1],[65,1],[64,2],[62,1],[60,1],[62,4]],b=wrong?this.TB:.6,sh=wrong?-12:0;
+    const OFF=[0,0,-38,0,24,0,0,-30,0,0,45,0,0,-26,0,0,30,0],ALT={69:65,67:64,65:62,64:60,62:57,60:57};
+    const BASS=[[38,4],[41,4],[45,2],[38,4],[46,4],[48,2],[45,4],[38,4]];
+    let at=0;const notes=part===2?BASS.map(([n,l])=>{const r=[n,at,l,0];at+=l;return r;})
+      :M.map(([n,l],i)=>{const r=[n&&(part===1?ALT[n]:part===3?n+7:n)+sh,at,l,wrong&&part!==1?OFF[i]*.5:0];at+=l;return r;});
+    for(const[n,st,len,off]of notes){if(!n||st<from)continue;
+      const t=t0+(st-from)*b,dur=len*b,f=440*Math.pow(2,(n-69+off/100)/12),o=ac.createOscillator(),g=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();
+      o.type=wrong?'sawtooth':'triangle';o.frequency.value=f;v.frequency.value=wrong?3.1:4.8;vg.gain.value=f*(wrong?.008:.006);v.connect(vg).connect(o.frequency);
+      const pk=part===2?.42:.5;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.12);g.gain.setValueAtTime(pk*.9,t+dur*.75);g.gain.linearRampToValueAtTime(0,t+dur+.05);
       o.connect(g).connect(dest);o.start(t);v.start(t);o.stop(t+dur+.1);v.stop(t+dur+.1);}
-      t+=dur;});
-    return t;
+    return t0+(this.TBEATS-from)*b;
   },
+  /* the carolers keep one time: a voice joins at the top of the tune or at its second phrase, so the parts always meet */
+  choirJoin(t){const CYC=(this.TBEATS+4)*this.TB;if(this.c0==null)this.c0=t;
+    const k=Math.floor((t-this.c0)/CYC),base=this.c0+k*CYC;
+    for(const[at,from]of[[base,0],[base+14*this.TB,14],[base+CYC,0]])if(at>=t+.15)return[at,from];
+    return[base+CYC,0];},
   songStop(){this.songOff=true;if(!this.ac)return;const t=this.ac.currentTime;this.sin.gain.setValueAtTime(this.sin.gain.value,t);this.sin.gain.linearRampToValueAtTime(0,t+.15);},
   songReset(){this.songOff=false;if(this.ac){this.sin.gain.cancelScheduledValues(0);this.sin.gain.value=1;}},
   far(gain,pan,cut){const ac=this.ac,lp=ac.createBiquadFilter(),g=ac.createGain(),p=ac.createStereoPanner();
@@ -1183,7 +1194,7 @@ const Snd={ac:null,
       s.connect(bp).connect(am).connect(g).connect(p).connect(this.fx);s.start(t,Math.random()*2);s.stop(t+d+.1);lfo.start(t);lfo.stop(t+d+.1);}},
   /* the carolers far off, singing the tune right at last */
   healed(){const ac=this.ac;if(!ac)return;const pan=(Math.random()-.5)*.8,t=ac.currentTime+.1;
-    for(const[lv,cut]of[[.045,700],[.03,500]]){const g=ac.createGain();g.gain.value=lv;g.connect(this.far(1,pan,cut));this.tune(t,g,0);}},
+    for(const[lv,cut,part]of[[.04,700,0],[.025,600,1],[.03,450,2]]){const g=ac.createGain();g.gain.value=lv;g.connect(this.far(1,pan,cut));this.tune(t,g,0,part);}},
   static(lv){if(this.ac)this.stg.gain.setTargetAtTime(.11*lv,this.ac.currentTime,lv>this.stLv?.08:.03);this.stLv=lv;},
   /* a caroler's voice: humming into s, its distance in g */
   voice(){const ac=this.ac,g=ac.createGain(),s=ac.createGain(),lp=ac.createBiquadFilter(),p=ac.createStereoPanner(),vs=ac.createGain();
@@ -1443,7 +1454,8 @@ function startHouse(){
 }
 
 /* ---------- the levels: the woods (three shrines, two carolers), the meadow (four, three), the barrows (five, four) ---------- */
-const CONE_L=9.5,CONE_A=.5,CONE_C=Math.cos(CONE_A),PATROL=1.2,CHASE=2.15;
+const CONE_L=9.5,CONE_A=.6,CONE_C=Math.cos(CONE_A),NEAR=3,PATROL=1.2,CHASE=4.3;   // chasing, they are faster than you: once seen, you can't outrun them
+const PARTS_=[0,2,1,3];                                              // who sings what: the tune, then the bass, the alto, the fifth
 const Wo={cs:[],lit:[],last:-1,field:null,manNext:0,warned:false,done:false,chimeAt:[]};
 const cellOf=(x,z)=>{const i=Math.round((x+HALF)/STEP),j=Math.round((z+HALF)/STEP);return i<0||j<0||i>=N||j>=N?-1:j*N+i;};
 const cellXZ=k=>[-HALF+(k%N)*STEP,-HALF+((k/N)|0)*STEP];
@@ -1471,7 +1483,7 @@ function startLevel(k,e){
   Wo.chimeAt=w.shrines.map((_,i)=>simT+1+i*1.3);
   Wo.cs=w.routes.map((r,i)=>{const wi=L.route0[i],p=r[wi];return{x:p.x,z:p.z,g:sample(w.H,p.x,p.z),yaw:Math.atan2(r[wi+1].x-p.x,r[wi+1].z-p.z),route:r,wi:(wi+1)%r.length,
     st:'walk',aw:0,lost:0,wait:0,ph:Math.random()*TAU,dir:0,fld:null,fldT:0,v:Wo.cs[i]?.v||null,i};});
-  if(Snd.ac)for(const c of Wo.cs){if(!c.v)c.v=Snd.voice();Snd.hum(c.v,true);}
+  if(Snd.ac)for(const c of Wo.cs){if(!c.v)c.v=Snd.voice();c.v.part=PARTS_[c.i%4];Snd.hum(c.v,true);}
   relean();respawnAt(-1);
   Fg.a=0;Fg.st='away';Wo.manNext=simT+35;
   mode='walk';ctl=true;G.grainT=L.grain;G.coldT=L.cold;G.noise=0;Bk.v=1;fade(0,2.5);
@@ -1520,7 +1532,8 @@ function caught(){
     mode='walk';ctl=true;fade(0,2.5);say(tr(Wo.last<0?'say.wake0':'say.wake'));});
 }
 /* is (px, pz) in a caroler's lantern light? 0 no, 1 at its edge, 2 well inside */
-function inCone(c,px,pz,reach=1){const o=xfp(STAR[0],0,STAR[2],c.x,0,c.z,c.yaw),ex=px-o[0],ez=pz-o[2],dd=Math.hypot(ex,ez);
+function inCone(c,px,pz,reach=1){if(Math.hypot(px-c.x,pz-c.z)<NEAR&&lineFree(c.x,c.z,px,pz,1.3))return 2;   // close by, in the lantern's glow all round them
+  const o=xfp(STAR[0],0,STAR[2],c.x,0,c.z,c.yaw),ex=px-o[0],ez=pz-o[2],dd=Math.hypot(ex,ez);
   const al=ex*Math.sin(c.dir)+ez*Math.cos(c.dir),cs=al/Math.max(dd,.01);
   if(dd>CONE_L*reach-.8||cs<CONE_C||al<.4)return 0;
   if(!lineFree(o[0],o[2],px,pz,1.3))return 0;
@@ -1545,7 +1558,7 @@ function woodsStep(dt,t){
   let near=1e9,close=0;
   for(const c of Wo.cs){
     const dx=S.x-c.x,dz=S.z-c.z,d=Math.hypot(dx,dz);near=Math.min(near,d);
-    if(!c.v&&Snd.ac){c.v=Snd.voice();Snd.hum(c.v,c.st!=='chase');}
+    if(!c.v&&Snd.ac){c.v=Snd.voice();c.v.part=PARTS_[c.i%4];Snd.hum(c.v,c.st!=='chase');}
     c.dir=c.yaw+(c.st==='chase'?0:.3*Math.sin(t*.35+c.ph));
     if(DBG.freeze||mode==='caught'){c.g=sample(w.H,c.x,c.z);continue;}
     const vis=!DBG.blind&&ctl&&mode==='walk'?inCone(c,S.x,S.z,c.st==='chase'?1.4:1):0;
