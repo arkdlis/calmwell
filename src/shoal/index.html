@@ -53,7 +53,7 @@ body.steer #stick{opacity:.4}body.steer #nub{opacity:.75}body.haul #stick,body.h
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   how:'How to play',
-  'how.1':'<b>Sail</b>: drag anywhere and push the way you want to go, or use WASD or the arrow keys. The boat turns with weight and carries on when you let go.',
+  'how.1':'<b>Sail</b>: drag anywhere and push the way you want to go, or use WASD or the arrow keys. The boat turns with weight and carries on when you let go. Push back against the way it goes to brake.',
   'how.2':'There is nothing to win and nothing to lose. Sail between the islands for as long as you like. The sea waits where you left it.',
   'say.touch':'Drag the way you want to go.',
   'say.keys':'WASD or the arrow keys to sail.',
@@ -68,7 +68,7 @@ const tr=Calmwell.i18n({en:{
 },
  pl:{
   how:'Jak grać',
-  'how.1':'<b>Płyń</b>: przeciągnij w dowolnym miejscu w stronę, w którą chcesz płynąć, albo użyj WASD lub strzałek. Łódź skręca ociężale i sunie dalej, gdy puścisz.',
+  'how.1':'<b>Płyń</b>: przeciągnij w dowolnym miejscu w stronę, w którą chcesz płynąć, albo użyj WASD lub strzałek. Łódź skręca ociężale i sunie dalej, gdy puścisz. Pchnij w przeciwną stronę, by zahamować.',
   'how.2':'Nie ma tu nic do wygrania ani do stracenia. Pływaj między wyspami, jak długo chcesz. Morze czeka tam, gdzie je zostawisz.',
   'say.touch':'Przeciągnij w stronę, w którą chcesz płynąć.',
   'say.keys':'Płyń klawiszami WASD albo strzałkami.',
@@ -911,7 +911,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
     const dx=this.fx-S.x,dz=this.fz-S.z,l=Math.hypot(dx,dz)||1,sx=(dx*Math.cos(S.hd)-dz*Math.sin(S.hd))/l;
     return -sx*(.03+.14*this.T);}
 };
-const MAXV=12,ACC=6.2;
+const MAXV=12,ACC=6.2,BRK=6;
 function step(dt,t){
   let ix=0,iy=0;
   if(began){
@@ -923,12 +923,14 @@ function step(dt,t){
   const wx=-ix,wz=iy,mag=Math.min(1,Math.hypot(wx,wz));    // screen right is world -x, screen up is world +z
   const fx=Math.sin(S.hd),fz=Math.cos(S.hd);
   let vf=S.vx*fx+S.vz*fz,vs=S.vx*fz-S.vz*fx;
-  let tw=0,thrust=0;
+  let tw=0,thrust=0,brk=0;
   if(mag>.08){
     let da=Math.atan2(wx,wz)-S.hd;da=Math.atan2(Math.sin(da),Math.cos(da));
     const wmax=.8+.09*Math.min(Math.abs(vf),MAXV);
-    tw=clamp(da*2.4,-wmax,wmax)*Math.min(1,mag*1.6);
-    thrust=ACC*mag*clamp(.25+.75*Math.cos(da),.15,1);         // full push only once it points the way you want
+    brk=sm(1.75,2.4,Math.abs(da))*sm(.4,1.5,vf);             // pushing back against the way she goes brakes; nearly still, she turns round
+    tw=clamp(da*2.4,-wmax,wmax)*Math.min(1,mag*1.6)*(1-brk);
+    thrust=ACC*mag*clamp(.25+.75*Math.cos(da),.15,1)*(1-brk);   // full push only once it points the way you want
+    vf=Math.max(0,vf-BRK*Math.min(1,mag*1.4)*brk*dt);
   }
   S.w+=(tw-S.w)*Math.min(1,dt*2.6);                          // turning has weight
   S.hd+=S.w*dt;
@@ -956,10 +958,11 @@ function step(dt,t){
   if(S.spd>.3)moved=true;
   /* the lean into turns, the bow lifting with speed, and a gentle bob */
   S.roll+=((still?0:clamp(-S.w*vf*.045,-.3,.3)+Fish.roll())-S.roll)*Math.min(1,dt*3);
-  S.pitch+=(-.05*sm(1,MAXV,vf)-.04*thrust/ACC*(1-sm(4,10,vf))-S.pitch)*Math.min(1,dt*2);
+  S.pitch+=(-.05*sm(1,MAXV,vf)-.04*thrust/ACC*(1-sm(4,10,vf))+.05*brk*sm(0,6,vf)-S.pitch)*Math.min(1,dt*2);
   /* the wake: rings left along the way, which spread and cross into a V behind; when still, small rings as she bobs */
   wkT-=dt;bobT-=dt;
-  if(S.spd>.8&&wkT<=0){wkT=.11;const sx=S.x-nfx*2.8,sz=S.z-nfz*2.8;emit(sx,sz,(still?.55:1)*Math.min(1,S.spd/7)*.55,t);}
+  if(brk>.3&&vf>1.5&&wkT<=0){wkT=.09;emit(S.x+nfx*2.2,S.z+nfz*2.2,.3*brk*Math.min(1,vf/6),t);}   // braking, the bow pushes up a ring
+  else if(S.spd>.8&&wkT<=0){wkT=.11;const sx=S.x-nfx*2.8,sz=S.z-nfz*2.8;emit(sx,sz,(still?.55:1)*Math.min(1,S.spd/7)*.55,t);}
   else if(S.spd<=.8&&bobT<=0){bobT=1.6+Math.random();emit(S.x+(Math.random()-.5),S.z+(Math.random()-.5),.12,t);}
   /* the camera: fixed angle and heading, following the boat, a little ahead of it */
   let lx=S.x+S.vx*.35,lz=S.z+S.vz*.35;

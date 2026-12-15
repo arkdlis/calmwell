@@ -44,7 +44,7 @@ Events are not earned or triggered: they come to anyone who is sailing. Later, e
 
 | Action | Touch | Mouse and keys |
 | --- | --- | --- |
-| Sail | A floating stick where the finger lands, as in Soar. Push the way you want to go | Drag the same way, or WASD / arrows |
+| Sail | A floating stick where the finger lands, as in Soar. Push the way you want to go; push back against the way she goes to brake (the bow dips and pushes up a ring), and once nearly still she turns round | Drag the same way, or WASD / arrows |
 | Fish | Come to rest near a rise (rings where mist has lifted, now and then on open water); the crane swings out and drops the hook. Sail off to reel it back in | The same |
 | Fight | Hold anywhere to reel while the fish rests; let go while it runs | Space (or any sailing key) held to reel |
 
