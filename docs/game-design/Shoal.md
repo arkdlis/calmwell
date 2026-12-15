@@ -116,6 +116,7 @@ The fish hangs level from the crane for a few seconds, turning, drawn plumper th
 
 - An endless sea, generated as you go: clusters of islets with rocks, a few trees, small huts on stilts and jetties, with stretches of open water between to build up speed.
 - Regions differ gently (tight channels, scattered stacks, wide open), blending into each other.
+- Most islands are low, a few metres of rock behind the beach, so they don't block the view. Now and then one stands taller, seldom a big one, and in places a tall stack rises.
 - Lighthouses stand on points of land at the water's edge, never two close together. They are short enough to stay in view as you pass. Their two beams turn as short shafts of light through the haze, seen from the side and in the water, so one can be followed before it is in view. A beam fades as it points at you, so it never flashes the screen; the lamp flares instead.
 - Hut windows are lit.
 - It is the same sea each visit: where you left it is where you start.
