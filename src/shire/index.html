@@ -1043,9 +1043,9 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParamet
 const stex=gl.createTexture();
 let W,H_,D,px,sw,sh;
 function resize(){
-  W=innerWidth;H_=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H_=innerHeight;const d=devicePixelRatio||1;
   cv.width=Math.round(W*d);cv.height=Math.round(H_*d);px=cv.width/W;
-  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H_)/300)));
+  D=Calmwell.grid('medium').D;cv.style.imageRendering='pixelated';
   sw=Math.ceil(W/D);sh=Math.ceil(H_/D);
   gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw*SS,sh*SS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,sw*SS,sh*SS);
@@ -1826,7 +1826,7 @@ addEventListener('keyup',e=>{const k=KEY[e.code];if(k)keys.delete(k);});
 addEventListener('blur',()=>keys.clear());
 
 /* ---------- shared UI ---------- */
-Calmwell.menu($('#cog'),{hap:Hap});                                  // one night, one sitting: nothing is saved
+Calmwell.menu($('#cog'),{hap:Hap,pixel:'medium',onPixel:resize});                                  // one night, one sitting: nothing is saved
 Calmwell.panel($('#howB'),$('#how'));
 Calmwell.homeTitle($('#brand'));
 const touch=matchMedia('(pointer:coarse)').matches;

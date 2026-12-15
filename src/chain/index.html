@@ -696,9 +696,9 @@ function step(t){
 
 /* ---------- layout changes: refit, or dissolve to a fresh board ---------- */
 function resize(){
-  W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;const d=devicePixelRatio||1;
   cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
-  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
+  D=Calmwell.grid().D;cv.style.imageRendering='pixelated';
   sw=Math.ceil(W/D);sh=Math.ceil(H/D);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,sceneTex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);

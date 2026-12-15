@@ -36,7 +36,13 @@
               with open.isOpen(). Options are listed above menu().
               Calmwell.line(el, options?) -> say(text, {keep}?) for a page's message line: full 4 s, dimmed 4 s, hidden.
               keep: a goal or turn state, stays full until the next line, say.release() or say.clear().
-              Calmwell.homeTitle(link, beforeLeave?) makes the HUD's game title lead back to the intro. */
+              Calmwell.homeTitle(link, beforeLeave?) makes the HUD's game title lead back to the intro.
+   Pixels     Calmwell.grid(level?) -> {D, dev, level}: the dither cell in CSS px and in screen px. Set per device, not per
+              window: a number of rows along the screen's short side for each level (coarse, medium, fine), in whole
+              screen pixels, never under 2 CSS px; turning the screen or a browser toolbar leaves it alone. level is the
+              page's default (medium without one); the player's pick from the menu (settings.pixel[game]: S fine,
+              M medium, L coarse) comes first, and ?pixel=coarse|medium|fine (or s|m|l) in the URL above both, for testing. Draw the WebGL canvas at the real
+              devicePixelRatio, with image-rendering: pixelated. */
 (() => {
 const PREFIX = 'calmwell:';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -64,6 +70,7 @@ const DEFAULTS = {
   effects: 1,      // 0..1, every sound you trigger
   muted: false,
   hap: true,       // vibration on supporting phones
+  pixel: {},      // game -> coarse | medium | fine, the player's pick where a game offers it
   lang: (navigator.language || '').toLowerCase().startsWith('pl') ? 'pl' : 'en'
 };
 /* the single `volume` of earlier versions becomes both volumes */
@@ -73,6 +80,7 @@ function stored() {
   return s;
 }
 const settings = Object.assign({}, DEFAULTS, stored());
+const gameId = () => document.body?.dataset.game || '';
 const subs = new Set();
 const emit = () => subs.forEach(fn => { try { fn(settings); } catch (e) { console.warn(e); } });
 function set(patch) { Object.assign(settings, patch); write(PREFIX + 'settings', settings); emit(); }
@@ -90,12 +98,27 @@ function resetAll() {
   return n;
 }
 
+/* ---------- the dither grid ---------- */
+const ROWS = { coarse: 260, medium: 320, fine: 400 }, SML = { fine: 'S', medium: 'M', coarse: 'L' };
+const PIXEL_URL = (() => { try { const p = (new URLSearchParams(location.search).get('pixel') || '').toLowerCase(), a = { s: 'fine', m: 'medium', l: 'coarse' }[p] || p; return ROWS[a] ? a : null; } catch (e) { return null; } })();
+function pixelLevel(level) {
+  const l = PIXEL_URL || (settings.pixel || {})[gameId()] || level;
+  return ROWS[l] ? l : 'medium';
+}
+function grid(level) {
+  level = pixelLevel(level);
+  const r = devicePixelRatio || 1, short = Math.min(screen.width, screen.height) * r;
+  const dev = Math.max(Math.ceil(2 * r - .01), Math.round(short / ROWS[level]));
+  return { D: dev / r, dev, level };
+}
+
 /* ---------- i18n ---------- */
 /* shared strings; pages add theirs on top. Keys: game.<id>.name|kind|desc is the one source for the launcher and each intro. */
 const COMMON = { en: {
   begin: 'Begin', how: 'How to play', close: 'Close', done: 'Done', back: 'Back to launcher',
   sound: 'Sound', muted: 'Muted', hap: 'Haptics', noHap: 'No haptics', soundTitle: 'Sound on or off', hapTitle: 'Vibration feedback',
   settings: 'Settings', effects: 'Effects', ambient: 'Ambient', language: 'Language',
+  pixels: 'Pixel size', coarse: 'Coarse', medium: 'Medium', fine: 'Fine',
   resetAll: 'Reset saved progress', resetNote: 'Deletes progress and settings for every Calmwell game on this device.',
   resetDone: 'Done. Every game starts fresh.', resetNone: 'Nothing was saved yet.',
   reset: 'Reset progress', resetConfirm: 'Tap again to reset', exitTitle: 'Back to the intro screen',
@@ -141,6 +164,7 @@ const COMMON_PL = {
   begin: 'Zacznij', how: 'Jak grać', close: 'Zamknij', done: 'Gotowe', back: 'Wróć do listy gier',
   sound: 'Dźwięk', muted: 'Wyciszono', hap: 'Wibracje', noHap: 'Bez wibracji', soundTitle: 'Włącz lub wyłącz dźwięk', hapTitle: 'Wibracje przy dotyku',
   settings: 'Ustawienia', effects: 'Efekty', ambient: 'Tło', language: 'Język',
+  pixels: 'Rozmiar pikseli', coarse: 'Grube', medium: 'Średnie', fine: 'Drobne',
   resetAll: 'Zresetuj zapisany postęp', resetNote: 'Usuwa postęp i ustawienia wszystkich gier Calmwell na tym urządzeniu.',
   resetDone: 'Gotowe. Wszystkie gry zaczną od nowa.', resetNone: 'Nic jeszcze nie zapisano.',
   reset: 'Zresetuj postęp', resetConfirm: 'Stuknij jeszcze raz', exitTitle: 'Wróć do ekranu startowego',
@@ -376,14 +400,16 @@ const ICON = {
   hap: svg('<path d="M7 3h6v14H7zM4 7v6M1.5 8.5v3M16 7v6M18.5 8.5v3"/>'),
   noHap: svg('<path d="M7 3h6v14H7zM3 17 17 3"/>')
 };
-/* Order: haptics, sound, volumes, language, reset. Options:
+/* Order: haptics, sound, volumes, language, pixels, reset. Options:
    app: this game's save; "Reset progress" shows once it exists, and the second tap clears it and reloads.
    Leave it out when the game saves nothing.
    reset: replaces clearing the whole save (a game that keeps some options). all: true = reset everything (launcher).
    hap: the page's haptics object, with .on, .ok() and .go(pattern); without one the toggle follows navigator.vibrate.
    onMute(muted): now and on every change. onToggle(open): the menu opened or closed.
+   pixel: this page's default pixel level; shows the S / M / L choice (fine, medium, coarse), kept per game.
+   onPixel(): the pixel level changed (here or in another tab); re-lay out with Calmwell.grid().
    onTouch(): a sound control was used (a chance to start audio). onPreview(): the effects slider was let go. */
-function menu(btn, { app, reset: custom, all, hap, onMute, onToggle, onTouch, onPreview } = {}) {
+function menu(btn, { app, reset: custom, all, hap, pixel, onMute, onToggle, onTouch, onPreview, onPixel } = {}) {
   const T = sharedT();
   const el = (tag, cls, parent) => { const n = document.createElement(tag); if (cls) n.className = cls; parent?.append(n); return n; };
   const back = el('div', 'cw-back', document.body), box = el('div', 'cw-menu', document.body);
@@ -404,6 +430,10 @@ function menu(btn, { app, reset: custom, all, hap, onMute, onToggle, onTouch, on
   });
   const langLab = el('div', 'cw-lab', box), langs = el('div', 'cw-langs', box);
   const langB = ['en', 'pl'].map(l => { const b = button(langs, () => set({ lang: l })); b.textContent = l.toUpperCase(); b.dataset.lang = l; return b; });
+  const pixLab = el('div', 'cw-lab', box), pixels = el('div', 'cw-pixels', box);
+  const pixB = ['fine', 'medium', 'coarse'].map(l => { const b = button(pixels, () => set({ pixel: { ...settings.pixel, [gameId()]: l } })); b.dataset.level = l; b.textContent = SML[l]; return b; });
+  pixLab.hidden = pixels.hidden = !pixel;
+  let level = pixelLevel(pixel);
   const resetB = button(box), note = el('p', 'cw-note', box);
   note.hidden = !all;
 
@@ -424,6 +454,11 @@ function menu(btn, { app, reset: custom, all, hap, onMute, onToggle, onTouch, on
     for (const v of vols) { v.name.textContent = T(v.key); v.r.value = Math.round(settings[v.key] * 100); v.out.textContent = v.r.value + '%'; }
     langLab.textContent = T('language');
     for (const b of langB) b.setAttribute('aria-pressed', String(b.dataset.lang === settings.lang));
+    if (pixel) {
+      pixLab.textContent = T('pixels');
+      for (const b of pixB) { b.title = T(b.dataset.level); b.setAttribute('aria-pressed', String(b.dataset.level === pixelLevel(pixel))); }
+      if (pixelLevel(pixel) !== level) { level = pixelLevel(pixel); onPixel?.(); }
+    }
     resetB.textContent = label(); note.textContent = T(msg);
     btn.title = T('settings'); btn.setAttribute('aria-label', T('settings')); box.setAttribute('aria-label', T('settings'));
     onMute?.(settings.muted);
@@ -491,5 +526,5 @@ function line(el, { dim = .45, swap = 350, settle = 0 } = {}) {
   return say;
 }
 
-window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, menu, homeTitle, panel, outside, line };
+window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, grid, menu, homeTitle, panel, outside, line };
 })();

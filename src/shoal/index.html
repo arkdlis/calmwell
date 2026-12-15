@@ -419,9 +419,9 @@ function target(w,h,filter){
 const MAIN=target(0,0,gl.LINEAR),REFL=target(0,0,gl.LINEAR);   // the scene; the water's mirror, at the grid's own size
 let W,H_,D,px,sw,sh;
 function resize(){                       // re-lay out only; never lose the player's state here
-  W=innerWidth;H_=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H_=innerHeight;const d=devicePixelRatio||1;
   cv.width=Math.round(W*d);cv.height=Math.round(H_*d);px=cv.width/W;
-  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H_)/300)));
+  D=Calmwell.grid('fine').D;cv.style.imageRendering='pixelated';
   sw=Math.ceil(W/D);sh=Math.ceil(H_/D);
   MAIN.size(sw*SS,sh*SS);REFL.size(sw,sh);
 }
@@ -1464,7 +1464,7 @@ addEventListener('keyup',e=>{const k=KEY[e.code];if(k)keys.delete(k);});
 addEventListener('blur',()=>keys.clear());
 
 /* ---------- shared UI ---------- */
-Calmwell.menu($('#cog'),{app:'shoal',hap:Hap});
+Calmwell.menu($('#cog'),{app:'shoal',hap:Hap,pixel:'fine',onPixel:resize});
 Calmwell.panel($('#howB'),$('#how'));
 Calmwell.homeTitle($('#brand'),()=>{if(began)keep();});
 const touch=matchMedia('(pointer:coarse)').matches;

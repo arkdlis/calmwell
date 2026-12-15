@@ -154,6 +154,7 @@ You can wade the river, but not the pools.
 - The Calmwell ordered dither over low-resolution 3D, with smooth untextured surfaces.
 - The sea is a centrepiece: the low sun reflected on it, gentle waves done in the shader with flat geometry.
 - The scene is drawn at twice the dither grid and averaged before dithering, so edges hold still when you turn.
+- Medium pixels by default: the dots hide the low-poly edges and read as painterly, where coarse is too crude. Pixel size S / M / L is in the settings menu.
 - Still pools sit at one shared height and mirror the sky, the low sun, the stars, the glyphs and the ruins and banks around them. They favour the bright sky low down, so they never read as dark puddles.
 - The violet of the braziers is a fire ramp of its own, like the glyphs' ember: it reads the same at any hour.
 - Sea and wind stay well under the glyph voices.

@@ -987,7 +987,7 @@ void main(){vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);ivec2 ci=ivec2(f
   o=vec4(texelFetch(scene,clamp(ci,ivec2(0),sres-1),0).rgb,1);}`;
 
 /* ---------- GL ---------- */
-const D=3;
+let D=3;
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
 let P1,P2,U1={},U2={},tex,fbo,SW=1,SH=1,W=innerWidth,H=innerHeight,lay={cl:[0,0],mc:[0,0],ms:100};
 function prog(fs,names,U){const p=gl.createProgram();
@@ -1002,7 +1002,8 @@ function resize(){
   lay.mc=wide?[W*.66,H*.53]:[W*.5,H*.44];
   lay.ms=wide?Math.min(W*.25,H*.32):Math.min(W*.4,H*.24);
   if(!gl)return;
-  const d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*d);cv.height=Math.round(H*d);
+  D=Calmwell.grid('fine').D;cv.style.imageRendering='pixelated';
+  const d=devicePixelRatio||1;cv.width=Math.round(W*d);cv.height=Math.round(H*d);
   SW=Math.ceil(W/D);SH=Math.ceil(H/D);
   gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,SW,SH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 }

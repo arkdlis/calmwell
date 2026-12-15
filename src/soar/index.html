@@ -245,9 +245,9 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameter
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 let W,H,D,px,sw,sh;
 function resize(){                       // re-lay out only; never lose the player's state here
-  W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;const d=devicePixelRatio||1;
   cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
-  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
+  D=Calmwell.grid('medium').D;cv.style.imageRendering='pixelated';
   sw=Math.ceil(W/D);sh=Math.ceil(H/D);
   gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,sw,sh);
@@ -724,7 +724,7 @@ const comboEl=$('#combo');
 const showCount=()=>{$('#cntT').textContent=tr('best',{n:store.combo});
   if(cLinks)$('#comboT').textContent=tr('combo',{p:cPts,n:cLinks});comboEl.classList.toggle('on',cLinks>0);};
 const showStats=()=>{$('#stats').textContent=store.combo?tr('stats',{n:store.combo}):'';};
-Calmwell.menu($('#cog'),{app:'soar',hap:Hap});
+Calmwell.menu($('#cog'),{app:'soar',hap:Hap,pixel:'medium',onPixel:resize});
 Calmwell.panel($('#howB'),$('#how'));
 Calmwell.homeTitle($('#brand'));
 showStats();showCount();

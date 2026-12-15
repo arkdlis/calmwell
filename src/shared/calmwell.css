@@ -46,9 +46,10 @@ button.gear{flex:none;width:36px;height:36px;padding:0}
 .cw-menu .cw-lab{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.24em;text-transform:uppercase}
 .cw-menu output{color:var(--rule);font-variant-numeric:tabular-nums}
 .cw-menu input[type=range]{width:100%;height:28px}
-.cw-langs{display:flex;gap:8px}
+.cw-langs,.cw-pixels{display:flex;gap:8px}
 .cw-note{font-size:12px;letter-spacing:.04em;line-height:1.6;color:var(--rule)}
 .cw-note[hidden]{display:none}
+.cw-menu .cw-lab[hidden],.cw-pixels[hidden]{display:none}
 
 /* sliders: a hairline track and a small square thumb */
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}

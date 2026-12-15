@@ -741,9 +741,9 @@ function upload(){
   dirty=false;
 }
 function resize(){
-  W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;const d=devicePixelRatio||1;
   cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
-  D=Math.max(2,Math.min(4,Math.round(Math.min(W,H)/300)));
+  D=Calmwell.grid().D;cv.style.imageRendering='pixelated';
   geometry();
   pad.x=clamp(pad.x,PW/2,cols-PW/2);
   for(const b of balls)b.x=clamp(b.x,rB,cols-rB);

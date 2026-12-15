@@ -70,7 +70,7 @@ When a chain of two or more ends, its total shows large above the wing beats ("C
 
 ## Look
 
-Low-resolution 3D with the Calmwell ordered dither, in a narrow sundown palette: night, ember, amber glow and cream for sky and stone, plum and rose for the ruins and wind streams. A vignette, faint grain, drifting dust motes and distance haze finish it.
+Low-resolution 3D with the Calmwell ordered dither, in a narrow sundown palette: night, ember, amber glow and cream for sky and stone, plum and rose for the ruins and wind streams. A vignette, faint grain, drifting dust motes and distance haze finish it. Medium pixels by default, so the low-poly canyon reads as painterly; pixel size S / M / L is in the settings menu.
 
 The sun is the centrepiece. It sits low and slightly right of the canyon's heading, so it is near the middle of the view without being dead centre: it hides behind the walls when you fly low and reappears as you climb. The land is lit from a higher angle further right than the visible sun, a deliberate cheat so that not everything is backlit. Long bands of cloud drift low over the horizon, fiery toward the sun and plum away from it, with a few stars above.
 

@@ -199,7 +199,7 @@ At your door the screen goes dark. Two pages: you come in, the stove, the plate,
 
 ## Look
 
-Shore's engine and dither, with a palette of its own: four ramps instead of an archetype pair.
+Shore's engine and dither, medium pixels by default as there (pixel size S / M / L in the settings menu), with a palette of its own: four ramps instead of an archetype pair.
 
 | Ramp | Use |
 | --- | --- |

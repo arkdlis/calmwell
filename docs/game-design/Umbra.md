@@ -109,7 +109,8 @@ When the horizon is full, the next bar starts the **finale**, in two parts.
 - **Sky first:** most of the screen is sky: dark night and plum, dense faint stars, a thin line of the sun's last fire on the horizon. No clouds.
 - **Desert:** separate rounded dunes with real relief, low along the path and tall to the sides. Drifting sand in the air and haze in the distance.
 - **Ruins:** columns, fallen blocks and the odd arch beside the path, with rarer rocks, standing-stone rings and half-buried walls further out.
-- **Two layers:** the landscape is dithered on a coarse grid in the Calmwell palette. Stars, threads and pulses are drawn sharp on top, with dithered halos so they still belong.
+- **Fine pixels** by default; pixel size S / M / L is in the settings menu.
+- **Two layers:** the landscape is dithered on the pixel grid in the Calmwell palette. Stars, threads and pulses are drawn sharp on top, with dithered halos so they still belong.
 - Forward-moving detail stays calm (no sand ripples, cloud strips or long diagonal ridges), because it shimmers under the dither.
 
 ## Sound
@@ -124,7 +125,7 @@ When the horizon is full, the next bar starts the **finale**, in two parts.
 
 - Designed for tablets first. Phones get larger stars, a wider pickup radius and fewer stars on screen.
 - Light haptic taps on each star, a double tap on letting go, a firmer one on a snap.
-- English and Polish. Sound, volume, haptics and language are in the shared settings menu.
+- English and Polish. Sound, volume, haptics, language and pixel size are in the shared settings menu.
 - Nothing is saved.
 - **Reduced motion:** no lean, no star wobble or drift, no sky rotation (trails just grow and fade), gentler flashes and lights. Forward travel remains.
 

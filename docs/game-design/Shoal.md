@@ -126,6 +126,7 @@ The fish hangs level from the crane for a few seconds, turning, drawn plumper th
 ## Look
 
 - The Calmwell ordered dither over low-resolution 3D, smooth untextured surfaces.
+- Fine pixels by default: at coarse the water and the moon's reflection turn blurry and messy. Pixel size S / M / L is in the settings menu.
 - The sky and light follow Shore's Drowned court at its third sunset step, late twilight: rose light, plum shade, violet high up. Saturated and light, clearly night, never murky. Not too blue: the mist is a warm lavender, the water's own colour plum.
 - The sky in the water must read as sky: slow clouds lit rose on their sunset side with plum bellies, stars in the gaps, and a thin moon low toward the afterglow. It holds still on screen while the sea passes, and the wake breaks it up.
 - Clean water is far more reflective than real water would be at this angle: sky, islands, huts, lamps and boat show clearly.

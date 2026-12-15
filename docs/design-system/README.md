@@ -37,7 +37,7 @@ Featured games first, in launcher order, then the rest.
 No build step: a game is one `src/<id>/index.html` with inline CSS and JS (split into local scripts if it grows large, as Loom does).
 
 1. **Copy the closest game.** [`sweeper`](../../src/sweeper/index.html) or [`threads`](../../src/threads/index.html) for a flat board, [`soar`](../../src/soar/index.html) or [`umbra`](../../src/umbra/index.html) for a 3D scene. Keep the shell: the font link, the three shared files, `<body data-game="<id>">`, `#hud`, `#intro`, `#line`, `#nogl`, and the `Hap` (haptics) object, which each page carries itself.
-2. **Wire the shared parts:** `Calmwell.i18n`, `Calmwell.load` / `save`, `Calmwell.menu(gear, {app: '<id>', hap: Hap})`, `Calmwell.homeTitle(brand)`, `Calmwell.line(lineEl)` for messages, and `Calmwell.panel` if there is a How to play sheet. Begin adds `gone` to `#intro` and `on` to `#hud`.
+2. **Wire the shared parts:** `Calmwell.i18n`, `Calmwell.load` / `save`, `Calmwell.menu(gear, {app: '<id>', hap: Hap})` (a 3D game adds `pixel: '<level>', onPixel: resize`), `Calmwell.grid(level)` for the dither cell, `Calmwell.homeTitle(brand)`, `Calmwell.line(lineEl)` for messages, and `Calmwell.panel` if there is a How to play sheet. Begin adds `gone` to `#intro` and `on` to `#hud`.
 3. **Name it** in `COMMON` in `calmwell.js`: `game.<id>.name`, `.kind` and `.desc`, in English and Polish. Kinds so far: Practice, Music, Puzzles, Experience. The launcher category follows the kind (Practice and Experience share Experiences).
 4. **Add it to the launcher** (`src/index.html`): its id in its kind's category in `CATS` (and in Featured if it's curated), an entry in `GAMES` (`id`, preview number `m`, `zoom` for scene-like previews, `path`), a tile icon in `GLYPH[m]`, and a preview shader `m<m>()` with its branch in `motif()`.
 5. **Write its design doc** in `docs/game-design/<Game>.md` and add it to the table above.
@@ -92,11 +92,13 @@ If the screen or a button already shows it (a muted icon, a filled dot, a new bo
 
 ## Look
 
-**Ordered dither is the core of the identity.** The scene is a WebGL2 shader drawn on a coarse pixel grid (2 to 4 CSS px) with a 4×4 Bayer matrix, about 28 levels per channel, faint grain and a vignette. Reveals and transitions dissolve through the same dither. The usual ground is a slow, warped fog of `night`, `ember` and `glow` over near-black. Dark only.
+**Ordered dither is the core of the identity.** The scene is a WebGL2 shader drawn on a coarse pixel grid with a 4×4 Bayer matrix, about 28 levels per channel, faint grain and a vignette. Reveals and transitions dissolve through the same dither. The usual ground is a slow, warped fog of `night`, `ember` and `glow` over near-black. Dark only.
 
 Text and fine detail (clue numbers, notes, stars) may be drawn sharp on top, often on a second canvas.
 
-**3D scenes** (Soar, Umbra, Shore, Shoal, Shire) render the world into the coarse grid and map its brightness through a palette ramp (night, plum or ember, glow, cream; Shore has a pair of ramps for each island archetype, plus fixed ember and violet ramps for glyphs and fire; Shire leaves the warm palette for sepia, olive and frost, with candlelight the only warm colour) with fewer, more visible dither steps. The shell around them is the same.
+**The pixel grid is set per device, not per window.** Its cells are sized so a level gives about the same number of rows along the screen's short side on any device: **coarse** about 260, **medium** about 320, **fine** about 400. Cells are whole screen pixels and never under 2 CSS px, so on phones the levels meet at 2 px. Rotating the screen or a browser toolbar doesn't change it. The level is part of a page's art: the launcher uses fine, the 2D games medium; the 3D games pick their own and offer **Pixel size S / M / L** (fine, medium, coarse) in the settings menu, remembered per game. `?pixel=coarse|medium|fine` (or `s|m|l`) in the URL overrides it on any page, for testing. `Calmwell.grid()` gives the cell.
+
+**3D scenes** (Soar, Umbra, Shore, Shoal, Shire) render the world into the grid and map its brightness through a palette ramp (night, plum or ember, glow, cream; Shore has a pair of ramps for each island archetype, plus fixed ember and violet ramps for glyphs and fire; Shire leaves the warm palette for sepia, olive and frost, with candlelight the only warm colour) with fewer, more visible dither steps. Medium suits the low-poly, untextured worlds of Shore, Soar and Shire, where the dots read as painterly and hide the geometry (coarse is too crude); fine suits Shoal's water and Umbra's sky. The shell around them is the same.
 
 The launcher logo is the mark: the same fog gathered into a round, slowly breathing field on a dark ground. It lives in the shader in `src/index.html`.
 
@@ -129,7 +131,7 @@ IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and control
 - **Launcher:** logo intro, then a line of categories (Featured, Music, Puzzles, Experiences) and the tile row of the current one, over a living preview, with kind, name, description and Enter. Browsing runs through all categories as one loop; from Featured the kind links to the game's own category. It remembers the last game and category.
 - **Game intro:** kind, name, description, Begin, and saved stats if there are any. Rules go in a How to play sheet; very short ones can sit inline. Over a busy scene, darken the scene behind the text so it reads.
 - **Top bar:** back to the launcher, game title (returns to the game's intro), counters, a few game buttons, settings. Back and settings show on the intro too.
-- **Settings menu** (shared): haptics, sound, effects and ambient volume, language, reset progress. Don't duplicate these in the bar.
+- **Settings menu** (shared): haptics, sound, effects and ambient volume, language, pixel size (3D games), reset progress. Don't duplicate these in the bar.
 - **Play area** centred and fitted between the bar and a short message line at the bottom. Fit, don't scroll.
 - **Message line** (`Calmwell.line`): full for 4 s, dimmed for 4 s, then gone. Only a goal or turn state stays until it no longer applies (the game passes `keep`).
 - **Popups and menus:** a tap outside closes one, and so does pressing the button that opened it, where the popup leaves it uncovered.
@@ -157,8 +159,8 @@ Breath is a practice rather than a game and has its own layout, using only `calm
 - Pointer Events for all input, comfortable touch targets, no hover-only features. Mouse and keys are extras. A first-person game captures the mouse pointer on a click, and Esc or a right click frees it.
 - Holding (about 360 ms) can be a second action, with a visible button as the alternative.
 - No page zooms: pinch and double tap are off everywhere (shared CSS and JS), so text and targets must be big enough as they are.
-- Respect safe areas, block browser gestures over the play area, cap device pixel ratio at 2.
-- Render the scene at the dither grid, not at full resolution.
+- Respect safe areas and block browser gestures over the play area.
+- Render the scene at the dither grid, not at full resolution, then enlarge it onto a WebGL canvas at the real device pixel ratio with `image-rendering: pixelated`, so every cell covers whole screen pixels. Sharp overlays may cap the ratio at 2.
 - Check tablets in both orientations, then narrow (360 px) and short (landscape) phone screens. Resize and rotation keep the player's state.
 - Pause and silence when the page is hidden.
 - Haptics are subtle and follow the shared setting.
