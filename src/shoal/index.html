@@ -104,6 +104,12 @@ float Hg(vec2 p){float x=p.x,z=p.y;
 }`;
 const mul32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 function grad(x,z){const e=.7;return[(H(x+e,z)-H(x-e,z))/(2*e),(H(x,z+e)-H(x,z-e))/(2*e)];}
+/* the ink: night ink lying in wide drifts over parts of the sea, none near the start. 1 in a drift, 0 in clean water. The shader's copy
+   (inkF in FS_WATER) adds wisps along the edges */
+function inkF(x,z){
+  const a=.7*vn(x*.0048+13.1,z*.0048+41.7)+.3*vn((x*.6-z*.8)*.018+5.3,(x*.8+z*.6)*.018+8.9);
+  return sm(.52,.545,a)*sm(90,170,Math.hypot(x,z));
+}
 
 /* ---------- picture. Every pass writes brightness, how far toward the plum ramp, how far toward the night-blue ramp, and in alpha
    how far toward the warm ember ramp (windows, the lantern, the lighthouses). The compositor maps them through the palette with the dither ---------- */
@@ -208,9 +214,25 @@ void main(){
 /* the water: a mirror, far brighter than real water at this angle. Gentle ripples in the shader on flat water; the wake breaks the picture up,
    then it settles. Shallows show over the sand, with a lapping edge */
 const NW=44;
+const NR=8;
 const FS_WATER=SKYF+`
-uniform sampler2D refl;uniform vec2 rres;uniform vec4 WK[${NW}];uniform vec4 LAN;uniform float wkA;
+uniform sampler2D refl,inkM;uniform vec2 rres;uniform vec4 WK[${NW}];uniform vec4 RP[${NR}];uniform vec4 LAN;uniform float wkA,inkS;
 in vec3 vP;in vec3 vN;flat in float vM;out vec4 o;
+float inkF(vec2 p){
+  float a=.7*vn(p*.0048+vec2(13.1,41.7))+.3*vn(vec2(p.x*.6-p.y*.8,p.x*.8+p.y*.6)*.018+vec2(5.3,8.9));
+  a+=.03*(n2(p*.09)-.5)+.014*(n2(p*.33+vec2(time*.03,0.))-.5);     // wisps along the edge
+  return sm(.52,.545,a)*sm(90.,170.,length(p));
+}
+/* where a patch of ink has been cleared, something rises: small rings, two at a time, again and again */
+vec3 rises(vec2 p){
+  vec2 g=vec2(0);float l=0.;
+  for(int i=0;i<${NR};i++){vec4 r=RP[i];if(r.w<=0.)continue;
+    vec2 d=p-r.xy;float rr=length(d);if(rr>9.)continue;
+    for(int k=0;k<2;k++){float age=mod(time-r.z-float(k)*.45,3.1);
+      float R=.3+1.7*age,x=(rr-R)/.3,a=r.w*exp(-age*.8);g+=d/max(rr,1e-3)*(-x*exp(-x*x))*a*.3;l+=exp(-x*x)*a*(.45-.15*float(k));}
+  }
+  return vec3(g,l);
+}
 vec3 wake(vec2 p){
   vec2 g=vec2(0);float foam=0.;
   for(int i=0;i<${NW};i++){vec4 w=WK[i];if(w.w<=0.)continue;
@@ -227,14 +249,21 @@ void main(){
   vec3 dv=vP-eye;float dist=length(dv);vec2 p=vP.xz;float t=time;
   vec2 g=.014*vec2(sin(p.x*.31+t*.7)+sin(p.x*.13+p.y*.21-t*.5),sin(p.y*.27+t*.6)+sin(p.y*.11-p.x*.19+t*.45));   // a slow swell, kept low so the mirror reads
   g+=.03*(vec2(n2(p*.6+vec2(t*.15,0.)),n2(p*.6+vec2(5.3,1.1-t*.12)))-.5);
-  vec3 wk=wake(p);g+=wk.xy;
+  /* the ink: what the boat has cleared, its edge slowly swirling. In ink the water is matte and heavy: hardly any picture, smaller ripples */
+  vec2 sw=(vec2(n2(p*.28+vec2(t*.05,0.)),n2(p*.28+vec2(4.1,t*.04)))-.5)*2.4;
+  float ink=inkF(p)*(1.-sm(.3,.8,texture(inkM,(p+sw)/inkS).r));
+  vec3 wk=wake(p),rs=rises(p);g+=(1.-.6*ink)*(wk.xy+rs.xy);g*=1.-.45*ink;
   float gm=length(g);if(gm>.3)g*=.3/gm;
   float h=Hg(p),sh=sm(-2.95,-.2,h);
   vec4 R=texture(refl,gl_FragCoord.xy/rres+g*vec2(.55,.8));
-  float fr=.86*(1.-.4*sh);
+  float fr=.86*(1.-.4*sh)*(1.-.97*ink);
   vec4 base=mix(vec4(.14,.6,.5,0.),vec4(.36,.3,.22,0.),sh);  // deep water; sand in the shallows
+  base=mix(base,vec4(.2+.025*(n2(p*.7)-.5),.9,.16,0.),ink);   // the film: a dull, even plum-grey, matte
   vec4 col=mix(base,vec4(R.x*.94,R.yzw),fr);
+  float ed=ink*(1.-ink)*4.,ph=6.2832*(n2(p*.13)*1.6+ink*.7+t*.02);  // a faint iridescent edge
+  col=mix(col,vec4(.5,.5+.5*cos(ph),.5+.5*cos(ph+2.1),.35*max(cos(ph+4.2),0.)),ed*.55);
   col.x+=length(wk.xy)*.5+dot(g,vec2(.1,.6))*.25;              // the wake's crests catch the light
+  col=mix(col,vec4(.9,.1,.75,0.),clamp(rs.z,0.,.8));           // so do the rings where something rises
   float lap=sm(.16,0.,abs(h+.3+.12*sin(t*1.1+dot(p,vec2(.05,.07)))))*sh;
   float foam=clamp(wk.z,0.,1.)*(.55+.45*n2(p*1.8+t*1.5))+lap*.55;
   col=mix(col,vec4(.82,.12,.72,0.),clamp(foam,0.,1.)*.85);
@@ -292,7 +321,7 @@ function program(vs,fs,names){
 const SK=['time','eye','sunH','LH','seed'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf',...SK]);
 const MESH=program(VS_MESH,FS_MESH,['vp','model','L','mir','LAN',...SK]);
-const WATER=program(VS_MESH,FS_WATER,['vp','model','refl','rres','WK','LAN','wkA',...SK]);
+const WATER=program(VS_MESH,FS_WATER,['vp','model','refl','inkM','inkS','rres','WK','RP','LAN','wkA',...SK]);
 const PT=program(VS_PT,FS_PT,['vp','eye','psz','mir']);
 const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','veil','time','scene']);
 const SS=2;                                     // the scene is drawn at twice the grid and averaged: steadier edges as it moves
@@ -500,9 +529,25 @@ const Snd={ac:null,
       g.connect(p).connect(this.mus);Calmwell.audio.partials(ac,hz,PAD.map((a,h)=>[h,a]).slice(1),g,s,s+dur+.05,4);}
     this.next=t+5+Math.random()*5;
   },
-  update(spd){
+  update(spd,ink){                                      // in ink the hull is heavy and muffled; in clean water crisp, with faint glassy chimes
     const ac=this.ac;if(!ac)return;const t=ac.currentTime;
-    this.hp.frequency.setTargetAtTime(380+spd*70,t,.4);this.hg.gain.setTargetAtTime(spd*spd*.00045,t,.4);
+    this.hp.frequency.setTargetAtTime(420+spd*80-ink*(260+spd*45),t,.4);this.hp.Q.setTargetAtTime(.6+.9*(1-ink),t,.4);
+    this.hg.gain.setTargetAtTime(spd*spd*.00045*(1+.8*ink),t,.4);
+    if(spd>2.5&&ink<.25&&t>this.glint&&ac.state==='running'){
+      this.glint=t+(2.4+Math.random()*3)*6/Math.min(spd,10);
+      this.bell(TONES[2+(Math.random()*5|0)]*4,.006+.004*Math.random(),1.4);
+    }
+  },
+  glint:0,
+  bell(hz,a,dur,when=0){                               // a small glassy bell, its partials slightly out of tune
+    const ac=this.ac,t=ac.currentTime+.02+when,g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=(Math.random()-.5)*.9;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    g.connect(p);p.connect(this.fx);p.connect(this.send);
+    Calmwell.audio.partials(ac,hz,[[1,1],[2.76,.25],[5.4,.08]],g,t,t+dur+.05,3);
+  },
+  chime(){                                             // a patch is clear: something rises there
+    const ac=this.ac;if(!ac||ac.state!=='running')return;
+    const r=Math.random()*3|0;this.bell(TONES[1+r]*2,.04,3.2);this.bell(TONES[3+r]*2,.03,3.6,.22);
   },
   knock(){                                              // a soft, muffled knock of the hull on sand
     const ac=this.ac;if(!ac)return;const t=ac.currentTime+.01,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
@@ -536,6 +581,77 @@ let began=false,startT=0,inX=0,inY=0,pid=null,ax0=0,ay0=0,knockCd=0,saveT=0,move
 const keys=new Set();
 const WK=new Float32Array(NW*4);let wkI=0,wkT=0,bobT=0;
 function emit(x,z,a,t){WK.set([x,z,t,a],wkI*4);wkI=(wkI+1)%NW;}
+
+/* ---------- the ink: what the boat has cleared is a mask over a window of the sea around it, half-metre texels, wrapping. When the
+   window moves on, what falls out of it is forgotten: far behind you, out of sight, the ink drifts back. Patches are counted in cells,
+   never shown: once enough of a cell's ink is cleared, something starts rising there ---------- */
+const TX=.5,NM=512,CELL=24,CT=(CELL/TX)**2;
+const MASK=new Uint8Array(NM*NM),wrap=v=>((v%NM)+NM)%NM;
+const inkTex=gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D,inkTex);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,NM,NM,0,gl.RED,gl.UNSIGNED_BYTE,MASK);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+const Ink={ox:0,oz:0,lo:1e9,hi:-1e9,cells:new Map(),rises:[],contact:0,
+  recentre(force){                                     // keep the boat near the middle of the window
+    const cx=Math.floor(S.x/TX)-NM/2,cz=Math.floor(S.z/TX)-NM/2;
+    if(!force&&Math.abs(cx-this.ox)<48&&Math.abs(cz-this.oz)<48)return;
+    if(force||Math.abs(cx-this.ox)>=NM||Math.abs(cz-this.oz)>=NM)MASK.fill(0);
+    else{
+      const col=(a,b)=>{for(let I=a;I<b;I++){const c=wrap(I);for(let r=0;r<NM;r++)MASK[r*NM+c]=0;}};
+      const row=(a,b)=>{for(let J=a;J<b;J++)MASK.fill(0,wrap(J)*NM,wrap(J)*NM+NM);};
+      if(cx>this.ox)col(this.ox+NM,cx+NM);else col(cx,this.ox);
+      if(cz>this.oz)row(this.oz+NM,cz+NM);else row(cz,this.oz);
+    }
+    this.ox=cx;this.oz=cz;
+    const x0=cx*TX,z0=cz*TX,x1=x0+NM*TX,z1=z0+NM*TX,inW=(x,z)=>x>x0&&x<x1&&z>z0&&z<z1;
+    for(const[k,c]of this.cells)if(!inW((c.i+.5)*CELL,(c.j+.5)*CELL))this.cells.delete(k);
+    this.rises=this.rises.filter(r=>inW(r.x,r.z));
+    gl.bindTexture(gl.TEXTURE_2D,inkTex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,NM,NM,gl.RED,gl.UNSIGNED_BYTE,MASK);this.lo=1e9;this.hi=-1e9;
+  },
+  cell(i,j){
+    const k=i+','+j;let c=this.cells.get(k);
+    if(!c){let s=0;for(let a=0;a<12;a++)for(let b=0;b<12;b++)s+=inkF((i+(a+.5)/12)*CELL,(j+(b+.5)/12)*CELL);
+      c={i,j,tot:s/144*CT,clr:0,sx:0,sz:0,done:false};this.cells.set(k,c);}
+    return c;
+  },
+  stamp(x,z,R,t){                                      // clear a soft disc; returns the ink it cleared, in square metres
+    const n=Math.ceil(R/TX),ci=Math.floor(x/TX),cj=Math.floor(z/TX);let got=0;
+    for(let j=cj-n;j<=cj+n;j++)for(let i=ci-n;i<=ci+n;i++){
+      const wx=(i+.5)*TX,wz=(j+.5)*TX,d=Math.hypot(wx-x,wz-z);if(d>R)continue;
+      const v=Math.round(255*sm(R,R-1.6,d)),k=wrap(j)*NM+wrap(i);if(v<=MASK[k])continue;
+      const dm=(v-MASK[k])/255;MASK[k]=v;
+      const ink=inkF(wx,wz)*dm;if(ink<=0)continue;
+      got+=ink*TX*TX;
+      const c=this.cell(Math.floor(wx/CELL),Math.floor(wz/CELL));c.clr+=ink;c.sx+=wx*ink;c.sz+=wz*ink;
+      if(!c.done&&c.tot>CT*.2&&c.clr>c.tot*.4){c.done=true;this.bloom(c,t);}
+    }
+    this.lo=Math.min(this.lo,cj-n);this.hi=Math.max(this.hi,cj+n);
+    return got;
+  },
+  bloom(c,t){                                          // where most of it was cleared, in deep enough water
+    let x=c.sx/c.clr,z=c.sz/c.clr;if(H(x,z)>-1.6){x=(c.i+.5)*CELL;z=(c.j+.5)*CELL;if(H(x,z)>-1.6)return;}
+    this.rises.push({x,z,t0:t+.6,ph:Math.random()*3});Snd.chime();Hap.go(6);
+  },
+  upload(){                                            // the rows changed this frame
+    if(this.hi<this.lo)return;gl.bindTexture(gl.TEXTURE_2D,inkTex);
+    for(let J=this.lo;J<=this.hi;){const r=wrap(J),h=Math.min(this.hi-J+1,NM-r);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,0,r,NM,h,gl.RED,gl.UNSIGNED_BYTE,MASK,r*NM);J+=h;}
+    this.lo=1e9;this.hi=-1e9;
+  },
+  step(dt,t,fx,fz){                                    // the hull parts the ink a little wider than itself, wider with speed
+    this.recentre(false);
+    const R=2.3+.2*S.spd;let got=0;
+    for(const o of[-2,0,2])got+=this.stamp(S.x+fx*o,S.z+fz*o,R,t);
+    const swept=Math.max(S.spd*dt*2*R,.05);           // how much of what the hull swept was ink: heavy or glassy
+    this.contact+=(clamp(got/swept,0,1)*(S.spd>.5?1:0)-this.contact)*Math.min(1,dt*3);
+  },
+  RP:new Float32Array(NR*4),
+  near(t){                                             // the rises nearest the view, for the shader
+    this.RP.fill(0);const l=this.rises.map(r=>[Math.hypot(r.x-Cam.x,r.z-Cam.z),r]).filter(a=>a[0]<110).sort((a,b)=>a[0]-b[0]).slice(0,NR);
+    l.forEach(([,r],i)=>this.RP.set([r.x,r.z,r.t0+r.ph,sm(r.t0,r.t0+2,t)],i*4));
+  }
+};
 const MAXV=12,ACC=6.2;
 function step(dt,t){
   let ix=0,iy=0;
@@ -587,7 +703,8 @@ function step(dt,t){
   /* the camera: fixed angle and heading, following the boat, a little ahead of it */
   const lx=S.x+S.vx*.35,lz=S.z+S.vz*.35;
   Cam.x+=(lx-Cam.x)*Math.min(1,dt*2.5);Cam.z+=(lz-Cam.z)*Math.min(1,dt*2.5);
-  Snd.update(S.spd);
+  Ink.step(dt,t,nfx,nfz);
+  Snd.update(S.spd,Ink.contact);
   if(began&&moved&&(saveT-=dt)<0){saveT=4;keep();}
 }
 function keep(){store.x=+S.x.toFixed(1);store.z=+S.z.toFixed(1);store.h=+S.hd.toFixed(3);Calmwell.save('shoal',store);}
@@ -654,6 +771,8 @@ function render(t){
   gl.bindFramebuffer(gl.FRAMEBUFFER,MAIN.fbo);gl.viewport(0,0,sw*SS,sh*SS);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.useProgram(WATER.p);gl.uniformMatrix4fv(WATER.u.vp,false,VP);gl.uniformMatrix4fv(WATER.u.model,false,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,Cam.x,0,Cam.z,1]));
   setSK(WATER);gl.uniform4fv(WATER.u.WK,WK);gl.uniform4fv(WATER.u.LAN,LAN);gl.uniform1f(WATER.u.wkA,still?.6:1);
+  Ink.upload();Ink.near(t);gl.uniform4fv(WATER.u.RP,Ink.RP);gl.uniform1f(WATER.u.inkS,NM*TX);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,inkTex);gl.uniform1i(WATER.u.inkM,1);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,REFL.tex);gl.uniform1i(WATER.u.refl,0);gl.uniform2f(WATER.u.rres,sw*SS,sh*SS);
   gl.bindVertexArray(WATER_V.v);gl.drawArrays(gl.TRIANGLES,0,WATER_V.n);
   world(VP,0);halos(VP,0,sh*SS);
@@ -710,8 +829,8 @@ function frame(){
   step(dt,t);ensureChunks(false);render(t);
   requestAnimationFrame(frame);
 }
-resize();addEventListener('resize',resize);ensureChunks(true);
-if(debug)window.__shoal={get LHv(){return [...LHv];},S,Cam,H,step,render,chunks,ensureChunks,lighthouse,begin:()=>$('#go').click(),
+resize();addEventListener('resize',resize);ensureChunks(true);Ink.recentre(true);
+if(debug)window.__shoal={get LHv(){return [...LHv];},S,Cam,H,step,render,chunks,ensureChunks,lighthouse,Ink,inkF,MASK,begin:()=>$('#go').click(),
   set:(x,y,p)=>{inX=x;inY=y;pid=p??null;},tp:(x,z)=>{S.x=Cam.x=x;S.z=Cam.z=z;S.vx=S.vz=0;ensureChunks(true);}};
 requestAnimationFrame(frame);
 })();

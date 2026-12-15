@@ -1,8 +1,8 @@
 # Shoal
 
-**Status: prototype of build step 1.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
+**Status: prototype of build steps 1 and 3.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Ink lies over parts of the sea and the boat clears it. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
 
-*Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. Later layers add a film of dark ink to clear from the mirror, and fishing with a crane, where you play the fish with the boat itself.
+*Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. A film of dark ink lies over parts of it, to clear from the mirror. A later layer adds fishing with a crane, where you play the fish with the boat itself.
 
 ## Pillars
 
@@ -59,12 +59,12 @@ One stick does everything. Stick directions match screen directions, and the boa
 - Huts and jetties are solid too, in the same soft way.
 - A small crane on the stern, with a lantern.
 
-## The ink (a later layer)
+## The ink
 
-- A matte, dull film lying in wide drifts over parts of the sea, with a faint iridescent edge. It is night ink, not pollution.
-- The boat clears a path somewhat wider than its hull, wider with speed, with a soft swirling edge. Far behind you, out of sight, the ink slowly drifts back.
+- A matte, dull film lying in wide drifts over about two fifths of the sea, with a faint iridescent edge. It is night ink, not pollution. Under it the water is an even plum-grey with no picture, and ripples die down.
+- The boat clears a path somewhat wider than its hull, wider with speed, with a soft swirling edge. What you clear stays while you are near; far behind you, out of sight, the ink drifts back. It is not saved.
 - Open water surrounds the start, so the mirror is seen before it is earned.
-- No percentage and no mopping up: ripples appear once enough of a patch is clear.
+- No percentage and no mopping up: once enough of a patch is clear (two or three passes), small rings start rising there again and again, as if something lives under it, with a soft two-note bell. Later they are where you fish.
 - Hulls sound heavy and muffled in ink, crisp and glassy in clean water, with faint chimes.
 
 ## Fish (a later layer)
@@ -127,9 +127,9 @@ Saved: which sea it is, where the boat is, and the great fish released. Reset pr
 
 ## Scope
 
-**First:** sailing, the mirror sea, endless islands, mist, sky events.
+**First:** sailing, the mirror sea, endless islands, mist, sky events, ink.
 
-**Later:** ink, fishing with the four fish, great fish returning in the sky.
+**Later:** fishing with the four fish, great fish returning in the sky.
 
 **Left out:** levels, collection log, sizes to beat, upgrades, other boats, weather, day and night cycle, dialogue or people.
 
