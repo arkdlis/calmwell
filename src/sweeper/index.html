@@ -351,7 +351,7 @@ function resize(){
   W=innerWidth;H=innerHeight;const d=devicePixelRatio||1;
   cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
   gl.viewport(0,0,cv.width,cv.height);
-  D=Calmwell.grid().D;cv.style.imageRendering='pixelated';
+  D=Calmwell.grid('fine').D;cv.style.imageRendering='pixelated';
   if(!st||!generated)newBoard();
   else{fit();upload();sizeInk();}
 }
