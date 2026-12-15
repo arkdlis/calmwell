@@ -1,8 +1,8 @@
 # Shoal
 
-**Status: prototype of build steps 1 and 3.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Ink lies over parts of the sea and the boat clears it. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
+**Status: prototype of build steps 1, 3 and the start of 4.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Ink lies over parts of the sea and the boat clears it; where it is cleared, needle-fish can be caught, the whole loop from cast to release. The other fish are not built. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
 
-*Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. A film of dark ink lies over parts of it, to clear from the mirror. A later layer adds fishing with a crane, where you play the fish with the boat itself.
+*Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. A film of dark ink lies over parts of it, to clear from the mirror, and where it is cleared fish rise. You fish with a crane, playing the fish with the boat itself.
 
 ## Pillars
 
@@ -45,35 +45,35 @@ Events are not earned or triggered: they come to anyone who is sailing. Later, e
 | Action | Touch | Mouse and keys |
 | --- | --- | --- |
 | Sail | A floating stick where the finger lands, as in Soar. Push the way you want to go | Drag the same way, or WASD / arrows |
-| Fish | Come to rest by a ripple; the crane swings out and drops the hook | The same |
+| Fish | Come to rest near a rise (rings where ink was cleared); the crane swings out and drops the hook. Sail off to reel it back in | The same |
 | Fight | Steer away from the pull; let go to give line | The same |
 
 One stick does everything. Stick directions match screen directions, and the boat turns toward them with weight.
 
 ## The boat and the camera
 
-- Third person, looking down at a fixed angle and heading, centred on the boat. No camera controls.
+- Third person, looking down at a fixed angle and heading, centred on the boat. No camera controls. It leans in for a moment to look at a catch.
 - Fast, with inertia: it builds up speed, carries on when you let go, and slides a little through turns. It leans into them.
 - A wake and spreading ripples trail behind, breaking the reflections and then settling.
 - Shores are soft: the boat is eased off rocks and beaches without a jolt, and slides along them. A soft knock sounds when it touches.
 - Huts and jetties are solid too, in the same soft way.
-- A small crane on the stern, with a lantern.
+- A small crane on the stern, with a lantern hanging from its arm. It turns to swing the hook out, and the lantern swings out over the water with it.
 
 ## The ink
 
 - A heavy, oily film of deep indigo lying in drifts over about a third of the sea, a few tens of metres to a couple of hundred across, often within a minute's sail. It is night ink, not pollution. It has its own slow swell with sheen sliding over it and a dim violet picture of the sky, so it reads as liquid you can sail through. Its edge is crisp, with a thin iridescent rim.
 - The boat clears a path somewhat wider than its hull, wider with speed, with a slowly swirling edge that carries the same rim. What you clear stays while you are near; far behind you, out of sight, the ink drifts back. It is not saved.
 - Open water surrounds the start, so the mirror is seen before it is earned.
-- No percentage and no mopping up: once enough of a patch is clear (two or three passes), small rings start rising there again and again, as if something lives under it, with a soft two-note bell. Later they are where you fish.
+- No percentage and no mopping up: once enough of a patch is clear (two or three passes), small rings start rising there again and again, as if something lives under it, with a soft two-note bell. These rises are where you fish; a caught fish takes its rise with it, so new ones come from clearing more ink.
 - Hulls sound heavy and muffled in ink, crisp and glassy in clean water, with faint chimes.
 
-## Fish (a later layer)
+## Fish
 
 Four shapes, scaled to different sizes and told apart by movement as much as by look.
 
 | Fish | How common | The fight |
 | --- | --- | --- |
-| **Needle-fish** | Common, small | Quick darts, soon over. Teaches the line |
+| **Needle-fish** (built) | Common, small | Quick sideways darts, soon over (10 to 20 seconds). Teaches the line |
 | **Sunfish** | Great fish | Heavy and slow, long steady pulls |
 | **Eel** | Great fish | Weaves, so the pull keeps changing side |
 | **Leviathan** | Great fish, rarest | Tows you across the sea before it tires, a scenic sleigh ride |
@@ -82,16 +82,18 @@ A great fish shows now and then, after a few small catches, as a huge slow shado
 
 ## The fight
 
-- After the hook drops, a short wait, then the line snaps taut.
-- The crane bends toward the fish, the boat tilts, spray marks where it thrashes, and the line hums like a bass string.
-- **Pull** by steering away: the line shortens and the fish tires.
-- **Ease off** by letting go when the hum climbs high and the line brightens.
-- A line held too tight too long slips. The fish swims off, and its ripple soon returns.
+- After the hook drops, a short wait with a few nibbles, then the line snaps taut with a thump.
+- The fish swims across, resting and then darting. It drags the boat toward it; the boat's own push is halved while it fights.
+- The crane bends toward the fish, the boat tilts, spray marks where it thrashes, its shadow shows under the surface, and the line hums like a bass string.
+- **Pull** by steering away: the line shortens and the fish tires. Letting go gives it line.
+- **Ease off** by letting go when the hum climbs high and the line brightens and warms: pulling against a dart overloads it.
+- A line overloaded for about a second in all, over one or a few darts, slips. The fish swims off, and its rise returns a few seconds later.
+- The first bite of a sea says once how it works.
 - The fight reads by eye alone (line brightness, crane bend, boat tilt), so it works muted.
 
 ## The catch
 
-The fish hangs from the crane for a moment, turning, with a chime pitched by its size and its name and weight on screen. It goes back by itself. A small fish follows your boat for a while as a glowing trail. A great fish swims down into the sky.
+The fish hangs level from the crane for a few seconds, turning, drawn plumper than life so it reads from above, while the camera leans in. A bell chord pitched by its size sounds, and its name and weight show on screen. Then it drops back with a splash and follows your boat for most of a minute as a soft cool glow in the wake, a few at most. A great fish swims down into the sky.
 
 ## World
 
@@ -128,9 +130,9 @@ Saved: which sea it is, where the boat is, and the great fish released. Reset pr
 
 ## Scope
 
-**First:** sailing, the mirror sea, endless islands, mist, sky events, ink.
+**First:** sailing, the mirror sea, endless islands, mist, sky events, ink, fishing with the needle-fish.
 
-**Later:** fishing with the four fish, great fish returning in the sky.
+**Later:** the three great fish, great fish returning in the sky.
 
 **Left out:** levels, collection log, sizes to beat, upgrades, other boats, weather, day and night cycle, dialogue or people.
 
