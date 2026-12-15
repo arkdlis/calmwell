@@ -101,7 +101,7 @@ A great fish shows now and then, after a few small catches, as a huge slow shado
 
 ## The catch
 
-The fish hangs level from the crane for a few seconds, turning, drawn plumper than life so it reads from above, while the camera leans in close above it. A bell chord pitched by its size sounds, and its name and weight show on screen. Then it drops back with a splash. A great fish swims down into the sky.
+The fish hangs level from the crane for a few seconds, turning, drawn plumper than life so it reads from above, while the camera leans in close above it. A bell chord pitched by its size sounds, and its name and weight rise large above it, crisp over the scene, warm cream over a soft dark pool, fading as it drops. Then it drops back with a splash. A great fish swims down into the sky.
 
 ## World
 

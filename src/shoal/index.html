@@ -20,6 +20,7 @@
 #stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
 #stick{border:1px solid var(--ink);border-radius:50%}
 #nub{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink)}
+#said{position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #cue{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 body.steer #stick{opacity:.4}body.steer #nub{opacity:.75}body.haul #stick,body.haul #nub{opacity:0}
 </style>
@@ -27,7 +28,7 @@ body.steer #stick{opacity:.4}body.steer #nub{opacity:.75}body.haul #stick,body.h
 <body data-game="shoal">
 <canvas id="gl"></canvas>
 <div id="probe"></div>
-<canvas id="cue"></canvas>
+<canvas id="cue"></canvas><p id="said" aria-live="polite"></p>
 <div id="stick"></div><div id="nub"></div>
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
@@ -904,7 +905,7 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,sp:'needle'
     if(f.strain>=1){f.go('slip');f.h=f.fh;f.wk=0;Snd.fishSnd('slip');const r=f.rise;r.off=false;r.t0=t+5;r.end=Math.max(r.end,t+60);Hap.go(12);say(tr('say.slip'));}
     else if(ph==='spent'&&f.L<=2.2){f.go('show');f.spin=0;f.G=0;Snd.fishSnd('splash');emit(f.fx,f.fz,.5,t);
       const kg=(Q.kg[0]+(Q.kg[1]-Q.kg[0])*sf**1.5).toLocaleString(document.documentElement.lang||'en',{minimumFractionDigits:1,maximumFractionDigits:1});
-      setTimeout(()=>{Snd.fishSnd('catch',Math.min(1,(Q.kg[0]+(Q.kg[1]-Q.kg[0])*sf**1.5)/9));Hap.go([10,60,30]);say(tr('fish.'+f.sp,{w:kg}));},450);}
+      setTimeout(()=>{Snd.fishSnd('catch',Math.min(1,(Q.kg[0]+(Q.kg[1]-Q.kg[0])*sf**1.5)/9));Hap.go([10,60,30]);const w=tr('fish.'+f.sp,{w:kg});$('#said').textContent=w;Cue.card={n:w.split(' · ')[0],w:w.split(' · ')[1]||'',t0:now()};},450);}
   },
   end(cd){this.go('idle');this.cd=cd;this.rise=null;this.T=0;this.G=0;},
   roll(){if(this.st!=='fight')return 0;
@@ -1090,8 +1091,9 @@ function drawCue(VP,t){
   const f=Fish,on=f.st==='fight',dt=Math.min(.05,t-(Cue.t||t));Cue.t=t;
   Cue.a+=((on?1:0)-Cue.a)*Math.min(1,dt*(on?4:6));
   cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cw,ch);
-  if(Cue.a<.01){Cue.x=Cue.y=0;return;}
   cx.setTransform(d,0,0,d,0,0);
+  if(Cue.card)drawCard(Cue.card,t);
+  if(Cue.a<.01){Cue.x=Cue.y=0;return;}
   const P=(x,y,z)=>{const w=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];return[(VP[0]*x+VP[4]*y+VP[8]*z+VP[12])/w*.5*W+W/2,H_/2-(VP[1]*x+VP[5]*y+VP[9]*z+VP[13])/w*.5*H_];};
   if(on){const[x,y]=P(f.fx,f.ph==='leap'?f.ly:0,f.fz),m=56;Cue.tx=clamp(x,m,W-m);Cue.ty=clamp(y,m,H_-m-40);
     const[hx,hy]=P(f.fx+Math.cos(f.fh),0,f.fz+Math.sin(f.fh));Cue.dx=hx-x;Cue.dy=hy-y;
@@ -1142,6 +1144,24 @@ function drawCue(VP,t){
     cx.fillText(w.toUpperCase(),0,1);cx.restore();}
   cx.restore();
 }
+/* the catch: its name and weight, large over the scene while it hangs from the crane */
+function drawCard(c,t){
+  const k=t-c.t0,D=4.2;if(k>D){Cue.card=null;return;}
+  const a=sm(0,.5,k)*(1-sm(D-.8,D,k)),rise=still?0:8*(1-sm(0,.7,k)),x=W/2,y=Math.max(70,H_*.2)+rise;
+  const font=Cue.font||(Cue.font=getComputedStyle(document.body).getPropertyValue('--font').trim()||'sans-serif');
+  const big=Math.round(clamp(W*.055,26,44));
+  cx.save();cx.globalAlpha=a;cx.textAlign='center';cx.textBaseline='middle';
+  const g=cx.createRadialGradient(x,y+big*.4,0,x,y+big*.4,big*6);g.addColorStop(0,'rgba(23,18,14,.6)');g.addColorStop(1,'rgba(23,18,14,0)');
+  cx.fillStyle=g;cx.fillRect(x-big*6,y-big*5,big*12,big*11);                         // a soft dark pool behind the words
+  cx.font=`300 ${big}px ${font}`;cx.letterSpacing=Math.round(big*.22)+'px';
+  cx.shadowColor='rgba(237,168,92,.45)';cx.shadowBlur=18;cx.fillStyle='#ffedc7';
+  cx.fillText(c.n.toUpperCase(),x,y);cx.shadowBlur=0;
+  const rw=big*2.2*sm(.2,.9,k);cx.strokeStyle='rgba(237,168,92,.7)';cx.lineWidth=1;
+  cx.beginPath();cx.moveTo(x-rw,y+big*.85);cx.lineTo(x+rw,y+big*.85);cx.stroke();
+  cx.font=`400 ${Math.round(big*.5)}px ${font}`;cx.letterSpacing=Math.round(big*.12)+'px';cx.fillStyle='#eda85c';
+  cx.fillText(c.w,x,y+big*1.5);
+  cx.restore();
+}
 const T0=now(),introT=t=>still?1:Math.min(1,(t-T0)/2.4);
 
 /* ---------- input: a floating stick wherever the finger lands, as in Soar; push the way you want to go. WASD or arrows on a keyboard ---------- */
@@ -1187,7 +1207,7 @@ function frame(){
   requestAnimationFrame(frame);
 }
 resize();addEventListener('resize',resize);ensureChunks(true);Mist.recentre(true);
-if(debug)window.__shoal={get LHv(){return [...LHv];},S,Cam,H,step,render,chunks,ensureChunks,lighthouse,Mist,Fish,MASK,begin:()=>$('#go').click(),
+if(debug)window.__shoal={get LHv(){return [...LHv];},S,Cam,H,step,render,chunks,ensureChunks,lighthouse,Mist,Fish,MASK,Cue,begin:()=>$('#go').click(),
   set:(x,y,p)=>{inX=x;inY=y;pid=p??null;},tp:(x,z)=>{S.x=Cam.x=x;S.z=Cam.z=z;S.vx=S.vz=0;ensureChunks(true);}};
 requestAnimationFrame(frame);
 })();
