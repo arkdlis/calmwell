@@ -166,12 +166,12 @@ const gi=id=>GAMES.findIndex(g=>g.id===id);
 const NOTES=[196,246.94,277.18,293.66,369.99,440,493.88,554.37];
 
 /* categories: Featured first, then the others. Every game lives in exactly one of those (Breath, a Practice, is in
-   Experiences). Browsing runs through them as one loop: Featured → Music → Puzzles → Experiences → Featured. */
+   Experiences). Browsing runs through them as one loop: Featured → Experiences → Music → Puzzles → Featured. */
 const CATS=[
- {id:'featured',g:['breath','shore','soar','loom','ripples','umbra','grove']},
+ {id:'featured',g:['breath','shore','shoal','loom','ripples','umbra','grove']},
+ {id:'experiences',g:['breath','shore','shoal','soar','shire']},
  {id:'music',g:['loom','mandala','ripples','duets','resonance']},
- {id:'puzzles',g:['umbra','grove','nonogram','sweeper','chain','threads','breakout']},
- {id:'experiences',g:['breath','shore','soar','shoal','shire']}
+ {id:'puzzles',g:['umbra','grove','nonogram','sweeper','chain','threads','breakout']}
 ];
 const SEQ=CATS.flatMap((c,ci)=>c.g.map((id,k)=>({c:ci,k,g:gi(id)})));   // every stop of the loop: category, place in it, game
 const L=SEQ.length;
