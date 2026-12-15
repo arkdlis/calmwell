@@ -20,7 +20,7 @@
 #stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
 #stick{border:1px solid var(--ink);border-radius:50%}
 #nub{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink)}
-body.steer #stick{opacity:.4}body.steer #nub{opacity:.75}
+body.steer #stick{opacity:.4}body.steer #nub{opacity:.75}body.haul #stick,body.haul #nub{opacity:0}
 </style>
 </head>
 <body data-game="shoal">
@@ -55,9 +55,9 @@ const tr=Calmwell.i18n({en:{
   'how.2':'There is nothing to win and nothing to lose. Sail between the islands for as long as you like. The sea waits where you left it.',
   'say.touch':'Drag the way you want to go.',
   'say.keys':'WASD or the arrow keys to sail.',
-  'how.3':'<b>Fish</b>: clear the dark ink and small rings start rising there. Come to rest beside them: the crane swings out and drops the hook. When the line snaps taut, steer away from the fish to pull it in. When the line hums high and glows, let go, or it slips. Every fish goes back.',
+  'how.3':'<b>Fish</b>: clear the dark ink and small rings start rising there. Come to rest beside them: the crane swings out and drops the hook. When the line snaps taut, the fish runs and rests in turns. Hold anywhere, or Space, to reel while it rests; let go when it runs, or the line creaks, glows and slips. A swirl warns of a run. Spent, it leaps once and comes in. Every fish goes back.',
   'say.rise':'Something rises where the ink is gone. Come to rest beside it.',
-  'say.bite':'Steer away to pull. Let go when the line hums.',
+  'say.bite':'Hold to reel while it rests. Let go when it runs.',
   'say.slip':'It slipped away. It will rise again.',
   'fish.needle':'Needle-fish · {w} kg'
 },
@@ -67,9 +67,9 @@ const tr=Calmwell.i18n({en:{
   'how.2':'Nie ma tu nic do wygrania ani do stracenia. Pływaj między wyspami, jak długo chcesz. Morze czeka tam, gdzie je zostawisz.',
   'say.touch':'Przeciągnij w stronę, w którą chcesz płynąć.',
   'say.keys':'Płyń klawiszami WASD albo strzałkami.',
-  'how.3':'<b>Łów</b>: oczyść ciemny tusz, a zaczną tam wschodzić drobne kręgi. Zatrzymaj się obok: żuraw wychyli się i opuści haczyk. Gdy żyłka się napnie, steruj od ryby, żeby ją przyciągnąć. Gdy żyłka buczy wysoko i jaśnieje, puść, bo się zerwie. Każda ryba wraca do wody.',
+  'how.3':'<b>Łów</b>: oczyść ciemny tusz, a zaczną tam wschodzić drobne kręgi. Zatrzymaj się obok: żuraw wychyli się i opuści haczyk. Gdy żyłka się napnie, ryba na zmianę ucieka i odpoczywa. Przytrzymaj palec w dowolnym miejscu albo spację, by zwijać, gdy odpoczywa; puść, gdy ucieka, bo żyłka zaskrzypi, rozjarzy się i ryba się zerwie. Wir na wodzie zapowiada ucieczkę. Zmęczona wyskoczy raz z wody i podpłynie. Każda ryba wraca do wody.',
   'say.rise':'Coś wschodzi tam, gdzie zniknął tusz. Zatrzymaj się obok.',
-  'say.bite':'Steruj od ryby, żeby ciągnąć. Puść, gdy żyłka buczy.',
+  'say.bite':'Trzymaj, by zwijać, gdy odpoczywa. Puść, gdy ucieka.',
   'say.slip':'Wymknęła się. Jeszcze wróci.',
   'fish.needle':'Iglica · {w} kg'
 }});
@@ -306,8 +306,8 @@ void main(){vec3 p=aA.xyz;if(mir>.5&&p.y<0.){vA=0.;gl_Position=vec4(2,2,2,1);ret
   float d=length(p-eye);vA=aB;gl_Position=vp*vec4(p,1);gl_PointSize=clamp(aA.w*psz/d,2.,64.);}`;
 const FS_PT=HEAD+`
 in float vA;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
-void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),cool=step(1.5,vA);float a=(vA-2.*cool)*exp(-r*3.2);if(r>1.||a<=bayer4(gl_FragCoord.xy)*.9+.04)discard;
-  o=cool>.5?vec4(.62+.38*a,0.,.42,0.):vec4(.55+.4*a,0.,0.,1.);o2=vec4(0);}`;   // vA 2..3: a cool glow (a released fish), not ember
+void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);float a=vA*exp(-r*3.2);if(r>1.||a<=bayer4(gl_FragCoord.xy)*.9+.04)discard;
+  o=vec4(.55+.4*a,0.,0.,1.);o2=vec4(0);}`;
 const FS_COMP=HEAD+`
 uniform vec2 res,sres;uniform float px,D,shown,dim,veil,time;uniform sampler2D scene,scene2;out vec4 o;
 vec3 ramp(float v,float m,float c,float w,float g){
@@ -595,6 +595,12 @@ const Snd={ac:null,
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     s.connect(f).connect(g);g.connect(this.fx);g.connect(this.send);s.start(t,Math.random()*2);s.stop(t+dur+.05);
   },
+  grain(t,hz,q,dur,a){                                 // a tiny burst of band-passed noise
+    const ac=this.ac,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=this.noise;f.type='bandpass';f.frequency.value=hz;f.Q.value=q;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(f).connect(g);g.connect(this.fx);s.start(t,Math.random()*2);s.stop(t+dur+.02);
+  },
   fishSnd(k,x){                                        // the fishing: cast, plop, bite, slip, release
     const ac=this.ac;if(!ac||ac.state!=='running')return;const t=ac.currentTime+.01;
     if(k==='cast')this.noiseHit(t,2400,700,.7,.025,'bandpass',2);
@@ -606,17 +612,13 @@ const Snd={ac:null,
       const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=900;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.6);
       o.connect(f).connect(g);g.connect(this.fx);o.start(t);o.stop(t+.65);}
     if(k==='splash')this.noiseHit(t,1400,200,.5,.07);
+    if(k==='tell'){this.noiseHit(t,420,90,.45,.07);const o=ac.createOscillator(),g=ac.createGain();o.type='sine';   // a deep swirl under the hull
+      o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(48,t+.35);g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+.45);
+      o.connect(g);g.connect(this.fx);o.start(t);o.stop(t+.5);}
+    if(k==='run')this.noiseHit(t,1800,400,.4,.04,'bandpass',1.5);
+    if(k==='click')this.grain(t,x?3400+Math.random()*300:2300+Math.random()*200,x?5:3,.022,x?.014:.03);   // the reel: winding in, or the drag paying out
+    if(k==='creak')this.grain(t,(260+Math.random()*90)*(1+.5*x),9,.07+.04*Math.random(),.025+.06*x);         // the line, held hard
     if(k==='catch'){const b=TONES[2]*2*(1.25-.45*x);this.bell(b,.05,3.6);this.bell(b*1.5,.035,3.2,.18);this.bell(b*2,.025,3,.36);}
-  },
-  hum(T){                                              // the line hums like a bass string, climbing with the strain
-    const ac=this.ac;if(!ac)return;const t=ac.currentTime;
-    if(T<0){if(this.hm){const h=this.hm;h.g.gain.setTargetAtTime(0,t,.08);setTimeout(()=>{try{h.o.stop();h.o2.stop();}catch(e){}},600);this.hm=null;}return;}
-    if(!this.hm){const o=ac.createOscillator(),o2=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
-      o.type='sawtooth';o2.type='sawtooth';o2.detune.value=7;f.type='lowpass';f.Q.value=4;g.gain.value=0;
-      o.connect(f);o2.connect(f);f.connect(g);g.connect(this.fx);g.connect(this.send);o.start();o2.start();this.hm={o,o2,f,g};}
-    const h=this.hm,hz=55+75*T*T;
-    h.o.frequency.setTargetAtTime(hz,t,.06);h.o2.frequency.setTargetAtTime(hz,t,.06);
-    h.f.frequency.setTargetAtTime(160+1400*T*T,t,.06);h.g.gain.setTargetAtTime(.012+.05*T,t,.06);
   },
   chime(){                                             // a patch is clear: something rises there
     const ac=this.ac;if(!ac||ac.state!=='running')return;
@@ -728,25 +730,26 @@ const Ink={ox:0,oz:0,lo:1e9,hi:-1e9,cells:new Map(),rises:[],contact:0,
 };
 
 /* ---------- fishing: come to rest beside a rise; the crane swings out and drops the hook. A short wait, then the line snaps taut.
-   Steer away from the fish to pull: the line shortens and it tires. It darts sideways and pulls hard; pull against a dart and the line
-   strains, hums high and glows, and held too long it slips. At the boat it hangs from the crane for a moment, then goes back and follows
-   you for a while, a glow in the water. The crane, the line, the boat's tilt and the spray tell it all, so it works muted ---------- */
+   Give and take: the fish rests and runs in turns. A swirl warns of a run. Hold to reel while it rests; let go while it runs and the
+   line pays out. Hold against a run and the line creaks, glows and slips. Each run is shorter; spent, it leaps once and comes in.
+   At the boat it hangs from the crane for a moment, then goes back. The wake, the line and the crane tell it all, so it works muted ---------- */
 const T4=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]);
 const RY=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]);};
 const RX=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);};
 const xf=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
-const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,
-  hook:[0,0,0],tip:[0,2,0],cm:null,follow:[],
+const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,G:0,
+  hook:[0,0,0],tip:[0,2,0],
   local(x,z){const dx=x-S.x,dz=z-S.z,c=Math.cos(S.hd),s=Math.sin(S.hd);return[dx*c-dz*s,dx*s+dz*c];},   // into the boat's frame (x, z)
   aim(x,z){const[lx,lz]=this.local(x,z);return clamp(Math.atan2(-lx,-(lz+1.95*1.25)),-2.3,2.3);},     // the crane's turn toward a point
   go(st){this.st=st;this.k=0;},
-  step(dt,t,wx,wz,mag){
+  phase(ph,d){this.ph=ph;this.pk=0;this.pd=d;},
+  step(dt,t,mag,hold){
     this.k+=dt;this.cd-=dt;
     const f=this,r=f.rise;
     if(f.st==='idle'){
       f.psi+=(0-f.psi)*Math.min(1,dt*2);f.bend+=(0-f.bend)*Math.min(1,dt*3);
       let best=null,bd=1e9;
-      if(began&&f.cd<=0&&S.spd<1.4&&mag<.1)for(const q of Ink.rises){if(q.off||t<q.t0+1)continue;const d=Math.hypot(q.x-S.x,q.z-S.z);if(d<14&&d<bd&&H(q.x,q.z)<-1.2){bd=d;best=q;}}
+      if(began&&f.cd<=0&&S.spd<1.4&&mag<.1&&!hold)for(const q of Ink.rises){if(q.off||t<q.t0+1)continue;const d=Math.hypot(q.x-S.x,q.z-S.z);if(d<14&&d<bd&&H(q.x,q.z)<-1.2){bd=d;best=q;}}
       f.rest=best?f.rest+dt:0;
       if(f.rest>.7){f.rise=best;f.go('cast');f.rest=0;Snd.fishSnd('cast');}
       return;
@@ -761,42 +764,21 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,
       f.hook=[tx,-.3,tz];
       if((f.nib-=dt)<0){f.nib=.5+Math.random()*1.1;emit(tx+(Math.random()-.5),tz+(Math.random()-.5),.13,t);}
       if(mag>.3||S.spd>2.6){f.go('reel');}
-      else if(f.k>f.wait){                              // the bite: the line snaps taut
-        f.go('fight');r.off=true;f.L=Math.max(5,Math.hypot(tx-f.tip[0],tz-f.tip[2]));f.phi=Math.atan2(tz-f.tip[2],tx-f.tip[0]);
-        f.stam=1;f.strain=0;f.om=0;f.dart=true;f.tm=.5;f.dir=Math.random()<.5?-1:1;f.spray=0;f.size=.55+.45*Math.random()**1.6;f.T=.6;f.fx=tx;f.fz=tz;
+      else if(f.k>f.wait){                              // the bite: the line snaps taut, a swirl, and it runs
+        f.go('fight');r.off=true;f.size=.55+.45*Math.random()**1.6;
+        f.fx=tx;f.fz=tz;f.L=Math.max(6,Math.hypot(tx-f.tip[0],tz-f.tip[2]));
+        f.stam=1;f.strain=0;f.T=.6;f.G=0;f.dir=Math.random()<.5?-1:1;f.wk=0;f.clk=0;f.cr=0;
+        f.fh=f.h=Math.atan2(tz-f.tip[2],tx-f.tip[0]);f.phase('tell',.6);
         emit(tx,tz,.6,t);Snd.fishSnd('bite');Hap.go([18,40,24]);
         if(!store.toldBite){store.toldBite=1;say(tr('say.bite'));}
       }
     }else if(f.st==='reel'){                            // you sailed off: the hook comes back
       const u=clamp(f.k/.6,0,1);f.hook=[tx+(f.tip[0]-tx)*u,-.3+(f.tip[1]+.3)*u,tz+(f.tip[2]-tz)*u];
       if(u>=1){f.end(1.5);}
-    }else if(f.st==='fight'){
-      if((f.tm-=dt)<=0){f.dart=!f.dart;f.tm=f.dart?.35+.5*Math.random():.5+.9*Math.random();if(f.dart&&Math.random()<.6)f.dir=-f.dir;}
-      const P=(f.dart?1:.25)*(.35+.65*f.stam);
-      f.om+=((f.dart?f.dir*6:f.dir*.8)/Math.max(f.L,3)-f.om)*Math.min(1,dt*6);   // it swims across, quick in a dart
-      f.phi+=f.om*dt;
-      let dx=Math.cos(f.phi),dz=Math.sin(f.phi);
-      if(H(f.tip[0]+dx*f.L,f.tip[2]+dz*f.L)>-1.3){f.dir=-f.dir;f.om=-f.om*.5;f.phi+=f.om*dt*2;dx=Math.cos(f.phi);dz=Math.sin(f.phi);}
-      const A=mag>.08?Math.max(0,-(wx*dx+wz*dz)/mag)*mag:0;                     // how hard you steer away from it
-      const T=A*(.45+.6*P)+.3*P,over=T>.85;
-      f.T+=(T-f.T)*Math.min(1,dt*8);
-      f.strain=over?f.strain+dt/.9:Math.max(0,f.strain-dt*.25);
-      if(f.L>=25&&P>.5)f.strain+=dt*.4;
-      f.L=clamp(f.L+(P*2.6*(1-A)-A*2.4*(.45+.55*(1-f.stam))*(over?.25:1))*dt,0,25);
-      f.stam=Math.max(0,f.stam-dt*(.03+.11*A*(over?.5:1)+(f.dart?.05:0)));
-      S.vx+=dx*P*1.8*dt;S.vz+=dz*P*1.8*dt;                                       // it pulls the boat
-      const nx=f.tip[0]+dx*f.L,nz=f.tip[2]+dz*f.L;f.fh=Math.atan2(nz-f.fz,nx-f.fx);f.fx=nx;f.fz=nz;
-      f.psi+=(f.aim(nx,nz)-f.psi)*Math.min(1,dt*4);f.bend+=(.12+.4*f.T-f.bend)*Math.min(1,dt*6);
-      if((f.spray-=dt)<0){f.spray=f.dart?.12:.7;emit(nx+(Math.random()-.5)*.6,nz+(Math.random()-.5)*.6,f.dart?.3*f.size:.1,t);}
-      if(over&&((f.tick=(f.tick||0)-dt)<0)){f.tick=.22;Hap.go(5);}
-      f.hook=[nx,-.4,nz];
-      if(f.strain>=1){f.go('slip');Snd.fishSnd('slip');Snd.hum(-1);r.off=false;r.t0=t+5;Hap.go(12);say(tr('say.slip'));}
-      else if(f.L<=2.2){f.go('show');Snd.hum(-1);f.spin=0;Snd.fishSnd('splash');emit(nx,nz,.5,t);
-        const kg=(.3+1.2*((f.size-.55)/.45)**1.5).toLocaleString(document.documentElement.lang||'en',{minimumFractionDigits:1,maximumFractionDigits:1});
-        setTimeout(()=>{Snd.fishSnd('catch',(f.size-.55)/.45);Hap.go([10,60,30]);say(tr('fish.needle',{w:kg}));},450);}
-      else Snd.hum(f.T);
-    }else if(f.st==='slip'){                            // the line goes slack, the shadow slips away
-      f.bend+=(0-f.bend)*Math.min(1,dt*4);f.fx+=Math.cos(f.phi+f.dir)*4*dt;f.fz+=Math.sin(f.phi+f.dir)*4*dt;
+    }else if(f.st==='fight')f.fight(dt,t,hold);
+    else if(f.st==='slip'){                             // the line goes slack, the fish swims off
+      f.bend+=(0-f.bend)*Math.min(1,dt*4);f.G+=(0-f.G)*Math.min(1,dt*4);
+      f.fx+=Math.cos(f.h)*5*dt;f.fz+=Math.sin(f.h)*5*dt;if((f.wk-=dt)<0){f.wk=.08;emit(f.fx,f.fz,.3*Math.max(0,1-f.k),t);}
       const u=clamp(f.k/.8,0,1);f.hook=[f.fx+(f.tip[0]-f.fx)*u,-.4+(f.tip[1]+.4)*u,f.fz+(f.tip[2]-f.fz)*u];
       if(f.k>1.2)f.end(2);
     }else if(f.st==='show'){                            // it hangs from the crane, turning
@@ -805,23 +787,71 @@ const Fish={st:'idle',k:0,rest:0,cd:0,rise:null,psi:0,bend:0,T:0,
       if(f.k>3.6){f.go('release');}
     }else if(f.st==='release'){                         // and goes back by itself
       if(f.k>.55&&!f.dropped){f.dropped=true;const p=f.tip;emit(p[0],p[2],.45,t);Snd.fishSnd('splash');
-        f.follow.push({x:p[0],z:p[2],t0:t,pts:[[p[0],p[2]],[p[0],p[2]],[p[0],p[2]]],w:Math.random()*6});if(f.follow.length>5)f.follow.shift();
         Ink.rises.splice(Ink.rises.indexOf(r),1);}
       if(f.k>1.1){f.dropped=false;f.end(2);}
     }
   },
-  end(cd){this.go('idle');this.cd=cd;this.rise=null;this.T=0;Snd.hum(-1);},
+  run0(){this.phase('run',(1.4+1.6*this.stam)*(.85+.3*Math.random()));Snd.fishSnd('run');Hap.go(10);},
+  fight(dt,t,hold){
+    const f=this;f.pk+=dt;
+    /* the turns: run, rest, the swirl that warns of the next run; spent, a leap, then it comes in */
+    if(f.ph==='run'&&f.pk>f.pd){f.stam=Math.max(0,f.stam-(.34-.1*(f.size-.55)/.45));
+      if(f.stam<=0){f.phase('leap',1);f.ly=0;emit(f.fx,f.fz,.6,t);Snd.fishSnd('splash');Hap.go(16);}
+      else f.phase('rest',2.6+1.6*(1-f.stam)+Math.random());}
+    else if(f.ph==='rest'&&f.pk>f.pd)f.phase('tell',.75);
+    else if(f.ph==='tell'&&f.pk>f.pd){if(Math.random()<.6)f.dir=-f.dir;
+      f.h=Math.atan2(f.fz-f.tip[2],f.fx-f.tip[0])+f.dir*(.5+.6*Math.random());f.run0();}
+    else if(f.ph==='leap'&&f.pk>f.pd){f.phase('spent',1e9);emit(f.fx,f.fz,.7,t);Snd.fishSnd('splash');Hap.go(20);}
+    const ph=f.ph;
+    if(ph==='tell'&&Math.floor(f.pk/.13)!==Math.floor((f.pk-dt)/.13)){            // a swirl boils up where it lies
+      const a=f.pk*9;emit(f.fx+Math.cos(a)*.7,f.fz+Math.sin(a)*.7,.22,t);
+      if(f.pk<dt*1.5){Snd.fishSnd('tell');Hap.go(14);}}
+    /* how it swims: fast in curving runs, still at rest */
+    let sp=0;
+    if(ph==='run'){sp=(2.6+2*f.size)*(.55+.45*f.stam)*sm(0,.3,f.pk)*(1-.5*sm(f.pd-.6,f.pd,f.pk));f.h+=f.dir*.35*dt;}
+    else if(ph==='leap')sp=4.5;
+    else if(ph==='rest')sp=.25;
+    let nx=f.fx+Math.cos(f.h)*sp*dt,nz=f.fz+Math.sin(f.h)*sp*dt;
+    if(ph!=='leap'&&H(nx,nz)>-1.3){f.dir=-f.dir;f.h+=f.dir*2;nx=f.fx;nz=f.fz;}
+    /* the line: it pays out while you let go, holds while you hold, and reels in at rest */
+    const reeling=hold&&ph!=='run'&&ph!=='leap',minL=ph==='spent'?0:5;
+    let d=Math.hypot(nx-f.tip[0],nz-f.tip[2]),dL=0;
+    if(reeling){dL=-Math.min((ph==='spent'?3.4:2.4)*dt,Math.max(0,f.L-minL));f.L+=dL;}
+    else if(!hold&&d>f.L){dL=Math.min(d,30)-f.L;f.L+=dL;}
+    if(d>f.L){const k=f.L/d;nx=f.tip[0]+(nx-f.tip[0])*k;nz=f.tip[2]+(nz-f.tip[2])*k;d=f.L;}
+    if(Math.abs(nx-f.fx)+Math.abs(nz-f.fz)>1e-4&&sp>1)f.fh=Math.atan2(nz-f.fz,nx-f.fx);
+    else if(reeling){const o=Math.atan2(f.fz-f.tip[2],f.fx-f.tip[0]);f.fh+=Math.atan2(Math.sin(o-f.fh),Math.cos(o-f.fh))*Math.min(1,dt*1.5);}   // drawn in, it turns to face away
+    f.fx=nx;f.fz=nz;
+    if(ph==='leap'){const u=clamp(f.pk/f.pd,0,1);f.ly=2.4*f.size*Math.sin(Math.PI*u);f.lp=Math.cos(Math.PI*u)*.9;}
+    /* the strain: holding against a run */
+    const against=hold&&ph==='run'&&f.pk>.12;
+    f.strain=against?f.strain+dt/1.05:Math.max(0,f.strain-dt*.6);
+    if(reeling)f.stam=Math.max(ph==='spent'?0:.02,f.stam-dt*.04);
+    const T=ph==='run'?(hold?.7+.3*f.strain:.45):reeling?.45:ph==='tell'?.15:ph==='leap'?.3:.0;
+    f.T+=(T-f.T)*Math.min(1,dt*6);f.G+=((against?.25+.75*f.strain:0)-f.G)*Math.min(1,dt*8);
+    /* it pulls the boat while it runs, harder when held */
+    if(ph==='run'){const ux=(f.fx-S.x)/(d||1),uz=(f.fz-S.z)/(d||1),P=(hold?2:.9)*(.4+.6*f.stam);S.vx+=ux*P*dt;S.vz+=uz*P*dt;}
+    f.psi+=(f.aim(f.fx,f.fz)-f.psi)*Math.min(1,dt*4);f.bend+=(.08+.42*f.T-f.bend)*Math.min(1,dt*6);
+    /* the water tells it: a V-wake in a run, a smaller one drawn in, a breath of rings at rest */
+    if((f.wk-=dt)<0){
+      if(ph==='run'){f.wk=.07;emit(f.fx-Math.cos(f.fh)*.6,f.fz-Math.sin(f.fh)*.6,.34*Math.min(1,sp/3),t);}
+      else if(reeling&&dL<0){f.wk=.16;emit(f.fx,f.fz,.16,t);}
+      else if(ph==='rest'||ph==='spent'){f.wk=1.1+Math.random()*.6;emit(f.fx,f.fz,.08,t);}
+      else f.wk=.1;}
+    /* the reel: a slow ratchet as you wind, a quick run of clicks as it takes line; a creak when held against it */
+    f.clk-=Math.abs(dL);
+    if(f.clk<0){f.clk=dL<0?.22:.16;if(Math.abs(dL)>1e-4)Snd.fishSnd('click',dL<0?0:1);}
+    if(against&&(f.cr-=dt)<0){f.cr=.05+.1*Math.random()*(1-.6*f.strain);Snd.fishSnd('creak',f.strain);if(Math.random()<.35)Hap.go(4);}
+    f.hook=[f.fx,-.4,f.fz];
+    if(f.strain>=1){f.go('slip');f.h=f.fh;f.wk=0;Snd.fishSnd('slip');const r=f.rise;r.off=false;r.t0=t+5;Hap.go(12);say(tr('say.slip'));}
+    else if(ph==='spent'&&f.L<=2.2){f.go('show');f.spin=0;f.G=0;Snd.fishSnd('splash');emit(f.fx,f.fz,.5,t);
+      const kg=(.3+1.2*((f.size-.55)/.45)**1.5).toLocaleString(document.documentElement.lang||'en',{minimumFractionDigits:1,maximumFractionDigits:1});
+      setTimeout(()=>{Snd.fishSnd('catch',(f.size-.55)/.45);Hap.go([10,60,30]);say(tr('fish.needle',{w:kg}));},450);}
+  },
+  end(cd){this.go('idle');this.cd=cd;this.rise=null;this.T=0;this.G=0;},
   roll(){if(this.st!=='fight')return 0;
     const dx=this.fx-S.x,dz=this.fz-S.z,l=Math.hypot(dx,dz)||1,sx=(dx*Math.cos(S.hd)-dz*Math.sin(S.hd))/l;
-    return -sx*(.04+.14*this.T);},
-  follows(t,dt){                                       // released fish follow the boat a while, a chain of glows in its wake
-    const bx=-Math.sin(S.hd),bz=-Math.cos(S.hd);
-    this.follow=this.follow.filter(o=>t-o.t0<45);
-    this.follow.forEach((o,i)=>{const side=Math.sin(t*.7+o.w)*3,px=-bz,pz=bx;
-      const tx=S.x+bx*(9+i*3)+px*side,tz=S.z+bz*(9+i*3)+pz*side;
-      const h=o.pts[0];h[0]+=(tx-h[0])*Math.min(1,dt*1.3);h[1]+=(tz-h[1])*Math.min(1,dt*1.3);
-      for(let k=1;k<o.pts.length;k++){const a=o.pts[k-1],b=o.pts[k],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);if(l>.9){b[0]=a[0]+dx/l*.9;b[1]=a[1]+dz/l*.9;}}});
-  }
+    return -sx*(.03+.14*this.T);}
 };
 const MAXV=12,ACC=6.2;
 function step(dt,t){
@@ -830,6 +860,8 @@ function step(dt,t){
     if(pid!==null){ix=inX;iy=inY;}
     else{ix=(keys.has('r')?1:0)-(keys.has('l')?1:0);iy=(keys.has('u')?1:0)-(keys.has('d')?1:0);const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l;}}
   }
+  const hold=began&&(pid!==null||keys.size>0);              // in a fight, any touch or key reels
+  const fighting=Fish.st==='fight';if(fighting){ix=iy=0;}document.body.classList.toggle('haul',fighting);       // the boat holds its course while you haul
   const wx=-ix,wz=iy,mag=Math.min(1,Math.hypot(wx,wz));    // screen right is world -x, screen up is world +z
   const fx=Math.sin(S.hd),fz=Math.cos(S.hd);
   let vf=S.vx*fx+S.vz*fz,vs=S.vx*fz-S.vz*fx;
@@ -839,7 +871,6 @@ function step(dt,t){
     const wmax=.8+.09*Math.min(Math.abs(vf),MAXV);
     tw=clamp(da*2.4,-wmax,wmax)*Math.min(1,mag*1.6);
     thrust=ACC*mag*clamp(.25+.75*Math.cos(da),.15,1);         // full push only once it points the way you want
-    if(Fish.st==='fight')thrust*=.5;                           // hauling a fish
   }
   S.w+=(tw-S.w)*Math.min(1,dt*2.6);                          // turning has weight
   S.hd+=S.w*dt;
@@ -877,7 +908,7 @@ function step(dt,t){
   Cam.x+=(lx-Cam.x)*Math.min(1,dt*2.5);Cam.z+=(lz-Cam.z)*Math.min(1,dt*2.5);
   Cam.zoom+=((Fish.st==='show'||Fish.st==='release'?1:0)-Cam.zoom)*Math.min(1,dt*(Cam.zoom<.5?1.2:.8));   // it leans in to look at a catch
   Ink.step(dt,t,nfx,nfz);
-  Fish.step(dt,t,wx,wz,mag);Fish.follows(t,dt);
+  Fish.step(dt,t,mag,hold);
   Snd.update(S.spd,Ink.contact);
   if(began&&moved&&(saveT-=dt)<0){saveT=4;keep();}
 }
@@ -920,7 +951,11 @@ function render(t){
       const sz=Fish.size*3,sw=Math.sin(t*2.3)*.2*Math.max(0,1-Fish.k/3);
       FM=mul(T4(B[0],B[1]-.05,B[2]),mul(RY(Fish.spin),mul(RX(sw),mul(new Float32Array([sz*2.6,0,0,0,0,sz*2.6,0,0,0,0,sz,0,0,0,0,1]),T4(0,0,-.14)))));
       if(Fish.st==='release'&&Fish.k>.55)FM=null;}
-    const sag=Fish.st==='fight'?.1*(1-Fish.T):Fish.st==='show'||Fish.st==='release'?0:.6,T=Fish.st==='fight'?Fish.T:0;
+    if(Fish.st==='fight'&&(Fish.ph==='leap'||Fish.ph==='run')){            // its back breaks the surface in a run; out of the water in the leap
+      const sz=Fish.size*3,lp=Fish.ph==='leap',y=lp?Fish.ly:-.07*sz;
+      FM=mul(T4(Fish.fx,y,Fish.fz),mul(RY(Math.PI/2-Fish.fh),mul(RX(lp?Fish.lp:0),mul(new Float32Array([sz*1.6,0,0,0,0,sz*1.6,0,0,0,0,sz,0,0,0,0,1]),T4(0,0,-.14)))));
+      if(lp)B=[Fish.fx,y,Fish.fz];}
+    const sag=Fish.st==='fight'?.6*(1-Fish.T)**2:Fish.st==='show'||Fish.st==='release'?0:.6,T=Fish.st==='fight'?Fish.G:0;
     const L=Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2]),w=.075;
     for(let i=0;i<LINEN;i++){const u=i/(LINEN-1),P=[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u-sag*L*.18*4*u*(1-u),A[2]+(B[2]-A[2])*u];
       const d=norm(sub(B,A)),sd=norm(cross(d,sub(e,P)));
@@ -935,8 +970,6 @@ function render(t){
   /* the halos: the lantern, lit windows, the lighthouses' lamps */
   let nh=0;const addH=(p,s,a)=>{if(nh<64){HALOD.set([p[0],p[1],p[2],s,a],nh*5);nh++;}};
   addH(lp,3.2,LAN[3]*(Fish.st==='show'||Fish.st==='release'?.2:.95));
-  for(const o of Fish.follow){const fd=Math.min(1,(t-o.t0)/1.5)*Math.min(1,(45-(t-o.t0))/5);   // released fish, glowing after the boat
-    o.pts.forEach((q,k)=>addH([q[0],.06,q[1]],3-k*.6,2+fd*(.85-k*.2)*(.8+.2*Math.sin(t*3+o.w+k))));}
   for(const c of chunks.values()){for(const w of c.win)addH(w,2.4,.8);for(const l of c.lamps){   // the lamp flares as a beam swings past you
     const f=Math.pow(Math.abs(Math.cos(t*.45+l[3]-Math.atan2(e[2]-l[2],e[0]-l[0]))),40);addH(l,7+16*f,1);}}
   gl.bindBuffer(gl.ARRAY_BUFFER,HALO.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,HALOD,0,nh*5);
@@ -967,7 +1000,7 @@ function render(t){
   /* the scene: the water, then everything above it */
   gl.bindFramebuffer(gl.FRAMEBUFFER,MAIN.fbo);gl.viewport(0,0,sw*SS,sh*SS);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.useProgram(WATER.p);gl.uniformMatrix4fv(WATER.u.vp,false,VP);gl.uniformMatrix4fv(WATER.u.model,false,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,Cam.x,0,Cam.z,1]));
-  setSK(WATER);gl.uniform4fv(WATER.u.FSH,Fish.st==='fight'?[Fish.fx,Fish.fz,Fish.fh||0,.6+.4*Fish.size]:Fish.st==='slip'?[Fish.fx,Fish.fz,Fish.fh||0,Math.max(0,1-Fish.k)]:[0,0,0,0]);gl.uniform4fv(WATER.u.WK,WK);gl.uniform4fv(WATER.u.LAN,LAN);gl.uniform1f(WATER.u.wkA,still?.6:1);
+  setSK(WATER);gl.uniform4fv(WATER.u.FSH,Fish.st==='fight'&&Fish.ph!=='leap'?[Fish.fx,Fish.fz,Fish.fh||0,.6+.4*Fish.size]:Fish.st==='slip'?[Fish.fx,Fish.fz,Fish.fh||0,Math.max(0,1-Fish.k)]:[0,0,0,0]);gl.uniform4fv(WATER.u.WK,WK);gl.uniform4fv(WATER.u.LAN,LAN);gl.uniform1f(WATER.u.wkA,still?.6:1);
   Ink.upload();Ink.near(t);gl.uniform4fv(WATER.u.RP,Ink.RP);gl.uniform1f(WATER.u.inkS,NM*TX);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,inkTex);gl.uniform1i(WATER.u.inkM,1);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,REFL.tex2);gl.uniform1i(WATER.u.refl2,2);
@@ -1005,7 +1038,7 @@ cv.addEventListener('pointermove',e=>{if(e.pointerId===pid)moveStick(e);});
 const release=e=>{if(e.pointerId!==pid)return;pid=null;inX=inY=0;document.body.classList.remove('steer');};
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-const KEY={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
+const KEY={Space:'h',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
 addEventListener('keydown',e=>{const k=KEY[e.code];if(k&&began){keys.add(k);e.preventDefault();}});
 addEventListener('keyup',e=>{const k=KEY[e.code];if(k)keys.delete(k);});
 addEventListener('blur',()=>keys.clear());

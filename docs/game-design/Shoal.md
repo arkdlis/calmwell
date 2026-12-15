@@ -9,7 +9,7 @@
 - **Sailing is the toy.** Moving the boat and watching the water has to feel good with nothing else to do.
 - **Sea and sky are one place.** The camera never shows the sky itself, only the water's picture of it, where fish belong as much as stars.
 - **One endless sea.** No levels or borders, nothing to finish.
-- **You fight with the boat.** No timing bar or separate fishing screen.
+- **The fight is give and take, read in the water.** No timing bar or separate fishing screen: the fish's wake, the line and the crane say what to do.
 - **Nothing to fail.** No timer, score, fuel, damage or lost catch.
 - **Peaceful, romantic.** Fish are admired and released, never kept.
 
@@ -46,7 +46,7 @@ Events are not earned or triggered: they come to anyone who is sailing. Later, e
 | --- | --- | --- |
 | Sail | A floating stick where the finger lands, as in Soar. Push the way you want to go | Drag the same way, or WASD / arrows |
 | Fish | Come to rest near a rise (rings where ink was cleared); the crane swings out and drops the hook. Sail off to reel it back in | The same |
-| Fight | Steer away from the pull; let go to give line | The same |
+| Fight | Hold anywhere to reel while the fish rests; let go while it runs | Space (or any sailing key) held to reel |
 
 One stick does everything. Stick directions match screen directions, and the boat turns toward them with weight.
 
@@ -73,7 +73,7 @@ Four shapes, scaled to different sizes and told apart by movement as much as by 
 
 | Fish | How common | The fight |
 | --- | --- | --- |
-| **Needle-fish** (built) | Common, small | Quick sideways darts, soon over (10 to 20 seconds). Teaches the line |
+| **Needle-fish** (built) | Common, small | Short curving runs, three to five, soon over (20 to 30 seconds). Teaches give and take |
 | **Sunfish** | Great fish | Heavy and slow, long steady pulls |
 | **Eel** | Great fish | Weaves, so the pull keeps changing side |
 | **Leviathan** | Great fish, rarest | Tows you across the sea before it tires, a scenic sleigh ride |
@@ -83,17 +83,18 @@ A great fish shows now and then, after a few small catches, as a huge slow shado
 ## The fight
 
 - After the hook drops, a short wait with a few nibbles, then the line snaps taut with a thump.
-- The fish swims across, resting and then darting. It drags the boat toward it; the boat's own push is halved while it fights.
-- The crane bends toward the fish, the boat tilts, spray marks where it thrashes, its shadow shows under the surface, and the line hums like a bass string.
-- **Pull** by steering away: the line shortens and the fish tires. Letting go gives it line.
-- **Ease off** by letting go when the hum climbs high and the line brightens and warms: pulling against a dart overloads it.
-- A line overloaded for about a second in all, over one or a few darts, slips. The fish swims off, and its rise returns a few seconds later.
+- The fish rests and runs in turns. A swirl on the water warns of each run, about half a second ahead, with a deep thump and a haptic pulse. The fight opens with one.
+- **Rest:** it lies still just under the surface, a dark shadow, the line slack. **Hold** anywhere to reel: the line tightens and it is drawn toward the boat, the reel ticking as it winds. Each turn of reeling tires it a little.
+- **Run:** its back cuts the surface in a curve with a V-shaped wake, the reel clicks quickly as it takes line, and it drags the boat. **Let go** and nothing is lost.
+- **Holding against a run** strains the line: it creaks, glows warm, the crane bends further. About a second of it and it slips. The fish swims off, and its rise returns a few seconds later.
+- The boat holds its course during the fight; steering does nothing until it ends.
+- Each run is shorter and each rest longer. Spent, it leaps once, a short arc out of the water, then comes in as you reel. It never comes closer than a few boat lengths before that.
 - The first bite of a sea says once how it works.
-- The fight reads by eye alone (line brightness, crane bend, boat tilt), so it works muted.
+- The fight reads by eye alone (the swirl, the wake, the slack or taut line, its glow), so it works muted.
 
 ## The catch
 
-The fish hangs level from the crane for a few seconds, turning, drawn plumper than life so it reads from above, while the camera leans in. A bell chord pitched by its size sounds, and its name and weight show on screen. Then it drops back with a splash and follows your boat for most of a minute as a soft cool glow in the wake, a few at most. A great fish swims down into the sky.
+The fish hangs level from the crane for a few seconds, turning, drawn plumper than life so it reads from above, while the camera leans in. A bell chord pitched by its size sounds, and its name and weight show on screen. Then it drops back with a splash. A great fish swims down into the sky.
 
 ## World
 
