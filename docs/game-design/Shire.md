@@ -1,10 +1,10 @@
 # Shire
 
-**Status: environment prototype.** The valley, walking, the intro and ambient sound are built. The mechanic and the objectives aren't decided yet. Id `shire` (`src/shire/`), Polish name "Głusza". In the launcher under Experiences.
+**Status: environment prototype, game designed.** Built so far: the valley, walking, the aerial intro and the ambient sound. The game described under "The game" is agreed but not built yet. Id `shire` (`src/shire/`), Polish name "Głusza". In the launcher under Experiences.
 
-*Experience.* A first-person walk through a snowy valley on a winter night. Sombre folk horror with a warm heart: black woods, fog and a figure on the road outside; candlelit windows, chimney smoke and a hearth heard through a wall inside. The aim is the feeling of listening to old tales by the fire, safe in a warm house while the dark outside is full of stories.
+*Experience.* A short narrative game, 15–20 minutes, played in the first person over one winter night. It feels like a dark tale told by the fire before bed: folklore and fairy tale, with dread outside and warmth to come home to. Sombre folk horror with a warm heart: black woods, fog and a figure on the road outside; candlelit windows and an empty plate waiting inside.
 
-It shakes up the usual Calmwell formula of sunsets and warm light. It is darker and stranger, but it stays on brand: slow, quiet, nothing to fail, and the warmth is always within reach.
+It shakes up the usual Calmwell formula of sunsets and warm light. It is darker and stranger, but it stays on brand: slow, quiet, nothing lost for good, and the warmth is always within reach.
 
 ## Mood
 
@@ -12,26 +12,120 @@ A bleak, isolated countryside at night: pale snow with dry twigs poking through,
 
 ## Pillars
 
-- **The cold and the warm.** Outside is murky, quiet and a little wrong; the houses are the only warm colour in the picture. The contrast is the mood.
-- **Folk, not gore.** Dread comes from stillness and absence: a figure that won't let you near, a cow standing alone in the snow, a bell from a valley you can't see. Nothing jumps out and nothing hurts you.
-- **Nothing to fail.** As in Shore: no timer, health or chase.
-- **The valley is the reward.** Looking good and feeling good to walk come first, whatever the game becomes.
+- **The cold and the warm.** Outside is murky, quiet and a little wrong. Lit windows and lit shrines are the only warm colour in the picture. The contrast is the mood.
+- **A tale, not a chase.** Text tells the story, with no cutscenes and no voices. The story beats are the same every time, and you always know what you are trying to do.
+- **Folk, not gore.** Dread comes from stillness and absence: a light going out, a tree that tilts its head, a figure that won't let you near. Nothing is gory and nothing jumps out.
+- **Nothing lost for good.** Being caught costs a walk back from the last shrine you lit. There is no game over.
+- **Old, not churchly.** The village keeps old winter customs older than the church: fire, the longest night, the dead walking home. The celebration is never named, and there is no Christmas imagery.
+- **The valley is the reward.** Looking good and feeling good to walk come first.
 
-## Open questions
+## The game
 
-- **The mechanic.** What you do in the valley beyond walking. A few directions are under "Next step ideas" below.
-- **The objective.** What a visit is for, and whether it ends: a tale heard, a night passed, a house made warm.
-- **The figure.** Who it is, and whether it stays a mood or becomes part of the game.
-- **Interiors.** Whether you ever step into the warmth, or only see and hear it from outside.
-- **Progress.** Nothing is saved yet. Each visit is a new valley.
+### The tale
+
+On the longest night of winter, the old people of the valley keep an old custom. Each house sets one extra plate at the table for the wanderer, whoever comes to the door out of the dark. Each house keeps a candle in the window, so the dead walking home can find their own door. The wayside shrines in the woods and meadows are lit, so the dead can find the way out of the woods and back to the road.
+
+Your father lit the shrines every year. He died years ago. Since then your grandmother has gone out to light them, but this winter she can no longer walk that far. Tonight there is no one else. Tonight it's you, a child.
+
+Something is wrong in the valley tonight. A tall man in a long coat has been seen standing on the road, and the village is afraid of him. One by one, the houses put out their window candles and bar their doors.
+
+Out in the dark walk the carolers. Long ago, on a night like this one, they went out singing from house to house. The shrines were dark that year, and they never found the road home. They still walk the woods with their lantern.
+
+The man in the coat is always ahead of you, at the end of the road or the edge of a clearing, and he is gone before you get near. In the end, with all the shrines lit, you set the extra plate and open the door. He comes in, sits at the table and takes off his hat. It is your father's spirit, home for one night because the shrines were lit.
+
+The tale is told in the second person, "you", or as "the child". No name, no gender.
+
+### Structure
+
+One night, played in this order:
+
+| # | Part | Where | About |
+| --- | --- | --- | --- |
+| 1 | Intro | The aerial view | 1 min |
+| 2 | The road home | The village road | 3 min |
+| 3 | The house | A text screen | under 1 min |
+| 4 | Three nights' errands | Three levels of shrines | 4–5 min each |
+| 5 | The road home, again | The village road | 2 min |
+
+1. **Intro.** The game opens on the aerial view. After Begin, the camera comes down while short lines of text set up the world and the tale. Then it flies a few seconds along the road at low height. At the end of the road stands the man in the coat. The scene cuts before the camera gets near him.
+2. **The road home.** You take control at the church, holding a lantern lit from the fire there. The windows are warm and there is no grain at all. Ahead, the man stands on the road, then he is gone at the bend. As you pass, the windows go dark one by one. A door bangs shut, and a dog stops barking mid-bark. Your house is the last one on the road, the only one whose window is still lit.
+3. **The house.** Told on a text screen, not played. Your grandmother sits by the stove. The table is set with the extra plate, the matches are on the shelf, and her words send you out: light the shrines before the night is through.
+4. **Three levels**, with a page of narrative text before each one. In each level you light every shrine while carolers patrol. Lighting the last shrine ends the level. See "The levels" below.
+5. **The road home, again.** The first walk in reverse. The grain fades away, and the windows light again one by one as you pass, with smoke at the chimneys and the doors open. Your own window is lit. At your door, the closing text: the plate, the knock, your father.
+
+### The levels
+
+Each level is a hand-made map, big enough to move around enemies and slip past them. It is built like a landscaped garden, from enclosed rooms: clearings walled by trees, rocks or stone walls, joined by passable paths into a loop-rich labyrinth. No path is ever closed. The shrines stand in different rooms, and you can light them in any order.
+
+| Level | Map | Shrines | Carolers |
+| --- | --- | --- | --- |
+| 1. The woods | Clearings in spruce and birch, thinner than the village woods so you can see something through them | 3 | 2 |
+| 2. The meadow | Wide open ground, frozen ponds, reed beds, hedgerows and old stone walls | 4 | 3 |
+| 3. The barrows | Old burial mounds and standing stones on a hillside, rocks for walls | 5 | 4 |
+
+The number of carolers grows with each level, so the dread builds.
+
+### Shrines
+
+A small wooden shrine on a post, with a candle inside.
+
+- **Unlit:** a small ember in the candle and a faint silver glow around it, with a quiet sound to find it by.
+- **Lit:** warm ember light pooling on the snow. Walking close to a shrine lights it; there is no button.
+- Each shrine lit shows one line of the tale at the top of the screen.
+- The last shrine you lit is where you wake up after being caught.
+
+### The carolers
+
+Masked mummers from an older time, seen only as dark silhouettes in the fog, like the man. One of them carries a lantern on a pole that turns slowly, a wheel of paper and straw lit from inside. They walk slow, heavy rounds of the rooms, humming an old tune, slightly wrong.
+
+- **The light cone.** Their lantern throws a cone of light a few metres long. Out of it, you can sneak past them close by if you walk slowly.
+- **Seen.** When you step into the cone, they turn and come straight at you, a little faster than their usual pace.
+- **Caught.** As they close in, the screen grows noisier and brighter, though never fully white, and a static noise rises. When they reach you, everything goes black, and you wake at the last shrine you lit. Shrines you lit stay lit.
+
+### The Elk-Wood
+
+An eerie but harmless presence. It stands among the trees at the edge of a clearing, tall and branching like dead timber. In the heavy dither you can't tell whether it is a tree or a creature, until you notice its head slowly tilting. Look away, and it may be somewhere else. It never chases and never blocks the way.
+
+### The man in the coat
+
+Taller and broader than in the prototype, so he reads as a grown man: a long coat and a hat, his back to you.
+
+- In the intro and on the road home, he stands ahead of you and is gone before you get near.
+- In the levels, he appears now and then where you need to go, at the far edge of a room toward a shrine not yet lit. It happens only now and then, not as a constant guide.
+
+### Staying on the path
+
+Wandering is part of it, but you are never lost for long:
+
+- **The lantern's flame leans** toward the closest unlit shrine.
+- **Unlit shrines make a quiet sound and glow silver**, so you can find them by ear and by eye through the fog.
+- **One line of objective at the top of the screen**, in the tale's voice, after each beat: "Light the shrines in the wood. Three of them."
+- **The man**, now and then, as above.
+
+### Scripted events
+
+The story beats are triggers on the map: when you enter an area or light a shrine, an event fires. The events can:
+
+- show a line of text;
+- put window lights out, or light them again;
+- change the light of the whole scene: warmer, colder, darker;
+- set the amount of grain and dither noise, from none in the village at the start to a lot in the barrows;
+- play a sound: the dog, a door banging, the carolers' tune far off;
+- show or hide the man.
+
+A **flock of crows** is one such event: at once a whole wood of crows rises cawing, wheels overhead, darkens the sky and settles again. It is set in the barrows, as the last level begins.
+
+### Look and sound of the game
+
+The grain and noise is part of the storytelling. It is not there at the start, it grows as the night goes on and when carolers are near, and it fades away on the walk home. Window light is the clearest sign of the village's mood: warm and lit at the start, going dark out of fear, then coming back on one by one.
 
 ## The intro
 
-The valley is seen from high above, looking straight down the road. The lit windows glow through the dark, the trees cast long shadows, and the view turns slowly. Fog is thinned at that height so the whole valley shows. Begin lowers you onto the road over about seven seconds, as the fog closes in. Control comes when you land. With reduced motion, you are placed on the road at once.
+Built so far: the valley seen from high above, looking straight down the road. The lit windows glow through the dark, the trees cast long shadows, and the view turns slowly. Fog is thinned at that height so the whole valley shows. Begin lowers you onto the road over about seven seconds, as the fog closes in. Control comes when you land. With reduced motion, you are placed on the road at once.
 
 ## The valley
 
-Generated anew on each load, about 340 m square and walled by steep ground you can't climb.
+Built so far: generated anew on each load, about 340 m square and walled by steep ground you can't climb. The game will use a hand-made road map instead, with a church added.
 
 - A valley floor winding across the square, with forested slopes rising on both sides.
 - A road along the floor: trodden snow with two dark wheel ruts, a fence along it here and there.
@@ -77,9 +171,10 @@ The launcher preview is the intro in miniature. Seen from above, the view drifts
 
 As in Shore: walk with a floating stick on the left half or WASD, look by dragging on the right half or with a locked mouse. Walking is unhurried, 3.4 m/s. Standing still fades the controls.
 
-## Next step ideas (for review)
+## Open questions
 
-- **Stories by the hearth.** Enter a lit house: a warm interior, a fire, an old voice telling a folk tale in short lines. Each tale sends you out into the valley, where its traces wait (the figure, the cow, the pond), and back to the warmth to hear how it ends.
-- **Carry a light.** Take a lantern from a house. The dark closes in as its candle burns down, and each lit window or shrine is a place to relight it. Warmth is the resource, but you can't fail.
-- **Bring the valley home.** Find small things outside (a bell, a feather, a carved figure) and set them on a shelf in your own house; the house grows warmer and the tales change.
-- **Night's arc.** One night per visit, from dusk to the first grey light, with the valley's sounds and the figure's habits shifting through it.
+- **The lantern.** Try the game with the lantern first. Walking the levels in the dark, with only the shrines' light, may be scarier.
+- **Slow walking.** How you walk slowly to sneak past carolers: a half-pushed stick on phones, and on a keyboard a held key or a toggle.
+- **The cross.** The tall wooden cross at the bend is churchly. It could become a carved post or an old shrine.
+- **Being caught.** How long the carolers chase once you leave their cone, and how close is too close.
+- **Saving.** Whether you can stop and pick up the night at the last level you reached.
