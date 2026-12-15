@@ -64,15 +64,15 @@ const tr=Calmwell.i18n({en:{
 },
  pl:{
   how:'Jak grać',
-  'how.1':'<b>Zbierz 3 lub więcej.</b> Przeciągnij przez stykające się kulki jednego koloru.',
+  'how.1':'<b>Połącz 3 lub więcej.</b> Przeciągnij palcem po stykających się kulkach w jednym kolorze.',
   'how.2':'<b>Zamknij pętlę</b>: zakończ łańcuch na kulce, od której się zaczął, by usunąć wszystkie kulki wokół niej.',
-  'how.3':'<b>Łańcuch z 6 lub więcej zostawia kwiat.</b> Kwiat pasuje do każdego koloru i czyści pole 3×3 wokół siebie. Przy łańcuchu z 9 czyści cały swój wiersz i kolumnę.',
-  'how.4':'<b>Szron</b> blokuje kulkę. Wyczyść coś obok niej dwa razy, by ją uwolnić.',
+  'how.3':'<b>Łańcuch z 6 lub więcej kulek zostawia kwiat.</b> Kwiat pasuje do każdego koloru i czyści pole 3×3 wokół siebie. Przy łańcuchu z 9 czyści cały swój wiersz i kolumnę.',
+  'how.4':'<b>Szron</b> blokuje kulkę. Dwa razy usuń kulki obok niej, by ją uwolnić.',
   'how.5':'Cel każdej rundy widać u góry.',
   'goal.clear':'Usuń {n}', 'goal.loop':['Zamknij pętlę','Zamknij pętle: {n}'], 'goal.frost':'Skrusz szron: {n}', 'goal.chain':'Łańcuch z {n}',
   'say.done':['Runda ukończona.','Cel osiągnięty.'],
-  'say.frost':'Szron. Wyczyść coś obok, by go skruszyć.', 'say.bloom':'Kwiat pasuje do każdego koloru.',
-  'say.shuffle':'Brak ruchów. Tasuję.', 'say.start':'Przeciągnij przez stykające się kulki jednego koloru.',
+  'say.frost':'Szron. Usuń kulki obok, by go skruszyć.', 'say.bloom':'Kwiat pasuje do każdego koloru.',
+  'say.shuffle':'Brak ruchów. Mieszam kulki.', 'say.start':'Przeciągnij palcem po stykających się kulkach w jednym kolorze.',
 }});
 const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro'),goalEl=$('#goal');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});

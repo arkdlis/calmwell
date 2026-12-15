@@ -99,24 +99,24 @@ const tr=Calmwell.i18n({en:{
   stats:'Bars played {n} · changes called {m}'
 },
  pl:{
-  'how.1':'<b>Koło to twój partner.</b> Gra na niskim bębnie i dzwonku, a rytm razem z tobą. Wskazówka robi jeden obrót na takt, zaczynając od góry.',
-  'how.2':'<b>Graj razem.</b> Twoja partia i bęben językowy partnera składają się w jeden rytm. Krąg rośnie wewnątrz padu i wypełnia go na uderzenie. Małe kręgi w padzie oznaczają, że partner powtarza dodaną przez ciebie nutę. Dodawaj, co chcesz: partner to podchwyci i zagra w następnym takcie, co widać jako kropki na kole.',
-  'how.3':'<b>Zawołania</b> zmieniają rytm od następnego taktu. Zawołanie dalej (pięć slapów, potem bas) przechodzi do następnego z trzech rytmów; zawołanie wstecz (bas, slap, slap, bas, slap, slap) wraca do poprzedniego. Partner czasem woła sam; ty wołaj, kiedy chcesz.',
-  'how.4':'<b>Zawołanie solówek</b>, trzy basy i trzy slapy, zaczyna sola. Gracie na zmianę: w swoim takcie graj cokolwiek; w takcie partnera trzymaj rytm, a on zagra twój pomysł, trochę zmieniony. Każde zawołanie kończy sola.',
+  'how.1':'<b>Koło to twój partner.</b> Gra na niskim bębnie i dzwonku, a rytm prowadzi razem z tobą. Wskazówka robi jeden obrót na takt, zaczynając od góry.',
+  'how.2':'<b>Graj razem.</b> Twoja partia i bęben językowy partnera składają się w jeden rytm. Krąg rośnie wewnątrz padu i wypełnia go dokładnie w chwili uderzenia. Małe kręgi w padzie oznaczają, że partner powtarza dodaną przez ciebie nutę. Dodawaj, co chcesz: partner to podchwyci i zagra w następnym takcie; zobaczysz to jako kropki na kole.',
+  'how.3':'<b>Zawołania</b> zmieniają rytm od następnego taktu. Zawołanie „dalej” (pięć slapów, potem bas) przechodzi do następnego z trzech rytmów; zawołanie „wstecz” (bas, slap, slap, bas, slap, slap) wraca do poprzedniego. Partner czasem woła sam; ty wołaj, kiedy chcesz.',
+  'how.4':'<b>Zawołanie solówek</b>, trzy basy i trzy slapy, zaczyna sola. Gracie na zmianę: w swoim takcie graj cokolwiek; w takcie partnera trzymaj rytm, a partner zagra twój pomysł po swojemu. Każde zawołanie kończy sola.',
   'how.6':'<b>Zawołanie nagrywania</b>, pięć tonów i slap, nagrywa następny zagrany takt. Partner gra go jako twój rytm aż do kolejnego zawołania.',
-  'how.5':'<b>Ćwicz</b> wstrzymuje grę i zapętla dowolny rytm lub zawołanie, a partner gra je z tobą. Pomyłka nic nie kosztuje: rytm trwa. Pady: niska, slap, wysoka na górze; bas i ton na dole; małe dzwonki po bokach. Klawisze: W E R i A S D F.',
+  'how.5':'<b>Ćwicz</b> wstrzymuje grę i zapętla dowolny rytm lub zawołanie, a partner gra je z tobą. Pomyłki nic nie kosztują: rytm gra dalej. Pady: u góry niski, slap i wysoki; na dole bas i ton; małe dzwonki po bokach. Klawisze: W E R i A S D F.',
   'btn.start':'Zacznij rytm','btn.warm':'Rozgrzewka',howShort:'Jak','btn.practice':'Ćwicz','btn.back':'Wróć do rytmu',
   'it.next':'Dalej','it.prev':'Wstecz','it.solo':'Solówki','it.rec':'Nagraj',
-  'w.custom':'Twój rytm','do.rec':'Zagraj takt, by go nagrać.','do.custom':'Partner to powtarza. Graj do tego.','do.practice':'Graj z partnerem w pętli.',
+  'w.custom':'Twój rytm','do.rec':'Zagraj takt, by go nagrać.','do.custom':'Partner gra go w kółko. Graj razem z nim.','do.practice':'Graj z partnerem w pętli.',
   'sec.A':'Rytm A','sec.B':'Rytm B','sec.C':'Rytm C','w.warm':'Rozgrzewka','w.solos':'Sola',
-  'do.warm':'Graj cokolwiek. Wróci do ciebie.','do.count':'Przygotuj się.',
-  'do.learn':'Graj, gdy pad się wypełni.','do.tryCall':'Zawołaj, by zmienić rytm.','do.groove':'Graj razem. Dodawaj swoje.',
+  'do.warm':'Graj, co chcesz. Wróci do ciebie echem.','do.count':'Przygotuj się.',
+  'do.learn':'Graj, gdy pad się wypełni.','do.tryCall':'Zawołaj, by zmienić rytm.','do.groove':'Graj razem z partnerem. Dodawaj coś od siebie.',
   'do.call':'Zawołanie. Graj razem.','do.soloCall':'Zawołanie solówek. Graj razem.',
-  'do.soloYou':'Twoje solo. Graj cokolwiek.','do.soloMe':'Solo partnera. Trzymaj rytm.',
-  'do.led':'Twoje zawołanie. Partner gra za tobą.',
+  'do.soloYou':'Twoje solo. Graj, co chcesz.','do.soloMe':'Solo partnera. Trzymaj rytm.',
+  'do.led':'Twoje zawołanie. Partner idzie za tobą.',
   inN:'{w} za {n}',onOne:'{w} od następnego taktu',
-  'pad.B':'Bas','pad.T':'Ton','pad.S':'Slap','pad.L':'Nisko','pad.H':'Wysoko','pad.b':'Dzwonek',
-  stats:'Zagrane takty {n} · wywołane zmiany {m}'
+  'pad.B':'Bas','pad.T':'Ton','pad.S':'Slap','pad.L':'Niski','pad.H':'Wysoki','pad.b':'Dzwonek',
+  stats:'Zagrane takty: {n} · zmiany rytmu: {m}'
 }});
 const store=Calmwell.load('duets',{bars:0,led:0,part:2,callsHeard:0,solos:0});
 const save=()=>Calmwell.save('duets',store);
