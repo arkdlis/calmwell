@@ -171,7 +171,7 @@ const tr=Calmwell.i18n({en:{
     '— Kapliczki są ciemne — mówi. — Twój ojciec dawno byłby już w drodze.',
     'Kiwa głową w stronę półki. Zapałki leżą tam, gdzie zawsze.',
     '— Zapal je, zanim minie noc, dziecko. A jeśli usłyszysz śpiew kolędników, nie wchodź w ich światło.'],
-  'h.go':'Wyjdź',
+  'h.go':'Wyjdź w noc',
   'w.text':['Droga kończy się tam, gdzie zaczyna się las: świerki i brzozy, a między nimi polany, blade pod ukrytym księżycem.',
     'W lesie stoją trzy kapliczki. Twój ojciec znał drogę do każdej z nich.',
     'Gdzieś między drzewami ktoś śpiewa, trochę fałszując.'],
@@ -312,7 +312,7 @@ const LEVELS={
   woods:{seed:97,key:'w',tale:'s.',grain:.55,cold:.12,next:'meadow',
     rooms:[[0,-88,11],[-38,-62,13],[34,-58,15],[-62,-18,14],[2,-22,17],[56,-8,13],[-34,30,15],[32,36,14],[-2,78,13],[-72,58,11]],
     links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,4],[3,9],[4,6],[4,7],[5,7],[6,9],[6,8],[7,8],[6,7]],
-    shrines:[3,5,8],routes:[[1,3,9,6,4],[2,5,7,8,6,4]],route0:[4,4],merge:[4,6,7],islands:2},
+    shrines:[0,5,9],routes:[[1,3,9,6,4],[2,5,7,8,6,4]],route0:[4,4],merge:[4,6,7],islands:2},
   meadow:{seed:131,key:'m',tale:'ms.',grain:.7,cold:.16,next:'barrows',
     rooms:[[0,-100,13],[-50,-78,18],[48,-82,17],[-88,-30,16],[-10,-40,22],[62,-28,18],[-60,22,19],[20,14,20],[88,30,15],[-96,70,14],[-28,80,18],[46,78,19],[8,118,13]],
     links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,4],[3,6],[4,7],[5,7],[5,8],[6,7],[6,9],[6,10],[7,11],[8,11],[9,10],[10,12],[11,12],[10,11]],
@@ -322,7 +322,7 @@ const LEVELS={
     rooms:[[0,-104,12],[-44,-84,15],[40,-88,14],[-82,-48,14],[-4,-58,17],[70,-52,15],[-50,-12,16],[32,-14,17],[96,0,13],[-94,30,13],[-20,34,17],[54,40,15],[-62,82,14],[10,84,16],[76,96,12]],
     links:[[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[3,6],[3,9],[4,6],[4,7],[5,7],[5,8],[6,9],[6,10],[7,10],[7,11],[8,11],[9,12],[10,12],[10,13],[11,13],[11,14],[13,14]],
     shrines:[3,8,10,12,14],routes:[[1,3,6,4],[2,5,8,11,7,4],[6,9,12,10],[7,10,13,14,11]],route0:[4,4,2,4],
-    mounds:[[-4,-58,6,3],[54,40,5,2.6]],rings:[7,10,13],merge:[4,7],islands:0}
+    mounds:[[-4,-58,6,3],[54,40,5,2.6]],rings:[7,10,13],merge:[4,7],islands:0,roosts:[3,6,7,8,10,11,12,13]}
 };
 const RU0=-205,RU1=100;                                               // where the road runs, along the valley
 
@@ -419,6 +419,10 @@ function build(kind){
       return d;};
     const WK=new Float32Array(N1*N1);
     for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){const x=-HALF+i,z=-HALF+j;WK[j*N1+i]=Math.abs(x)<140&&Math.abs(z)<140?wdRaw(x,z):99;}
+    if(kind==='woods'){                                                // a neck of wall too thin to hold even a birch is no wall: open it
+      const r=2,A=new Float32Array(N1*N1);
+      for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){let m=-99;for(let k=-r;k<=r;k++)m=Math.max(m,WK[j*N1+clamp(i+k,0,N1-1)]);A[j*N1+i]=m;}
+      for(let j=0;j<N1;j++)for(let i=0;i<N1;i++){let m=-99;for(let k=-r;k<=r;k++)m=Math.max(m,A[clamp(j+k,0,N1-1)*N1+i]);if(WK[j*N1+i]>-.8&&m<.9)WK[j*N1+i]=-.8;}}
     wd=(x,z)=>{const fx=clamp(x+HALF,0,N1-1.001),fz=clamp(z+HALF,0,N1-1.001),i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*N1+i;
       return WK[k]+(WK[k+1]-WK[k])*u+(WK[k+N1]-WK[k])*v+(WK[k]-WK[k+1]-WK[k+N1]+WK[k+N1+1])*u*v;};
     const mnd=(x,z)=>{let h=0;for(const m of mounds){const q=clamp(1-(Math.hypot(x-m.x,z-m.z)/(m.R*1.15))**2,0,1);h=Math.max(h,m.h*q**.6);}return h;};
@@ -543,8 +547,8 @@ function build(kind){
     for(const p of ponds)taken.push({x:p.x,z:p.z,r:p.R*1.4});
   }else{
     /* the shrines: a small wooden house on a post, facing into its clearing, a candle inside */
-    LV.shrines.forEach((ri,k)=>{const r=rooms[ri];let x=r.x,z=r.z;
-      for(let t=0;t<60;t++){const a=rng()*TAU,rr=r.R*(.35+rng()*.2);x=r.x+Math.cos(a)*rr;z=r.z+Math.sin(a)*rr;if(wd(x,z)<-3.5)break;}
+    LV.shrines.forEach((ri,k)=>{const r=rooms[ri];let x=r.x,z=r.z;   // in the room you come in by, straight ahead of you
+      for(let t=0;t<60;t++){const a=ri===0?Math.PI/2+J(.3*Math.min(1,t/20)):rng()*TAU,rr=r.R*(.35+rng()*.2);x=r.x+Math.cos(a)*rr;z=r.z+Math.sin(a)*rr;if(wd(x,z)<-3.5)break;}
       const fl=Math.hypot(r.x-x,r.z-z)||1,fx=(r.x-x)/fl,fz=(r.z-z)/fl,ry=Math.atan2(-fz,fx),cy=Math.cos(ry),sy=Math.sin(ry),g=ground(x,z);
       box(P,x,g+.95,z,.2,2.3,.2,0,ry,3);box(P,x,g+2.25,z,.62,.7,.62,0,ry,3);
       for(const s of[1,-1])box(P,x+s*.2*sy,g+2.78,z+s*.2*cy,.82,.08,.56,0,ry,4),box(P,x+s*.2*sy,g+2.74,z+s*.2*cy,.8,.06,.5,0,ry,3);
@@ -661,18 +665,30 @@ function build(kind){
     const TG=Math.round(HALF*2/3.4);
     for(let j=0;j<TG;j++)for(let i=0;i<TG;i++){
       const x=-HALF+(i+.5+J(.8))*3.4,z=-HALF+(j+.5+J(.8))*3.4,d=wd(x,z);
-      if(d<1.5||d>55||edge(x,z)>.97)continue;                            // past that, never seen through the fog
+      if(d<.8||d>55||edge(x,z)>.97)continue;                             // past that, never seen through the fog
       if(rng()>(d<5?.72:d<30?.42:.3)||!clear(x,z,1.2))continue;
+      if(d<1.5){bare(x,z,7+rng()*4,true);continue;}                       // birches at the very edge, so no stretch of wall stands bare
       if(rng()<.68||d>30)pine(x,z,(8+rng()*7)*(d<4?.85:1));                // far off, spruce only: past the fog, one dark wall
       else bare(x,z,8+rng()*5,rng()<.85);
     }
+    /* then fill the gaps: no stretch of wall near the ways without a tree, or it reads as a way through */
+    const TB=new Map(),tk=(x,z)=>Math.floor(x/4)*1000+Math.floor(z/4);
+    for(const o of occ)if(o.ht>3){const k=tk(o.x,o.z);if(!TB.has(k))TB.set(k,[]);TB.get(k).push(o);}
+    const treeBy=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const o of TB.get(tk(x,z)+i*1000+j)||[])if(Math.hypot(o.x-x,o.z-z)<r)return true;return false;};
+    for(let z=-130;z<130;z+=2)for(let x=-130;x<130;x+=2){const px=x+J(.8),pz=z+J(.8),d=wd(px,pz);
+      if(d<.7||d>4||!clear(px,pz,1.2)||treeBy(px,pz,2.7))continue;
+      if(d<1.5)bare(px,pz,7+rng()*4,true);else pine(px,pz,(8+rng()*7)*.85);
+      const o=occ[occ.length-1],k=tk(o.x,o.z);if(!TB.has(k))TB.set(k,[]);TB.get(k).push(o);}
   }else{
     /* the meadow and the barrows are open: a clump of spruce or a dead field tree past the walls, and the woods far off */
-    if(kind==='barrows'){                                                // the crows' wood, ahead as you come in
-      const r0=rooms[0];let bv=0,bx=r0.x,bz=r0.z+30;
-      for(let a=-1;a<=1.001;a+=.1)for(let r=24;r<=46;r+=2){const x=r0.x+Math.sin(a)*r,z=r0.z+Math.cos(a)*r,v=wd(x,z);if(v>bv){bv=v;bx=x;bz=z;}}
-      for(let k=0,t=0;k<9&&t<80;t++){const x=bx+J(14),z=bz+J(14);if(wd(x,z)<3||!clear(x,z,1.5))continue;bare(x,z,11+rng()*4,false);taken.push({x,z,r:2.5});k++;}
-      roost=[bx,ground(bx,bz),bz];}
+    if(kind==='barrows'){                                                // the crows' woods, by the rooms further up: one of them rises later on
+      roost=[];
+      for(const ri of LV.roosts){const r0=rooms[ri];let bv=0,bx=r0.x,bz=r0.z+30;
+        for(let a=0;a<TAU;a+=.15)for(let r=r0.R+8;r<=r0.R+24;r+=2){const x=r0.x+Math.sin(a)*r,z=r0.z+Math.cos(a)*r,v=wd(x,z);
+          if(v>bv&&roost.every(q=>Math.hypot(q[0]-x,q[2]-z)>30)){bv=v;bx=x;bz=z;}}
+        if(bv<4)continue;
+        for(let k=0,t=0;k<6&&t<60;t++){const x=bx+J(12),z=bz+J(12);if(wd(x,z)<3||!clear(x,z,1.5))continue;bare(x,z,11+rng()*4,false);taken.push({x,z,r:2.5});k++;}
+        roost.push([bx,ground(bx,bz),bz]);}}
     const TG=Math.round(HALF*2/3.4),far=kind==='meadow'?42:46;
     for(let j=0;j<TG;j++)for(let i=0;i<TG;i++){
       const x=-HALF+(i+.5+J(.8))*3.4,z=-HALF+(j+.5+J(.8))*3.4,d=wd(x,z);
@@ -749,7 +765,7 @@ function build(kind){
     Object.assign(W,{roadAt,U,houses,church,floorY:mids[mids.length>>2],singer:houses[0]});
   }else{
     const hs=rooms.map(r=>ground(r.x,r.z)).sort((a,b)=>a-b);
-    Object.assign(W,{wd,rooms,links,shrines,floorY:hs[2]-.5,lvl:LV,roost});
+    Object.assign(W,{wd,rooms,links,shrines,floorY:hs[2]-.5,lvl:LV,roosts:roost||[],roost:null});
     /* the walkable grid for finding the way, at 2 m */
     const G=new Uint8Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++)G[j*N+i]=wd(-HALF+i*STEP,-HALF+j*STEP)<-.7?1:0;W.G=G;
     /* the carolers' rounds; a point taken by a barrow or a pond moves to open ground beside it */
@@ -1105,6 +1121,10 @@ const Snd={ac:null,
       if(r<.5)this.owl(pan);else if(r<.8)this.bell(pan);else if(!this.dogOn)this.dog(pan);
       this.nextFar=t+22+Math.random()*30;}
     if(this.songOn&&t>this.songAt)this.songAt=this.tune(Math.max(t,this.songAt)+.2,this.sin,0)+3+Math.random()*4;
+    const C=this.carol;if(C&&C.at<t){C.at=t+.2;C.ph=0;}   // after a pause, start the tune over rather than catch up
+    if(C&&t>C.at-.6){const from=C.ph?14:0;   // the carol, phrase by phrase, so a voice that joins comes in at the next one
+      for(const q of C.parts)this.tune(C.at,q.g,0,q.part,from,from+14,q.tr);
+      C.at+=(14+(C.ph?2:0))*.6;C.ph^=1;}
     for(const v of this.voices)if(v.on&&t>v.at){const[at,from]=this.choirJoin(t);v.at=this.tune(at,v.s,1,v.part||0,from)-.1;}
     if(this.dogOn&&t>this.dogAt){const b=this.dog(this.dogPan,this.dogLv);this.dogCut=b.cut;this.barks=b.times;this.dogAt=t+2.2+Math.random()*1.6;}
   },
@@ -1114,22 +1134,22 @@ const Snd={ac:null,
     this.songOn=song>.02&&!this.songOff;
   },
   /* a tune in D minor, hummed, in four parts: 0 the tune, 1 an alto a third under it (an open fifth on D), 2 a bass, 3 the tune a fifth up,
-     the old way. wrong: the carolers' version, reedy, an octave down, the tune and the fifth a little sour. from: the beat to start at.
+     the old way. wrong: the carolers' version, reedy, an octave down, the tune and the fifth a little sour. from, to: the beats to sing; tr: transposed.
      Returns when it ends */
   TB:.7,TBEATS:28,
-  tune(t0,dest,wrong,part=0,from=0){
+  tune(t0,dest,wrong,part=0,from=0,to=99,tr=0){
     const ac=this.ac,M=[[69,2],[65,1],[67,1],[69,2],[67,1],[65,1],[64,2],[62,3],[0,1],[62,1],[64,1],[65,2],[67,1],[65,1],[64,2],[62,1],[60,1],[62,4]],b=wrong?this.TB:.6,sh=wrong?-12:0;
     const OFF=[0,0,-38,0,24,0,0,-30,0,0,45,0,0,-26,0,0,30,0],ALT={69:65,67:64,65:62,64:60,62:57,60:57};
     const BASS=[[38,4],[41,4],[45,2],[38,4],[46,4],[48,2],[45,4],[38,4]];
     let at=0;const notes=part===2?BASS.map(([n,l])=>{const r=[n,at,l,0];at+=l;return r;})
       :M.map(([n,l],i)=>{const r=[n&&(part===1?ALT[n]:part===3?n+7:n)+sh,at,l,wrong&&part!==1?OFF[i]*.5:0];at+=l;return r;});
-    for(const[n,st,len,off]of notes){if(!n||st<from)continue;
-      const t=t0+(st-from)*b,dur=len*b,f=440*Math.pow(2,(n-69+off/100)/12),o=ac.createOscillator(),g=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();
+    for(const[n,st,len,off]of notes){if(!n||st<from||st>=to)continue;
+      const t=t0+(st-from)*b,dur=len*b,f=440*Math.pow(2,(n+tr-69+off/100)/12),o=ac.createOscillator(),g=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();
       o.type=wrong?'sawtooth':'triangle';o.frequency.value=f;v.frequency.value=wrong?3.1:4.8;vg.gain.value=f*(wrong?.008:.006);v.connect(vg).connect(o.frequency);
       const pk=part===2?.42:.5;
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.12);g.gain.setValueAtTime(pk*.9,t+dur*.75);g.gain.linearRampToValueAtTime(0,t+dur+.05);
       o.connect(g).connect(dest);o.start(t);v.start(t);o.stop(t+dur+.1);v.stop(t+dur+.1);}
-    return t0+(this.TBEATS-from)*b;
+    return t0+(Math.min(to,this.TBEATS)-from)*b;
   },
   /* the carolers keep one time: a voice joins at the top of the tune or at its second phrase, so the parts always meet */
   choirJoin(t){const CYC=(this.TBEATS+4)*this.TB;if(this.c0==null)this.c0=t;
@@ -1210,6 +1230,21 @@ const Snd={ac:null,
   /* the carolers far off, singing the tune right at last */
   healed(){const ac=this.ac;if(!ac)return;const pan=(Math.random()-.5)*.8,t=ac.currentTime+.1;
     for(const[lv,cut,part]of[[.04,700,0],[.025,600,1],[.03,450,2]]){const g=ac.createGain();g.gain.value=lv;g.connect(this.far(1,pan,cut));this.tune(t,g,0,part);}},
+  /* the walk home: the carol, sung right at last. It starts with the carolers far behind you, the tune alone; as each house's door
+     opens a voice joins from it, and the carolers come nearer, until the whole valley is singing */
+  carolStart(){const ac=this.ac;if(!ac)return;this.carolStop();this.carol={parts:[],at:ac.currentTime+.4,ph:0};this.carolAdd(0,0,null);},
+  carolAdd(part,tr,h){const ac=this.ac,C=this.carol;if(!C)return;
+    const g=ac.createGain(),lp=ac.createBiquadFilter(),p=ac.createStereoPanner(),vs=ac.createGain();
+    g.gain.value=0;lp.type='lowpass';lp.frequency.value=h?1500:450;vs.gain.value=.5;
+    g.connect(lp).connect(p);p.connect(this.fx);p.connect(vs).connect(this.verb);
+    C.parts.push({part,tr,h,g,lp,p,lv:(part===2?1.15:1)*(tr>0?.6:1)});},
+  /* k: how far down the road you are; at(h): the pan and distance of a house, or of the carolers behind you; indoor: heard through the walls */
+  carolMix(k,at,indoor){const C=this.carol;if(!C)return;const t=this.ac.currentTime;
+    for(const q of C.parts){const[pan,d]=at(q.h);
+      let lv=q.h?.05*(.45+.55*sm(70,8,d)):.012+.06*k**1.3,cut=q.h?1600:450+1700*k;
+      if(indoor){lv*=.4;cut=520;}
+      q.g.gain.setTargetAtTime(lv*q.lv,t,q.g.gain.value<.001?1.2:.5);q.lp.frequency.setTargetAtTime(cut,t,.8);q.p.pan.setTargetAtTime(pan,t,.3);}},
+  carolStop(){const C=this.carol;if(!C)return;this.carol=null;const t=this.ac.currentTime;for(const q of C.parts)q.g.gain.setTargetAtTime(0,t,.4);},
   static(lv){if(this.ac)this.stg.gain.setTargetAtTime(.11*lv,this.ac.currentTime,lv>this.stLv?.08:.03);this.stLv=lv;},
   /* a caroler's voice: humming into s, its distance in g */
   voice(){const ac=this.ac,g=ac.createGain(),s=ac.createGain(),lp=ac.createBiquadFilter(),p=ac.createStereoPanner(),vs=ac.createGain();
@@ -1391,7 +1426,7 @@ function startRoad(){
   for(const h of w.houses){h.dark=false;h.smkT=1;WONV[h.doorTag]=WONT[h.doorTag]=0;}
   const m=w.roadAt(c.u+50),n=w.roadAt(c.u+56);manAt(m.x,m.z,Math.atan2(n.x-m.x,n.z-m.z),{near:30,now:true});
   mode='walk';ctl=true;G.grainT=0;G.coldT=0;Bk.v=1;fade(0,2.5);
-  Snd.songReset();Snd.dogOn=false;
+  Snd.songReset();Snd.dogOn=false;Snd.carolStop();
   later(1.5,()=>topTale_('r.start',9));goal('r.goal');
   later(4,()=>say(tr(touch?'say.touch':'say.keys')));
   if(!touch&&!locked())uiWake=true;
@@ -1431,8 +1466,10 @@ function startHome(){
   Object.assign(R,{back:true,u0,litN:0,done:false});
   mode='walk';ctl=true;G.grainT=G.grain=.5;G.coldT=.1;G.noise=0;Bk.v=1;fade(0,3);
   Snd.songStop();Snd.dogOn=false;Snd.static(0);
-  later(2,()=>topTale_('r2.start',9));goal('r2.goal');later(6,()=>Snd.healed());
+  later(2,()=>topTale_('r2.start',9));goal('r2.goal');later(3,()=>Snd.carolStart());
 }
+/* who joins the carol as each house opens its door: [part, transposed, sung from the house (else the carolers behind you)] */
+const JOIN=[[1,0,1],[2,0,0],[3,0,1],[0,12,1],[1,12,1],[3,0,0]];
 function homeStep(dt){
   if(mode!=='walk')return;
   const w=Wd,pu=w.U(S.x,S.z),hs=w.houses,own=hs[hs.length-1],k=clamp((pu-R.u0)/(own.u-R.u0),0,1);
@@ -1442,23 +1479,25 @@ function homeStep(dt){
     const first=!R.litN++,d0=.4+Math.random(),lv=()=>sm(60,8,Math.hypot(h.x-S.x,h.z-S.z));
     h.wins.forEach((g,j)=>later(d0+j*(.7+Math.random()*.6),()=>{WONT[g]=1;WONR[g]=1.2;}));
     const end=d0+h.wins.length*1;
-    later(end+.6,()=>{WONT[h.doorTag]=1;WONR[h.doorTag]=.8;h.smkT=1;Snd.latch(panOf(h.x,h.z),lv());});
-    if(i===0)later(end,()=>Snd.songReset());
+    later(end+.6,()=>{WONT[h.doorTag]=1;WONR[h.doorTag]=.8;h.smkT=1;Snd.latch(panOf(h.x,h.z),lv());
+      const[part,tr,here]=JOIN[i]||JOIN[0];Snd.carolAdd(part,tr,here?h:null);});
     if(first)later(end+1.5,()=>topTale_('r2.lit',10.5));
     if(i===hs.length-2)later(end+5,()=>topTale_('r2.home',9));
   });
+  if(simT-(R.sndT||0)>.1){R.sndT=simT;const c=w.church;
+    Snd.carolMix(k,h=>h?[panOf(h.x,h.z),Math.hypot(h.x-S.x,h.z-S.z)]:[panOf(c.x,c.z)*.5,0],R.done);}
   if(!R.done&&own.door&&Math.hypot(own.door[0]-S.x,own.door[1]-S.z)<2.6){R.done=true;ctl=false;S.vx*=.3;S.vz*=.3;
     setTop('',false);goal('');fade(1,2.2,startEnd);}
 }
 /* the end: two pages over the dark, the knock and your father; behind the last one, the valley from above, every window lit */
 function startEnd(){
-  mode='page';ctl=false;Q.length=0;Bk.v=1;fade(1,.01);G.grainT=0;
+  mode='page';ctl=false;Q.length=0;Bk.v=1;fade(1,.01);G.grainT=0;Snd.carolMix(1,()=>[0,40],true);
   page('f.1',[['f.open',()=>{page('f.2',[['f.again',()=>location.reload()]]);finale();}]]);
 }
 function finale(){
   if(Wd!==worlds.road)show(world('road'));
   WONT.fill(1);WONR.fill(.4);for(const h of Wd.houses)h.smkT=1;
-  introSet();I.u=I.u0;mode='end';ctl=false;G.grainT=.12;fade(.4,10);
+  introSet();I.u=I.u0;mode='end';ctl=false;G.grainT=.12;fade(.4,10);Snd.carolMix(.75,()=>[0,40],false);
 }
 
 /* ---------- the house: a page; then the woods ---------- */
@@ -1491,7 +1530,7 @@ function navNext(F,x,z){let k=cellOf(x,z);if(k<0)return null;if(F[k]<0){k=nearWa
   return best;}
 const lineFree=(x0,z0,x1,z1,lim=-.3)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.ceil(L);for(let s=1;s<n;s++){const f=s/n;if(Wd.wd(x0+(x1-x0)*f,z0+(z1-z0)*f)>lim)return false;}return true;};
 function startLevel(k,e){
-  Q.length=0;noPage();narr(null);clearTimeout(taleTo);taleTo=0;Fg.a=0;Cr.t=-1;
+  Q.length=0;noPage();narr(null);clearTimeout(taleTo);taleTo=0;Fg.a=0;Cr.t=-1;Snd.carolStop();
   for(const o in LEVELS)if(o!==k&&o!==LEVELS[k].next)delete worlds[o];   // only the level you are in, and the next, being built
   show(world(k));
   const w=Wd,L=w.lvl;Wo.lit=w.shrines.map(()=>false);Wo.last=-1;Wo.done=false;Wo.warned=false;
@@ -1502,8 +1541,8 @@ function startLevel(k,e){
   relean();respawnAt(-1);
   Fg.a=0;Fg.st='away';Wo.manNext=simT+35;
   mode='walk';ctl=true;G.grainT=L.grain;G.coldT=L.cold;G.noise=0;Bk.v=1;fade(0,2.5);
-  goal(L.key+'.first');if(k==='woods')later(7,()=>say(tr('say.shrine')));
-  if(k==='barrows')later(5,crows);
+  goal(L.key+'.first');if(k==='woods')later(2.5,()=>say(tr('say.shrine')));
+  Wo.crowArm=0;Wo.crowDone=false;
   if(e&&(e.pointerType==='mouse'||(!touch&&!e.pointerType)))lock();
 }
 function respawnAt(k){const w=Wd;
@@ -1518,6 +1557,7 @@ function lightShrine(k){const w=Wd,s=w.shrines[k];if(Wo.lit[k])return;
   Wo.lit[k]=true;Wo.last=k;WONT[s.tag]=1;WONR[s.tag]=.8;relean();
   const n=Wo.lit.filter(Boolean).length;Snd.kindle(panOf(s.x,s.z));Hap.go(15);
   const L=w.lvl;topTale_(L.tale+n,9);
+  if(w.roosts?.length&&n===3)Wo.crowArm=simT;                         // the crows: a while after the third shrine
   if(n===w.shrines.length){Wo.done=true;goal(L.key+'.done');
     later(9,()=>{ctl=false;fade(1,3,()=>{mode='page';for(const c of Wo.cs)Snd.hum(c.v,false);Snd.static(0);levelEnd(L.next);});});}
   else goal('left.'+(w.shrines.length-n));
@@ -1527,13 +1567,23 @@ function levelEnd(nx){
   if(nx==='home'){page('r2.text',[['r2.go',startHome]]);return;}
   const K=LEVELS[nx].key;page(K+'.text',[[K+'.go',e=>startLevel(nx,e)]]);setTimeout(()=>world(nx),1800);
 }
-/* the crows: a whole wood of them rises cawing, wheels overhead, black against the moonlit cloud, and settles again */
+/* the crows: a whole wood of them rises at once, cawing, close by: a start. They wheel overhead, black against the moonlit cloud, and settle again */
 const Cr={t:-1,wc:[0,0,0]};
-function crows(){const w=Wd;if(!w.roost)return;
-  Cr.t=0;Cr.wc=[S.x+Math.sin(S.yaw)*14,sample(w.H,S.x,S.z),S.z+Math.cos(S.yaw)*14];
-  if(!Snd.ac)return;const rp=()=>panOf(w.roost[0],w.roost[2])+(Math.random()-.5)*.4;
-  Snd.wings(.14,6);later(16,()=>Snd.wings(.07,8));
-  for(let k=0;k<40;k++){const at=k<16?k*.22+Math.random()*.3:3.5+Math.random()*20;later(at,()=>Snd.caw(at<4?rp():(Math.random()-.5)*1.6,at<4?1:at<16?.8:.5));}
+function crows(r){const w=Wd;if(!w.roosts?.length)return;
+  if(!r){let bd=1e9;for(const q of w.roosts){const d=Math.hypot(q[0]-S.x,q[2]-S.z);if(d<bd){bd=d;r=q;}}}
+  w.roost=r;Cr.t=0;Cr.wc=[S.x+Math.sin(S.yaw)*14,sample(w.H,S.x,S.z),S.z+Math.cos(S.yaw)*14];Hap.go([20,30,20]);
+  if(!Snd.ac)return;const rp=()=>panOf(r[0],r[2])+(Math.random()-.5)*.4;
+  Snd.wings(.24,5);later(.8,()=>Snd.wings(.12,6));later(16,()=>Snd.wings(.07,8));
+  for(let k=0;k<6;k++)later(Math.random()*.35,()=>Snd.caw(rp(),1.6));
+  for(let k=0;k<40;k++){const at=k<16?.4+k*.2+Math.random()*.3:3.5+Math.random()*20;later(at,()=>Snd.caw(at<4?rp():(Math.random()-.5)*1.6,at<4?1.1:at<16?.8:.5));}
+}
+/* when: once you're on the move again after the third shrine, as you come toward a wood of them, or before long anyway */
+function crowsStep(){const w=Wd;if(!Wo.crowArm||Wo.crowDone||Wo.done||!ctl||mode!=='walk'||!moving)return;
+  const since=simT-Wo.crowArm;if(since<10||Wo.cs.some(c=>c.st==='chase'))return;
+  let best=null,bs=-1e9;
+  for(const r of w.roosts){const d=Math.hypot(r[0]-S.x,r[2]-S.z),v=seen(r[0],r[2],-.1);if(d<12||d>(since>45?120:45))continue;
+    const sc=(v?100:0)-d;if(sc>bs){bs=sc;best=r;}}
+  if(best&&(bs>0||since>45)){Wo.crowDone=true;crows(best);}
 }
 function caught(){
   if(mode!=='walk')return;mode='caught';ctl=false;Bk.v=1;fade(1,.01);Snd.static(0);Hap.go([30,60,30]);S.vx=S.vz=0;
@@ -1596,6 +1646,7 @@ function woodsStep(dt,t){
   if(Snd.ac&&t-(Wo.sndT||0)>.1){Wo.sndT=t;Snd.static(G.noise);const tt=Snd.ac.currentTime;for(const c of Wo.cs)if(c.v){const d=Math.hypot(c.x-S.x,c.z-S.z);
     c.v.g.gain.setTargetAtTime(.1*sm(55,3,d)*(mode==='page'?0:1),tt,.3);c.v.p.pan.setTargetAtTime(panOf(c.x,c.z),tt,.2);}}
   G.grainT=w.lvl.grain+.75*sm(30,5,near)+.4*G.noise;
+  crowsStep();
   /* the man, now and then, ahead on the way to a dark shrine */
   if(Wo.field&&Fg.st==='away'&&simT>Wo.manNext&&ctl){
     const[k,prev]=alongField(S.x,S.z,14+(Math.random()*6|0)),[x,z]=cellXZ(k),[px_,pz_]=cellXZ(prev),e=Math.hypot(x-S.x,z-S.z);
