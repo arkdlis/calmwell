@@ -154,24 +154,26 @@ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
    while the sea and the islands pass over it. The camera looks down, so only a patch well above the horizon is ever seen */
 const SKYF=HEAD+GL_WORLD+`
 uniform float time;uniform vec3 eye;uniform vec2 sunH;uniform vec4 LH;
-float fbm(vec2 p){return n2(p*1.3)*.55+n2(p*2.9+3.7)*.3+n2(p*6.1+1.3)*.15;}
+float fbm(vec2 p){float a=0.,w=.5;mat2 R=mat2(.8,-.6,.6,.8);   // each octave turned, so no grid shows through as steps
+  for(int i=0;i<5;i++){a+=w*n2(p);p=R*p*2.07+vec2(1.7,9.2);w*=.5;}return a/.97;}
 vec4 sky(vec3 d){
   float e=clamp(d.y,0.,1.),ah=.5+.5*dot(normalize(d.xz+1e-5),sunH),low=1.-sm(.25,.9,e);
   float v=.4+.24*low+.18*ah*ah*low;
   float m=.3+.45*(1.-ah)*low;
   float c=.72-.5*low-.22*ah*low;
   vec2 uv=d.xz/max(d.y,.08);
-  /* clouds: a slow layer, thicker toward the horizon; their sunset edges lit rose, their bellies plum */
-  vec2 cu=uv*.85+vec2(time*.006,time*.0025);
-  float fb=fbm(cu),fs=fbm(cu+sunH*.12);
-  float cl=sm(.5,.7,fb)*(.55+.45*low);
-  float lit=clamp((fb-fs)*7.+.35,0.,1.)*(.45+.55*ah);
-  /* stars in the clear sky, fewer low down and in the afterglow */
-  vec2 sg=uv*26.,ci=floor(sg),off=(vec2(hash(ci+7.1),hash(ci+3.3))-.5)*.6;
+  /* clouds: a slow layer of soft drawn-out banks, thicker toward the horizon; their sunset edges lit rose, their bellies plum */
+  vec2 cu=mat2(.94,.34,-.34,.94)*uv*vec2(.42,.95)+vec2(time*.006,time*.0025);
+  cu+=.55*vec2(fbm(cu*.6+4.1),fbm(cu*.6+8.3));
+  float fb=fbm(cu),fs=fbm(cu+sunH*.1);
+  float cl=sm(.44,.74,fb)*(.5+.4*low);
+  float lit=clamp((fb-fs)*5.+.35,0.,1.)*(.45+.55*ah);
+  /* stars, sparse and faint, in the clear sky high up; they fade into thin cloud and the afterglow */
+  vec2 sg=uv*34.,ci=floor(sg),off=(vec2(hash(ci+7.1),hash(ci+3.3))-.5)*.6;
   float sd=length(fract(sg)-.5-off)/max(length(fwidth(sg)),1e-3);
-  float st=step(.91,hash(ci))*(1.-sm(.35,1.1,sd))*(.45+.55*hash(ci+1.9))*(.75+.25*sin(time*(1.+2.*hash(ci+5.))+hash(ci)*40.));
-  st*=(1.-cl)*(1.-.8*low)*(1.-.5*ah*low);
-  v+=st*.55;c=mix(c,.55,st);m*=1.-st;
+  float st=step(.965,hash(ci))*(1.-sm(.25,1.05,sd))*(.3+.7*hash(ci+1.9))*(.8+.2*sin(time*(1.+2.*hash(ci+5.))+hash(ci)*40.));
+  st*=(1.-sm(.05,.5,cl))*(1.-sm(.2,.8,low))*(1.-.5*ah*low);
+  v+=st*.42;c=mix(c,.6,st*.6);m*=1.-.6*st;
   /* a thin moon, low toward the afterglow, with a faint halo */
   vec3 M=normalize(vec3(.2,.62,.76)),t1=normalize(cross(M,vec3(0,1,0))),t2=cross(t1,M);
   vec2 mp=vec2(dot(d,t1),dot(d,t2));float R=.028,mr=length(mp);
@@ -180,7 +182,7 @@ vec4 sky(vec3 d){
   v+=halo*(1.-cl*.5);c=mix(c,.5,halo);
   v=mix(v,.97,moon*(1.-cl*.85));c=mix(c,.45,moon);m*=1.-moon;
   vec4 col=vec4(v,m,c,0.);
-  vec4 cc=vec4(mix(.34,.78,lit)+halo*.6,mix(.85,.12,lit),.18+.2*(1.-low),.12*lit*ah);
+  vec4 cc=vec4(mix(.34,.7,lit)+halo*.6,mix(.85,.4,lit),.12+.14*(1.-low),.12*lit*ah);
   return mix(col,cc,cl);
 }
 /* a lighthouse's two beams, turning: shafts through the haze, seen from the side. They fade when they point straight at you,

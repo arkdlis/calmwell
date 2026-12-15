@@ -317,8 +317,12 @@ vec3 well(vec2 lp,float ec,vec3 F,vec3 col,out float sd){
   return mix(mix(col,BG,.6),cell,step(sd,0.));}
 /* the fog, as a function so a motif can look at it elsewhere (glass orbs); main sets its frame */
 vec2 gC;float gR,gT,gNa,gDr,gSc;
+/* the fog's noise hashes whole numbers: a sin() hash can differ between neighbouring cells on some GPUs, showing as a moving seam */
+float ihash(ivec2 i){uvec2 q=uvec2(i)*uvec2(1597334673u,3812015801u);return float((q.x^q.y)*1597334673u)/4294967295.;}
+float fogNoise(vec2 p){ivec2 i=ivec2(floor(p));vec2 f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(ihash(i),ihash(i+ivec2(1,0)),f.x),mix(ihash(i+ivec2(0,1)),ihash(i+ivec2(1,1)),f.x),f.y);}
 vec3 fogAt(vec2 p,out float r,out float drift){
-  vec2 q=(p-gC)/gR,n=vec2(noise(q*1.3+vec2(gT,0)),noise(q*1.3+vec2(7.3,-gT)))-.5;
+  vec2 q=(p-gC)/gR,n=vec2(fogNoise(q*1.3+vec2(gT,0)),fogNoise(q*1.3+vec2(7.3,-gT)))-.5;
   vec2 w=q+n*gNa;
   w*=vec2(1.+.07*sin(gT*1.7),1.-.07*sin(gT*1.7));
   r=length(w);drift=length(w-.15*vec2(cos(gT*1.3),sin(gT*.9))*gDr);
@@ -805,38 +809,71 @@ vec3 m14(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   pic+=GLOW*.5*gk*exp(-pow(gd/.07,2.))*step(bay+.001,.9);
   return mix(col,pic,step(bay+.001,edge));
 }
-/* 15 Shoal: seen from above, a small boat with a lantern circles on a mirror sea. The water is the twilight sky,
-   violet with rose clouds, stars and a thin moon; the wake spreads in rings left along the way, which cross into a V */
-vec3 nRamp(float v){   // twilight violet
-  vec3 C[6]=vec3[6](vec3(.04,.035,.065),vec3(.085,.065,.145),vec3(.305,.225,.41),vec3(.465,.39,.59),vec3(.69,.66,.785),vec3(.90,.895,.885));
-  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));
-  return mix(C[i],C[i+1],s-float(i));}
+/* 15 Shoal: seen from above, a small boat with a lantern circles on a mirror sea by two islets. The water is the twilight sky
+   as in the game: rose and peach afterglow far off, violet overhead, soft cloud banks lit rose on their sunset edges, a few faint
+   stars and a thin moon; the wake spreads in rings left along the way, which cross into a V. Silver-rose mist at the edges */
+vec3 oRamp(float v,float m,float c,float w){   // the game's own ramps: rose light, plum shade, blue to silver, ember
+  vec3 A[6]=vec3[6](vec3(.05,.04,.05),vec3(.12,.06,.10),vec3(.40,.18,.26),vec3(.78,.40,.37),vec3(.92,.70,.58),vec3(.92,.87,.80));
+  vec3 B[6]=vec3[6](vec3(.05,.04,.06),vec3(.11,.06,.12),vec3(.47,.28,.44),vec3(.66,.42,.52),vec3(.82,.66,.68),vec3(.92,.87,.80));
+  vec3 C[6]=vec3[6](vec3(.03,.03,.07),vec3(.06,.07,.17),vec3(.14,.17,.38),vec3(.27,.36,.66),vec3(.56,.66,.89),vec3(.88,.92,.97));
+  vec3 E[6]=vec3[6](vec3(.055,.04,.045),vec3(.106,.059,.094),vec3(.33,.15,.17),vec3(.80,.31,.13),vec3(.93,.66,.36),vec3(1.,.93,.78));
+  float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
+  vec3 a=mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),clamp(m,0.,1.));
+  return mix(mix(a,mix(C[i],C[i+1],f),clamp(c,0.,1.)),mix(E[i],E[i+1],f),clamp(w,0.,1.));}
+float fbm15(vec2 p){float a=0.,w=.5;mat2 R=mat2(.8,-.6,.6,.8);for(int i=0;i<4;i++){a+=w*noise(p);p=R*p*2.07+vec2(1.7,9.2);w*=.5;}return a/.94;}
+float isl15(vec2 u){   // the islets' shape: <0 on land
+  vec2 p=(u-vec2(.8,.38))*vec2(1.,1.4);
+  float k=.06,d=length(p)-.11;
+  for(int i=0;i<4;i++){vec2 c=vec2[4](vec2(.12,-.04),vec2(-.1,.05),vec2(.03,.12),vec2(.22,-.1))[i];float r=float[4](.085,.07,.06,.035)[i];
+    float b=length(p-c)-r,h=clamp(.5+.5*(b-d)/k,0.,1.);d=mix(b,d,h)-k*h*(1.-h);}
+  d=min(d,length((u-vec2(.55,.56))*vec2(1.,1.4))-.045);              // the little one
+  return d+.035*(noise(u*11.+2.)-.5)+.012*(noise(u*30.)-.5);}
 vec2 shoalP(float t){return vec2(-.3,.12)+vec2(cos(t*.22)*.78,sin(t*.22)*.42);}
 vec3 m15(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
-  vec2 fr=u/vec2(1.5,1.08);
-  float edge=1.-smoothstep(.72,1.04,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25));
+  vec2 fr=u/vec2(1.5,1.08);float sq=pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25);
+  float edge=1.-smoothstep(.72,1.04,sq);
   if(edge<=0.)return col;
   /* the wake: rings left along the boat's way */
   vec2 g=vec2(0.);float foam=0.;
   for(int k=1;k<26;k++){float a=float(k)*.16;vec2 P=shoalP(t-a),d=u-P;float r=length(d)+1e-4,x=(r-.012-.05*a)/(.012+.008*a);
     g+=d/r*(-x*exp(-x*x))*exp(-a*.75)*.5;foam+=exp(-r*r/(.0004+.0015*a))*exp(-a*2.);}
-  vec2 q=u+g*.05;
-  float v=.36+.14*smoothstep(1.,-1.,q.y)+.08*sin(q.x*9.+t*.6)*sin(q.y*13.-t*.5)*.3+length(g)*.5,m=.1+.4*smoothstep(-.4,1.2,q.x-q.y)*.6,c=.92-.45*smoothstep(-.2,-1.6,q.x+q.y);
-  float cl=smoothstep(.55,.75,noise(q*2.2+vec2(t*.02,0.))*.65+noise(q*5.+3.1)*.35);m=mix(m,.9,cl*.6);v+=cl*.12;   // rose clouds
-  vec2 sg=q*16.,si=floor(sg);float st=step(.955,hash(si))*step(length(fract(sg)-.5),.12)*(1.-cl);v+=st*.4;   // stars
-  vec2 mq=q-vec2(-.62,-.4);float mn=step(length(mq),.07)*step(.06,length(mq-vec2(.03,.015)));v=mix(v,.95,mn);   // a thin moon
-  vec3 pic=mix(nRamp(floor(v*10.+bay)/10.),uRamp(floor(v*10.+bay)/10.),clamp(m*(1.-c)+.25*m,0.,1.));
-  pic=mix(pic,CREAM*.8,clamp(foam,0.,1.)*.7);
-  /* the boat: a pale hull along its way, the lantern at the stern and its light on the water */
+  vec2 q=u+g*.05+.006*vec2(sin(u.y*23.+t*.8),sin(u.x*19.-t*.7));
+  /* the sky in the water: the afterglow, low in the sky, lies far off at the top; the violet overhead nearer the boat */
+  float low=smoothstep(.7,-1.1,q.y),ah=smoothstep(-1.3,1.5,q.x-.4*q.y);
+  float v=.4+.24*low+.18*ah*ah*low,m=.3+.45*(1.-ah)*low,c=.72-.5*low-.22*ah*low,w=0.;
+  vec2 cu=mat2(.94,.34,-.34,.94)*q*vec2(.9,2.1)+vec2(t*.025,t*.008);
+  cu+=.55*vec2(fbm15(cu*.6+4.1),fbm15(cu*.6+8.3));
+  float fb=fbm15(cu),fs=fbm15(cu+vec2(.1,-.06));
+  float cl=smoothstep(.44,.74,fb)*(.5+.4*low),lit=clamp((fb-fs)*5.+.35,0.,1.)*(.45+.55*ah);
+  vec2 sg=q*20.,si=floor(sg),off=(vec2(hash(si+7.1),hash(si+3.3))-.5)*.6;   // a few faint stars, high up and in the clear
+  float st=step(.975,hash(si))*step(length(fract(sg)-.5-off)/20.,e*.8)*(.3+.7*hash(si+1.9))*(1.-smoothstep(.05,.5,cl))*(1.-smoothstep(.2,.8,low));
+  v+=st*.42;c=mix(c,.6,st*.6);m*=1.-.6*st;
+  vec2 mq=q-vec2(-.62,-.42);float mr=length(mq),halo=exp(-mr*mr/.02)*.2;   // a thin moon with a faint halo
+  float mn=step(mr,.065)*step(.055,length(mq-vec2(.028,.013)));
+  v+=halo*(1.-cl*.5);c=mix(c,.5,halo);v=mix(v,.97,mn*(1.-cl*.4));c=mix(c,.45,mn);m*=1.-mn;
+  vec4 S=mix(vec4(v,m,c,w),vec4(mix(.34,.7,lit)+halo*.6,mix(.85,.4,lit),.12+.14*(1.-low),.12*lit*ah),cl*(1.-.6*mn));
+  S.x+=foam*.45;S.z=mix(S.z,.6,clamp(foam,0.,1.)*.6);S.y*=1.-clamp(foam,0.,1.)*.5;   // the wake's foam, silver
+  /* two islets, a lobed one with a spit and a little one beside it: beaches, rock lit rose toward the afterglow and plum in
+     the shade; their picture in the water */
+  float ir=isl15(u),irr=isl15(u-vec2(0.,.085));
+  if(irr<0.&&ir>0.)S=vec4(S.x*.7,mix(S.y,.85,.5),S.z*.7,S.w);
+  if(ir<.035&&ir>0.)S.x+=.06*(1.-ir/.035),S.z+=.08;                    // the shallows
+  if(ir<0.){vec2 gr=vec2(isl15(u+vec2(.01,0.))-ir,isl15(u+vec2(0.,.01))-ir)/.01;   // the slope, from how the shape changes
+    float h=smoothstep(0.,.09,-ir),sl=clamp(.5+.8*dot(gr,vec2(.6,-.8)),0.,1.);
+    S=vec4(.3+.38*sl+.12*h+.08*noise(u*45.),.85-.6*sl,.06,.1*sl);          // rock, its slopes toward the afterglow lit rose, plum in the shade
+    if(ir>-.012&&noise(u*26.)>.35)S=vec4(.62,.3,.06,0.);}                  // beaches, here and there
+  /* the lantern's warmth on the water, the boat pale in it */
   vec2 P=shoalP(t),fw=normalize(shoalP(t+.05)-shoalP(t-.05)),bq=u-P;bq=vec2(dot(bq,fw),dot(bq,vec2(-fw.y,fw.x)));
-  float hull=length(bq*vec2(1.,2.6)*(1.+.6*smoothstep(-.03,.13,bq.x)))-.16;
-  vec2 lq=u-(P-fw*.16);float lp=exp(-dot(lq,lq)/.008);
-  pic=mix(pic,mix(pic,GLOW,.8),clamp(lp*1.2,0.,1.)*step(bay+.001,.85));
-  if(hull<0.)pic=mix(CREAM*.95,uRamp(.3),step(abs(bq.x+.01),.045)*step(abs(bq.y),.04));
-  pic=mix(pic,WGOLD,step(length(lq),e*2.));
-  /* mist at the edges */
-  float mi=smoothstep(.5,1.02,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25))*.7;
-  pic=mix(pic,nRamp(.45),step(bay+.001,mi));
+  vec2 lq=u-(P-fw*.14);float lp=exp(-dot(lq,lq)/.012);
+  S.x=mix(S.x,.75,lp*.8);S.w=max(S.w,clamp(lp*1.3,0.,1.));
+  float hull=length(bq*vec2(1.,2.6)*(1.+.6*smoothstep(-.04,.14,bq.x)))-.15;
+  if(hull<0.){float lt=clamp(.6-bq.x*3.,0.,1.);S=vec4(.62+.2*lt,.4,.1,.45*lt);   // a pale hull, warm toward the lantern
+    if(abs(bq.x+.015)<.045&&abs(bq.y)<.03)S=vec4(.5+.2*lt,.6,.08,.35*lt);}   // the cabin roof, a shade deeper
+  /* mist at the edges, silver-rose as in the game, and the edge darkening */
+  float mi=smoothstep(.45,1.02,sq)*.8*(.75+.5*noise(dc*.03+vec2(t*.05,0.)));
+  S=mix(S,vec4(.6,.5,.42,S.w*.5),clamp(mi,0.,1.));
+  vec3 pic=oRamp(floor(S.x*9.+bay)/9.,S.y,S.z,S.w)*(1.-.3*sq*sq);
+  pic=mix(pic,WGOLD,step(length(lq),e*1.6));
   return mix(col,pic,step(bay+.001,edge));
 }
 /* 16 Shire: a snowy valley at night, seen from high above and drifting slowly down the road. Black pines throw long moon shadows,
@@ -846,15 +883,21 @@ vec3 hRamp(float v,float m){   // sepia light and olive murk, the game's own ram
   vec3 B[6]=vec3[6](vec3(.026,.026,.02),vec3(.068,.066,.046),vec3(.16,.155,.1),vec3(.32,.31,.2),vec3(.53,.51,.37),vec3(.76,.75,.62));
   float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));float f=s-float(i);
   return mix(mix(A[i],A[i+1],f),mix(B[i],B[i+1],f),clamp(m,0.,1.));}
-float shireR(float y){return .22*sin(y*2.1+.6)+.08*sin(y*4.7+1.3);}   // the road's line across the valley
-float shirePine(vec2 p,float cs,out float sh){                           // the nearest pine's crown (<0 inside) and its shadow
-  vec2 ci=floor(p/cs);float d=9.;sh=9.;
-  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=ci+vec2(i,j),h=vec2(hash(c),hash(c+7.1));
+float shireR(float y){return .15*sin(y*2.1+.6)+.05*sin(y*4.7+1.3);}   // the road's line across the valley
+const vec2 SHD=vec2(.64,-.77);                                           // the way every shadow falls, away from the low moon
+const float FARM=.56;                                                    // one farm to each stretch of road, sides alternating
+vec2 shireFarm(float k){return vec2(shireR(k*FARM)+(mod(k,2.)*2.-1.)*.22,k*FARM);}
+float shirePine(vec2 p,float cs,out float sh,out float lit){              // spruce from above: a spiked crown (<0 inside) and its long pointed shadow
+  vec2 ci=floor(p/cs);float d=9.;sh=9.;lit=0.;
+  for(int j=-1;j<=2;j++)for(int i=-2;i<=1;i++){vec2 c=ci+vec2(i,j),h=vec2(hash(c),hash(c+7.1));
     vec2 o=(c+.5+(h-.5)*.7)*cs;float far=abs(o.x-shireR(o.y));
-    if(hash(c+3.3)>smoothstep(.2,.55,far)*(.55+.45*noise(o*3.))*.95)continue;   // forest away from the road, glades within it
-    float r=cs*(.32+.22*h.x),a=atan(p.y-o.y,p.x-o.x),w=1.+.18*sin(a*7.+h.y*6.);
-    d=min(d,length(p-o)-r*w);
-    vec2 sq=p-o-vec2(.75,.55)*r*1.6;sh=min(sh,length(sq*vec2(.8,1.25))-r*1.15);}
+    if(hash(c+3.3)>smoothstep(.14,.42,far)*(.6+.4*noise(o*3.))*.85)continue;   // forest away from the road, glades within it
+    if(length((o-shireFarm(floor(o.y/FARM+.5)))*vec2(.8,1.))<.21)continue;       // a yard cleared round each farm
+    float r=cs*(.34+.2*h.x);vec2 v=p-o;
+    float spike=abs(fract(atan(v.y,v.x)*1.114+h.y)-.5)*2.,cr=length(v)-r*(.6+.6*spike);   // seven boughs
+    if(cr<d){d=cr;lit=step(dot(v,SHD),-r*.15);}
+    float along=dot(v,SHD),L=r*4.2,f=along/L,w=r*.95*(1.-f)*(.7+.45*fract(-f*3.5));   // a triangle, notched by the tiers of boughs
+    if(along>0.&&f<1.)sh=min(sh,abs(dot(v,vec2(-SHD.y,SHD.x)))-w);}
   return d;}
 vec3 m16(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   vec2 fr=u/vec2(1.5,1.08);
@@ -865,12 +908,17 @@ vec3 m16(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   float v=.5+.1*noise(q*4.)-.06*noise(q*11.),m=.15;                       // moonlit snow
   float road=smoothstep(.075,.05,abs(rd));v-=.1*road;                     // the road, two dark ruts
   v-=.16*smoothstep(.012,.003,abs(abs(rd)-.028))*road;
-  float sh,pd=shirePine(q,.13,sh);
-  v=mix(v,.13,smoothstep(.01,-.01,sh)*.85);m=mix(m,.6,smoothstep(.01,-.01,sh));
-  /* lights along the road, alternating sides */
-  float per=1.05,k=floor((q.y+.3)/per),side=mod(k,2.)*2.-1.;
-  vec2 hp=q-vec2(shireR(k*per)+side*.21,k*per);
-  if(pd<0.){v=.07+.07*step(.62,noise(q*40.));m=.7;}                     // black crowns, a little snow on the boughs
+  float sh,pl,pd=shirePine(q,.13,sh,pl);
+  /* the farms: a steep snowy roof along the road, its shadow, and a window on the road side */
+  float k=floor(q.y/FARM+.5),side=mod(k,2.)*2.-1.;
+  vec2 hq=q-shireFarm(k),hb=vec2(.065,.092);
+  float hd=max(abs(hq.x)-hb.x,abs(hq.y)-hb.y),hs=9.;
+  for(int i=1;i<=4;i++){vec2 o=abs(hq-SHD*.042*float(i))-hb;hs=min(hs,max(o.x,o.y));}
+  float shade=smoothstep(e,-e,min(sh,hs));
+  v=mix(v,.13,shade*.85);m=mix(m,.6,shade);
+  if(hd<0.){v=hq.x<0.?.76:.44;m=.2;v-=.3*step(abs(hq.x),.007);}           // two slopes and the ridge, the left one to the moon
+  if(pd<0.){v=.07+.07*step(.62,noise(q*40.))+.13*pl*step(.45,noise(q*55.));m=.7;}   // black crowns, snow on the moonlit boughs
+  vec2 hp=hq+vec2(side*(hb.x+.008),-.02);
   /* fog banks passing over */
   float fb=smoothstep(.45,.8,noise(q*1.6+vec2(t*.05,0.))*.7+noise(q*3.7-vec2(0.,t*.03))*.3);
   v=mix(v,.34,fb*.55);m=mix(m,.8,fb*.6);
@@ -878,7 +926,7 @@ vec3 m16(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   v=mix(v,.2,mi*.8);m=mix(m,.9,mi);
   vec3 pic=hRamp(floor(v*9.+bay)/9.,m);
   /* the light, and its warmth on the snow */
-  vec2 wq=hp-vec2(-side*.085,0.);float wd=length(wq);
+  float wd=length(hp);
   pic+=GLOW*.55*exp(-wd*wd/.004)*(1.-fb*.6)*step(bay+.001,.85);
   pic=mix(pic,WGOLD,step(wd,e*1.3));
   /* the figure on the road, now and then */

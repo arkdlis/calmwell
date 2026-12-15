@@ -210,7 +210,7 @@ Shore's engine and dither, with a palette of its own: four ramps instead of an a
 - **Snow.** Fine snow falls around you. Frost glints twinkle on the snow nearby as you move.
 - **Grain.** A permanent vignette, like an old print. Film grain and dither noise as the story sets them: a little over the intro, none on the road, more in each level, fading away on the walk home.
 
-The launcher preview is the intro in miniature. Seen from above, the view drifts down the winding road. Pines cast long shadows, lanterns glow beside it, fog banks pass, snow falls, and now and then the figure stands on the road.
+The launcher preview is the intro in miniature. Seen from above, the view drifts down the winding road. Spruces cast long pointed shadows all one way, farms with snowy roofs and lit windows stand beside the road, fog banks pass, snow falls, and now and then the figure stands on the road.
 
 ## Sound
 
