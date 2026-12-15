@@ -57,7 +57,7 @@ The parts, in order:
 
 ### The levels
 
-Each level is a hand-made map, big enough to move around enemies and slip past them. It is built like a landscaped garden, from enclosed rooms: clearings walled by trees, rocks or stone walls, joined by passable paths into a loop-rich labyrinth. No path is ever closed. The shrines stand in different rooms, and you can light them in any order.
+Each level is a hand-made map, big enough to move around enemies and slip past them. It is built like a landscaped garden, from enclosed rooms: clearings walled by trees, rocks or stone walls, joined by passable paths into a loop-rich labyrinth. The rooms are uneven, lobed clearings, and the paths wander and open out into them, so it reads as a landscape rather than a floor plan. No path is ever closed. The shrines stand in different rooms, and you can light them in any order.
 
 | Level | Map | Shrines | Carolers |
 | --- | --- | --- | --- |
@@ -161,7 +161,7 @@ Every level works the same way: start in the southern room facing north, the obj
 
 Four shrines, three carolers, about 230 m across: thirteen rooms, wide and open, joined by twenty paths.
 
-- **Walls.** Hedgerows of dark blackthorn tangles with twigs poking out and snow on top, taller than you, with a thorn tree here and there; along some stretches an old dry-stone wall instead, low enough to see over. Past the walls, open snow, clumps of spruce and the woods far off.
+- **Walls.** Hedgerows of dark blackthorn tangles with twigs poking out and snow on top, taller than you, with a thorn tree here and there; along some stretches a tumbled dry-stone wall of rounded stones instead, low enough to see over. Past the walls, open snow, clumps of spruce and the woods far off.
 - **Frozen ponds** at the edges of four rooms, ringed with reeds. You can't walk on the ice, but you see across it, and so do the carolers.
 - **The tale** turns to your father: how he carried you out here once, lit each shrine with a single match, what he said the dead need, and how that winter he came home late with snow on his coat.
 - More grain than the woods, a little colder.
@@ -170,7 +170,7 @@ Four shrines, three carolers, about 230 m across: thirteen rooms, wide and open,
 
 Five shrines, four carolers, on a hillside rising north: fifteen rooms joined by twenty-three paths.
 
-- **Walls** of boulders, bigger further in, snow on some.
+- **Walls** of rounded boulders, bigger further in, snow on their tops, with patches of heather and gorse between them.
 - **The barrows:** grass-grown mounds with kerbstones round their foot, some with a doorway of stones into the dark. Two stand in the middle of rooms, so you walk round them; the rest lie out past the walls. Three rooms have a broken ring of standing stones, and lone stones stand out on the hill.
 - **The crows.** A few seconds in, a whole wood of crows ahead of you rises at once with a roar of wings and cawing, wheels low overhead for a quarter of a minute, black against the pale cloud over the barrows (the moon shows through a little more while they fly), then settles back into the trees.
 - **The tale** turns to the man: the barrows' old dead, the longest night opening the way home, the man who was always ahead of you, your grandmother who didn't bar her door, and the plate set where your father used to sit.

@@ -292,6 +292,19 @@ function tri(B,a,b,c,hint,mat,lit=-2){
   for(const p of[a,b,c])B.push(p[0],p[1],p[2],n[0],n[1],n[2],lit,AO,mat);
 }
 
+/* a rounded lump, flat-faced and lopsided: a boulder (stone) or a bush (bark). Sunk a little; faces turned up are snow if snow is given */
+function blob(B,x,g,z,sx,sy,sz,ry,mat,snow,rnd){
+  const M=7,K=4,c=Math.cos(ry),s=Math.sin(ry),P=[];
+  for(let k=0;k<=K;k++){const v=k/K,el=-.35+v*(Math.PI/2+.35),row=[];
+    for(let m=0;m<M;m++){const a=(m+(k%2)*.5)/M*TAU,j=k===K?.6:.75+rnd()*.5,lx=Math.cos(a)*Math.cos(el)*sx*j,lz=Math.sin(a)*Math.cos(el)*sz*j;
+      row.push([x+lx*c+lz*s,g-.15*sy+(Math.sin(el)+.35)/1.35*sy*(k===K?1:.9+rnd()*.2),z-lx*s+lz*c]);}
+    P.push(row);}
+  const ctr=[x,g+sy*.3,z];
+  const t=(a,b,d)=>{const n=norm(cross(sub(b,a),sub(d,a))),m=[(a[0]+b[0]+d[0])/3-ctr[0],(a[1]+b[1]+d[1])/3-ctr[1],(a[2]+b[2]+d[2])/3-ctr[2]];
+    tri(B,a,b,d,m,snow&&Math.abs(n[1])>.72&&m[1]>0?snow:mat);};
+  for(let k=0;k<K;k++)for(let m=0;m<M;m++){const a=P[k][m],b=P[k][(m+1)%M],d=P[k+1][m],e=P[k+1][(m+1)%M];t(a,b,d);t(b,e,d);}
+}
+
 /* the levels: rooms (x, z, radius), the paths between them, the rooms with a shrine, the carolers' rounds (rooms in order) and where
    on its round each one starts; room 0 is where you come in. The meadow has frozen ponds at the rooms' edges (x, z, radius);
    the barrows have mounds in some rooms (x, z, radius, height) and rings of standing stones */
@@ -359,13 +372,19 @@ function build(kind){
   }else{
     /* a level: the walkable ground is the rooms and the paths; the rest is its walls (trees, hedges, stone walls, rocks) */
     rooms=LV.rooms.map(([x,z,R],i)=>({x,z,R,i,ph:rng()*9}));
-    links=LV.links.map(([a,b])=>{const A=rooms[a],B=rooms[b],dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz),o=J(.5)*L*.4;
-      return{a,b,m:[(A.x+B.x)/2-dz/L*o,(A.z+B.z)/2+dx/L*o],w:2.2+rng()*.6};});
-    wdRooms=(x,z)=>{let d=1e9;
+    for(const r of rooms){const a=rng()*TAU,o=r.R*(.4+rng()*.35);r.lobe={x:r.x+Math.cos(a)*o,z:r.z+Math.sin(a)*o,R:r.R*(.5+rng()*.25)};}   // a second lobe: no two clearings round
+    links=LV.links.map(([a,b])=>{const A=rooms[a],B=rooms[b],dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz),nx=-dz/L,nz=dx/L,o1=J(.36)*L,o2=J(.36)*L;
+      const pts=[[A.x,A.z],[A.x+dx/3+nx*o1,A.z+dz/3+nz*o1],[A.x+dx*2/3+nx*o2,A.z+dz*2/3+nz*o2],[B.x,B.z]];
+      return{a,b,pts,w:2.3+rng()*.7};});                                // a way that wanders, and swells and narrows as it goes
+    const smin=(a,b,k)=>{const h=clamp(.5+.5*(b-a)/k,0,1);return b+(a-b)*h-k*h*(1-h);};
+    wdRooms=(x0,z0)=>{const x=x0+6*(vn(x0*.025+ox,z0*.025+2)-.5),z=z0+6*(vn(x0*.025+5,z0*.025+ox)-.5);   // the whole plan gently warped: no straight runs
+      let d=1e9;
       for(const r of rooms){const dx=x-r.x,dz=z-r.z,a=Math.atan2(dz,dx);
-        d=Math.min(d,Math.hypot(dx,dz)-r.R*(1+.42*(vn(Math.cos(a)*1.4+r.i*5.3,Math.sin(a)*1.4+r.ph)-.5)));}
-      for(const p of links){const A=rooms[p.a],B=rooms[p.b],w=p.w*(1+.5*(vn(x*.07+ox,z*.07)-.5));
-        d=Math.min(d,segD(x,z,A.x,A.z,p.m[0],p.m[1])-w,segD(x,z,p.m[0],p.m[1],B.x,B.z)-w);}
+        const c=Math.hypot(dx,dz)-r.R*(1+.42*(vn(Math.cos(a)*1.4+r.i*5.3,Math.sin(a)*1.4+r.ph)-.5)),l=r.lobe;
+        d=Math.min(d,smin(c,Math.hypot(x-l.x,z-l.z)-l.R,4));}
+      for(const p of links){const w=p.w*(.95+.75*vn(x*.05+ox,z*.05)**2);let e=1e9;
+        for(let k=0;k<3;k++)e=Math.min(e,segD(x,z,p.pts[k][0],p.pts[k][1],p.pts[k+1][0],p.pts[k+1][1]));
+        d=smin(d,e-w,4.5);}                                                // the ways open out into the clearings: no doorways
       return d;};
     /* what stands in the way inside the rooms: ponds (you can't see far over the ice, but they can), barrows, standing stones */
     for(const[x,z,R]of LV.ponds||[])ponds.push({x,z,R,lvl:0});
@@ -528,28 +547,30 @@ function build(kind){
     if(kind==='meadow'){
       /* hedgerows: dark tangles of blackthorn, twigs poking out, snow on top; and here and there an old dry-stone wall instead */
       dress(.9,(x,z,d)=>{if(d<.2||d>3.6)return;const g=ground(x,z),stone=vn(x*.025+ox,z*.025+11)>.56;
-        if(stone){if(d>1.4||rng()<.15)return;const s=.55+rng()*.4;
-          box(P,x,g+.25+rng()*.15,z,s*1.3,s*.8,s,J(.25),rng()*TAU,9);
-          if(rng()<.7)box(P,x+J(.3),g+.8+rng()*.15,z+J(.3),s*1.1,s*.6,s*.8,J(.3),rng()*TAU,9);
-          if(rng()<.3)box(P,x,g+1.12,z,s*1.1,.12,s*.8,0,rng()*TAU,4);
-          occ.push({type:'trunk',x,z,g,ht:1.2,R:.5});return;}
+        if(stone){if(d>1.6||rng()<.3)return;const s=.45+rng()*.35;                // a tumbled wall: rounded stones, some fallen off it
+          blob(P,x,g,z,s*1.2,s*(1+rng()*.6)+.15,s,rng()*TAU,9,4,rng);
+          if(rng()<.25)blob(P,x+J(2.5),ground(x,z),z+J(2.5),s*.7,s*.6,s*.6,rng()*TAU,9,4,rng);
+          occ.push({type:'trunk',x,z,g,ht:1.1,R:.5});return;}
         if(rng()>.42)return;
         const s=.9+rng()*.9,h=1.3+rng()*1.1*sm(.2,1.5,d)+.3;
-        box(P,x,g+h/2-.2,z,s,h,s*(.8+rng()*.4),J(.2),rng()*TAU,7);
-        if(rng()<.45)box(P,x+J(.2),g+h-.12,z+J(.2),s*.8,.14,s*.7,J(.1),rng()*TAU,4);
+        blob(P,x,g,z,s*.72,h,s*(.6+rng()*.25),rng()*TAU,7,rng()<.55?4:0,rng);
         for(let k=0;k<5;k++)blade(x+J(s),g+h*.6,z+J(s),.6+rng()*.9,.03,rng()*TAU,[rng()*TAU,.3*rng()]);
         occ.push({type:'trunk',x,z,g,ht:h,R:s*.5});
         if(rng()<.01&&clear(x,z,2)){bare(x,z,7+rng()*4,false);taken.push({x,z,r:3});}});
     }else if(kind==='barrows'){
       /* rocks for walls: boulders, bigger further in, snow on some */
-      dress(1.3,(x,z,d)=>{if(d<.1||d>3.8||rng()>.5)return;const g=ground(x,z),s=.9+rng()*1.6*sm(0,2.5,d);
-        box(P,x,g+s*.25,z,s*(1+rng()*.5),s*(.6+rng()*.6),s*(.8+rng()*.5),J(.5),rng()*TAU,9);
-        if(rng()<.3)box(P,x,g+s*.55,z,s*.8,.12,s*.6,J(.2),rng()*TAU,4);
+      dress(1.3,(x,z,d)=>{if(d<.1||d>3.8||rng()>.5)return;const g=ground(x,z);
+        if(vn(x*.06+ox,z*.06+7)>.55&&rng()<.7){const s=.7+rng()*.7;                // heather and gorse between the rocks
+          blob(P,x,g,z,s,s*(.7+rng()*.5),s*.85,rng()*TAU,7,rng()<.4?4:0,rng);
+          for(let k=0;k<3;k++)blade(x+J(s),g+s*.5,z+J(s),.5+rng()*.6,.03,rng()*TAU,[rng()*TAU,.3*rng()]);
+          occ.push({type:'trunk',x,z,g,ht:s*.8,R:s*.5});return;}
+        const s=.9+rng()*1.6*sm(0,2.5,d);
+        blob(P,x,g,z,s*(.55+rng()*.3),s*(.45+rng()*.45),s*(.45+rng()*.3),rng()*TAU,9,rng()<.6?4:0,rng);
         occ.push({type:'trunk',x,z,g,ht:s*.8,R:s*.5});});
       /* the barrows: kerbstones round the foot, and on some a doorway of stones into the dark, facing the nearest room */
       for(const m of mounds){const n=Math.round(m.R*1.6);
         for(let s=0;s<n;s++){if(rng()<.3)continue;const a=s/n*TAU+J(.2),x=m.x+Math.cos(a)*m.R*1.08,z=m.z+Math.sin(a)*m.R*1.08,g=ground(x,z);
-          box(P,x,g+.2,z,.7+rng()*.4,.6+rng()*.4,.5,J(.2),a,9);}
+          blob(P,x,g,z,.4+rng()*.2,.5+rng()*.4,.32,a,9,4,rng);}
         if(m.inRoom||rng()<.5){let bi=0,bd=1e9;rooms.forEach((r,i)=>{const e=Math.hypot(r.x-m.x,r.z-m.z);if(e<bd){bd=e;bi=i;}});
           const r=rooms[bi];let fx=r.x-m.x,fz=r.z-m.z;if(m.inRoom){fx=Math.cos(m.R);fz=Math.sin(m.R);}const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;
           const ex=m.x+fx*m.R*.92,ez=m.z+fz*m.R*.92,g=ground(m.x+fx*m.R*1.2,m.z+fz*m.R*1.2)-.2,ry=Math.atan2(fx,fz),cy=Math.cos(ry),sy=Math.sin(ry);
@@ -564,7 +585,7 @@ function build(kind){
     /* deadfall and rocks along the edges of the clearings and paths */
     for(let k=0,t=0;k<520&&t<20000;t++){const x=(rng()-.5)*240,z=(rng()-.5)*240,d=wd(x,z);if(d<.6||d>3.2)continue;k++;
       const g=ground(x,z);
-      if(rng()<.4){const s=.8+rng()*1.6;box(P,x,g+s*.25,z,s*(1+rng()*.6),s*(.5+rng()*.5),s*(.8+rng()*.5),J(.4),rng()*TAU,9);occ.push({type:'trunk',x,z,g,ht:s*.6,R:s*.5});}
+      if(rng()<.4){const s=.8+rng()*1.6;blob(P,x,g,z,s*(.5+rng()*.3),s*(.4+rng()*.4),s*(.4+rng()*.25),rng()*TAU,9,4,rng);occ.push({type:'trunk',x,z,g,ht:s*.6,R:s*.5});}
       else{const a=rng()*TAU,L=2.5+rng()*4,h=.25+rng()*.5;rod(P,[x,g+h,z],[x+Math.cos(a)*L,ground(x+Math.cos(a)*L,z+Math.sin(a)*L)+.15,z+Math.sin(a)*L],.3+rng()*.15,7);
         if(rng()<.5){const b=a+J(1.6)+1.2,m=L*rng();rod(P,[x+Math.cos(a)*m,g+h+.1,z+Math.sin(a)*m],[x+Math.cos(a)*m+Math.cos(b)*1.2,g+h+.7+rng(),z+Math.sin(a)*m+Math.sin(b)*1.2],.09,7);}}}
   }
@@ -719,7 +740,8 @@ function build(kind){
     /* the carolers' rounds; a point taken by a barrow or a pond moves to open ground beside it */
     const open_=(x,z)=>{if(wd(x,z)<-2.2)return{x,z};for(let r=1;r<16;r++)for(let a=0;a<16;a++){const px=x+Math.cos(a/16*TAU)*r,pz=z+Math.sin(a/16*TAU)*r;if(wd(px,pz)<-2.2)return{x:px,z:pz};}return{x,z};};
     W.routes=LV.routes.map(r=>{const pts=[];r.forEach((a,k)=>{const b=r[(k+1)%r.length],L=links.find(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));
-      pts.push({...open_(rooms[a].x,rooms[a].z),room:true},open_(L.m[0],L.m[1]));});return pts;});
+      const q=L.a===a?L.pts.slice(1,3):L.pts.slice(1,3).reverse();
+      pts.push({...open_(rooms[a].x,rooms[a].z),room:true},...q.map(([x,z])=>open_(x,z)));});return pts;});
   }
   return W;
 }
