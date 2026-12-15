@@ -42,9 +42,9 @@ Events are not earned or triggered: they come to anyone who is sailing. Later, e
 
 For now, as a prototype, one of the three built events comes 10 to 20 seconds after a great fish is let go, once the line is in, never the same one twice running:
 
-- **Little shoals:** three schools of small dark fish drift into the reflection, milling as one, and now and then turn all at once with a flash of silver and a faint shimmer of bells. Sailing over one at speed scatters it outward; it gathers again. They stay a little over a minute.
+- **Little shoals:** three schools of small dark fish drift into the reflection, milling as one, each fish following the path the school's head swam, so a turn flows back through it; now and then they turn sharply with a flash of silver and a faint shimmer of bells. Sailing over one at speed scatters it outward; it gathers again. They stay a little over a minute.
 - **Flying fish:** a few seconds of small splashes ahead, with glassy ticks, then a swarm of a dozen or so silver fish with wide wing-fins bursts out around the boat. They leap again and again, racing alongside if you sail, and pull ahead over half a minute. Past the top of each leap the fish's picture in the water climbs on into the sky and fades, while the fish itself drops back with a splash.
-- **Whale:** a long low call; any shoals in the sky leave. Then a whale far bigger than the view crosses the reflection slowly, over more than a minute, its belly toward you, rowing with long pale flippers, stars streaming from them and its flukes and fading behind it. It calls twice more as it goes. Islands and the boat pass in front of it.
+- **Whale:** a long call, pure tones sliding in the key like a whale song; any shoals in the sky leave. Then a whale far bigger than the view crosses the reflection slowly, in about forty seconds, its belly toward you, rowing with long pale flippers, stars streaming from them and its flukes and fading behind it. It calls twice more as it goes. Islands and the boat pass in front of it.
 
 The music swells when one arrives and thins back out over the next half minute.
 
