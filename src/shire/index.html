@@ -843,6 +843,7 @@ float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
 float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float nr(vec2 p){return .6*n2(p)+.4*n2(mat2(.8,-.6,.6,.8)*p*2.03+5.3);}   // two octaves, the second turned: blobs with no square edges
 uniform vec4 WON[12];
 float won(float a){if(a<1.5)return 1.;int i=clamp(int(a+.5)-2,0,47);return WON[i>>2][i&3];}   // a light switch, 0 off to 1 on
 `;
@@ -907,7 +908,7 @@ void main(){
     v=.22+.56*dif+.06*ao*n.y;m=.2+.5*(1.-smoothstep(.04,.3,dif));
     v*=(1.-.45*cov*(1.-.5*dif))*mix(.82,1.,ao)*(.92+.16*n2(vP.xz*.35));
     float r=abs(k),rut=exp(-pow((r-.95)/.3,2.)),track=smoothstep(2.9,1.9,r);
-    float mud=clamp(track*(.3+.7*rut)*(.45+.75*n2(vP.xz*1.4)),0.,1.);
+    float mud=clamp(track*(.3+.7*rut)*(.45+.75*nr(vP.xz*1.4)),0.,1.);
     v=mix(v,.12+.22*dif,mud);m=mix(m,.9,mud);
     vec2 gc=floor(vP.xz*18.);float gh=hash(gc+floor(dir.xz*30.)*.37);
     float gt=step(.995,gh)*smoothstep(1.5,4.,dist)*smoothstep(13.,6.,dist)*lt*step(.7,n.y)*(1.-mud);
