@@ -61,8 +61,8 @@ One stick does everything. Stick directions match screen directions, and the boa
 
 ## The ink
 
-- A matte, dull film lying in wide drifts over about two fifths of the sea, with a faint iridescent edge. It is night ink, not pollution. Under it the water is an even plum-grey with no picture, and ripples die down.
-- The boat clears a path somewhat wider than its hull, wider with speed, with a soft swirling edge. What you clear stays while you are near; far behind you, out of sight, the ink drifts back. It is not saved.
+- A heavy, oily film of deep indigo lying in drifts over about a third of the sea, a few tens of metres to a couple of hundred across, often within a minute's sail. It is night ink, not pollution. It has its own slow swell with sheen sliding over it and a dim violet picture of the sky, so it reads as liquid you can sail through. Its edge is crisp, with a thin iridescent rim.
+- The boat clears a path somewhat wider than its hull, wider with speed, with a slowly swirling edge that carries the same rim. What you clear stays while you are near; far behind you, out of sight, the ink drifts back. It is not saved.
 - Open water surrounds the start, so the mirror is seen before it is earned.
 - No percentage and no mopping up: once enough of a patch is clear (two or three passes), small rings start rising there again and again, as if something lives under it, with a soft two-note bell. Later they are where you fish.
 - Hulls sound heavy and muffled in ink, crisp and glassy in clean water, with faint chimes.
@@ -110,6 +110,7 @@ The fish hangs from the crane for a moment, turning, with a chime pitched by its
 - The sky in the water must read as sky: slow clouds lit rose on their sunset side with plum bellies, stars in the gaps, and a thin moon low toward the afterglow. It holds still on screen while the sea passes, and the wake breaks it up.
 - Clean water is far more reflective than real water would be at this angle: sky, islands, huts, lamps and boat show clearly.
 - Gentle movement, done in the shader on flat water. Calm enough that reflections stay readable.
+- Islands are rose where the afterglow reaches and olive in the shade of grass and trees; rock and wood stay plum.
 - Warm spots against the cool: windows, the boat's lantern, the lighthouse.
 - The camera sees only a patch of the reflected sky, well above the horizon. Stars, clouds and creatures are placed for that patch; a horizon glow would never be seen.
 
