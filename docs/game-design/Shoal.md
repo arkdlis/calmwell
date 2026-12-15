@@ -1,6 +1,6 @@
 # Shoal
 
-**Status: prototype of build steps 1, 3 and the start of 4.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Patches of silver mist lie on the sea and the boat clears them; where one lifts, three small fish can be caught (needle-fish, moonfish, grouper), the whole loop from cast to release. The great fish are not built. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
+**Status: prototype of build steps 1, 3 and the start of 4.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon; no shoals or events yet. Patches of silver mist lie on the sea and the boat clears them; where one lifts, three small fish can be caught (needle-fish, moonfish, grouper), and now and then a great one (sunfish, eel, leviathan), the whole loop from cast to release. Great fish don't yet return in the sky. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
 
 *Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. Small patches of silver mist lie on it here and there; clear one and it lifts, and fish rise where it lay. You fish with a crane, playing the fish with the boat itself.
 
@@ -79,11 +79,11 @@ Each kind has its own shape and colour and is told apart by how it moves as much
 | **Needle-fish** (built) | Most bites, small (0.3 to 1.5 kg) | Slim and silver-blue, a long needle of a beak | Short curving runs, three or four, soon over. Teaches give and take |
 | **Moonfish** (built) | About one bite in four (1 to 4 kg) | Round and flat as a plate, lavender, red sickle fins; hangs on its side from the crane | Many short runs that weave from side to side, quick rests |
 | **Grouper** (built) | About one bite in six, heavy (3 to 9 kg) | Broad and dusky plum, wide side fins, a fan of a tail | Few long, slow runs that drag the boat hard, long rests; a low heavy leap |
-| **Sunfish** | Great fish | | Heavy and slow, long steady pulls |
-| **Eel** | Great fish | | Weaves, so the pull keeps changing side |
-| **Leviathan** | Great fish, rarest | | Tows you across the sea before it tires, a scenic sleigh ride |
+| **Sunfish** (built) | Great fish (90 to 320 kg) | A tall pale grey-rose disc cut off behind, a great fin above and below, a frill for a tail; hangs on its side | Heavy and slow: long steady pulls that drag the boat, long rests, a slow roll for a leap |
+| **Eel** (built) | Great fish (18 to 45 kg) | Long and thin, blue-black, one fin along back and belly; bends its whole body as it swims | Weaves, so the pull keeps changing side |
+| **Leviathan** (built) | Great fish, rarest (0.9 to 1.8 t) | A long whale of a fish, deep blue, a row of warm lights along each side, long ribbon fins | The line runs out short and it tows you across the sea in long fast runs before it tires, a scenic sleigh ride |
 
-A great fish shows now and then, after a few small catches, as a huge slow shadow and wider rings.
+A great fish shows now and then, after three small catches, somewhere in deep open water 60 to 120 m off, with a low slow bell: a huge dark shadow circling under wider, slower rings. It stays about four minutes. Its fight is longer (half a minute to a minute), its wake bigger, and the ring around it wider; the camera leans in less, so all of it is in view. Of the three, the sunfish and eel are about as likely, the leviathan half as likely.
 
 ## The fight
 
@@ -101,7 +101,7 @@ A great fish shows now and then, after a few small catches, as a huge slow shado
 
 ## The catch
 
-The fish hangs level from the crane for a few seconds, turning, drawn plumper than life so it reads from above, while the camera leans in close above it. A bell chord pitched by its size sounds, and its name and weight rise large above it, crisp over the scene, warm cream over a soft dark pool, fading as it drops. Then it drops back with a splash. A great fish swims down into the sky.
+The fish hangs level from the crane for a few seconds, turning, drawn plumper than life so it reads from above, while the camera leans in close above it. A bell chord pitched by its size sounds, and its name and weight rise large above it, crisp over the scene, warm cream over a soft dark pool, fading as it drops. Then it drops back with a splash. A great fish is drawn smaller than life on the crane, so it fits, and the camera stays further back. When it drops, its shadow glides away, growing and fading as it sinks into the sky, and low bells sound.
 
 ## World
 
@@ -134,13 +134,13 @@ The fish hangs level from the crane for a few seconds, turning, drawn plumper th
 
 Tablets first; phones playable with one thumb. Haptics for the bite, tension and catch. Reduced motion: no boat lean in the view, still sky, gentler splashes. Other conventions follow the [design system](../design-system/README.md).
 
-Saved: which sea it is, where the boat is, and the great fish released. Reset progress gives a new sea.
+Saved: which sea it is, where the boat is, the small catches since the last great fish, and the great fish released. Reset progress gives a new sea.
 
 ## Scope
 
-**First:** sailing, the mirror sea, endless islands, mist, sky events, mist patches, fishing with the three small fish.
+**First:** sailing, the mirror sea, endless islands, mist, sky events, mist patches, fishing with the three small fish and the three great fish.
 
-**Later:** the three great fish, great fish returning in the sky.
+**Later:** great fish returning in the sky.
 
 **Left out:** levels, collection log, sizes to beat, upgrades, other boats, weather, day and night cycle, dialogue or people.
 
