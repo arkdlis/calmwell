@@ -60,7 +60,7 @@ One stick does everything: in a fight a finger held still reels and a drag steer
 
 ## The boat and the camera
 
-- Third person, looking down at a fixed angle and heading, centred on the boat. No camera controls. It leans in for a moment to look at a catch.
+- Third person, looking down at the boat at 40° on every screen, at a fixed heading. The boat sits a third of the way up the screen, so most of the view is the sea ahead rather than the steep water just below. A narrow screen stands further back to keep the sea around in view. No camera controls. It leans in for a moment to look at a catch, and centres on it.
 - Fast, with inertia: it builds up speed, carries on when you let go, and slides a little through turns. It leans into them.
 - A wake and spreading ripples trail behind, breaking the reflections and then settling.
 - Shores are soft: the boat is eased off rocks and beaches without a jolt, and slides along them. A soft knock sounds when it touches.

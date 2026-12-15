@@ -158,7 +158,7 @@ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
    Drifting clouds lit rose on their sunset side, stars in the gaps, a thin moon. It depends only on direction, so it holds still
    while the sea and the islands pass over it. The camera looks down, so only a patch well above the horizon is ever seen */
 const SKYF=HEAD+GL_WORLD+`
-uniform float time;uniform vec3 eye;uniform vec2 sunH;uniform vec4 LH;
+uniform float time,mOff;uniform vec3 eye;uniform vec2 sunH;uniform vec4 LH;
 float fbm(vec2 p){float a=0.,w=.5;mat2 R=mat2(.8,-.6,.6,.8);   // each octave turned, so no grid shows through as steps
   for(int i=0;i<5;i++){a+=w*n2(p);p=R*p*2.07+vec2(1.7,9.2);w*=.5;}return a/.97;}
 vec4 sky(vec3 d){
@@ -179,11 +179,11 @@ vec4 sky(vec3 d){
   float st=step(.965,hash(ci))*(1.-sm(.25,1.05,sd))*(.3+.7*hash(ci+1.9))*(.8+.2*sin(time*(1.+2.*hash(ci+5.))+hash(ci)*40.));
   st*=(1.-sm(.05,.5,cl))*(1.-sm(.2,.8,low))*(1.-.5*ah*low);
   v+=st*.42;c=mix(c,.6,st*.6);m*=1.-.6*st;
-  /* a thin moon, low toward the afterglow, with a faint halo */
-  vec3 M=normalize(vec3(.2,.62,.76)),t1=normalize(cross(M,vec3(0,1,0))),t2=cross(t1,M);
-  vec2 mp=vec2(dot(d,t1),dot(d,t2));float R=.028,mr=length(mp);
+  /* a thin moon, low toward the afterglow, with a faint halo; about 32° up, so in the water it shows a little above the boat and its shape still reads */
+  vec3 M=normalize(vec3(.2,.535,.82)),t1=normalize(cross(M,vec3(0,1,0))),t2=cross(t1,M);
+  vec2 mp=vec2(dot(d,t1),dot(d,t2));float R=.0364,mr=length(mp);
   float moon=sm(R,R*.85,mr)*(1.-sm(R*.95,R*.8,length(mp-vec2(.42,.18)*R)))*step(0.,dot(d,M));
-  float halo=exp(-mr*mr/.004)*.2;
+  float halo=exp(-mr*mr/.0068)*.2;
   v+=halo*(1.-cl*.5);c=mix(c,.5,halo);
   v=mix(v,.97,moon*(1.-cl*.85));c=mix(c,.45,moon);m*=1.-moon;
   vec4 col=vec4(v,m,c,0.);
@@ -206,7 +206,7 @@ float shaft(vec3 ro,vec3 rd,float mx,float my){
 }
 /* low mist over the distance; tall things rise out of it. The beams light the haze they pass through */
 vec4 mist(vec4 col,vec3 p,float dist,float bm){
-  float f=clamp(sm(58.,135.,dist)*(.7+.6*n2(p.xz*.018+vec2(time*.012,time*.004)))*exp(-abs(p.y)/10.),0.,1.);   // abs: a tall thing's picture in the water rises out of the mist too
+  float f=clamp(sm(58.+mOff,135.+mOff,dist)*(.7+.6*n2(p.xz*.018+vec2(time*.012,time*.004)))*exp(-abs(p.y)/10.),0.,1.);   // abs: a tall thing's picture in the water rises out of the mist too
   col=mix(col,vec4(.6,.5,.42,0.),f);
   return mix(col,vec4(.96,.15,.3,.5),clamp(bm*1.5,0.,.9));
 }
@@ -398,7 +398,7 @@ function program(vs,fs,names){
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SK=['time','eye','sunH','LH','seed'];
+const SK=['time','mOff','eye','sunH','LH','seed'];
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf','SHO','SHF','STR',...SK]);
 const MESH=program(VS_MESH,FS_MESH,['vp','model','WB','L','mir','LAN',...SK]);
 const WATER=program(VS_MESH,FS_WATER,['vp','model','FSH','FSS','refl','inkM','inkS','MP','rres','WK','RP','LAN','wkA',...SK]);
@@ -1252,10 +1252,13 @@ const L=norm([.55,.32,.78]),SUNH=(()=>{const l=Math.hypot(.6,.8);return[.6/l,.8/
 const HALO=vao(new Float32Array(64*5),[4,1],null,true),HALOD=new Float32Array(64*5);
 let LHv=new Float32Array([0,0,-1,0]);
 function render(t){
-  const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(31*Math.PI/180)/asp),44*Math.PI/180,72*Math.PI/180),ty=Math.tan(fy/2);
-  const pit=40*Math.PI/180,dist=50-28*sm(0,1,Cam.zoom);               // the same 40° down on every screen
-  const tg=[Cam.x,0,Cam.z],e=[Cam.x,dist*Math.sin(pit),Cam.z-dist*Math.cos(pit)];
-  const f=norm(sub(tg,e)),r=norm(cross(f,[0,1,0])),u=cross(r,f);
+  /* the boat is seen 40° down on every screen, but a third of the way up it, not in the middle: the view tilts up past it, so
+     the steep near water gives way to the sea ahead. A narrow screen stands further back to keep the sea around it in view.
+     Leaning in to look at a catch, it centres again */
+  const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(31*Math.PI/180)/asp),44*Math.PI/180,52*Math.PI/180),ty=Math.tan(fy/2);
+  const zm=sm(0,1,Cam.zoom),d0=Math.max(40,15/(ty*asp)),dist=d0-(d0-22)*zm,pit=40*Math.PI/180,tilt=pit-Math.atan(ty/3)*(1-zm);
+  const e=[Cam.x,dist*Math.sin(pit),Cam.z-dist*Math.cos(pit)],mOff=d0-40;   // the distance mist starts as far beyond the boat on a narrow screen
+  const f=[0,-Math.sin(tilt),Math.cos(tilt)],r=norm(cross(f,[0,1,0])),u=cross(r,f);
   const VP=mul(persp(fy,asp,1,900),look(e,r,u,f)),MV=mul(VP,FLIP),tt=t;
   const BM=boatM(t);
   /* the crane: turned on its post and bent toward a fish; the lantern swings out with it */
@@ -1291,7 +1294,7 @@ function render(t){
   for(const c of chunks.values()){for(const w of c.win)addH(w,2.4,.8);for(const l of c.lamps){   // the lamp flares as a beam swings past you
     const f=Math.pow(Math.abs(Math.cos(t*.45+l[3]-Math.atan2(e[2]-l[2],e[0]-l[0]))),40);addH(l,7+16*f,1);}}
   gl.bindBuffer(gl.ARRAY_BUFFER,HALO.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,HALOD,0,nh*5);
-  const setSK=P=>{gl.uniform1f(P.u.time,tt);gl.uniform3fv(P.u.eye,e);gl.uniform2fv(P.u.sunH,SUNH);gl.uniform4fv(P.u.LH,LHv);gl.uniform1ui(P.u.seed,SEED>>>0);};
+  const setSK=P=>{gl.uniform1f(P.u.time,tt);gl.uniform1f(P.u.mOff,mOff);gl.uniform3fv(P.u.eye,e);gl.uniform2fv(P.u.sunH,SUNH);gl.uniform4fv(P.u.LH,LHv);gl.uniform1ui(P.u.seed,SEED>>>0);};
   const world=(vp,mir)=>{
     gl.useProgram(MESH.p);gl.uniformMatrix4fv(MESH.u.vp,false,vp);gl.uniformMatrix4fv(MESH.u.model,false,ID);gl.uniform3fv(MESH.u.L,L);
     gl.uniform1f(MESH.u.mir,mir);gl.uniform4fv(MESH.u.LAN,LAN);setSK(MESH);
