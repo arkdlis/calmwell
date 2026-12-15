@@ -867,22 +867,17 @@ vec3 m16(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   v-=.16*smoothstep(.012,.003,abs(abs(rd)-.028))*road;
   float sh,pd=shirePine(q,.13,sh);
   v=mix(v,.13,smoothstep(.01,-.01,sh)*.85);m=mix(m,.6,smoothstep(.01,-.01,sh));
-  /* farms along the road, a lit window toward it */
+  /* lights along the road, alternating sides */
   float per=1.05,k=floor((q.y+.3)/per),side=mod(k,2.)*2.-1.;
-  vec2 hc=vec2(shireR(k*per)+side*.21,k*per),hp=q-hc;
-  float hb=sdBox(hp,vec2(.075,.048));
-  vec2 hs=hp-vec2(.07,.055);float hsh=sdBox(hs,vec2(.07,.045));
-  if(hsh<0.&&hb>0.)v=mix(v,.13,.8);
+  vec2 hp=q-vec2(shireR(k*per)+side*.21,k*per);
   if(pd<0.){v=.07+.07*step(.62,noise(q*40.));m=.7;}                     // black crowns, a little snow on the boughs
-  if(hb<0.)v=hp.y<0.?.68:.42,m=.1;                                        // the roof, deep in snow: lit and shaded halves
-  if(abs(hb)<e*1.1)v=.1;
   /* fog banks passing over */
   float fb=smoothstep(.45,.8,noise(q*1.6+vec2(t*.05,0.))*.7+noise(q*3.7-vec2(0.,t*.03))*.3);
   v=mix(v,.34,fb*.55);m=mix(m,.8,fb*.6);
   float mi=smoothstep(.45,1.02,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25));
   v=mix(v,.2,mi*.8);m=mix(m,.9,mi);
   vec3 pic=hRamp(floor(v*9.+bay)/9.,m);
-  /* the window, and its warmth on the snow */
+  /* the light, and its warmth on the snow */
   vec2 wq=hp-vec2(-side*.085,0.);float wd=length(wq);
   pic+=GLOW*.55*exp(-wd*wd/.004)*(1.-fb*.6)*step(bay+.001,.85);
   pic=mix(pic,WGOLD,step(wd,e*1.3));
