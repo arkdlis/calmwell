@@ -1261,10 +1261,11 @@ const Snd={ac:null,
     g.gain.value=0;lp.type='lowpass';lp.frequency.value=h?1500:450;vs.gain.value=.5;
     g.connect(lp).connect(p);p.connect(this.fx);p.connect(vs).connect(this.verb);
     C.parts.push({part,tr,h,g,lp,p,lv:(part===2?1.15:1)*(tr>0?.6:1)});},
-  /* k: how far down the road you are; at(h): the pan and distance of a house, or of the carolers behind you; indoor: heard through the walls */
-  carolMix(k,at,indoor){const C=this.carol;if(!C)return;const t=this.ac.currentTime;
+  /* k: how far down the road you are, at its fullest by about 70% of the way; at(h): the pan and distance of a house, or of the
+     carolers behind you; indoor: heard through the walls */
+  carolMix(k,at,indoor){const C=this.carol;if(!C)return;const t=this.ac.currentTime,a=sm(0,.7,k);
     for(const q of C.parts){const[pan,d]=at(q.h);
-      let lv=q.h?.05*(.45+.55*sm(70,8,d)):.012+.06*k**1.3,cut=q.h?1600:450+1700*k;
+      let lv=q.h?.05*(.6+.4*sm(70,8,d)):.028+.052*a,cut=q.h?1600:700+1500*a;
       if(indoor){lv*=.4;cut=520;}
       q.g.gain.setTargetAtTime(lv*q.lv,t,q.g.gain.value<.001?1.2:.5);q.lp.frequency.setTargetAtTime(cut,t,.8);q.p.pan.setTargetAtTime(pan,t,.3);}},
   carolStop(){const C=this.carol;if(!C)return;this.carol=null;const t=this.ac.currentTime;for(const q of C.parts)q.g.gain.setTargetAtTime(0,t,.4);},
@@ -1492,7 +1493,7 @@ function startHome(){
   Object.assign(R,{back:true,u0,litN:0,done:false});
   mode='walk';ctl=true;G.grainT=G.grain=.5;G.coldT=.1;G.noise=0;Bk.v=1;fade(0,3);
   Snd.songStop();Snd.dogOn=false;Snd.static(0);
-  later(2,()=>topTale_('r2.start',9));goal('r2.goal');later(3,()=>Snd.carolStart());
+  later(2,()=>topTale_('r2.start',9));goal('r2.goal');later(.3,()=>Snd.carolStart());
 }
 /* who joins the carol as each house opens its door: [part, transposed, sung from the house (else the carolers behind you)] */
 const JOIN=[[1,0,1],[2,0,0],[3,0,1],[0,12,1],[1,12,1],[3,0,0]];
