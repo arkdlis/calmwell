@@ -37,18 +37,20 @@ The tale is told in the second person, "you", or as "the child". No name, no gen
 
 ### Structure
 
-One night, played in this order:
+One night, played in one sitting. Nothing is saved: closing the page ends the night.
+
+The parts, in order:
 
 | # | Part | Where | About |
 | --- | --- | --- | --- |
 | 1 | Intro | The aerial view | 1 min |
 | 2 | The road home | The village road | 3 min |
 | 3 | The house | A text screen | under 1 min |
-| 4 | Three nights' errands | Three levels of shrines | 4–5 min each |
+| 4 | The shrines | Three levels | 4–5 min each |
 | 5 | The road home, again | The village road | 2 min |
 
 1. **Intro.** The game opens on the aerial view. After Begin, the camera comes down while short lines of text set up the world and the tale. Then it flies a few seconds along the road at low height. At the end of the road stands the man in the coat. The scene cuts before the camera gets near him.
-2. **The road home.** You take control at the church, holding a lantern lit from the fire there. The windows are warm and there is no grain at all. Ahead, the man stands on the road, then he is gone at the bend. As you pass, the windows go dark one by one. A door bangs shut, and a dog stops barking mid-bark. Your house is the last one on the road, the only one whose window is still lit.
+2. **The road home.** You take control at the church, carrying a lantern lit from the fire there. The windows are warm and there is no grain at all. Ahead, the man stands on the road, then he is gone at the bend. As you pass, the windows go dark one by one. A door bangs shut, and a dog stops barking mid-bark. Your house is the last one on the road, the only one whose window is still lit.
 3. **The house.** Told on a text screen, not played. Your grandmother sits by the stove. The table is set with the extra plate, the matches are on the shelf, and her words send you out: light the shrines before the night is through.
 4. **Three levels**, with a page of narrative text before each one. In each level you light every shrine while carolers patrol. Lighting the last shrine ends the level. See "The levels" below.
 5. **The road home, again.** The first walk in reverse. The grain fades away, and the windows light again one by one as you pass, with smoke at the chimneys and the doors open. Your own window is lit. At your door, the closing text: the plate, the knock, your father.
@@ -65,6 +67,10 @@ Each level is a hand-made map, big enough to move around enemies and slip past t
 
 The number of carolers grows with each level, so the dread builds.
 
+### Your lantern
+
+You carry a lantern all night, but you never see it. There is no lamp in your hand and no flashlight beam, only a faint circle of warm light on the snow around you. It lets you see the ground at your feet. It doesn't light the way ahead, and it doesn't give you away to the carolers.
+
 ### Shrines
 
 A small wooden shrine on a post, with a candle inside.
@@ -78,9 +84,11 @@ A small wooden shrine on a post, with a candle inside.
 
 Masked mummers from an older time, seen only as dark silhouettes in the fog, like the man. One of them carries a lantern on a pole that turns slowly, a wheel of paper and straw lit from inside. They walk slow, heavy rounds of the rooms, humming an old tune, slightly wrong.
 
-- **The light cone.** Their lantern throws a cone of light a few metres long. Out of it, you can sneak past them close by if you walk slowly.
+- **The light cone.** Their lantern throws a cone of light a few metres long. Only the cone matters, as in the old stealth games: they don't hear you, and walking speed doesn't change anything. Keep out of the light, and you can pass close behind them.
+- **Standing still.** If the edge of the cone brushes you and you stand completely still, they may not notice you. This doesn't work close up.
 - **Seen.** When you step into the cone, they turn and come straight at you, a little faster than their usual pace.
 - **Caught.** As they close in, the screen grows noisier and brighter, though never fully white, and a static noise rises. When they reach you, everything goes black, and you wake at the last shrine you lit. Shrines you lit stay lit.
+- **Tuning.** How fast they come, how long they follow once you leave the cone, and how close is too close are set in play tests.
 
 ### The Elk-Wood
 
@@ -97,7 +105,7 @@ Taller and broader than in the prototype, so he reads as a grown man: a long coa
 
 Wandering is part of it, but you are never lost for long:
 
-- **The lantern's flame leans** toward the closest unlit shrine.
+- **Your lantern's light leans**: the circle of light around you stretches a little toward the closest unlit shrine.
 - **Unlit shrines make a quiet sound and glow silver**, so you can find them by ear and by eye through the fog.
 - **One line of objective at the top of the screen**, in the tale's voice, after each beat: "Light the shrines in the wood. Three of them."
 - **The man**, now and then, as above.
@@ -132,7 +140,7 @@ Built so far: generated anew on each load, about 340 m square and walled by stee
 - Four to six farmsteads beside the road. Each has a log house under a steep snowy roof, facing the road, with candles in most windows, smoke from the chimney and light spilling on the snow. Most have a barn, and a leaning fence around the yard.
 - Spruce forest on the slopes and in copses on the floor, with birches at the edges and a few old bare trees alone in the meadow.
 - A frozen pond out in the meadow, black ice ringed with reeds.
-- A wayside shrine on a post with a candle in it, and a tall wooden cross at a bend.
+- A wayside shrine on a post with a candle in it, and a tall wooden cross at a bend. In the game, the cross becomes a tall carved post.
 - Dry grass, twigs and small bare shrubs poking through the snow.
 
 You start on the road just past a lit house, looking on along the road into the fog.
@@ -171,10 +179,13 @@ The launcher preview is the intro in miniature. Seen from above, the view drifts
 
 As in Shore: walk with a floating stick on the left half or WASD, look by dragging on the right half or with a locked mouse. Walking is unhurried, 3.4 m/s. Standing still fades the controls.
 
-## Open questions
+## Debug tools
 
-- **The lantern.** Try the game with the lantern first. Walking the levels in the dark, with only the shrines' light, may be scarier.
-- **Slow walking.** How you walk slowly to sneak past carolers: a half-pushed stick on phones, and on a keyboard a held key or a toggle.
-- **The cross.** The tall wooden cross at the bend is churchly. It could become a carved post or an old shrine.
-- **Being caught.** How long the carolers chase once you leave their cone, and how close is too close.
-- **Saving.** Whether you can stop and pick up the night at the last level you reached.
+Console commands, so you can test a scene without playing up to it:
+
+- jump to any part: the intro, either road walk, the house screen, or any of the three levels;
+- light all the shrines in a level, or all but one;
+- make the carolers blind, or freeze them, and show their cones;
+- set the grain and noise level, the fog and the scene light by hand;
+- fire any scripted event, such as windows going out, the crows, or the man appearing;
+- fly freely through the level, above the trees.
