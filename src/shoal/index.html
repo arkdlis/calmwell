@@ -20,12 +20,14 @@
 #stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
 #stick{border:1px solid var(--ink);border-radius:50%}
 #nub{width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--ink)}
+#cue{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 body.steer #stick{opacity:.4}body.steer #nub{opacity:.75}body.haul #stick,body.haul #nub{opacity:0}
 </style>
 </head>
 <body data-game="shoal">
 <canvas id="gl"></canvas>
 <div id="probe"></div>
+<canvas id="cue"></canvas>
 <div id="stick"></div><div id="nub"></div>
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
@@ -59,6 +61,7 @@ const tr=Calmwell.i18n({en:{
   'say.rise':'Something rises where the mist was. Come to rest beside it.',
   'say.bite':'Hold to reel while it rests. Let go when it runs.',
   'say.slip':'It slipped away. It will rise again.',
+  'cue.hold':'Hold to reel','cue.holdK':'Hold Space to reel','cue.reel':'Reeling','cue.ready':'Ready to let go','cue.let':'Let go','cue.run':'Let it run','cue.in':'Hold to bring it in','cue.inK':'Hold Space to bring it in',
   'fish.needle':'Needle-fish · {w} kg',
   'fish.moon':'Moonfish · {w} kg',
   'fish.grouper':'Grouper · {w} kg'
@@ -73,6 +76,7 @@ const tr=Calmwell.i18n({en:{
   'say.rise':'Coś wschodzi tam, gdzie leżała mgła. Zatrzymaj się obok.',
   'say.bite':'Trzymaj, by zwijać, gdy odpoczywa. Puść, gdy ucieka.',
   'say.slip':'Wymknęła się. Jeszcze wróci.',
+  'cue.hold':'Przytrzymaj, by zwijać','cue.holdK':'Trzymaj spację, by zwijać','cue.reel':'Zwijasz','cue.ready':'Zaraz ucieknie','cue.let':'Puść','cue.run':'Niech płynie','cue.in':'Przytrzymaj, by przyciągnąć','cue.inK':'Trzymaj spację, by przyciągnąć',
   'fish.needle':'Iglica · {w} kg',
   'fish.moon':'Strojnik · {w} kg',
   'fish.grouper':'Granik · {w} kg'
@@ -958,9 +962,11 @@ function step(dt,t){
   if(S.spd>.8&&wkT<=0){wkT=.11;const sx=S.x-nfx*2.8,sz=S.z-nfz*2.8;emit(sx,sz,(still?.55:1)*Math.min(1,S.spd/7)*.55,t);}
   else if(S.spd<=.8&&bobT<=0){bobT=1.6+Math.random();emit(S.x+(Math.random()-.5),S.z+(Math.random()-.5),.12,t);}
   /* the camera: fixed angle and heading, following the boat, a little ahead of it */
-  const lx=S.x+S.vx*.35,lz=S.z+S.vz*.35;
+  let lx=S.x+S.vx*.35,lz=S.z+S.vz*.35;
+  if(Fish.st==='fight'){lx+=(Fish.fx-lx)*.35;lz+=(Fish.fz-lz)*.35;}                 // in a fight it frames the boat and the fish
+  else if((Fish.st==='show'||Fish.st==='release')&&Fish.tip){lx=Fish.tip[0];lz=Fish.tip[2];}   // and looks at the catch on the crane
   Cam.x+=(lx-Cam.x)*Math.min(1,dt*2.5);Cam.z+=(lz-Cam.z)*Math.min(1,dt*2.5);
-  Cam.zoom+=((Fish.st==='show'||Fish.st==='release'?1:0)-Cam.zoom)*Math.min(1,dt*(Cam.zoom<.5?1.2:.8));   // it leans in to look at a catch
+  Cam.zoom+=((Fish.st==='show'||Fish.st==='release'?1:Fish.st==='fight'?.4:0)-Cam.zoom)*Math.min(1,dt*(Cam.zoom<.5?1.2:.8));   // it leans in to look at a catch
   Mist.step(dt,t,nfx,nfz);
   Fish.step(dt,t,mag,hold);
   Snd.update(S.spd,Mist.contact);
@@ -989,7 +995,7 @@ const HALO=vao(new Float32Array(64*5),[4,1],null,true),HALOD=new Float32Array(64
 let LHv=new Float32Array([0,0,-1,0]);
 function render(t){
   const asp=sw/sh,fy=clamp(2*Math.atan(Math.tan(31*Math.PI/180)/asp),44*Math.PI/180,72*Math.PI/180),ty=Math.tan(fy/2);
-  const pit=(46+(fy*180/Math.PI-44)*.45)*Math.PI/180,dist=50-16*sm(0,1,Cam.zoom);               // portrait screens look more steeply down, so the sky seen stays high
+  const pit=(46+(fy*180/Math.PI-44)*.45)*Math.PI/180,dist=50-28*sm(0,1,Cam.zoom);               // portrait screens look more steeply down, so the sky seen stays high
   const tg=[Cam.x,0,Cam.z],e=[Cam.x,dist*Math.sin(pit),Cam.z-dist*Math.cos(pit)];
   const f=norm(sub(tg,e)),r=norm(cross(f,[0,1,0])),u=cross(r,f);
   const VP=mul(persp(fy,asp,1,900),look(e,r,u,f)),MV=mul(VP,FLIP),tt=t;
@@ -1069,6 +1075,69 @@ function render(t){
   gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
   gl.uniform1f(CP.u.shown,introT(t));gl.uniform1f(CP.u.dim,.82+.18*(1-veilV));gl.uniform1f(CP.u.veil,veilV);gl.uniform1f(CP.u.time,t);gl.uniform1i(CP.u.scene,0);
   gl.drawArrays(gl.TRIANGLES,0,3);
+  drawCue(VP,t);
+}
+/* ---------- the cues: drawn crisp over the picture, around a hooked fish. A ring that empties as it tires, a warm arc for the strain,
+   the way it runs, and a word on what to do ---------- */
+const cue=$('#cue'),cx=cue.getContext('2d');
+const Cue={a:0,ph:'',pk:0,lab:'',strain:0,stam:1,x:0,y:0};
+function drawCue(VP,t){
+  const d=Math.min(devicePixelRatio||1,2),cw=Math.round(W*d),ch=Math.round(H_*d);
+  if(cue.width!==cw||cue.height!==ch){cue.width=cw;cue.height=ch;}
+  const f=Fish,on=f.st==='fight',dt=Math.min(.05,t-(Cue.t||t));Cue.t=t;
+  Cue.a+=((on?1:0)-Cue.a)*Math.min(1,dt*(on?4:6));
+  cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cw,ch);
+  if(Cue.a<.01){Cue.x=Cue.y=0;return;}
+  cx.setTransform(d,0,0,d,0,0);
+  const P=(x,y,z)=>{const w=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];return[(VP[0]*x+VP[4]*y+VP[8]*z+VP[12])/w*.5*W+W/2,H_/2-(VP[1]*x+VP[5]*y+VP[9]*z+VP[13])/w*.5*H_];};
+  if(on){const[x,y]=P(f.fx,f.ph==='leap'?f.ly:0,f.fz),m=56;Cue.tx=clamp(x,m,W-m);Cue.ty=clamp(y,m,H_-m-40);
+    const[hx,hy]=P(f.fx+Math.cos(f.fh),0,f.fz+Math.sin(f.fh));Cue.dx=hx-x;Cue.dy=hy-y;
+    Cue.strain=f.strain;Cue.stam=f.stam;
+    const hold=pid!==null||keys.size>0,ph=f.ph;
+    const lab=ph==='tell'?'ready':ph==='run'?(hold?'let':'run'):ph==='leap'?'':ph==='spent'?(hold?'reel':touch?'in':'inK'):(hold?'reel':touch?'hold':'holdK');
+    if(lab!==Cue.lab){Cue.lab=lab;Cue.pk=0;}if(ph!==Cue.ph){Cue.ph=ph;}}
+  if(Cue.x===0&&Cue.y===0){Cue.x=Cue.tx;Cue.y=Cue.ty;}
+  Cue.x+=(Cue.tx-Cue.x)*Math.min(1,dt*10);Cue.y+=(Cue.ty-Cue.y)*Math.min(1,dt*10);
+  Cue.pk+=dt;
+  const A=Cue.a,ph=Cue.ph,x=Cue.x,y=Cue.y,mo=still?0:1,TAU=Math.PI*2;
+  const ink='217,204,176',glow='237,168,92',emb='224,96,48';
+  const danger=ph==='run'&&Cue.lab==='let';
+  /* the ring: it breathes at rest, closes in before a run, and shakes under strain */
+  let R=30+(ph==='tell'?-6*Math.sin(Math.min(1,Cue.pk/.75)*Math.PI)*mo:ph==='rest'||ph==='spent'?1.5*Math.sin(t*2.2)*mo:0);
+  const sh=Cue.strain*4*mo,ox=(Math.random()-.5)*sh,oy=(Math.random()-.5)*sh;
+  cx.save();cx.translate(x+ox,y+oy);cx.globalAlpha=A;
+  cx.lineCap='round';
+  cx.strokeStyle=`rgba(${ink},.22)`;cx.lineWidth=1;cx.beginPath();cx.arc(0,0,R,0,TAU);cx.stroke();
+  /* how much fight is left */
+  cx.strokeStyle=`rgba(${ink},.8)`;cx.lineWidth=2.5;cx.beginPath();cx.arc(0,0,R,-Math.PI/2,-Math.PI/2+TAU*Math.max(.001,Cue.stam));cx.stroke();
+  /* the strain, warm, the other way round */
+  if(Cue.strain>.01){cx.strokeStyle=`rgba(${emb},${.6+.4*Cue.strain})`;cx.lineWidth=4;cx.shadowColor=`rgba(${emb},.8)`;cx.shadowBlur=10*Cue.strain;
+    cx.beginPath();cx.arc(0,0,R+6,-Math.PI/2,-Math.PI/2-TAU*Cue.strain,true);cx.stroke();cx.shadowBlur=0;}
+  /* the warning: a mark above, glowing */
+  if(ph==='tell'){const k=.6+.4*Math.sin(Cue.pk*18*mo);cx.fillStyle=`rgba(${glow},${k})`;cx.shadowColor=`rgba(${glow},.9)`;cx.shadowBlur=12;
+    cx.beginPath();cx.roundRect(-2,-R-26,4,13,2);cx.fill();cx.beginPath();cx.arc(0,-R-8,2.2,0,TAU);cx.fill();cx.shadowBlur=0;}
+  /* the run: chevrons the way it swims */
+  if(ph==='run'||ph==='leap'){const l=Math.hypot(Cue.dx,Cue.dy)||1,ux=Cue.dx/l,uy=Cue.dy/l,a=Math.atan2(uy,ux);
+    cx.strokeStyle=`rgba(${danger?emb:glow},.9)`;cx.lineWidth=2.5;
+    for(let i=0;i<3;i++){const o=R+10+i*9+((t*30*mo)%9),al=1-i/3;cx.globalAlpha=A*al;
+      cx.save();cx.translate(ux*o,uy*o);cx.rotate(a);cx.beginPath();cx.moveTo(-4,-6);cx.lineTo(2,0);cx.lineTo(-4,6);cx.stroke();cx.restore();}
+    cx.globalAlpha=A;}
+  /* the word */
+  const w=tr('cue.'+Cue.lab);
+  if(Cue.lab&&w){const pop=1+.25*Math.max(0,1-Cue.pk/.25)*mo;
+    cx.font=`${danger?400:300} ${danger?15:13}px ${Cue.font||(Cue.font=getComputedStyle(document.body).getPropertyValue('--font').trim()||'sans-serif')}`;
+    cx.letterSpacing='2.5px';cx.textAlign='center';cx.textBaseline='middle';
+    let lx=0,ly=R+26;                                     // below, or in a run on the side it is leaving
+    if(ph==='run'||ph==='leap'){const l=Math.hypot(Cue.dx,Cue.dy)||1;Cue.lu=(Cue.lu??0)+((Cue.dy/l>.35?-1:1)-(Cue.lu??0))*Math.min(1,dt*6);ly=Cue.lu*(R+26);}
+    else Cue.lu=1;
+    cx.save();cx.translate(lx,ly);cx.scale(pop,pop);
+    const tw=cx.measureText(w.toUpperCase()).width+24;
+    cx.fillStyle='rgba(23,18,14,.62)';cx.beginPath();cx.roundRect(-tw/2,-13,tw,26,13);cx.fill();
+    const fl=danger?.75+.25*Math.sin(t*16*mo):1;
+    cx.fillStyle=danger?`rgba(${emb},${fl})`:ph==='tell'?`rgba(${glow},1)`:`rgba(${ink},.92)`;
+    if(danger){cx.shadowColor=`rgba(${emb},.7)`;cx.shadowBlur=8;}
+    cx.fillText(w.toUpperCase(),0,1);cx.restore();}
+  cx.restore();
 }
 const T0=now(),introT=t=>still?1:Math.min(1,(t-T0)/2.4);
 

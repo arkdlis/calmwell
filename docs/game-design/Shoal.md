@@ -9,7 +9,7 @@
 - **Sailing is the toy.** Moving the boat and watching the water has to feel good with nothing else to do.
 - **Sea and sky are one place.** The camera never shows the sky itself, only the water's picture of it, where fish belong as much as stars.
 - **One endless sea.** No levels or borders, nothing to finish.
-- **The fight is give and take, read in the water.** No timing bar or separate fishing screen: the fish's wake, the line and the crane say what to do.
+- **The fight is give and take, read in the water.** No timing bar or separate fishing screen: the fish's wake, the line and the crane say what to do, and a light ring around the fish spells it out.
 - **Nothing to fail.** No timer, score, fuel, damage or lost catch.
 - **Peaceful, romantic.** Fish are admired and released, never kept.
 
@@ -96,10 +96,12 @@ A great fish shows now and then, after a few small catches, as a huge slow shado
 - Each run is shorter and each rest longer. Spent, it leaps once, a short arc out of the water, then comes in as you reel. It never comes closer than a few boat lengths before that.
 - The first bite of a sea says once how it works.
 - The fight reads by eye alone (the swirl, the wake, the slack or taut line, its glow), so it works muted.
+- The camera leans in a little and frames the boat and the fish together.
+- **Cues**, drawn crisp over the dithered picture and following the fish: a thin ring whose bright arc empties as it tires; a warm arc growing the other way as the line strains, the ring shaking with it; a glowing mark and a ring that draws in before a run; chevrons the way it runs. A word in a small pill says what to do: Hold to reel (Hold Space on a keyboard), Reeling, Ready to let go, Let it run, Let go (red and pulsing while you hold against a run), Hold to bring it in. A new word pops in. Reduced motion stills the pulsing, shaking and popping.
 
 ## The catch
 
-The fish hangs level from the crane for a few seconds, turning, drawn plumper than life so it reads from above, while the camera leans in. A bell chord pitched by its size sounds, and its name and weight show on screen. Then it drops back with a splash. A great fish swims down into the sky.
+The fish hangs level from the crane for a few seconds, turning, drawn plumper than life so it reads from above, while the camera leans in close above it. A bell chord pitched by its size sounds, and its name and weight show on screen. Then it drops back with a splash. A great fish swims down into the sky.
 
 ## World
 
