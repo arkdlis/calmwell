@@ -197,7 +197,7 @@ const GLYPH={
  12:`<path d="M12 9.2c.8 0 1.3.6 1.3 1.5C15.8 8 18.800 6 23 5.600l-2.800 2.100 2.300.1-2.900 1.800 1.9.4c-2.300 2-5 3-7.900 3.200l1.300 5.300-2.100-.9-.8 1.100-.8-1.100-2.100.9 1.300-5.300C7.500 13 4.800 12 2.500 10l1.9-.4-2.900-1.800 2.300-.1L1 5.600c4.200.4 7.200 2.400 9.700 5.100 0-.9.5-1.500 1.300-1.500z" stroke-linejoin="round"/>`,
  13:`<path d="M3.5 17.5 8 10.5l5.500 3L16 6.500M8 10.500 6.500 4.500" opacity=".6"/>${dot(3.5,17.5,1.5)}${dot(8,10.5,1.8)}${dot(13.5,13.5,1.5)}${dot(6.5,4.5,1.2)}<path d="M16 2.2c.4 2.9 1.400 3.900 4.300 4.300-2.900.4-3.900 1.400-4.300 4.300-.4-2.900-1.400-3.900-4.300-4.300 2.900-.4 3.9-1.400 4.3-4.300z" fill="currentColor" stroke="none"/>${dot(20,18,.8)}`,
  14:`<path d="M2.5 17h19M4.5 20h5M14 20h4.5"/><path d="M4.5 17a3.5 3.5 0 0 1 7 0" opacity=".55"/><path d="M12.5 17v-3h2.5v-2h2V5.5h1.2V12h1.3v5" stroke-linejoin="round"/>${dot(9,9.5,.9)}`,
- 15:`<path d="M12 4.5c1.6 1.6 2.2 3.6 2.2 6.2V16H9.8v-5.3c0-2.6.6-4.6 2.2-6.2z" stroke-linejoin="round"/><path d="M12 17.8 7 22M12 17.8l5 4.2" opacity=".55"/>${dot(12,17.6,1.1)}<path d="M2.5 7.5c1.2-.8 2.4-.8 3.6 0M17.9 6c1.2-.8 2.4-.8 3.6 0" opacity=".45"/>`,
+ 15:`<path d="M3 13h18l-2.6 3.5H5.6z" stroke-linejoin="round"/><path d="M10.5 13v-2.8h4.5V13M7 13V7.5H4" stroke-linejoin="round"/>${dot(4,9.6,1.1)}<path d="M2 19h20" opacity=".55"/><path d="M6 21.5h12" opacity=".35"/><path d="M18.6 3a2.6 2.6 0 1 0 2.4 3.6 2 2 0 1 1-2.4-3.6z" fill="currentColor" stroke="none"/>`,
  16:`<path d="M3 20h18" opacity=".55"/><path d="M4.5 20v-6.5L9 10l4.5 3.5V20" stroke-linejoin="round"/><path d="M18 5l-2.6 5h1.6l-2.6 5h7.2l-2.6-5h1.6z" stroke-linejoin="round" opacity=".7"/><path d="M18 15v5" opacity=".7"/>${dot(9,15.5,1.1)}`,
  11:`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" opacity=".45"/><path d="M12 3v1.8M21 12h-1.8M12 21v-1.8M3 12h1.8M15.2 8.8l2.4-2.4"/>${dot(12,12,1.3)}`
 };
@@ -805,14 +805,13 @@ vec3 m14(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   pic+=GLOW*.5*gk*exp(-pow(gd/.07,2.))*step(bay+.001,.9);
   return mix(col,pic,step(bay+.001,edge));
 }
-/* 15 Shoal: seen from above, a small boat with a lantern circles between islets on a mirror sea. The water is the twilight sky,
-   violet with rose clouds, stars and a thin moon; the wake spreads in rings left along the way, which cross into a V. A hut's window glows on the islet */
+/* 15 Shoal: seen from above, a small boat with a lantern circles on a mirror sea. The water is the twilight sky,
+   violet with rose clouds, stars and a thin moon; the wake spreads in rings left along the way, which cross into a V */
 vec3 nRamp(float v){   // twilight violet
   vec3 C[6]=vec3[6](vec3(.04,.035,.065),vec3(.085,.065,.145),vec3(.305,.225,.41),vec3(.465,.39,.59),vec3(.69,.66,.785),vec3(.90,.895,.885));
   float s=clamp(v,0.,1.)*5.;int i=int(min(floor(s),4.));
   return mix(C[i],C[i+1],s-float(i));}
 vec2 shoalP(float t){return vec2(-.3,.12)+vec2(cos(t*.22)*.78,sin(t*.22)*.42);}
-float shoalIs(vec2 p){return length((p-vec2(.78,-.5))*vec2(1.,1.5))-.3+.06*noise(p*7.);}
 vec3 m15(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   vec2 fr=u/vec2(1.5,1.08);
   float edge=1.-smoothstep(.72,1.04,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25));
@@ -826,25 +825,15 @@ vec3 m15(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   float cl=smoothstep(.55,.75,noise(q*2.2+vec2(t*.02,0.))*.65+noise(q*5.+3.1)*.35);m=mix(m,.9,cl*.6);v+=cl*.12;   // rose clouds
   vec2 sg=q*16.,si=floor(sg);float st=step(.955,hash(si))*step(length(fract(sg)-.5),.12)*(1.-cl);v+=st*.4;   // stars
   vec2 mq=q-vec2(-.62,-.4);float mn=step(length(mq),.07)*step(.06,length(mq-vec2(.03,.015)));v=mix(v,.95,mn);   // a thin moon
-  /* the islet's mirror image, darker than the sky; then the shallows */
-  float isd=shoalIs(q),ir=shoalIs(q-vec2(0.,.09));
-  if(ir<0.&&isd>0.){v*=.62;m=mix(m,1.,.35);}
-  float sh=smoothstep(.09,0.,isd);c*=1.-.5*sh;v=mix(v,.42,sh*.5);
   vec3 pic=mix(nRamp(floor(v*10.+bay)/10.),uRamp(floor(v*10.+bay)/10.),clamp(m*(1.-c)+.25*m,0.,1.));
-  pic=mix(pic,CREAM*.8,clamp(foam,0.,1.)*.7+.5*step(abs(isd-.02),e*.8));
-  if(isd<0.){float lit=smoothstep(.2,-.35,u.x-.78-(u.y+.5)*.6);float lv=.35+.3*lit-.15*smoothstep(-.05,-.3,isd)*(1.-lit);
-    pic=uRamp(floor(lv*10.+bay)/10.);}
-  /* a hut on the islet, its window lit */
-  vec2 hp=u-vec2(.66,-.48);
-  if(sdBox(hp,vec2(.07,.05))<0.)pic=mix(uRamp(.18),uRamp(.3),step(hp.y,-.01));
-  pic=mix(pic,WGOLD,step(length(hp-vec2(-.03,.035)),e*1.2));pic+=GLOW*.35*exp(-dot(hp,hp)/.006)*step(bay+.001,.8);
+  pic=mix(pic,CREAM*.8,clamp(foam,0.,1.)*.7);
   /* the boat: a pale hull along its way, the lantern at the stern and its light on the water */
   vec2 P=shoalP(t),fw=normalize(shoalP(t+.05)-shoalP(t-.05)),bq=u-P;bq=vec2(dot(bq,fw),dot(bq,vec2(-fw.y,fw.x)));
-  float hull=length(bq*vec2(1.,2.6)*(1.+.6*smoothstep(-.02,.08,bq.x)))-.095;
-  vec2 lq=u-(P-fw*.095);float lp=exp(-dot(lq,lq)/.004);
+  float hull=length(bq*vec2(1.,2.6)*(1.+.6*smoothstep(-.03,.13,bq.x)))-.16;
+  vec2 lq=u-(P-fw*.16);float lp=exp(-dot(lq,lq)/.008);
   pic=mix(pic,mix(pic,GLOW,.8),clamp(lp*1.2,0.,1.)*step(bay+.001,.85));
-  if(hull<0.)pic=mix(CREAM*.95,uRamp(.3),step(abs(bq.x+.005),.026)*step(abs(bq.y),.024));
-  pic=mix(pic,WGOLD,step(length(lq),e*1.4));
+  if(hull<0.)pic=mix(CREAM*.95,uRamp(.3),step(abs(bq.x+.01),.045)*step(abs(bq.y),.04));
+  pic=mix(pic,WGOLD,step(length(lq),e*2.));
   /* mist at the edges */
   float mi=smoothstep(.5,1.02,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25))*.7;
   pic=mix(pic,nRamp(.45),step(bay+.001,mi));

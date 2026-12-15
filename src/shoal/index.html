@@ -161,7 +161,7 @@ float shaft(vec3 ro,vec3 rd,float mx,float my){
     vec3 w0=ro-O;float bb=dot(rd,b),dd=dot(rd,w0),ee=dot(b,w0),den=max(1.-bb*bb,1e-4);
     float s=clamp((bb*ee-dd)/den,0.,mx);vec3 p=ro+rd*s;float t=max(dot(p-O,b),0.);
     vec3 q=p-O-b*t;float wd=.5+.035*t;
-    tot+=exp(-dot(q,q)/(wd*wd))*sm(1.5,10.,t)*(1.-sm(150.,430.,t))*sqrt(den)/(1.+t*.01);
+    tot+=exp(-dot(q,q)/(wd*wd))*sm(1.5,10.,t)*(1.-sm(18.,70.,t))*sqrt(den)/(1.+t*.01);
   }
   return tot;
 }
@@ -352,14 +352,24 @@ function cone(R,x,y,z,r0,r1,h,n,mat,a0=0){                // a frustum from radi
 
 /* ---------- the world, in chunks made around the boat and dropped behind it ---------- */
 const CH=64,ST=2,NV=CH/ST+1,NG=NV+2;
-const lhCells=new Map(),LHC=380;                        // lighthouses: at most one in each 380 m square, on high ground, far apart
+/* lighthouses: on points of land at the water's edge, one maybe in each 160 m square, never two within 170 m of each other
+   (of two too close, the one with the higher rank stands) */
+const lhCand=new Map(),lhCells=new Map(),LHC=160,LHMIN=170;
+function lhCandidate(ci,cj){
+  const k=ci+','+cj;if(lhCand.has(k))return lhCand.get(k);
+  const rng=mul32(ci*92821+cj*68917+SEED*3+7);let r=null;
+  if(rng()<.85)for(let i=0;i<80&&!r;i++){
+    const x=(ci+.1+.8*rng())*LHC,z=(cj+.1+.8*rng())*LHC,h=H(x,z);
+    if(h>1.2&&h<4.5&&[0,1,2,3].every(a=>H(x+Math.cos(a*1.57)*3.5,z+Math.sin(a*1.57)*3.5)>.6)
+      &&[0,1,2,3,4,5,6,7].some(a=>H(x+Math.cos(a*.785)*12,z+Math.sin(a*.785)*12)<-1.5))r={x,z,y:h-.4,ph:rng()*TAU,rank:rng()};
+  }
+  lhCand.set(k,r);return r;
+}
 function lighthouse(ci,cj){
   const k=ci+','+cj;if(lhCells.has(k))return lhCells.get(k);
-  const rng=mul32(ci*92821+cj*68917+SEED*3+7);let r=null;
-  if(rng()<.8)for(let i=0;i<60&&!r;i++){
-    const x=(ci+.15+.7*rng())*LHC,z=(cj+.15+.7*rng())*LHC,h=H(x,z);
-    if(h>2.4&&h<11&&[0,1,2,3].every(a=>H(x+Math.cos(a*1.57)*4,z+Math.sin(a*1.57)*4)>1.4))r={x,z,y:h-.5,ph:rng()*TAU};
-  }
+  let r=lhCandidate(ci,cj);
+  if(r)for(let a=ci-2;a<=ci+2&&r;a++)for(let b=cj-2;b<=cj+2&&r;b++){if(a===ci&&b===cj)continue;
+    const o=lhCandidate(a,b);if(o&&o.rank>r.rank&&Math.hypot(o.x-r.x,o.z-r.z)<LHMIN)r=null;}
   lhCells.set(k,r);return r;
 }
 function hut(R,B,win,x,z,ax,az,rng){                     // a hut on stilts at the water's edge, facing the water (ax, az), with a jetty
@@ -377,6 +387,8 @@ function hut(R,B,win,x,z,ax,az,rng){                     // a hut on stilts at t
     for(let f=2;f<=len;f+=2.4)for(const s of[-.55,.55]){const[px,pz]=at(dp/2+f,s);box(R,px,-.3,pz,.18,2.5,.18,ry,1);}
     for(let f=1;f<=len;f+=1.4){const[px,pz]=at(dp/2+f,0);B.push([px,pz,1.1]);}}
 }
+function nearLH(x,z,r){const a0=Math.floor(x/LHC),b0=Math.floor(z/LHC);
+  for(let a=a0-1;a<=a0+1;a++)for(let b=b0-1;b<=b0+1;b++){const l=lighthouse(a,b);if(l&&Math.hypot(l.x-x,l.z-z)<r)return true;}return false;}
 function makeChunk(ci,cj){
   const x0=ci*CH,z0=cj*CH,G=new Float32Array(NG*NG);
   for(let j=0;j<NG;j++)for(let i=0;i<NG;i++)G[j*NG+i]=H(x0+(i-1)*ST,z0+(j-1)*ST);
@@ -399,17 +411,18 @@ function makeChunk(ci,cj){
         const s=.8+.5*rng();box(R,tx,th+.8*s,tz,.3,1.8*s,.3,rng(),1);cone(R,tx,th+1.2*s,tz,1.5*s,0,3.4*s,6,3,rng());cone(R,tx,th+2.9*s,tz,1.05*s,0,2.6*s,6,3,rng());}}
     /* now and then a hut at the water's edge */
     if(rng()<.55)for(let k=0;k<30;k++){const x=x0+4+rng()*(CH-8),z=z0+4+rng()*(CH-8),h=H(x,z);
-      if(h<-.5||h>.4||Math.hypot(x,z)<70)continue;
+      if(h<-.5||h>.4||Math.hypot(x,z)<70||nearLH(x,z,22))continue;
       const g=grad(x,z),gl=Math.hypot(...g);if(gl<.05||gl>.7)continue;
       hut(R,B,win,x,z,-g[0]/gl,-g[1]/gl,rng);break;}
   }
   /* a lighthouse, if one stands here */
   for(let a=Math.floor(x0/LHC);a<=Math.floor((x0+CH)/LHC);a++)for(let b=Math.floor(z0/LHC);b<=Math.floor((z0+CH)/LHC);b++){
     const l=lighthouse(a,b);if(!l||l.x<x0||l.x>=x0+CH||l.z<z0||l.z>=z0+CH)continue;
-    cone(R,l.x,l.y-1,l.z,2.6,2.8,1.6,8,5);
-    cone(R,l.x,l.y+.6,l.z,2,1.35,6,8,2);cone(R,l.x,l.y+6.6,l.z,1.35,1.3,2,8,5);cone(R,l.x,l.y+8.6,l.z,1.3,1,5.5,8,2);   // pale, with a dark band
-    cone(R,l.x,l.y+14.1,l.z,1.8,1.8,.3,8,5);cone(R,l.x,l.y+14.4,l.z,.8,.8,1.4,8,4);cone(R,l.x,l.y+15.8,l.z,1.15,0,1.3,8,5);
-    lamps.push([l.x,l.y+15.1,l.z,l.ph]);B.push([l.x,l.z,3]);
+    const y=l.y;   // about 10 m: tall enough to steer by, short enough to stay in view as you pass close
+    cone(R,l.x,y-1,l.z,2.2,2.4,1.4,8,5);
+    cone(R,l.x,y+.4,l.z,1.6,1.15,4,8,2);cone(R,l.x,y+4.4,l.z,1.15,1.1,1.4,8,5);cone(R,l.x,y+5.8,l.z,1.1,.9,2.8,8,2);   // pale, with a dark band
+    cone(R,l.x,y+8.6,l.z,1.5,1.5,.25,8,5);cone(R,l.x,y+8.85,l.z,.7,.7,1.2,8,4);cone(R,l.x,y+10.05,l.z,1,0,1.1,8,5);
+    lamps.push([l.x,y+9.45,l.z,l.ph]);B.push([l.x,l.z,2.6]);
   }
   return{ci,cj,t:I.length?vao(new Float32Array(V),[3,3,1],new Uint16Array(I)):null,r:R.length?vao(new Float32Array(R),[3,3,1]):null,B,win,lamps};
 }
@@ -609,12 +622,12 @@ function render(t){
   /* the nearest lighthouse, and its turning beam */
   let best=null,bd=1e9;const a0=Math.floor(Cam.x/LHC),b0=Math.floor(Cam.z/LHC);
   for(let a=a0-1;a<=a0+1;a++)for(let b=b0-1;b<=b0+1;b++){const l=lighthouse(a,b);if(!l)continue;const d=Math.hypot(l.x-Cam.x,l.z-Cam.z);if(d<bd){bd=d;best=l;}}
-  LHv=best?new Float32Array([best.x,best.z,best.y+15,debug&&window.__lhA!=null?window.__lhA:(t*.45+best.ph)%TAU]):new Float32Array([0,0,-1,0]);
+  LHv=best?new Float32Array([best.x,best.z,best.y+9.45,debug&&window.__lhA!=null?window.__lhA:(t*.45+best.ph)%TAU]):new Float32Array([0,0,-1,0]);
   /* the halos: the lantern, lit windows, the lighthouses' lamps */
   let nh=0;const addH=(p,s,a)=>{if(nh<64){HALOD.set([p[0],p[1],p[2],s,a],nh*5);nh++;}};
   addH(lp,3.2,LAN[3]*.95);
   for(const c of chunks.values()){for(const w of c.win)addH(w,2.4,.8);for(const l of c.lamps){   // the lamp flares as a beam swings past you
-    const f=Math.pow(Math.abs(Math.cos(t*.45+l[3]-Math.atan2(e[2]-l[2],e[0]-l[0]))),40);addH(l,9+22*f,1);}}
+    const f=Math.pow(Math.abs(Math.cos(t*.45+l[3]-Math.atan2(e[2]-l[2],e[0]-l[0]))),40);addH(l,7+16*f,1);}}
   gl.bindBuffer(gl.ARRAY_BUFFER,HALO.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,HALOD,0,nh*5);
   const setSK=P=>{gl.uniform1f(P.u.time,tt);gl.uniform3fv(P.u.eye,e);gl.uniform2fv(P.u.sunH,SUNH);gl.uniform4fv(P.u.LH,LHv);gl.uniform1ui(P.u.seed,SEED>>>0);};
   const world=(vp,mir)=>{
