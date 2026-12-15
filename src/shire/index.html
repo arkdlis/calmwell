@@ -861,10 +861,10 @@ float skyV(vec3 d){
   return v;
 }
 vec4 veil(vec4 col,vec3 P,float dist,vec3 dir,float k){
-  float dn=.012*(.7+.6*n2(P.xz*.014+vec2(time*.011,-time*.007)));
+  float dn=.012*(.7+.6*nr(P.xz*.014+vec2(time*.011,-time*.007)));
   float fog=1.-exp(-dist*dn);
   fog+=(1.-fog)*.35*exp(-max(P.y-floorY-1.,0.)/4.)*smoothstep(6.,60.,dist);
-  fog+=(1.-fog)*mist*exp(-max(P.y-floorY,0.)/2.)*smoothstep(4.,30.,dist)*(.3+1.2*n2(P.xz*.03+vec2(time*.016,time*.009)));   // low mist drifting over the meadow
+  fog+=(1.-fog)*mist*exp(-max(P.y-floorY,0.)/2.)*smoothstep(4.,30.,dist)*(.3+1.2*nr(P.xz*.03+vec2(time*.016,time*.009)));   // low mist drifting over the meadow
   fog=clamp(fog*k*fogK,0.,1.);
   float h=skyV(normalize(vec3(dir.x,.03,dir.z)))*.95;
   return vec4(mix(col.xyz,vec3(h,.72,.08),fog),col.w*(1.-fog));
@@ -906,7 +906,7 @@ void main(){
   if(m_==0){
     float cov=sm2.g;
     v=.22+.56*dif+.06*ao*n.y;m=.2+.5*(1.-smoothstep(.04,.3,dif));
-    v*=(1.-.45*cov*(1.-.5*dif))*mix(.82,1.,ao)*(.92+.16*n2(vP.xz*.35));
+    v*=(1.-.45*cov*(1.-.5*dif))*mix(.82,1.,ao)*(.92+.16*nr(vP.xz*.35));
     float r=abs(k),rut=exp(-pow((r-.95)/.3,2.)),track=smoothstep(2.9,1.9,r);
     float mud=clamp(track*(.3+.7*rut)*(.45+.75*nr(vP.xz*1.4)),0.,1.);
     v=mix(v,.12+.22*dif,mud);m=mix(m,.9,mud);
@@ -914,7 +914,7 @@ void main(){
     float gt=step(.995,gh)*smoothstep(1.5,4.,dist)*smoothstep(13.,6.,dist)*lt*step(.7,n.y)*(1.-mud);
     v+=gt*.4;c=mix(.05,1.,gt);
   }else if(m_==1){
-    float s=smoothstep(.3,.7,n.y)*step(.42,n2(vP.xz*2.2+vP.y*1.6));
+    float s=smoothstep(.3,.7,n.y)*step(.42,nr(vP.xz*2.2+vP.y*1.6));
     v=.025+.05*dif+s*(.1+.35*dif);m=.65;c=.1*s;
   }else if(m_==2){
     float mk=step(.66,n2(vec2(vP.y*4.,(vP.x+vP.z)*7.)));
