@@ -40,6 +40,10 @@ body.flying #stam{opacity:1}
 #last.go{animation:last 4.5s ease-out forwards}
 @keyframes last{0%{opacity:0;transform:translateY(6px)}8%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
 @keyframes logline{0%{opacity:0;transform:translateY(-6px)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
+/* a soft, smooth shade behind the top bar so the title reads on bright scenes; not dithered, and it goes with the bar */
+#hud::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(96px + env(safe-area-inset-top));z-index:-1;pointer-events:none;transition:opacity 1.2s;
+  background:linear-gradient(#17120e99,#17120e85 20%,#17120e55 45%,#17120e22 72%,#17120e00)}
+#hud #brand{color:var(--ink);text-shadow:0 0 8px #17120ecc,0 0 2px #17120e99}#hud #brand .w{color:var(--muted)}
 </style>
 </head>
 <body data-game="soar">

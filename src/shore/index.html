@@ -38,6 +38,12 @@ body.rest #hud>*:not(#glyphs){opacity:0;transition:opacity 2.5s;pointer-events:n
 body.rest #line{color:transparent;transition:color 2s}
 /* the language is chosen on the intro only: each keeps its own poems and progress */
 body.began .cw-langs,body.began .cw-lab:has(+.cw-langs){display:none}
+/* a soft, smooth shade behind the top bar so the title reads on bright scenes; not dithered, and it goes with the bar */
+#hud::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(96px + env(safe-area-inset-top));z-index:-1;pointer-events:none;transition:opacity 1.2s;
+  background:linear-gradient(#17120e99,#17120e85 20%,#17120e55 45%,#17120e22 72%,#17120e00)}
+body.rest #hud::before{opacity:0;transition:opacity 2.5s}
+#hud #brand{color:var(--ink);text-shadow:0 0 8px #17120ecc,0 0 2px #17120e99}#hud #brand .w{color:var(--muted)}
+#glyphs{filter:drop-shadow(0 0 3px #17120ecc)}#glyphs svg{color:var(--muted);opacity:.6;stroke-width:1.2}#glyphs svg.on{color:#fff3d6;opacity:1;stroke-width:1.9;filter:drop-shadow(0 0 4px #eda85caa)}
 </style>
 </head>
 <body data-game="shore">
@@ -57,6 +63,7 @@ body.began .cw-langs,body.began .cw-lab:has(+.cw-langs){display:none}
   <h1 data-g="name"></h1>
   <p class="desc" data-g="desc"></p>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+  <p class="hint" data-t="headphones"></p>
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>

@@ -770,7 +770,7 @@ function frame(){
   const pu=began?pulseAt(t):0,ang=cur?(t-cur.t0)/cur.dur*TAU:0;
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);gl.useProgram(SCN.p);
   gl.uniform2f(SCN.u.sres,sw,sh);gl.uniform2f(SCN.u.view,W,H);gl.uniform1f(SCN.u.D,D);
-  gl.uniform1f(SCN.u.time,still?12:pt);gl.uniform1f(SCN.u.shown,shown);gl.uniform1f(SCN.u.heat,heatA+warmth*.5);
+  gl.uniform1f(SCN.u.time,still?12:pt);gl.uniform1f(SCN.u.shown,1);gl.uniform1f(SCN.u.heat,heatA+warmth*.5);
   gl.uniform3f(SCN.u.rip,rip[0],rip[1],still?-99:pt-(t-rip[2]));
   gl.uniform4f(SCN.u.pond,cx,cy,began?Rc*(1+.045*lean):0,pu+.15*warmth+.35*Math.max(lean,0)-.08*Math.max(-lean,0));gl.uniform4f(SCN.u.cd,cdA,ang,cdYou,0);
   gl.uniform4fv(SCN.u.lights,LIGHTS);gl.uniform3fv(SCN.u.lcol,LCOL);

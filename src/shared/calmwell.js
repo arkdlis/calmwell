@@ -115,7 +115,7 @@ function grid(level) {
 /* ---------- i18n ---------- */
 /* shared strings; pages add theirs on top. Keys: game.<id>.name|kind|desc is the one source for the launcher and each intro. */
 const COMMON = { en: {
-  begin: 'Begin', how: 'How to play', close: 'Close', done: 'Done', back: 'Back to launcher',
+  headphones: 'Headphones recommended: the sound shows you the way.', begin: 'Begin', how: 'How to play', close: 'Close', done: 'Done', back: 'Back to launcher',
   sound: 'Sound', muted: 'Muted', hap: 'Haptics', noHap: 'No haptics', soundTitle: 'Sound on or off', hapTitle: 'Vibration feedback',
   settings: 'Settings', effects: 'Effects', ambient: 'Ambient', language: 'Language',
   fullOn: 'Fullscreen', fullOff: 'Exit fullscreen',
@@ -162,7 +162,7 @@ const COMMON = { en: {
   'game.breakout.desc': 'An endless, unhurried Breakout. Bounce the ball to clear the patterns; a missed ball just comes back.'
 } };
 const COMMON_PL = {
-  begin: 'Zacznij', how: 'Jak grać', close: 'Zamknij', done: 'Gotowe', back: 'Wróć do listy gier',
+  headphones: 'Zalecane słuchawki: dźwięk wskazuje drogę.', begin: 'Zacznij', how: 'Jak grać', close: 'Zamknij', done: 'Gotowe', back: 'Wróć do listy gier',
   sound: 'Dźwięk', muted: 'Wyciszono', hap: 'Wibracje', noHap: 'Bez wibracji', soundTitle: 'Włącz lub wyłącz dźwięk', hapTitle: 'Wibracje przy dotyku',
   settings: 'Ustawienia', effects: 'Efekty', ambient: 'Tło', language: 'Język',
   fullOn: 'Pełny ekran', fullOff: 'Zamknij pełny ekran',
