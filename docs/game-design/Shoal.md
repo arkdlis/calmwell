@@ -115,13 +115,13 @@ The fish hangs level from the crane for a few seconds, turning, drawn plumper th
 ## World
 
 - An endless sea, generated as you go: clusters of islets with rocks, a few trees, small huts on stilts and jetties, with stretches of open water between to build up speed.
-- Regions differ gently (tight channels, scattered stacks, wide open), blending into each other.
+- Regions differ gently (crowded islets, scattered stacks, wide open), blending into each other.
 - Most islands are low, a few metres of rock behind the beach, so they don't block the view. Now and then one stands taller, seldom a big one, and in places a rock rises from the water a few metres, rounded rather than a spire.
 - Lighthouses stand on points of land at the water's edge, never two close together. They are short enough to stay in view as you pass. Their two beams turn as short shafts of light through the haze, seen from the side and in the water, so one can be followed before it is in view. A beam fades as it points at you, so it never flashes the screen; the lamp flares instead.
 - Hut windows are lit.
 - It is the same sea each visit: where you left it is where you start.
 - Low mist lies over the distance and the edges of the view.
-- Islets come in clusters, with channels between them and open water between clusters. Land covers about a third of the sea, so some island is in view almost everywhere. Shallows show the sand under the water, and a few reefs lie just under the surface.
+- Islets come in clusters, with channels between them and open water between clusters. Land covers about a quarter of the sea, so some island is in view almost everywhere. Shallows show the sand under the water, and a few reefs lie just under the surface.
 
 ## Look
 
