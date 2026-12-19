@@ -10,6 +10,9 @@
   --edge:#8a795c55;  /* quiet borders: buttons, panels */
   --panel:#17120ef2; /* panels and sheets over the scene */
   --font:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif}
+/* cross-document fade between pages (browsers without support just cut) */
+@view-transition{navigation:auto}
+::view-transition-group(root){animation-duration:.25s}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
 html{touch-action:pan-x pan-y}   /* no pinch or double-tap zoom; calmwell.js covers what CSS can't */

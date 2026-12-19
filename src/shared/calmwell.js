@@ -545,3 +545,14 @@ function line(el, { dim = .45, swap = 350, settle = 0 } = {}) {
 
 window.Calmwell = { load, save, reset, resetAll, settings, set, on, i18n, COMMON, audio: { context, master, level, ambience, humFreq, reverb, partials, wave, krate }, grid, menu, homeTitle, panel, outside, line };
 })();
+
+/* Installable app (PWA): the installed window is fullscreen and stays so between pages. Needs http(s), not file://. */
+(() => {
+  const src = document.currentScript && document.currentScript.src;
+  if (!src || !/^https?:/.test(src)) return;
+  const root = new URL('../', src).href;
+  const l = document.createElement('link');
+  l.rel = 'manifest'; l.href = root + 'manifest.webmanifest';
+  document.head.appendChild(l);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(root + 'sw.js', { scope: root }).catch(() => {});
+})();
