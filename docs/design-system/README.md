@@ -31,6 +31,7 @@ Featured games first, in launcher order, then the rest.
 | Breakout | Puzzles | An endless, unhurried brick breaker. |
 | Shoal | Experience | Sail a small boat between endless islets at dusk, over a mirror sea (prototype). |
 | Shire | Experience | A winter night's tale: walk home through a darkening village, then light the shrines in the woods, the meadow and the barrows past the carolers (prototype). |
+| Hearth | Experience | An endless fireplace to blow on, feed and stir, in five settings (prototype). |
 
 ## Start a new game
 

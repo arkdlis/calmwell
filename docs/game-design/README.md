@@ -10,6 +10,7 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Shore | Experience | [Shore.md](Shore.md) (prototype) |
 | Shoal | Experience | [Shoal.md](Shoal.md) (prototype) |
 | Shire | Experience | [Shire.md](Shire.md) (prototype) |
+| Hearth | Experience | [Hearth.md](Hearth.md) (prototype) |
 | Mandala | Music | [Mandala.md](Mandala.md) |
 | Ripples | Music | [Ripples.md](Ripples.md) |
 | Duets | Music | [Duets.md](Duets.md) |
