@@ -193,7 +193,7 @@ Same artifact as prototype 3 (https://claude.ai/artifact/TZfp8PEfZv5oaGooVAUqtp)
 - A status line under the stone always says the task: "Play the open line on the chimes.", "Tap ▶ to hear the open line, then write its marks.", and so on.
 
 **Feedback (Arek: make completion, progress and failure clearer):**
-- **Solved:** the stone glows, the head reads "Read · Solved", the status turns gold ("Solved."), the line plays back with its marks lighting, and a primary **Next puzzle** button appears where the input was.
+- **Solved:** the stone glows, the status turns gold ("Solved."), the line plays back with its marks lighting, and a gently pulsing **Next puzzle** button appears where the input was.
 - **Group done:** the status says "Direction discovered." with the idea's summary and "Now open on the map: a new group." The button becomes **Back to the map**, where the new group's sign has appeared.
 - **Not yet:** the status turns rose, shakes once and says what to do ("Not quite. Read the marks again and play once more.", "Not quite. That is how your marks sound; compare with the line.", or the broken rule for answers). The played rings flash ember. For playing puzzles this appears only after a pause (1.7 s, 2.6 s for Compose), so a phrase can finish.
 - **Compose** splits what you played into phrases at pauses longer than a second.

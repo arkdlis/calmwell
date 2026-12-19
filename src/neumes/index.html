@@ -133,6 +133,9 @@
 .ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4}
 .ic.mod{width:72px}
 .ic.mod[aria-pressed=true]{background:#eda85c1a;color:var(--glow);border-color:var(--glow);box-shadow:0 0 10px #eda85c44}
+/* after a solve: the way on breathes */
+.primary.onward{border-color:var(--glow);animation:onward 2.4s ease-in-out infinite}
+@keyframes onward{0%,100%{box-shadow:0 0 0 #eda85c00}50%{box-shadow:0 0 18px #eda85c4d,inset 0 0 10px #eda85c1f}}
 .krow .primary{min-height:46px;padding-top:0;padding-bottom:0}
 .pedalB{width:auto;gap:10px;padding:0 20px 0 16px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;transition:all .2s}
 .pedalB[aria-pressed=true]{background:#eda85c22;color:var(--glow);border-color:var(--glow);box-shadow:0 0 16px #eda85c55}
@@ -443,8 +446,10 @@ uniform vec4 THR[14];  // a thread between two seals
 uniform float THS[14]; // 1 when the group it leads to is open
 out vec4 o;
 const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058),CREAM=vec3(.91,.86,.75);
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+/* the noise's lattice gets an integer hash: the sin hash can give a corner two values from two neighbouring cells, which shows as rectangles in the fog */
+float ihash(ivec2 i){uvec2 q=uvec2(i+32768);uint h=q.x*1597334677u^q.y*3812015801u;h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;h^=h>>16;return float(h>>8)/16777215.;}
+float noise(vec2 p){vec2 f=fract(p);ivec2 i=ivec2(floor(p));f=f*f*(3.-2.*f);
+  return mix(mix(ihash(i),ihash(i+ivec2(1,0)),f.x),mix(ihash(i+ivec2(0,1)),ihash(i+ivec2(1,1)),f.x),f.y);}
 /* the fog of the other games' intros (as in Threads) */
 vec3 fog(vec2 p,float t){
   float R=min(view.x,view.y)*.62;vec2 q=(p-view*.5)/R;
@@ -855,7 +860,7 @@ function build(){
 }
 function headEl(){
   const {s}=cur,head=mk('div','head');
-  head.append(mk('span','fmt'+(cur.done?' ok':''),glyph(curG.sign)+'<span>'+(cur.done?tr('fmt.'+s.fmt)+' · '+tr('res.solved'):tr('fmt.'+s.fmt))+'</span>'));
+  head.append(mk('span','fmt'+(cur.done?' ok':''),glyph(curG.sign)+'<span>'+tr('fmt.'+s.fmt)+'</span>'));
   const d=mk('div','dots');
   curG.puzzles.forEach((p,i)=>{const b=btn('dot',null,()=>openPuzzle(i));b.setAttribute('aria-label',String(i+1));
     if(solved.has(p.id))b.classList.add('done');if(!pOpen(i))b.classList.add('sleep');if(cur.i===i)b.setAttribute('aria-current','true');d.append(b);});
@@ -927,7 +932,7 @@ function buildInput(){
   if(done){
     const nx=curG.puzzles.findIndex((p,i)=>i>cur.i&&!solved.has(p.id)),left=curG.puzzles.findIndex(p=>!solved.has(p.id));
     const to=nx>=0?nx:left;
-    inputEl.append(to>=0?btn('primary',tr('nextP'),()=>openPuzzle(to)):btn('primary',tr('toMap'),toMap));return;}
+    inputEl.append(to>=0?btn('primary onward',tr('nextP'),()=>openPuzzle(to)):btn('primary onward',tr('toMap'),toMap));return;}
   if(playsChimes(s))return;
   const r1=mk('div','krow'),r2=mk('div','krow');
   if(['write','ear','mend'].includes(s.fmt)){
