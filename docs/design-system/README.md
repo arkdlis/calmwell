@@ -96,7 +96,7 @@ If the screen or a button already shows it (a muted icon, a filled dot, a new bo
 
 **Ordered dither is the core of the identity.** The scene is a WebGL2 shader drawn on a coarse pixel grid with a 4×4 Bayer matrix, about 28 levels per channel, faint grain and a vignette. Reveals and transitions dissolve through the same dither. The usual ground is a slow, warped fog of `night`, `ember` and `glow` over near-black. Dark only.
 
-Text and fine detail (clue numbers, notes, stars) may be drawn sharp on top, often on a second canvas.
+**Dither for texture, sharp for UI.** The dithered, low-res scene is the ground and the texture: fog, fills, materials, glows. Everything that reads as interface is drawn sharp at full resolution on top (DOM, SVG or a second canvas): text, icons, borders and rims, selection rings, connecting lines, clue numbers, notes. A map node, for example, is a dithered disc with its glow in the scene, and a sharp rim, sign and label over it.
 
 **The pixel grid is set per device, not per window.** Its cells are sized so a level gives about the same number of rows along the screen's short side on any device: **coarse** about 260, **medium** about 320, **fine** about 400. Cells are whole screen pixels and never under 2 CSS px, so on phones the levels meet at 2 px. Rotating the screen or a browser toolbar doesn't change it. The level is part of a page's art: the launcher and the 2D games use fine; the 3D games pick their own and offer **Pixel size S / M / L** (fine, medium, coarse) in the settings menu, remembered per game. `?pixel=coarse|medium|fine` (or `s|m|l`) in the URL overrides it on any page, for testing. `Calmwell.grid()` gives the cell.
 
@@ -131,7 +131,7 @@ IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and control
 ## Screens
 
 - **Launcher:** logo intro, then a line of categories (Featured, Music, Puzzles, Experiences) and the tile row of the current one, over a living preview, with kind, name, description and Enter. Browsing runs through all categories as one loop; from Featured the kind links to the game's own category. It remembers the last game and category.
-- **Game intro:** kind, name, description, Begin, and saved stats if there are any. Rules go in a How to play sheet; very short ones can sit inline. Over a busy scene, darken the scene behind the text so it reads. A game that is played by ear (Shore, Shire) adds a quiet "Headphones recommended" line under the buttons (`.hint`, shared string `headphones`).
+- **Game intro:** kind, name, description, Begin, and saved stats if there are any. Rules go in a How to play sheet; very short ones can sit inline. Over a busy scene, darken the scene behind the text so it reads. A game that is played by ear (Shore, Shire, Neumes) adds a quiet "Headphones recommended" line under the buttons (`.hint`, shared string `headphones`).
 - **Top bar:** back to the launcher, game title (returns to the game's intro), counters, a few game buttons, settings. Back and settings show on the intro too.
 - **Settings menu** (shared): fullscreen (where the browser allows it; not on iPhone), haptics, sound, effects and ambient volume, language, pixel size (3D games), reset progress. Don't duplicate these in the bar.
 - **Play area** centred and fitted between the bar and a short message line at the bottom. Fit, don't scroll.

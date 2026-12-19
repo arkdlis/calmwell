@@ -146,10 +146,12 @@ For Write, By ear, Answer and Compose. A line of slots with a caret; keys for th
 - Partial wavetables, one reverb, a voice cap of about 16 ringing notes.
 
 ## Look
-- Calmwell's dither, dark and warm, on the fine pixel grid like the other 2D games. Lines of marks sit on a slab of pecked stone at the top; the **wave panel** is the middle; the **chimes** hang at the bottom, close to the thumbs.
-- Chimes are tall, thin, slightly different lengths, drawn sharp, catching a warm light; they sway when struck.
-- The wave is drawn in the dither at the coarse grid, in glow and cream, so it belongs to the scene.
-- **The map is a map of ideas:** ten seals joined by threads that follow the dependencies. An unfinished group shows only its sign; a finished one glows and shows its name. Its borders are drawn from the signs, which is where the hidden lines live.
+- Calmwell's dither, dark and warm, on the fine pixel grid like the other 2D games, over the same slow fog as the other games, kept quieter behind a puzzle and the map. The scene draws the objects; sharp marks, text and touch targets sit on top.
+- **A puzzle** keeps its places whatever the format: the lines of marks on a **stone tablet** at the top (pecked, lit along its top edge, casting a soft shadow), the task under it on a darker pool so it reads, the motes in the middle, and the **chimes** or the keyboard at the bottom, close to the thumbs. The open line has a glowing edge (it breathes when it waits to be played); a line that sounds lights up, and its marks glow one by one.
+- **Chimes** are metal tubes on strings from a bronze rail, shaded in a few dithered tones with a bright highlight. Their lengths follow their pitch, so lower chimes hang longer. Home's tube is warmer, with the ring sign over the rail. Struck, a chime swings like a pendulum (longer ones slower), lights up with a glint sliding down it and a glow around it. They dissolve in when a puzzle opens, and stay out after a solve, when the closing run swings them in turn.
+- The motes are drawn in the dither in glow and cream, rising from just above the chimes, so they belong to the scene.
+- **The map is a map of ideas:** ten seals joined by threads that follow the dependencies. Seals are dithered discs with sharp rims: a dim stone with a dashed rim while asleep, a warm stone once open, glowing ember with a halo once discovered, with the group's name under it. Threads are sharp lines: those into open groups glow, with a dithered light running along them; the rest are faint dotted lines. The selected seal has a slowly pulsing ring. (Planned: borders drawn from the signs, where the hidden lines live.)
+- Discovering a group shows its name large in the status, in spaced capitals.
 - No lore in v1.
 
 ## Devices
