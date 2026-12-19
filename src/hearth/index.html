@@ -129,18 +129,30 @@ vec3 stones(vec2 p){                           // relief of the wall: height, st
   return vec3(smoothstep(.004,.05,e)*(.035+.035*r)+.012*noise(p*9.+id)*smoothstep(0.,.05,e),id,e);}
 float brick(vec2 p,out float id){float row=floor(p.y/.1);vec2 q=vec2(p.x/.24+.5*mod(row,2.),p.y/.1);id=hash(floor(q));
   vec2 f=fract(q);f=min(f,1.-f)*vec2(.24,.1);return smoothstep(.004,.016,min(f.x,f.y));}
-float bark(vec3 p,vec3 k){return noise3(p*k)*.6+noise3(p*k*2.3+4.)*.4;}
 float bedH(vec2 p){float m=smoothstep(OW*.98,OW*.55,abs(p.x))*smoothstep(-.82,-.6,p.y)*smoothstep(-.02,-.22,p.y);
   float c=noise(p*17.);return m*(.055+.05*c+.02*noise(p*43.));}
 vec2 U(vec2 a,vec2 b){return a.x<b.x?a:b;}
-float logs(vec3 p){
-  float b=(bark(p,vec3(5,24,24))-.5)*.035,w=OW;
-  float d=cyl(p,vec3(-.84*w,.21,-.6),vec3(.86*w,.23,-.57),.165);
-  d=min(d,cyl(p,vec3(-.72*w,.135,-.13),vec3(.64*w,.15,-.2),.105));
-  d=min(d,cyl(p,vec3(-.6*w,.27,-.14),vec3(.12*w,.45,-.5),.082));
-  d=min(d,cyl(p,vec3(.62*w,.28,-.12),vec3(-.04*w,.49,-.52),.076));
-  d=min(d,cyl(p,vec3(-.28*w,.46,-.36),vec3(.36*w,.50,-.33),.05));
-  return d-b;}
+// the wood: two logs across the andirons' bars, a round log and a split one leant over them, a branch on top (x in widths of the opening)
+const vec3 LA[5]=vec3[5](vec3(-.64,.232,-.53),vec3(-.56,.198,-.16),vec3(-.60,.262,-.08),vec3(.58,.262,-.07),vec3(-.30,.475,-.37));
+const vec3 LB[5]=vec3[5](vec3(.68,.240,-.49),vec3(.50,.196,-.23),vec3(.10,.452,-.47),vec3(-.05,.468,-.50),vec3(.30,.505,-.30));
+const float LR[5]=float[5](.132,.098,.074,.096,.042);
+// distance and face (5 bark, 5.2 split face, 5.4 cut end); L: around the log, along it, from its axis, its radius
+vec2 logs(vec3 p,out vec4 L){
+  float d=1e3,m=5.,wb=1.;L=vec4(0);
+  for(int i=0;i<5+Z;i++){vec3 a=LA[i]*vec3(OW,1,1),b=LB[i]*vec3(OW,1,1);float r=LR[i],s=float(i);
+    vec3 ba=b-a;float len=length(ba);vec3 u=ba/len,pa=p-a;float h=dot(pa,u);vec3 q=pa-u*h;
+    vec3 v=normalize(cross(u,vec3(0,1,0)));if(v.z<0.)v=-v;vec3 w=cross(v,u);           // the seam of the angle faces away
+    float x=dot(q,v),y=dot(q,w),l=length(q),an=atan(y,x);
+    float R=r*(1.-.12*h/len)*(1.+.045*sin(an*2.+s*2.3)+.02*sin(an*5.+s));               // a little tapered and not quite round
+    float c=abs(h-len*.5+.10*x+.05*y)-len*.5;                                           // sawn ends, not quite square
+    float k=l-R,cut=-1e3;
+    if(i==3){vec3 f=vec3(0,1,.45);f=normalize(f-u*dot(f,u));cut=dot(q,f)-r*.2;}          // split along its length
+    float sd=max(k,cut),e=min(max(sd,c),0.)+length(max(vec2(sd,c),0.))-.009;
+    if(e<d){d=e;m=c>sd-.004?5.4:cut>k?5.2:5.;L=vec4(an*R,h,l,R);wb=smoothstep(0.,.03,-c)*smoothstep(0.,.02,k-cut);}}
+  float f=abs(noise(vec2(L.x*28.,L.y*4.+L.w*50.))-.5);                                 // furrows in the bark run along the log
+  d+=wb*(.011*smoothstep(.14,.0,f)+.004*noise(vec2(L.x*80.,L.y*24.)));
+  return vec2(d,m);}
+vec2 wood(vec3 p){vec4 L;vec2 l=logs(p,L);return vec2(l.x*.7,l.y);}
 #ifdef OPEN
 /* places without walls. the ground is met exactly (plane y = 0), so only the standing things are traced */
 bool noFloor=false;
@@ -152,7 +164,7 @@ const vec3 TR[11]=vec3[11](vec3(-.93,-1.1,.15),vec3(-.60,-2.7,.14),vec3(-.78,-5.
 vec2 map(vec3 p){
   vec2 d=vec2(1e3,3.);
   if(p.z<.05&&p.z>-1.1&&p.y<.4&&abs(p.x)<OW)d=U(d,vec2((p.y+.014-bedH(p.xz))*.6,6.));
-  {float b=box(p-vec3(0,.3,-.35),vec3(OW,.34,.42),0.);d=U(d,b>.25?vec2(b,5.):vec2(logs(p)*.7,5.));}
+  {float b=box(p-vec3(0,.3,-.35),vec3(OW,.34,.42),0.);d=U(d,b>.25?vec2(b,5.):wood(p));}
 #if PLACE==2
   {vec3 a=deep(-.50,-13.);vec3 q=p-a;float n=noise3(p*1.1)*.5;                  // a sea arch and two stacks, far out
    if(p.z<-6.){float k=box(q-vec3(0,1.2,0),vec3(1.75-.22*q.y,1.75,.7),.4)-n*.5;k=max(k,-(length((q.xy-vec2(.35,.35))*vec2(1.,.62))-.82));
@@ -185,7 +197,7 @@ vec2 map(vec3 p){
   vec2 d=vec2(max(p.z,-hole)*.8,p.z<-.012||ra<-.004?2.:1.);
   d=U(d,vec2(p.y,3.));
   if(p.z<.05&&p.y<.4&&abs(p.x)<OW)d=U(d,vec2((p.y+.014-bedH(p.xz))*.6,6.));
-  if(p.y<.8&&p.z<.2)d=U(d,vec2(logs(p)*.7,5.));
+  if(p.y<.8&&p.z<.2)d=U(d,wood(p));
   for(int i=0;i<3+Z;i++){vec3 c=p-cand[i];d=U(d,vec2(max(length(c.xz)-.046,c.y+.010+.004*noise(c.xz*60.))*.9-.004,9.));}   // three plain candles on the floor
   return d;}
 #else
@@ -206,7 +218,7 @@ vec2 map(vec3 p){
   float pl=fract(p.z/.19);d=U(d,vec2(p.y+.12+.006*smoothstep(.04,0.,min(pl,1.-pl)),4.));
   // ash and coals
   if(p.z<.05&&p.y<.4&&abs(p.x)<OW){d=U(d,vec2((p.y+.014-bedH(p.xz))*.6,6.));}
-  if(p.y<.8&&p.z<.2)d=U(d,vec2(logs(p)*.7,5.));
+  if(p.y<.8&&p.z<.2)d=U(d,wood(p));
   // andirons: a post with a ball, a foot and a bar back under the logs
   vec3 a=vec3(abs(p.x)-OW*.6,p.y,p.z-.06);
   float iron=min(caps(a,vec3(0,.05,0),vec3(0,.46,0),.017),length(a-vec3(0,.52,0))-.046);
@@ -284,9 +296,15 @@ void one(vec2 fc){
     alb*=mix(.45,1.,smoothstep(-.25,.3,p.z+.2*f));}
 #endif
   else if(m<4.5){float k=floor(p.z/.19);float gr=noise(vec2(p.x*1.6+k*9.,p.z*70.));alb=.26+.16*hash(vec2(k,2.))+.2*(gr-.5);wood=.75;gloss=.5;}
-  else if(m<5.5){alb=.09+.10*noise3(p*vec3(6,40,40));wood=.6;
-    float v=abs(noise3(p*vec3(13,17,17))-.5)+.6*abs(noise3(p*vec3(31,37,37))-.5);   // the cracks that glow
-    em=smoothstep(.16,.0,v)*(.35+.65*smoothstep(.5,.1,p.y))*smoothstep(OW*.92,OW*.35,abs(p.x));
+  else if(m<5.5){vec4 L;logs(p,L);float lo=.35+.65*smoothstep(.5,.12,p.y);
+    if(m<5.1){float fr=abs(noise(vec2(L.x*28.,L.y*4.+L.w*50.))-.5);alb=.07+.10*smoothstep(.02,.16,fr)+.05*(g-.5);wood=.6;
+      vec2 c=vec2(L.x*15.,L.y*6.5+L.w*40.);float v=abs(noise(c)-.5)+.5*abs(noise(c*2.3+5.)-.5);   // char cracked into squares that glow
+      em=smoothstep(.13,.0,v)*lo;}
+    else if(m<5.3){alb=(.17+.10*noise(vec2(L.x*45.,L.y*3.)))*mix(.3,1.,smoothstep(.35,.65,f))+.03*(g-.5);wood=.7;      // the split face, grain along the wood
+      em=smoothstep(.55,.75,1.-f)*smoothstep(.4,.6,g)*.6*lo;}
+    else{float k=L.z/L.w;alb=(.24+.09*sin(L.z*260.+4.*noise(p.xy*11.))+.06*(g-.5))*smoothstep(1.02,.84,k)+.04;wood=.8;   // rings, a charred rim
+      em=smoothstep(.80,.97,k)*.55*lo;}
+    em*=smoothstep(OW*.92,OW*.35,abs(p.x));
     em=max(em,smoothstep(.1,-.5,n.y)*.55*smoothstep(OW*.8,.1,abs(p.x)));}
   else if(m<6.5){float c=noise(p.xz*17.),k=noise(p.xz*43.);alb=.45+.5*k;
     em=smoothstep(.35,.7,c)*(.45+.55*k)*smoothstep(OW*.9,OW*.3,abs(p.x))*smoothstep(.02,-.14,p.z);}
