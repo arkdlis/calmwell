@@ -52,7 +52,7 @@ Drops are paced rather than purely random. They are rare while a lot is already 
 
 ## Whole patterns
 
-Breaking every brick of a pattern before any of them reaches the dissolve line is the game's one big reward: the pattern returns in gold, spreading from its middle and crumbling into sparks, with a rolled chord and a haptic flourish. Anything the ball set off counts, blasts and cascades included. Once a single brick of a pattern has dissolved, that pattern can no longer be cleared.
+Breaking every brick of a pattern before any of them reaches the dissolve line is the game's one big reward: a golden shockwave rolls out from the middle of the empty space the pattern leaves, echoing twice and filling the whole stretch of rows it occupied. The top and bottom edges of that space light up as the wave reaches them, and sparks drift up out of it while it fades. A rolled chord and a haptic flourish go with it. Anything the ball set off counts, blasts and cascades included. Once a single brick of a pattern has dissolved, that pattern can no longer be cleared.
 
 ## Speed, and nothing saved
 

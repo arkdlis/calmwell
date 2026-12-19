@@ -42,7 +42,7 @@ const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   how:'How to play',
   'how.1':'<b>Slide</b> anywhere to move the paddle. <b>Tap</b> to launch the ball. A missed ball just comes back.',
-  'how.2':'<b>Clear a whole pattern</b> before any of it reaches the dashed line, and it lights up again in gold. The longer you keep the ball in play, the faster it gets.',
+  'how.2':'<b>Clear a whole pattern</b> before any of it reaches the dashed line, and a golden shockwave sweeps the empty space it leaves. The longer you keep the ball in play, the faster it gets.',
   'how.3':'<b>Special bricks:</b> tough bricks take two hits, TNT blasts the bricks around it, and crystal bricks pass a hit on to the crystals next to them.',
   'how.4':'<b>Pickups</b> fall from broken bricks. Catch them with the paddle: three dots add balls, a dot with rays makes hits blast nearby bricks, and a ring lets the ball pass through bricks for one trip up and back. The rays last a short time.',
   'how.5':'New patterns keep arriving, so there is no end.',
@@ -52,7 +52,7 @@ const tr=Calmwell.i18n({en:{
  pl:{
   how:'Jak grać',
   'how.1':'<b>Przesuwaj</b> palec w dowolnym miejscu, by sterować paletką. <b>Stuknij</b>, by wystrzelić piłkę. Zgubiona piłka po prostu wraca.',
-  'how.2':'<b>Zbij cały układ</b>, zanim któraś z jego cegieł dotrze do przerywanej linii, a układ rozbłyśnie złotem. Im dłużej piłka jest w grze, tym szybciej leci.',
+  'how.2':'<b>Zbij cały układ</b>, zanim któraś z jego cegieł dotrze do przerywanej linii, a po pustym miejscu przetoczy się złota fala.  Im dłużej piłka jest w grze, tym szybciej leci.',
   'how.3':'<b>Specjalne cegły:</b> twarde wytrzymują dwa uderzenia, TNT wysadza sąsiednie cegły, a kryształowe przekazują uderzenie sąsiednim kryształom.',
   'how.4':'<b>Bonusy</b> spadają ze zbitych cegieł. Złap je paletką: trzy kropki dodają piłki, kropka z promieniami sprawia, że uderzenia niszczą pobliskie cegły, a pierścień sprawia, że piłka przebija się przez cegły w drodze w górę i z powrotem. Promienie działają krótko.',
   'how.5':'Wciąż pojawiają się nowe układy, więc gra nie ma końca.',
@@ -83,7 +83,7 @@ const SCENE=`#version 300 es
 precision highp float;
 uniform vec2 sres,view,gdim;
 uniform float D,time,ftime,turb,shown,fogOn,liney,clearT,warn,gap,still;
-uniform vec4 fld,grid,pad,padFx,aim;
+uniform vec4 fld,grid,pad,padFx,aim,clr[3];
 uniform vec4 balls[6],ballB[6],rings[6],rip[4],drops[8],mods[3];
 uniform int nb,nd,nm;
 uniform highp sampler2D bricks;
@@ -186,16 +186,27 @@ void main(){
         }
         col=mix(col,mix(mix(col,BG,.6),b,inC),vis);
       }
-      /* a whole pattern cleared: its bricks return in gold, from the middle outwards, then crumble into sparks */
-      float a=time-texelFetch(bricks,ivec2(int(gdim.x),int(r)),0).g-(still>.5?0.:abs(c+.5-gdim.x*.5)*.07);
-      if(s.r>.5&&a>0.&&a<2.){
-        vec2 sz=grid.zw,lp=(vec2(gx-c,g.y-r)-.5)*sz;
-        float sd=box(lp,sz*.5-gap,min(sz.x,sz.y)*.2),f=smoothstep(0.,.08,a)*(1.-smoothstep(.45,1.5,a));
-        col=mix(col,WGOLD*(.82+.18*exp(-a*6.)),step(sd,0.)*step(bay+.001,f)*on);
-        col+=GLOW*.3*exp(-max(sd,0.)/(D*3.))*step(0.,sd)*f*on;
-        if(still<.5)col+=WGOLD*step(.975,hash(dc+floor(a*14.)*7.))*smoothstep(.4,.7,a)*(1.-smoothstep(1.,2.,a))*on;
-      }
     }
+  }
+
+  /* a whole pattern cleared: a golden shockwave sweeps the empty space it left, the space's top and bottom edges light up,
+     and sparks drift up out of it */
+  for(int i=0;i<3;i++){vec4 q=clr[i];float age=time-q.z;
+    if(age<0.||age>3.4||p.y<q.x||p.y>q.y||inX*inY<.5)continue;
+    vec2 c0=vec2(fld.x+fld.z*.5,(q.x+q.y)*.5);float Rc=length(vec2(fld.z,q.y-q.x)*.5),e=length(p-c0)/Rc;
+    float ta=still>.5?age:age-e*.8;
+    if(ta<0.&&still<.5&&e>age/.8+.05)continue;
+    float wash=ta>0.?.5*exp(-ta*2.4)+.16*exp(-ta*.8)*(.5+.5*sin(e*16.-ta*3.)):0.;
+    float fr=0.;
+    if(still<.5)for(int k=0;k<3;k++){float a2=age-float(k)*.2;if(a2<0.)continue;
+      fr+=exp(-pow((e-a2/.8)*Rc/(D*5.),2.))*step(e,1.04)/(1.+float(k)*1.3);}
+    float de=min(p.y-q.x,q.y-p.y);
+    float edge=exp(-pow(de/(D*1.3),2.))*step(fract(p.x/(D*4.)),.5)*(ta>0.?smoothstep(0.,.12,ta)*exp(-ta*.7):0.);
+    float flash=exp(-age*6.)*exp(-pow(e*3.5,2.));
+    float spark=ta>0.&&still<.5?step(.985,hash(dc+vec2(0.,floor(ta*9.))))*smoothstep(0.,.2,ta)*exp(-ta*1.1):0.;
+    vec3 hot=mix(GLOW,WGOLD,clamp(fr+flash,0.,1.));
+    col+=hot*(wash*.5+fr*.9+flash*.8)*on;
+    col+=WGOLD*(step(bay+.001,fr*.8+wash*.35)*.28+edge*.9+spark*.9)*on;
   }
 
   float ca=time-clearT;
@@ -308,7 +319,7 @@ function program(fs,names){
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const U={};for(const n of names)U[n]=gl.getUniformLocation(p,n);return{p,U};
 }
-const PS=program(SCENE,['sres','view','gdim','D','time','ftime','turb','shown','fogOn','liney','clearT','warn','gap','still',
+const PS=program(SCENE,['sres','view','clr','gdim','D','time','ftime','turb','shown','fogOn','liney','clearT','warn','gap','still',
   'fld','grid','pad','padFx','aim','balls','ballB','rings','rip','drops','mods','nb','nd','nm','bricks','trail']);
 const PC=program(COMP,['scene','atlas','res','sres','px','D','NT','gly','ga','ng']);
 const PT=program(TRAIL,['prev','tres','view','decay','seg','sk','ns']);
@@ -397,6 +408,7 @@ const durOf=t=>t===GLOWM?2*padTop()/Math.max(curSpeed,1e-3)+.3:12;
 let rows=[],queue=[],nextM=1,alive=0,dirty=true,phase='intro',clearT=-99,gt=0,scrollV=0,kindShift=(Math.random()*5)|0;
 let balls=[],drops=[],mods=new Map(),events=[],simT=0,acc=0,crowd=0,waiting=false,streak=0,curSpeed=0,calm=0,warn=0,began=false,paused=false;
 const pad={x:5,flash:-99};
+const clears=[];
 const rings=new Float32Array(24).fill(-99),rip=new Float32Array(16).fill(-99);let ringI=0,ripI=0;
 const later=(d,fn)=>{events.push({t:simT+d,fn});events.sort((a,b)=>a.t-b.t);};
 const base=()=>FH/2.1;
@@ -424,7 +436,7 @@ function shapeFn(kind,R){
   const n=3+((Rn()*3)|0),cs=[];for(let i=0;i<n;i++)cs.push([Rn()*(hw-.4),(Rn()*2-1)*(hh-.3),.9+Rn()*.9]);
   return(ax,y)=>{for(let i=0;i<n;i++){const [cx,cy,r]=cs[i];if(Math.hypot(ax-cx,(y-cy)*1.5)<r)return i;}return -1;};
 }
-const newRow=()=>{const C=cols;return{t:new Uint8Array(C),h:new Int8Array(C),d:new Float32Array(C).fill(-99),f:new Float32Array(C).fill(-99),amp:0,ph:0,y:0,gone:0,start:0,pat:null,enc:-99};};
+const newRow=()=>{const C=cols;return{t:new Uint8Array(C),h:new Int8Array(C),d:new Float32Array(C).fill(-99),f:new Float32Array(C).fill(-99),amp:0,ph:0,y:0,gone:0,start:0,pat:null};};
 /* one pattern, rows top to bottom; new brick kinds arrive over the first few movements */
 function genBlock(m){
   const C=cols,R=clamp(Math.round(FH*.3/BH),6,12),kind=KINDS[(m-1+kindShift)%5];
@@ -620,8 +632,8 @@ function kill(row,c,src,depth=0){
 /* a whole pattern broken by the ball and what it set off, before any of it reached the dissolve line */
 function encore(pat){
   const at=now()+.3,mid=(pat.rows.length-1)/2;
-  pat.rows.forEach((row,i)=>row.enc=at+(still?0:Math.abs(i-mid)*.07));
-  addRipple(cols/2,gt+(rows.indexOf(pat.rows[0])+mid+.5)*BH,2.2);clearT=at;dirty=true;
+  clears.push({pat,at,y0:0,y1:0});if(clears.length>3)clears.shift();
+  addRipple(cols/2,gt+(rows.indexOf(pat.rows[0])+mid+.5)*BH,2.2);clearT=at;
   later(.3,()=>{Snd.clear();Hap.go([20,70,20,70,20,70,60]);});
 }
 function explode(row,c){
@@ -735,7 +747,7 @@ const say=Calmwell.line(lineEl);
 function upload(){
   const C=cols,R=rows.length,d=new Float32Array((C+1)*R*4);
   rows.forEach((row,r)=>{for(let c=0;c<C;c++){const o=(r*(C+1)+c)*4;d[o]=row.t[c];d[o+1]=row.h[c];d[o+2]=row.d[c];d[o+3]=row.f[c];}
-    d[(r*(C+1)+C)*4]=rowOff(row);d[(r*(C+1)+C)*4+1]=row.enc;});
+    d[(r*(C+1)+C)*4]=rowOff(row);});
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,brickTex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,C+1,R,0,gl.RGBA,gl.FLOAT,d);
   dirty=false;
@@ -876,7 +888,7 @@ addEventListener('keydown',e=>{if(!began&&(e.key==='Enter'||e.key===' ')&&!(docu
 
 /* ---------- frame ---------- */
 const A={balls:new Float32Array(24),ballB:new Float32Array(24),drops:new Float32Array(32),mods:new Float32Array(12),
-  seg:new Float32Array(24),sk:new Float32Array(24),gly:new Float32Array(48),ga:new Float32Array(12)};
+  clr:new Float32Array(12).fill(-99),seg:new Float32Array(24),sk:new Float32Array(24),gly:new Float32Array(48),ga:new Float32Array(12)};
 let last=now();
 function frame(){
   const t=now();let dt=Math.min(t-last,.1);last=t;
@@ -905,6 +917,13 @@ function render(t,dt){
   const held=balls.find(b=>b.held);let aim=[0,0,0,0];
   if(held&&phase!=='intro'){const a=launchAng(held);aim=[X(held.x),Y(held.y),Math.sin(a),-Math.cos(a)];}
   const shown=shownNow();
+  // the empty space of each cleared pattern: its rows, top to bottom, kept in step with the scroll
+  A.clr.fill(-99);
+  for(let i=clears.length-1;i>=0;i--){const c=clears[i];
+    if(t-c.at>3.5){clears.splice(i,1);continue;}
+    const r0=rows.indexOf(c.pat.rows[0]);
+    if(r0>=0){c.y0=Y(gt+r0*BH);c.y1=Y(gt+(r0+c.pat.rows.length)*BH);}
+    A.clr.set([c.y0,c.y1,c.at,0],i*4);}
 
   // 1. trails
   gl.useProgram(PT.p);gl.bindFramebuffer(gl.FRAMEBUFFER,trB.f);gl.viewport(0,0,trB.w,trB.h);
@@ -930,7 +949,7 @@ function render(t,dt){
   gl.uniform4f(U.padFx,pad.flash,0,phase==='intro'?0:1,0);
   gl.uniform4f(U.aim,...aim);
   gl.uniform4fv(U.balls,A.balls);gl.uniform4fv(U.ballB,A.ballB);gl.uniform1i(U.nb,nb);
-  gl.uniform4fv(U.rings,rings);gl.uniform4fv(U.rip,rip);
+  gl.uniform4fv(U.clr,A.clr);gl.uniform4fv(U.rings,rings);gl.uniform4fv(U.rip,rip);
   gl.uniform4fv(U.drops,A.drops);gl.uniform1i(U.nd,nd);
   gl.uniform4fv(U.mods,A.mods);gl.uniform1i(U.nm,nm);
   gl.drawArrays(gl.TRIANGLES,0,3);

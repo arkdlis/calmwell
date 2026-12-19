@@ -209,8 +209,8 @@ const COMMON_PL = {
   'game.chain.desc': 'Przeciągnij palcem po stykających się kulkach w jednym kolorze, by je usunąć. Każda runda ma swój cel.',
   'game.threads.name': 'Nici', 'game.threads.kind': 'Łamigłówki',
   'game.threads.desc': 'Połącz nicią każdą parę pasujących świateł. Nici nie mogą się krzyżować, a każde pole musi być zajęte.',
-  'game.breakout.name': 'Breakout', 'game.breakout.kind': 'Łamigłówki',
-  'game.breakout.desc': 'Spokojny Breakout bez końca. Odbijaj piłkę i zbijaj układy cegieł; zgubiona piłka po prostu wraca.'
+  'game.breakout.name': 'Arkanoid', 'game.breakout.kind': 'Łamigłówki',
+  'game.breakout.desc': 'Spokojny Arkanoid bez końca. Odbijaj piłkę i zbijaj układy cegieł; zgubiona piłka po prostu wraca.'
 };
 COMMON.pl = COMMON_PL;
 const PLURAL = { en: n => n === 1 ? 0 : 1, pl: n => n === 1 ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2 };
