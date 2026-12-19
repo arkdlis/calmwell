@@ -26,6 +26,7 @@ Featured games first, in launcher order, then the rest.
 | Mandala | Music | A looping instrument: what you play comes back around and slowly fades. |
 | Duets | Music | Drum along with a partner who listens. |
 | Resonance | Music | Find a note by ear while the sand on a plate draws its pattern. |
+| Neumes | Music | Learn an unfamiliar notation of relative pitch from examples, and play it on a row of chimes (prototype). |
 | Chains | Puzzles | Drag across touching orbs of one colour to clear them. |
 | Threads | Puzzles | Connect pairs of lights and cover every square. |
 | Breakout | Puzzles | An endless, unhurried brick breaker. |

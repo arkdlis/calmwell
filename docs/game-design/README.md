@@ -15,6 +15,7 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Ripples | Music | [Ripples.md](Ripples.md) |
 | Duets | Music | [Duets.md](Duets.md) |
 | Resonance | Music | [Resonance.md](Resonance.md) |
+| Neumes | Music | [Neumes.md](Neumes.md) (prototype) |
 | Grove | Puzzles | [Grove.md](Grove.md) |
 | Umbra | Puzzles | [Umbra.md](Umbra.md) |
 | Nonogram | Puzzles | [Nonogram.md](Nonogram.md) |

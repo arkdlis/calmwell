@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Neumes · Calmwell</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<meta name="claude:search" content="A calm music puzzle game: learn an unfamiliar notation of relative pitch from examples and play tunes and chords on an array of chimes. Ten groups teach direction, distance, home, tension and rest, notes together, consonance, chords, echo and mirror, mode, and call and answer. Like a linguistics olympiad problem crossed with ear training.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<style>
+/* ---- Neumes' own styles ---- */
+.view{position:fixed;left:0;right:0;top:calc(56px + env(safe-area-inset-top));bottom:calc(38px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.3vh,12px);
+  padding:0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));opacity:0;pointer-events:none;transition:opacity .7s}
+.view.on{opacity:1;pointer-events:auto}
+#hud .tool{pointer-events:auto}
+#hud .tool[hidden]{display:none}
+:root{--col:min(720px,100%);--g:clamp(15px,2.7vh,25px);--lh:clamp(32px,5.2vh,50px)}
+
+/* map of ideas */
+#ideas{position:relative;width:min(900px,100%);height:clamp(240px,46vh,400px)}
+#threads{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#threads path{fill:none;stroke:var(--rule);stroke-width:1.1;stroke-dasharray:2 5;opacity:.45}
+#threads path.open{stroke:var(--glow);stroke-dasharray:none;opacity:.75}
+.node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px;border:0;height:auto;padding:4px;
+  font-size:10px;letter-spacing:.16em;color:var(--muted);min-width:56px}
+.node:active,.node[aria-pressed=true],.node:hover{background:transparent;color:var(--ink)}
+.node .seal{width:44px;height:44px;border:1px solid var(--edge);display:grid;place-items:center;background:#17120ecc}
+.node .seal svg{width:22px;height:30px}
+.node.sleep{opacity:.38}
+.node.ph .seal{border-style:dashed}
+.node.done .seal{border-color:var(--glow);box-shadow:0 0 14px #eda85c55}
+.node[aria-pressed=true] .seal{border-color:var(--ink);box-shadow:0 0 0 3px #d9ccb022}
+.node span{white-space:nowrap;min-height:1em}
+#info{width:min(520px,100%);min-height:118px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+#info h2{font-weight:300;font-size:14px;letter-spacing:.3em;padding-left:.3em;text-transform:uppercase}
+#info p{font-size:13px;letter-spacing:.05em;line-height:1.6;color:var(--muted);max-width:30em}
+#info .acts{margin:0}
+
+/* a puzzle */
+#slab{width:var(--col);padding:clamp(8px,1.4vh,14px) clamp(12px,2.6vw,22px);display:flex;flex-direction:column;gap:2px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--rule);min-height:26px}
+.dots{display:flex;gap:0}
+.dot{width:24px;height:26px;padding:0;border:0;display:grid;place-items:center}
+.dot::before{content:'';width:7px;height:7px;border:1px solid var(--rule)}
+.dot.done::before{background:var(--glow);border-color:var(--glow)}
+.dot.sleep::before{opacity:.35}
+.dot[aria-current=true]::before{width:9px;height:9px;border-color:var(--ink);background:var(--ink)}
+.dot:active,.dot:hover{background:transparent}
+.brief{font-size:13px;letter-spacing:.04em;line-height:1.5;color:var(--muted);padding:2px 0 4px}
+.line{display:flex;align-items:center;gap:10px;min-height:var(--lh);cursor:pointer;padding:0 8px;border:1px solid transparent}
+.line.ask{border-color:#8a795c55}
+.line .play{width:13px;height:13px;flex:none;opacity:.5;fill:currentColor}
+.line .who{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--rule);width:4.6em;flex:none}
+.marks{display:flex;align-items:center;gap:clamp(2px,.6vw,6px);min-width:0;flex:1}
+.g{width:var(--g);height:calc(var(--g) * 1.4);flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:square;overflow:visible;transition:color .1s}
+.g .f{fill:currentColor;stroke:none}
+.g.mine{color:#c97b6b}
+.g.on{color:var(--glow)}
+.g.bound{margin-left:calc(var(--g) * -.12)}
+.slot{width:var(--g);height:calc(var(--g) * 1.4);flex:none;border-bottom:1px solid var(--rule);display:grid;place-items:center;position:relative}
+.slot.caret::after{content:'';position:absolute;left:-3px;top:12%;bottom:12%;width:1px;background:var(--glow)}
+.slot.sel{background:#eda85c1f}
+.mark{width:44px;height:38px;padding:0;flex:none}
+.mark svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4}
+.mark.given{border-color:transparent;cursor:default}
+.shapes{display:flex;gap:10px;justify-content:center;padding:6px 0}
+.shape{flex:1;max-width:160px;height:74px;padding:8px}
+.shape svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6}
+
+/* what to do, and what happened */
+#status{width:var(--col);min-height:2.9em;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;
+  font-size:clamp(13px,1.9vh,15px);letter-spacing:.05em;line-height:1.45;color:var(--ink);transition:color .3s}
+#status .sub{font-size:12px;color:var(--muted)}
+#status.bad{color:#c97b6b}
+#status.good{color:var(--glow)}
+#status.flash{animation:nudge .45s}
+@keyframes nudge{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.line .chime-ic{width:16px;height:16px;flex:none;stroke:var(--glow);fill:none;stroke-width:1.3}
+.line.yours{border:1px dashed #eda85c88;background:#eda85c0d}
+.line.listen{border:1px solid #8a795c88;background:#d9ccb00a}
+.line.listen .play{opacity:1;fill:var(--glow);width:16px;height:16px}
+.head .ok{color:var(--glow);letter-spacing:.22em}
+#played.bad b{border-color:var(--ember);background:#cc4f2133}
+.done-note{font-size:12px;letter-spacing:.06em;color:var(--muted);text-align:center}
+/* the wave: drawn into the dithered scene behind this box */
+#wave{width:var(--col);height:clamp(70px,13vh,130px)}
+/* what you have played */
+#played{width:var(--col);min-height:22px;display:flex;gap:6px;justify-content:center;align-items:flex-end}
+#played i{display:flex;flex-direction:column-reverse;gap:2px}
+#played b{width:9px;height:9px;border:1px solid #c97b6b;border-radius:50%;display:block}
+/* the chimes */
+#chimes{width:var(--col);height:clamp(120px,22vh,210px);display:flex;gap:clamp(2px,.6vw,6px);align-items:flex-start;position:relative;touch-action:none;padding-top:10px}
+#chimes::before{content:'';position:absolute;left:0;right:0;top:4px;height:2px;background:var(--rule);opacity:.6}
+.chime{flex:1;height:100%;position:relative;cursor:pointer;display:flex;justify-content:center;outline:none}
+.chime i{display:block;width:clamp(10px,2.4vw,22px);height:var(--len);transform-origin:50% -10px;border:1px solid #d9ccb099;
+  background:linear-gradient(90deg,#8a795c55,#e8dcc0aa 45%,#8a795c44 70%,#17120e00);position:relative;transition:box-shadow .3s}
+.chime i::before{content:'';position:absolute;left:50%;top:-10px;height:10px;width:1px;background:var(--rule)}
+.chime.ring i{animation:sway 2.4s ease-out,glint 2.4s ease-out}
+.chime .home{position:absolute;top:-9px;left:50%;width:14px;height:14px;margin-left:-7px;fill:#17120e;stroke:var(--glow);stroke-width:1.6}
+.chime.root i{border-color:#eda85caa;background:linear-gradient(90deg,#8a795c66,#eda85c99 45%,#8a795c44 70%,#17120e00)}
+.chime.held i{box-shadow:0 0 0 2px var(--glow);border-color:var(--glow)}
+@keyframes glint{0%{box-shadow:0 0 18px #eda85c99;border-color:#eda85c}100%{box-shadow:0 0 0 #eda85c00;border-color:#d9ccb099}}
+@keyframes sway{0%{transform:rotate(0)}10%{transform:rotate(5deg)}30%{transform:rotate(-3.5deg)}50%{transform:rotate(2deg)}70%{transform:rotate(-1deg)}100%{transform:rotate(0)}}
+#input{width:var(--col);display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px}
+.krow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.key{width:44px;height:48px;padding:0}
+.key .g{--g:19px}
+.ic{width:48px;height:44px;padding:0}
+.ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4}
+#book{width:min(92vw,520px);max-height:80vh;touch-action:pan-y}
+#book .bk{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left}
+#book h3{font-weight:300;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink);margin-top:10px}
+#book .sum{font-size:13px;color:var(--muted);line-height:1.5}
+#book .line{--g:15px;--lh:32px}
+#slab.dense{--g:clamp(13px,2.2vh,19px);--lh:clamp(28px,4.3vh,40px)}
+@media (max-width:480px){.key{width:40px}.ic{width:44px}}
+.recs{display:flex;gap:8px;justify-content:center;padding:6px 0 2px}
+.rec{gap:8px;min-width:68px;height:40px}
+.rec .play{width:12px;height:12px;fill:currentColor}
+.dots3{color:var(--rule);letter-spacing:.4em}
+.ic.mod{width:64px}
+.ic.mod[aria-pressed=true]{background:transparent;color:var(--glow);border-color:var(--glow)}
+.pedalB{width:auto;gap:8px;padding:0 18px 0 14px;font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+.pedalB[aria-pressed=true]{background:#eda85c22;color:var(--glow);border-color:var(--glow);box-shadow:0 0 14px #eda85c55}
+#status.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.85);opacity:.2}55%{transform:scale(1.12)}100%{transform:none;opacity:1}}
+#status.good div:first-child{font-size:1.15em;letter-spacing:.12em}
+@media (max-aspect-ratio:4/5){#ideas{height:min(58vh,560px)}.node span{white-space:normal;max-width:84px;text-align:center;line-height:1.3;font-size:9px;letter-spacing:.12em}#info{min-height:0}}
+</style>
+</head>
+<body data-game="neumes">
+<canvas id="gl"></canvas>
+<div id="probe"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name"></b></a>
+  <button id="mapB" class="tool" data-t="map" hidden></button>
+  <button id="cog" class="gear"></button>
+</header>
+<section id="map" class="view">
+  <div id="ideas"><svg id="threads" preserveAspectRatio="none" viewBox="0 0 100 100"></svg></div>
+  <div id="info"></div>
+</section>
+<section id="site" class="view">
+  <div id="slab"></div>
+  <div id="status" aria-live="polite"></div>
+  <div id="wave"></div>
+  <div id="played"></div>
+  <div id="chimes"></div>
+  <div id="input"></div>
+</section>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+  <p id="stats"></p>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<section class="panel" id="book" hidden>
+  <h2 data-t="notebook"></h2>
+  <div class="bk" id="bookList"></div>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  'how.1':'Each puzzle shows lines of <b>marks</b>. Tap ▶ on a line to hear it.',
+  'how.2':'When the <b>chimes</b> are out, play the open line on them; they listen to your last notes. When a <b>keyboard</b> is out, write marks.',
+  'how.3':'To ring chimes together, tap them at the same moment, or press <b>Together</b> and tap them one by one.',
+  map:'Map', check:'Check', open:'Open', notebook:'Notebook', del:'Delete', stroke:'Stroke', bind:'Bind',
+  nextP:'Next puzzle', toMap:'Back to the map', one:'a new group', many:'{n} new groups',
+  'fmt.read':'Read', 'fmt.write':'Write', 'fmt.ear':'By ear', 'fmt.shape':'Shape', 'fmt.sort':'Sort', 'fmt.answer':'Answer',
+  'fmt.match':'Match', 'fmt.mend':'Mend', 'fmt.compose':'Compose',
+  'who.call':'Call',
+  'g.dir':'Direction','g.dist':'Distance','g.home':'Home','g.rest':'Tension and rest','g.tog':'Together',
+  'g.rr':'Restful and restless','g.chord':'Chords','g.echo':'Echo and mirror','g.mode':'Mode','g.form':'Call and answer',
+  'sum.dir':'Each mark moves from the note before it: up a step, down a step, or the same note again.',
+  'sum.dist':'Cross-strokes make the move bigger: one step, or a leap of two or three.',
+  'sum.home':'The ring goes home, the note every line starts from, from wherever you are.',
+  'sum.rest':'A phrase that ends on home sounds at rest; one that ends away sounds open, like a question.',
+  'sum.tog':'Bound marks ring together. Each stacks on the one before; the next move counts from the lowest.',
+  'sum.rr':'Notes a single step apart rub when they ring together. Wider stacks settle, even very wide ones.',
+  'sum.chord':'Two leaps of two steps, stacked, make a chord. From some steps it sounds bright, from others dark.',
+  'sum.echo':'The hook to the right repeats the phrase before, one step higher. The hook to the left turns it upside down, from its last note.',
+  'sum.mode':'The ladder sets the size of each step. The same marks on the dark ladder sound darker, because some of its steps are smaller.',
+  'sum.form':'A call leaves home and stays open; an answer of the same length comes back, often by a step, to rest.',
+  'st.count':'{s} of {n} puzzles solved.', 'st.unnamed':'Not discovered yet: finish its puzzles to discover it.', 'st.lock':'Opens after the groups it is threaded to.',
+  'say.map':'Choose a group on the map.', 'say.locked':'Solve the puzzle before it first.',
+  'task.read':'Play the open line on the chimes.', 'task.write':'Tap ▶ to hear the open line, then write its marks.', 'task.ear':'Tap ▶ to hear the open line, then write its marks.',
+  'task.shape':'Tap ▶ to hear the line, then choose its shape.', 'task.sort':'Mark the open lines the way the others are marked.',
+  'task.answer':'Tap ▶ to hear the call, then play an answer on the chimes.', 'task.match':'Hear recordings 1 to 3, then give each line its number.',
+  'task.mend':'Tap ▶ to hear how the line should sound, then fix the one wrong mark.', 'task.chord':'To ring notes together, tap them at once, or hold Together while you tap them.', together:'Together', 'task.compose':'Play it on the chimes. Pause between call and answer.',
+  'res.retry':'Not quite. Read the marks again and play once more.', 'res.write':'Not quite. That is how your marks sound; compare with the line.',
+  'res.pick':'Not quite. Listen again.', 'res.sort':'Not quite. Compare with the marked lines.', 'res.match':'Not quite. Listen to the recordings again.',
+  'res.solved':'Solved.', 'res.found':'{name} discovered.', 'res.opens':'Now open on the map: {list}.', 'res.all':'Every group is discovered.',
+  'law.empty':'Not quite: play something first.', 'law.home':'Not quite: this doesn’t come to rest on home.',
+  'law.count':'Not quite: an answer has as many notes as its call.', 'law.step':'Not quite: arrive home by a single step.',
+  'law.two':'Not quite: play a call, pause, then an answer.', 'law.away':'Not quite: the call should end away from home.',
+  'law.leap':'Not quite: include a leap of three steps or more.', 'law.short':'Not quite: play at least four notes.',
+  'law.mirror':'Not quite: turn the call upside down, starting from its last note.', 'law.chord':'Not quite: end on home’s bright chord.',
+  'brief.t2':'Answer the call. Your answer should come to rest.', 'brief.t3':'Answer the call, and arrive home by a single step.',
+  'brief.e5':'Answer with the call turned upside down, starting from its last note.',
+  'brief.m4':'These chimes are on the dark ladder. Play a phrase of four or more notes with a leap of three steps or more, coming to rest on home.',
+  'brief.f1':'Play a call that ends away from home, pause, then an answer as long as the call that comes home by a single step.',
+  'brief.f2':'Answer the call in as many notes, ending on home’s bright chord.',
+  'brief.f3':'Your own call and answer: a call that ends away, a pause, then an answer as long as the call, ending on home’s bright chord.',
+  stats:['{n} puzzle solved','{n} puzzles solved']
+},
+ pl:{
+  'how.1':'Każda łamigłówka ma wiersze <b>znaków</b>. Stuknij ▶ przy wierszu, by go usłyszeć.',
+  'how.2':'Gdy widać <b>dzwonki</b>, zagraj na nich otwarty wiersz; słuchają twoich ostatnich nut. Gdy widać <b>klawiaturę</b>, zapisz znaki.',
+  'how.3':'By dzwonki zabrzmiały razem, stuknij je w tej samej chwili albo naciśnij <b>Razem</b> i stukaj po kolei.',
+  map:'Mapa', check:'Sprawdź', open:'Otwórz', notebook:'Notatnik', del:'Usuń', stroke:'Kreska', bind:'Połącz',
+  nextP:'Następna łamigłówka', toMap:'Wróć do mapy', one:'nowa grupa', many:'nowe grupy: {n}',
+  'fmt.read':'Czytaj', 'fmt.write':'Zapisz', 'fmt.ear':'Ze słuchu', 'fmt.shape':'Kształt', 'fmt.sort':'Sortuj', 'fmt.answer':'Odpowiedz',
+  'fmt.match':'Dopasuj', 'fmt.mend':'Popraw', 'fmt.compose':'Ułóż',
+  'who.call':'Zawołanie',
+  'g.dir':'Kierunek','g.dist':'Odległość','g.home':'Dom','g.rest':'Napięcie i spoczynek','g.tog':'Razem',
+  'g.rr':'Spokojne i niespokojne','g.chord':'Akordy','g.echo':'Echo i lustro','g.mode':'Skala','g.form':'Pytanie i odpowiedź',
+  'sum.dir':'Każdy znak rusza od poprzedniej nuty: krok w górę, krok w dół albo ta sama nuta.',
+  'sum.dist':'Poprzeczne kreski powiększają ruch: jeden krok albo skok o dwa lub trzy.',
+  'sum.home':'Kółko wraca do domu, nuty, od której zaczyna się każdy wiersz, skądkolwiek.',
+  'sum.rest':'Fraza kończąca się w domu brzmi jak spoczynek; kończąca się gdzie indziej brzmi otwarcie, jak pytanie.',
+  'sum.tog':'Połączone znaki brzmią razem. Każdy stoi na poprzednim; następny ruch liczy się od najniższego.',
+  'sum.rr':'Nuty odległe o jeden krok trą o siebie, gdy brzmią razem. Szersze układy się uspokajają, nawet bardzo szerokie.',
+  'sum.chord':'Dwa skoki o dwa kroki, jeden na drugim, tworzą akord. Od jednych kroków brzmi jasno, od innych ciemno.',
+  'sum.echo':'Haczyk w prawo powtarza poprzednią frazę o krok wyżej. Haczyk w lewo odwraca ją do góry nogami, od jej ostatniej nuty.',
+  'sum.mode':'Drabina ustala wielkość kroków. Te same znaki na ciemnej drabinie brzmią ciemniej, bo niektóre jej kroki są mniejsze.',
+  'sum.form':'Pytanie opuszcza dom i zostaje otwarte; odpowiedź tej samej długości wraca, często o krok, do spoczynku.',
+  'st.count':'Rozwiązane: {s} z {n}.', 'st.unnamed':'Jeszcze nieodkryte: rozwiąż łamigłówki, by je odkryć.', 'st.lock':'Otwiera się po grupach, z którymi jest połączona.',
+  'say.map':'Wybierz grupę na mapie.', 'say.locked':'Najpierw rozwiąż poprzednią łamigłówkę.',
+  'task.read':'Zagraj otwarty wiersz na dzwonkach.', 'task.write':'Stuknij ▶, by usłyszeć otwarty wiersz, i zapisz jego znaki.', 'task.ear':'Stuknij ▶, by usłyszeć otwarty wiersz, i zapisz jego znaki.',
+  'task.shape':'Stuknij ▶, by usłyszeć wiersz, i wybierz jego kształt.', 'task.sort':'Oznacz otwarte wiersze tak, jak oznaczone są pozostałe.',
+  'task.answer':'Stuknij ▶, by usłyszeć zawołanie, i zagraj odpowiedź na dzwonkach.', 'task.match':'Posłuchaj nagrań 1–3 i nadaj każdemu wierszowi numer.',
+  'task.mend':'Stuknij ▶, by usłyszeć, jak wiersz powinien brzmieć, i popraw jeden błędny znak.', 'task.chord':'By nuty zabrzmiały razem, stuknij je naraz albo przytrzymaj Razem i stukaj.', together:'Razem', 'task.compose':'Zagraj to na dzwonkach. Między pytaniem a odpowiedzią zrób pauzę.',
+  'res.retry':'Jeszcze nie. Przeczytaj znaki jeszcze raz i zagraj ponownie.', 'res.write':'Jeszcze nie. Tak brzmią twoje znaki; porównaj z wierszem.',
+  'res.pick':'Jeszcze nie. Posłuchaj ponownie.', 'res.sort':'Jeszcze nie. Porównaj z oznaczonymi wierszami.', 'res.match':'Jeszcze nie. Posłuchaj nagrań ponownie.',
+  'res.solved':'Rozwiązane.', 'res.found':'Odkryto: {name}.', 'res.opens':'Na mapie otwiera się: {list}.', 'res.all':'Wszystkie grupy są odkryte.',
+  'law.empty':'Jeszcze nie: najpierw coś zagraj.', 'law.home':'Jeszcze nie: to nie spoczywa w domu.',
+  'law.count':'Jeszcze nie: odpowiedź ma tyle nut, co zawołanie.', 'law.step':'Jeszcze nie: dojdź do domu jednym krokiem.',
+  'law.two':'Jeszcze nie: zagraj pytanie, pauzę, potem odpowiedź.', 'law.away':'Jeszcze nie: pytanie powinno kończyć się z dala od domu.',
+  'law.leap':'Jeszcze nie: dodaj skok o trzy kroki lub więcej.', 'law.short':'Jeszcze nie: zagraj co najmniej cztery nuty.',
+  'law.mirror':'Jeszcze nie: odwróć zawołanie do góry nogami, od jego ostatniej nuty.', 'law.chord':'Jeszcze nie: zakończ jasnym akordem domu.',
+  'brief.t2':'Odpowiedz na zawołanie. Odpowiedź powinna spocząć.', 'brief.t3':'Odpowiedz na zawołanie i dojdź do domu jednym krokiem.',
+  'brief.e5':'Odpowiedz zawołaniem odwróconym do góry nogami, od jego ostatniej nuty.',
+  'brief.m4':'Te dzwonki są na ciemnej drabinie. Zagraj frazę z co najmniej czterech nut ze skokiem o trzy kroki lub więcej, kończącą się spoczynkiem w domu.',
+  'brief.f1':'Zagraj pytanie kończące się z dala od domu, pauzę, potem odpowiedź tej samej długości, dochodzącą do domu jednym krokiem.',
+  'brief.f2':'Odpowiedz na zawołanie tą samą liczbą nut, kończąc jasnym akordem domu.',
+  'brief.f3':'Twoje pytanie i odpowiedź: pytanie kończące się z dala, pauza, potem odpowiedź tej samej długości, kończąca się jasnym akordem domu.',
+  stats:['{n} łamigłówka rozwiązana','{n} łamigłówki rozwiązane','{n} łamigłówek rozwiązanych']
+}});
+const store=Calmwell.load('neumes',{solved:[],inputs:{},met:[]});
+const solved=new Set(store.solved);
+const save=()=>{store.solved=[...solved];Calmwell.save('neumes',store);};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('#gl'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
+
+/* ---------- the notation ----------
+   u1-u3 up, d1-d3 down, s same, r ring (home), | end of phrase. A mark joined with + is bound: it sounds with the
+   one before it, stacked on it; after a bound group the next move counts from its first note.
+   e (hook right, alone in a phrase): the phrase before, every note one step higher.
+   m (hook left, alone in a phrase): the phrase before, every move upside down, from its last note.
+   Lb / Ld at the start of a line: the ladder, bright or dark. A line starts on home, unwritten. */
+const parse=s=>s.trim().split(/\s+/).filter(Boolean).flatMap(w=>/^(\||e|m|L.)$/.test(w)?[w]:w.split('+').map((x,i)=>i?'+'+x:x));
+const mv=(p,t)=>{const k=t[0],n=+t[1]||1;return k==='u'?p+n:k==='d'?p-n:k==='r'?0:p;};
+function read(toks,lo=-3,hi=9){
+  let p=0,scale='b';const ph=[[]],refs=[0];
+  toks.forEach((T,i)=>{
+    if(!T)return;
+    if(T[0]==='L'){scale=T[1];return;}
+    if(T==='|'){ph.push([]);refs.push(p);return;}
+    const cur=ph[ph.length-1];
+    if(T==='e'||T==='m'){const k=ph.length-2;if(k<0)return;const prev=ph[k];if(!prev.length)return;
+      if(T==='e'){for(const ev of prev)cur.push({ps:ev.ps.map(q=>q+1),is:[i]});p=cur[cur.length-1].ps[0];}
+      else{let ref=refs[k];const ds=prev.map(ev=>{const d=ev.ps[0]-ref;ref=ev.ps[0];return d;});
+        let q=prev[prev.length-1].ps[0];for(const d of ds){q-=d;cur.push({ps:[q],is:[i]});}p=q;}
+      return;}
+    if(T[0]==='+'){const ev=cur[cur.length-1];if(!ev)return;ev.ps.push(mv(ev.ps[ev.ps.length-1],T.slice(1)));ev.is.push(i);return;}
+    p=mv(p,T);cur.push({ps:[p],is:[i]});
+  });
+  const all=ph.flat();
+  if(!all.length||ph.some(x=>!x.length))return null;
+  if(all.some(e=>e.ps.some(q=>q<lo||q>hi)||e.ps.length>3))return null;
+  ph.scale=scale;return ph;
+}
+const key=ps=>[...new Set(ps)].sort((a,b)=>a-b).join(',');
+const flat=ph=>ph.flat().map(e=>key(e.ps)).join(' ');
+const sameT=(a,b)=>!!a&&!!b&&flat(a)===flat(b)&&(a.scale||'b')===(b.scale||'b');
+
+/* ---------- groups and puzzles ----------
+   home: semitones from G3; h: which chime (from the left) is home; sc: scaffold (1 chimes sway and motes show, 2 motes only,
+   3 sound only); drone 0..1. Line prefixes: ? play it, ! write it, ~ write it by ear, * mend it, # sort it, +/- its sort mark,
+   @n its recording, % marks hidden (listen only). */
+const GROUPS=[
+  {id:'dir',x:10,y:50,sign:'u1',needs:[],puzzles:[
+    {id:'d1',fmt:'read',home:0,h:2,sc:1,drone:1,lines:['s u1 u1','s u1 d1','s s u1','?s u1 u1 d1']},
+    {id:'d2',fmt:'write',home:0,h:3,sc:1,drone:1,lines:['s u1 u1 u1','s d1 d1','s u1 d1 d1','!s u1 u1 s d1']},
+    {id:'d3',fmt:'read',home:4,h:3,sc:2,drone:1,lines:['s d1 d1 u1','s u1 s s','s d1 u1 u1','?s d1 d1 u1 u1 u1']},
+    {id:'d4',fmt:'ear',home:-2,h:2,sc:3,drone:.7,lines:['s u1 d1 d1','~s u1 u1 d1 u1']}]},
+  {id:'dist',x:26,y:24,sign:'u2',needs:['dir'],puzzles:[
+    {id:'s1',fmt:'read',home:2,h:2,sc:1,drone:1,lines:['s u2','s u1 u2','s u2 d1','?s u2 u2 d1']},
+    {id:'s2',fmt:'write',home:-1,h:3,sc:2,drone:1,lines:['s u3','s u1 u3','s u3 d2','!s u2 u1 d3']},
+    {id:'s3',fmt:'sort',dense:true,home:3,h:2,sc:2,drone:.8,lines:['+%s u2','-%s u3','+%s d2','-%s d3','#-%u1 u3','#+%u2 d2','#-%s u3','#+%s d2']},
+    {id:'s4',fmt:'ear',home:1,h:2,sc:3,drone:.6,lines:['s u3 d1','~s u2 d1 u3']},
+    {id:'s5',fmt:'ear',home:-1,h:3,sc:3,drone:.5,lines:['s u2 d2','~s u3 d2 u2 d3']}]},
+  {id:'home',x:40,y:56,sign:'r',needs:['dist'],puzzles:[
+    {id:'h1',fmt:'read',home:0,h:2,sc:1,drone:1,lines:['s u1 r','u1 u1 r','u2 u1 r','?u2 u2 r u1']},
+    {id:'h2',fmt:'write',home:3,h:2,sc:2,drone:.7,lines:['u3 r','u1 u1 u1 r','!u3 u1 r']},
+    {id:'h3',fmt:'ear',home:-2,h:2,sc:3,drone:.4,lines:['u3 r u1','~u2 u1 r u2']}]},
+  {id:'rest',x:58,y:36,sign:'d1',needs:['home'],puzzles:[
+    {id:'t1',fmt:'sort',dense:true,home:1,h:2,sc:2,drone:.6,lines:['+u2 u1 d1 r','-u1 u2','-u2 u2 d1','+u1 u2 d2 d1','#+u3 d1 d2','#-u1 u3 d2','#+s u2 r','#-u2 r u1']},
+    {id:'t2',fmt:'answer',home:4,h:2,sc:2,drone:.4,call:'u2 u1',rule:'rest',brief:'t2'},
+    {id:'t3',fmt:'answer',home:0,h:2,sc:3,drone:.2,call:'u3 u1 d1',rule:'step',brief:'t3'}]},
+  {id:'tog',x:30,y:84,sign:'+u2',needs:['dist'],puzzles:[
+    {id:'b1',fmt:'read',home:2,h:2,sc:1,drone:1,lines:['s+u2','s u1+u2','s+u2+u2','s u2 s+u2+u2','?u1+u2+u2 r+u2+u2']},
+    {id:'b2',fmt:'write',home:-1,h:2,sc:2,drone:.8,lines:['s+u2+u2','s u1+u2','s u3+u1','!u2+u2 r']},
+    {id:'b3',fmt:'ear',home:3,h:2,sc:3,drone:.5,lines:['u1+u2 r','~r+u2+u2 u3+u2']}]},
+  {id:'rr',x:52,y:88,sign:'+u1',needs:['tog'],puzzles:[
+    {id:'r1',fmt:'sort',dense:true,home:0,h:2,sc:2,drone:.6,lines:['+s+u2','-s+u1','+s+u2+u2','-s+u1+u1','+s+u3','-u2+u1','#+u1+u2','#-u3+u1','#+u1+u3','#-s+u3+u1']},
+    {id:'r2',fmt:'sort',dense:true,home:2,h:2,sc:3,drone:.4,lines:['+%s+u2+u2','-%u1+u1','+%u2+u3','-%s+u1+u1','#+%u3+u2','#-%s+u2+u1','#-%u1+u3+u1']},
+    {id:'r3',fmt:'mend',home:-1,h:2,sc:2,drone:.5,lines:['s+u2','u2+u2','*s+u1 u2+u2'],right:'s+u2 u2+u2'}]},
+  {id:'chord',x:72,y:66,sign:'+u3',needs:['home','tog'],puzzles:[
+    {id:'c1',fmt:'read',home:0,h:1,sc:1,drone:1,lines:['s+u2+u2','u1+u2+u2','u3+u2+u2','?u3+u2+u2 d2+u2+u2 r+u2+u2']},
+    {id:'c2',fmt:'sort',dense:true,home:2,h:2,sc:2,drone:.6,lines:['+s+u2+u2','-u1+u2+u2','+u3+u2+u2','-u2+u2+u2','#+s u3 u1+u2+u2','#-s u3 u2+u2+u2','#-d2+u2+u2']},
+    {id:'c3',fmt:'ear',home:-1,h:2,sc:3,drone:.5,lines:['s+u2+u2 u3+u2+u2','~s+u2+u2 u1+u2+u2']},
+    {id:'c4',fmt:'write',home:1,h:2,sc:2,drone:.4,lines:['s+u2+u2 u3+u2+u2','!u3+u2+u2 d3+u2+u2']}]},
+  {id:'echo',x:76,y:16,sign:'e',needs:['dist','rest'],puzzles:[
+    {id:'e1',fmt:'read',home:0,h:2,sc:1,drone:.8,lines:['s u1 u1 | e','s u2 d1 | e','?s u1 u2 | e']},
+    {id:'e2',fmt:'read',home:2,h:2,sc:2,drone:.7,lines:['s u1 u1 | m','s u2 d1 | m','?s u1 u2 | m']},
+    {id:'e3',fmt:'write',home:-1,h:2,sc:2,drone:.6,lines:['s u1 d1 | e','!s u2 u1 | e']},
+    {id:'e4',fmt:'match',home:1,h:2,sc:3,drone:.5,lines:['@2s u1 u1 | m','@3s u1 d1 | e','@1s u1 u1 | e'],recs:['s u1 u1 | e','s u1 u1 | m','s u1 d1 | e']},
+    {id:'e5',fmt:'answer',home:3,h:2,sc:3,drone:.3,call:'s u2 u1',rule:'mirror',brief:'e5'}]},
+  {id:'mode',x:88,y:84,sign:'Ld',needs:['home','chord'],puzzles:[
+    {id:'m1',fmt:'read',home:0,h:2,sc:1,drone:1,lines:['Lb s u2 u2','Ld s u2 u2','Ld s u1 u1 u1','?Ld s u2 u1 r u3']},
+    {id:'m2',fmt:'sort',dense:true,home:2,h:2,sc:3,drone:.7,lines:['+%Ld s u2 u2 r','-%Lb s u2 u2 r','#+%Ld s u1 u1 d2','#-%Lb s u1 u1 d2','#+%Ld s u2 u1 u1']},
+    {id:'m3',fmt:'ear',home:-1,h:2,sc:3,drone:.5,lines:['Ld s u1 u1 d2','~Ld s u2 d1 d1']},
+    {id:'m4',fmt:'compose',home:1,h:2,sc:2,drone:.4,scale:'d',rule:'leapRest',brief:'m4'}]},
+  {id:'form',x:95,y:46,sign:'m',needs:['rest','chord','echo'],puzzles:[
+    {id:'f1',fmt:'compose',home:0,h:2,sc:2,drone:.5,rule:'callAnswer',brief:'f1'},
+    {id:'f2',fmt:'answer',home:2,h:2,sc:2,drone:.4,call:'s u2 u1 u1',rule:'homeChord',brief:'f2'},
+    {id:'f3',fmt:'compose',home:-1,h:2,sc:3,drone:.3,rule:'full',brief:'f3'}]}
+];
+const G=id=>GROUPS.find(g=>g.id===id);
+const done=g=>g.puzzles.every(p=>solved.has(p.id));
+const awake=g=>g.needs.every(n=>done(G(n)));
+
+function lineParts(l){let c=l;const o={tag:null,ask:null};
+  while(/^[?!~#*%@+-]/.test(c)){const ch=c[0];c=c.slice(1);
+    if(ch==='?')o.ask='tune';if(ch==='!')o.ask='marks';if(ch==='~'){o.ask='marks';o.listen=true;}
+    if(ch==='*'){o.ask='marks';o.mend=true;}
+    if(ch==='#')o.ask='tag';if(ch==='+')o.tag='yes';if(ch==='-')o.tag='no';if(ch==='%')o.hidden=true;
+    if(ch==='@'){o.ask='tag';o.tag=+c[0];c=c.slice(1);}}
+  o.m=c;o.toks=parse(c);o.ph=read(o.toks);return o;}
+const qline=s=>s.lines?s.lines.map(lineParts).find(o=>o.ask==='tune'||o.ask==='marks'):null;
+const targetPh=s=>s.right?read(parse(s.right)):qline(s).ph;
+function meet(s){
+  const m=new Set(store.met);
+  const add=str=>{for(const t of parse(str)){if(t==='|'||t==='e'||t==='m'){m.add(t);continue;}if(t[0]==='L'){m.add('L');continue;}
+    const b=t[0]==='+'?t.slice(1):t;if(t[0]==='+')m.add('bind');m.add(b[0]);if(+b[1]>1)m.add('stroke');}};
+  (s.lines||[]).forEach(l=>{const o=lineParts(l);if(o.ask!=='marks'&&!o.hidden)add(o.m);if(o.mend)add(o.m);});
+  if(s.call)add(s.call);if(s.song)add(s.song);
+  store.met=[...m];save();
+}
+
+/* ---------- signs: strokes, not pictures ---------- */
+const LADDER={b:[2,2,1,2,2,2,1],d:[2,1,2,2,1,2,2]};
+function glyph(T,cls='',i){
+  const C='class="f"';let d='';const bound=T[0]==='+';const t=bound?T.slice(1):T;
+  if(t==='|')d='<path d="M10 3V25"/><path d="M6.5 3L10 7.5L13.5 3"/>';
+  else if(t==='m')d='<path d="M13 4V18Q13 24 7 24"/><path d="M7 24L4.5 21"/>';
+  else if(t==='e')d='<path d="M7 4V18Q7 24 13 24"/><path d="M13 24L15.5 21"/>';
+  else if(t[0]==='L'){d='<path d="M5 2V26M15 2V26"/>';let y=25;for(const w of LADDER[t[1]]){y-=3.3;d+=w===2?`<path d="M5 ${y.toFixed(1)}H15"/>`:`<path d="M5 ${y.toFixed(1)}H9.5"/>`;}}
+  else if(t==='?')d='<path d="M6 7Q10 2 14 7Q14 11 10 13V17"/><rect '+C+' x="9" y="21" width="2" height="2"/>';
+  else if(t[0]==='r')d=`<path d="M10 11V25"/><circle cx="10" cy="7" r="3.4"/>`;
+  else{d='<path d="M10 9V25"/>';const k=t[0],n=+t[1]||1,hx=k==='u'?10:k==='d'?5:7.5,hy=k==='s'?4:5;
+    d+=`<rect x="${hx+.5}" y="${hy+.5}" width="4" height="4"/>`;
+    if(k!=='s')for(let j=1;j<n;j++)d+=`<path d="M7 ${14+j*4}H13"/>`;}
+  if(bound)d+='<path d="M-8 26.5H10"/>';
+  return `<svg class="g ${cls}${bound?' bound':''}" ${i!=null?`data-i="${i}"`:''} viewBox="0 0 20 28" aria-hidden="true">${d}</svg>`;
+}
+const marksHTML=(m,cls='')=>parse(m).map((t,i)=>glyph(t,cls,i)).join('');
+const YES='<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="2.2" fill="currentColor"/></svg>';
+const NO='<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><path d="M5.5 14.5L14.5 5.5"/></svg>';
+const NUM=n=>`<svg viewBox="0 0 20 20"><text x="10" y="14.5" text-anchor="middle" font-size="12" fill="currentColor" stroke="none" font-family="IBM Plex Sans">${n}</text></svg>`;
+const PLAY='<svg class="play" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2L12 7L3 12Z"/></svg>';
+const CHIME_IC='<svg class="chime-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2H15M4 2V12M8 2V14M12 2V10"/></svg>';
+
+/* ---------- picture: fog on the map; a dusk scene, the stone and the motes in a puzzle ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const HEAD=`#version 300 es
+precision highp float;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+`;
+const FS_SCENE=HEAD+`
+uniform vec2 sres,view;
+uniform float D,time,clk,shown,mode,glowT,missT;
+uniform vec4 slab,wave;
+uniform vec4 V[6];
+uniform vec4 B;      // a solve: centre x, y, start time, 1 when a group is discovered
+out vec4 o;
+const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058),PLUM=vec3(.54,.31,.43),CREAM=vec3(.91,.86,.75);
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(float x){return noise(vec2(x,0.))*.6+noise(vec2(x*2.3,4.))*.3+noise(vec2(x*5.1,9.))*.1;}
+vec3 fog(vec2 p,float t){
+  float R=min(view.x,view.y)*.62;vec2 q=(p-view*.5)/R;
+  vec2 n=vec2(noise(q*1.3+vec2(t,0)),noise(q*1.3+vec2(7.3,-t)))-.5;vec2 w=q+n*.28;
+  float r=length(w),drift=length(w-.16*vec2(cos(t*1.3),sin(t*.9)));
+  float a=.5+.5*sin(r*9.-t*3.1),b=.5+.5*sin(drift*6.2+t*1.9+1.6),v=smoothstep(0.,1.,a*.55+b*.45);
+  vec3 F=mix(NIGHT,EMBER,smoothstep(.12,.78,v));F=mix(F,GLOW,smoothstep(.62,1.,v)*.85);
+  return mix(BG,F*.36+BG*.45,1.-smoothstep(.5,1.9,length(q)));
+}
+vec3 land(vec2 p){
+  float H=view.y,hy=H*.2;
+  float k=clamp(p.y/hy,0.,1.);
+  vec3 sky=mix(NIGHT,PLUM*.42,smoothstep(0.,.6,k));sky=mix(sky,EMBER*.45,smoothstep(.55,.93,k));sky=mix(sky,GLOW*.6,smoothstep(.92,1.,k));
+  vec2 sun=vec2(view.x*.72,hy-H*.02);float sd=length(p-sun),sr=min(view.x,H)*.035;
+  sky+=GLOW*(smoothstep(sr,sr*.92,sd)*.5+exp(-sd/(sr*3.))*.2);
+  float r1=hy-H*(.02+.05*fbm(p.x/240.)),r2=hy+H*(.03-.06*fbm(p.x/130.+7.));
+  vec3 c=sky;
+  if(p.y>r1)c=mix(PLUM*.28,NIGHT*1.1,smoothstep(r1,r1+H*.15,p.y))+GLOW*.03;
+  if(p.y>r2){float dd=(p.y-r2)/H;c=mix(EMBER*.2,NIGHT*.7,smoothstep(0.,.35,dd));c*=.8+.25*noise(p/vec2(60.,8.));}
+  return c;
+}
+void main(){
+  vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y)),p=(dc+.5)*D;
+  float bay=bayer4(dc),t=time*.22;
+  vec3 col=mode<.5?fog(p,t):land(p);
+  vec2 d=p-slab.xy;
+  if(mode>.5&&slab.z>1.&&d.x>0.&&d.y>0.&&d.x<slab.z&&d.y<slab.w){
+    float e=min(min(d.x,d.y),min(slab.z-d.x,slab.w-d.y));
+    float tx=noise(p/22.)*.55+noise(p/6.)*.3+hash(floor(p/3.))*.15;
+    vec3 c=mix(NIGHT*1.1,EMBER*.38,.25+tx*.35);
+    c*=mix(.45,1.,smoothstep(0.,4.,e));
+    c+=GLOW*.25*exp(-(clk-glowT)*1.3)*smoothstep(0.,30.,e);
+    c+=EMBER*.25*exp(-(clk-missT)*2.5)*exp(-e/12.);
+    col=c;
+  }
+  d=p-wave.xy;
+  if(mode>.5&&wave.z>1.&&d.x>-20.&&d.y>-40.&&d.x<wave.z+20.&&d.y<wave.w){
+    float glow=0.;
+    for(int i=0;i<6;i++){vec4 v=V[i];if(v.y<=0.)continue;float age=clk-v.z;if(age<0.||age>4.5)continue;
+      float a=v.y*exp(-age/v.w)*smoothstep(0.,.05,age);
+      for(int k=0;k<16;k++){
+        vec2 h=vec2(hash(vec2(float(k)*1.7,v.z)),hash(vec2(v.z*1.3,float(k)+7.)));
+        float sp=(.35+.5*h.y)*(.55+.9*v.x);
+        vec2 q=vec2(h.x*wave.z+sin(age*1.6+h.y*6.28)*7.,wave.w*(.95-.25*h.y)-age*sp*wave.w*.42);
+        float r=(1.2+2.6*(1.-h.y))*(1.25-.5*v.x)+1.;
+        glow+=a*smoothstep(r,r*.35,length(d-q));
+      }}
+    col=mix(col,mix(GLOW,CREAM,.45),clamp(glow,0.,1.));
+    col+=EMBER*.08*clamp(glow,0.,1.);
+  }
+  float ba=clk-B.z;
+  if(ba>0.&&ba<3.2){
+    float big=B.w,r=length(p-B.xy),R=ba*(360.+big*300.);
+    float ring=exp(-pow((r-R)/(9.+ba*14.),2.))*exp(-ba*1.5)*(.8+big*.7);
+    if(big>.5){float R2=max(ba-.3,0.)*260.;ring+=exp(-pow((r-R2)/12.,2.))*exp(-ba*1.7);}
+    float sp=0.;
+    for(int k=0;k<44;k++){if(big<.5&&k>=26)break;
+      vec2 h=vec2(hash(vec2(float(k),B.z)),hash(vec2(B.z,float(k)+3.)));
+      float ang=h.x*6.2832,spd=(120.+280.*h.y)*(1.+big*.6);
+      vec2 q=B.xy+vec2(cos(ang),sin(ang))*spd*ba*(1.-ba*.2)+vec2(0.,30.*ba*ba);
+      sp+=smoothstep(3.6,1.,length(p-q))*exp(-ba*1.3);}
+    col+=GLOW*ring*.5+mix(GLOW,CREAM,.5)*clamp(sp,0.,1.)*.95;
+  }
+  float rr=length((p-view*.5)/min(view.x,view.y));
+  col=mix(BG,col,step(bay+.001,clamp(shown*2.4-rr*1.4,0.,1.)));
+  col=floor(col*28.+bay)/28.;
+  col+=(hash(dc+fract(time))-.5)*.025;
+  o=vec4(col,1);
+}`;
+const FS_COMP=HEAD+`
+uniform vec2 res,sres;
+uniform float px,D;
+uniform sampler2D scene;
+out vec4 o;
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),dc=floor(frag/px/D);
+  vec3 col=texelFetch(scene,ivec2(min(dc.x,sres.x-1.),sres.y-1.-min(dc.y,sres.y-1.)),0).rgb;
+  col*=1.-.45*pow(length(frag/res-.5)*1.25,2.);
+  o=vec4(col,1);
+}`;
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
+function program(fs,names){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);
+  }
+  gl.linkProgram(p);const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
+}
+const SC=program(FS_SCENE,['sres','view','D','time','clk','shown','mode','glowT','missT','slab','wave','V','B']);
+const CP=program(FS_COMP,['res','sres','px','D','scene']);
+const tex=gl.createTexture(),fbo=gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D,tex);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+let W,H,D,px,sw,sh;
+function resize(){
+  W=innerWidth;H=innerHeight;const d=devicePixelRatio||1;
+  cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;
+  D=Calmwell.grid('fine').D;cv.style.imageRendering='pixelated';
+  sw=Math.ceil(W/D);sh=Math.ceil(H/D);
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+}
+
+/* ---------- sound: chimes on a ladder, a drone on home ---------- */
+const SCALES={b:[0,2,4,5,7,9,11],d:[0,2,3,5,7,8,10]};
+const semi=(d,sc='b')=>{const o=Math.floor(d/7),i=d-o*7;return o*12+SCALES[sc][i];};
+const PULSE=.9;
+let homeF=196,homeIdx=2,chScale='b';
+const fOf=(deg,sc)=>homeF*2**(semi(deg,sc)/12);
+const Snd={ac:null,
+  init(){
+    if(this.ac)return;
+    const ac=this.ac=Calmwell.audio.context();
+    const master=Calmwell.audio.master(ac,{gain:.9,fade:2});
+    const verb=Calmwell.audio.reverb(ac,3.6,2.4),wet=ac.createGain();wet.gain.value=.45;verb.connect(wet).connect(master.effects);
+    const mk=(cut,dry,send,pan)=>{const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;f.Q.value=.3;
+      const pn=ac.createStereoPanner();pn.pan.value=pan;const g=ac.createGain();g.gain.value=dry;const s=ac.createGain();s.gain.value=send;
+      f.connect(pn);pn.connect(g).connect(master.effects);pn.connect(s).connect(verb);return f;};
+    this.near=mk(6000,.85,.35,0);this.far=mk(2000,.5,.9,-.3);
+    Calmwell.audio.ambience(ac,master.ambient,{hum:[],wind:.8});
+    this.dg=ac.createGain();this.dg.gain.value=0;this.dg.connect(master.ambient);
+    this.d1=ac.createOscillator();this.d2=ac.createOscillator();
+    this.d1.setPeriodicWave(Calmwell.audio.wave(ac,[0,1,.35,.12]));this.d2.type='sine';
+    const g2=ac.createGain();g2.gain.value=.35;this.d1.connect(this.dg);this.d2.connect(g2).connect(this.dg);
+    this.d1.start();this.d2.start();
+  },
+  drone(level){if(!this.ac)return;const t=this.ac.currentTime;
+    this.d1.frequency.setTargetAtTime(homeF/2,t,.4);this.d2.frequency.setTargetAtTime(homeF*.75,t,.4);
+    this.dg.gain.setTargetAtTime(.028*level,t,1.2);},
+  note(deg,when,level,bus,sc){
+    const ac=this.ac;if(!ac)return;const g=ac.createGain();
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.004);
+    g.gain.setTargetAtTime(level*.5,when+.01,.35);g.gain.setTargetAtTime(.0001,when+.4,1.5);
+    g.connect(bus||this.near);
+    Calmwell.audio.partials(ac,fOf(deg,sc||chScale),[[1,1],[2,.2],[3,.06],[4,.02]],g,when,when+6,0);
+  },
+  tick(){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.01,g=ac.createGain();
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.018,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.07);
+    g.connect(this.near);Calmwell.audio.partials(ac,1760,[[1,1]],g,t,t+.09,0);}
+};
+
+/* ---------- haptics ---------- */
+const Hap={on:true,lab:null,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p){if(!this.on)return;try{if('vibrate' in navigator){navigator.vibrate(p);return;}if(this.ios)this.tap();}catch(e){}}
+};
+const say=Calmwell.line(lineEl);
+const mk=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
+const btn=(cls,label,fn)=>{const b=mk('button',cls);b.type='button';if(label!=null)b.textContent=label;if(fn)b.onclick=fn;return b;};
+const icon=(svg,label,fn)=>{const b=btn('ic');b.innerHTML=svg;b.setAttribute('aria-label',label);b.title=label;b.onclick=fn;return b;};
+/* the status line under the stone: what to do, what happened */
+function status(text,cls='',sub=''){const st=$('#status');st.className=cls;st.innerHTML='';st.append(mk('div','',text));if(sub)st.append(mk('div','sub',sub));
+  if(cls==='bad'){void st.offsetWidth;st.classList.add('flash');}}
+
+/* ---------- state ---------- */
+const now=()=>performance.now()/1000;
+let began=false,startT=0,view='map',sel='dir',cur=null,curG=null,glowT=-99,missT=-99;
+const mapEl=$('#map'),siteEl=$('#site'),slabEl=$('#slab'),inputEl=$('#input'),chEl=$('#chimes'),playedEl=$('#played'),waveEl=$('#wave'),ideasEl=$('#ideas');
+
+/* ---------- motes: up to six ringing voices; x is random, so they show that a note rang and roughly how high, never where ---------- */
+const VU=new Float32Array(24);let vi=0;
+function waveVoice(deg,when,sc){
+  if(!Snd.ac)return;const t=now()+(when-Snd.ac.currentTime);
+  const pn=Math.max(0,Math.min(1,(semi(deg,sc||chScale)+12*Math.log2(homeF/196)+5)/26));
+  VU.set([pn,1,t,1.5],vi*4);vi=(vi+1)%6;
+}
+
+/* ---------- playing lines: marks light, chimes sway and motes rise, as the scaffold allows ---------- */
+let lights=[];
+function playEvents(evs,{row=null,far=false,show=true,sc}={}){
+  const ac=Snd.ac;if(!ac||!evs)return 0;
+  const lvl=cur?cur.s.sc:3,useSc=sc||chScale;let t=ac.currentTime+.08;const t0=t;
+  for(const e of evs){
+    if(e.gap){t+=PULSE;continue;}
+    const n=e.ps.length;
+    e.ps.forEach(d=>{Snd.note(d,t,(far?.065:.06)/Math.sqrt(n),far?Snd.far:Snd.near,useSc);
+      if(show&&lvl<=2)waveVoice(d,t,useSc);
+      if(show&&lvl<=1&&useSc===chScale){const c=chimeAt(d);if(c)lights.push({el:c,a:t,b:t+.3,ring:true});}});
+    if(row)for(const i of e.is||[]){const g=row.querySelector(`.g[data-i="${i}"]`);if(g)lights.push({el:g,a:t,b:t+PULSE*.85});}
+    t+=PULSE;
+  }
+  return t-t0;
+}
+const evsOf=ph=>{const o=[];ph.forEach((p,i)=>{if(i)o.push({gap:true});o.push(...p);});return o;};
+const playLine=(ph,opts={})=>playEvents(evsOf(ph),{sc:ph.scale||'b',...opts});
+
+/* ---------- the chimes: they remember what you played, with when ---------- */
+let played=[],held=null,heldT=0,lastStrike=-9,pressT={},judgeT=0,hintT=0,pedal=false;
+function buildChimes(){
+  chEl.innerHTML='';
+  for(let k=0;k<12;k++){
+    const deg=k-homeIdx,c=mk('div','chime');c.dataset.deg=deg;
+    const len=100-(semi(deg,chScale)-semi(-homeIdx,chScale))*2.6;
+    c.innerHTML=`<i style="--len:${Math.max(40,len)}%"></i>`+(deg===0?'<svg class="home" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4.5"/></svg>':'');
+    if(deg===0)c.classList.add('root');
+    c.onpointerdown=e=>{e.preventDefault();strike(c,deg,e.pointerId);};
+    c.onpointerup=c.onpointercancel=c.onpointerleave=e=>{clearTimeout(pressT[e.pointerId]);};
+    c.addEventListener('animationend',e=>{if(e.animationName==='sway')c.classList.remove('ring');});
+    chEl.append(c);
+  }
+}
+const chimeAt=deg=>chEl.querySelector(`.chime[data-deg="${deg}"]`);
+function ringVis(c){c.classList.remove('ring');void c.offsetWidth;c.classList.add('ring');}
+const playsChimes=s=>['read','answer','compose'].includes(s.fmt);
+function strike(c,deg,pid){
+  try{Snd.init();}catch(e){}
+  const t=now(),ac=Snd.ac;
+  Snd.note(deg,ac.currentTime+.005,.06,Snd.near);waveVoice(deg,ac.currentTime+.005);ringVis(c);Hap.go(6);
+  if(!cur||cur.done||!playsChimes(cur.s))return;
+  const join=played.length&&(t-lastStrike<.15||held||(pedal&&pedalOpen));
+  if(join){const ev=played[played.length-1];if(ev.ps.length<3&&!ev.ps.includes(deg))ev.ps.push(deg);}
+  else played.push({ps:[deg],t});
+  if(played.length>24)played.shift();
+  lastStrike=t;
+  if(held){held.classList.remove('held');held=null;}
+  if(pedal){pedalOpen=true;if(played[played.length-1].ps.length>=3){pedal=false;pedalOpen=false;drawPedal();}}
+  clearTimeout(judgeT);judgeT=setTimeout(judge,pedal?99999:180);
+  if($('#status').classList.contains('bad'))status(cur.s.brief?tr('task.'+cur.s.fmt):tr('task.'+cur.s.fmt));
+  clearTimeout(pressT[pid]);pressT[pid]=setTimeout(()=>{if(held)held.classList.remove('held');held=c;c.classList.add('held');Hap.go(10);
+    clearTimeout(heldT);heldT=setTimeout(()=>{if(held)held.classList.remove('held');held=null;},2500);},380);
+  drawPlayed();
+}
+/* the Together button: while it is down, every chime you strike joins one chord; lift it (or ring a third note) to finish */
+let pedalOpen=false;
+const needsChords=s=>s.lines?s.lines.some(l=>/\+[udsr]/.test(l.replace(/^[?!~#*%@+-]+/,''))&&(lineParts(l).ask==='tune')):['f2','f3'].includes(s.id);
+function drawPedal(){
+  const b=$('#pedal');if(!b)return;b.setAttribute('aria-pressed',String(pedal));
+}
+function togglePedal(){pedal=!pedal;pedalOpen=false;Snd.tick();Hap.go(6);drawPedal();if(!pedal){clearTimeout(judgeT);judgeT=setTimeout(judge,120);}}
+/* phrases: what you played, split where you paused for more than a second */
+function phrases(){const out=[];let curP=[];played.forEach((e,i)=>{if(i&&e.t-played[i-1].t>1.05){out.push(curP);curP=[];}curP.push(e);});if(curP.length)out.push(curP);return out;}
+const callLen=s=>read(parse(s.call)).flat().length;
+const want=()=>{const s=cur.s;return s.fmt==='read'?qline(s).ph.flat().length:s.fmt==='answer'?callLen(s):Math.min(Math.max(played.length,4),10);};
+function drawPlayed(){playedEl.innerHTML='';}
+const base=e=>Math.min(...e.ps);
+const restful=e=>{const k=[...new Set(e.ps)].sort((a,b)=>a-b);for(let i=1;i<k.length;i++)if(k[i]-k[i-1]===1)return false;return true;};
+/* rules for answers and compositions, judged from the notes */
+function rule(s){
+  const n=s.call?callLen(s):0,tail=played.slice(-n);
+  switch(s.rule){
+    case 'rest':return base(tail[n-1])!==0?'home':null;
+    case 'step':{if(base(tail[n-1])!==0)return 'home';const pr=tail[n-2];return !pr||Math.abs(base(pr))!==1?'step':null;}
+    case 'mirror':{const want=flat([read(parse(s.call+' | m'))[1]]);return tail.map(e=>key(e.ps)).join(' ')===want?null:'mirror';}
+    case 'homeChord':return key(tail[n-1].ps)!=='0,2,4'?'chord':null;
+    case 'leapRest':{const p=phrases().pop()||[];if(p.length<4)return 'short';if(base(p[p.length-1])!==0)return 'home';
+      let leap=false;for(let i=1;i<p.length;i++)if(Math.abs(base(p[i])-base(p[i-1]))>=3)leap=true;if(Math.abs(base(p[0]))>=3)leap=true;return leap?null:'leap';}
+    case 'callAnswer':case 'full':{const P=phrases();if(P.length<2)return 'two';const c=P[P.length-2],a=P[P.length-1];
+      if(base(c[c.length-1])===0)return 'away';
+      if(s.rule==='full'){if(key(a[a.length-1].ps)!=='0,2,4')return 'chord';}
+      else{if(base(a[a.length-1])!==0)return 'home';const pr=a[a.length-2];if(!pr||Math.abs(base(pr))!==1)return 'step';}
+      if(a.length!==c.length)return 'count';return null;}
+  }
+  return null;
+}
+function judge(){
+  if(!cur||cur.done)return;
+  clearTimeout(hintT);
+  const s=cur.s;
+  if(s.fmt==='read'){const n=want();if(played.length<n)return;const tail=played.slice(-n);
+    if(tail.map(e=>key(e.ps)).join(' ')===flat(qline(s).ph))win();
+    else hintT=setTimeout(()=>{if(cur&&!cur.done)miss(tr('res.retry'));},1700);return;}
+  if(s.fmt==='answer'&&played.length<callLen(s))return;
+  const f=rule(s);
+  if(!f){win();return;}
+  // let a phrase finish before saying anything
+  hintT=setTimeout(()=>{if(cur&&!cur.done)miss(tr('law.'+f));},s.fmt==='compose'?2600:1700);
+}
+
+/* ---------- the map of ideas ---------- */
+let lastTap=-9;
+const tall=()=>innerWidth/innerHeight<.8;
+const pos=g=>tall()?{x:14+(100-g.y)*.72,y:4+g.x*.9}:{x:g.x,y:g.y};
+function drawMap(){
+  ideasEl.querySelectorAll('.node').forEach(n=>n.remove());
+  const th=[];for(const g of GROUPS)for(const n of g.needs)th.push([G(n),g]);
+  $('#threads').innerHTML=th.map(([a,b])=>{const A=pos(a),B=pos(b);return `<path class="${awake(b)?'open':''}" d="M${A.x} ${A.y}L${B.x} ${B.y}" vector-effect="non-scaling-stroke"/>`;}).join('');
+  for(const g of GROUPS){
+    const n=btn('node'),q=pos(g);n.style.left=q.x+'%';n.style.top=q.y+'%';
+    n.innerHTML=`<div class="seal">${glyph(awake(g)?g.sign:'?')}</div><span>${done(g)?tr('g.'+g.id):''}</span>`;
+    n.classList.toggle('sleep',!awake(g));n.classList.toggle('done',done(g));
+    n.setAttribute('aria-pressed',String(sel===g.id));
+    n.onclick=()=>{try{Snd.init();}catch(e){}const again=sel===g.id&&now()-lastTap<.45;lastTap=now();sel=g.id;
+      if(again&&awake(g)){openGroup(g.id);return;}Snd.tick();Hap.go(5);drawMap();};
+    ideasEl.append(n);
+  }
+  const g=G(sel),info=$('#info');info.innerHTML='';
+  info.append(mk('h2','',done(g)?tr('g.'+g.id):'· · ·'));
+  if(!awake(g))info.append(mk('p','',tr('st.lock')));
+  else{info.append(mk('p','',done(g)?tr('sum.'+g.id):tr('st.unnamed')));
+    info.append(mk('p','',tr('st.count',{s:g.puzzles.filter(p=>solved.has(p.id)).length,n:g.puzzles.length})));}
+  const acts=mk('div','acts');
+  if(awake(g))acts.append(btn('primary',tr('open'),()=>openGroup(g.id)));
+  if(solved.size)acts.append(btn('',tr('notebook'),()=>bookPanel(true)));
+  info.append(acts);
+}
+
+/* ---------- a group and its puzzles ---------- */
+function openGroup(id){
+  curG=G(id);view='site';startT=now();
+  const i=curG.puzzles.findIndex(p=>!solved.has(p.id));
+  show();openPuzzle(i<0?0:i);
+}
+const pOpen=i=>i===0||solved.has(curG.puzzles[i-1].id);
+function openPuzzle(i){
+  if(!pOpen(i)){status(tr('say.locked'),'bad');return;}
+  try{Snd.init();}catch(e){}
+  const s=curG.puzzles[i];meet(s);
+  homeF=196*2**(s.home/12);homeIdx=s.h;
+  const q=qline(s);chScale=s.scale||(q&&q.ask==='tune'?q.ph.scale:'b')||'b';
+  const saved=store.inputs[s.id];   // input saved by an older version of this puzzle is dropped
+  cur={i,s,done:solved.has(s.id),inp:saved&&saved.fmt===s.fmt?saved:null};
+  played=[];held=null;clearTimeout(hintT);pedal=false;pedalOpen=false;kmod={n:1,bind:false};
+  Snd.drone(s.drone);
+  buildChimes();build();
+  say.clear();
+  if(!cur.done)status(tr('task.'+s.fmt),'',needsChords(s)?tr('task.chord'):'');else status(tr('res.solved'),'good');
+}
+function blank(s){return {fmt:s.fmt,...blank0(s)};}
+function blank0(s){
+  if(s.fmt==='write'||s.fmt==='ear')return {slots:Array(qline(s).toks.length).fill(null),caret:0,sel:-1};
+  if(s.fmt==='mend'){const t=qline(s).toks;return {slots:[...t],caret:0,sel:-1};}
+  if(s.fmt==='sort'||s.fmt==='match')return {tags:{}};
+  if(s.fmt==='shape')return {pick:-1};
+  return {};
+}
+function build(){
+  const {s}=cur;if(!cur.inp)cur.inp=blank(s);
+  slabEl.innerHTML='';slabEl.classList.toggle('dense',!!s.dense);
+  slabEl.append(headEl());
+  if(s.brief)slabEl.append(mk('div','brief',tr('brief.'+s.brief)));
+  if(s.fmt==='answer')buildAnswer();else if(s.fmt==='shape')buildShape();else if(s.fmt==='compose'){}else buildLines();
+  if(s.fmt==='match')buildRecs();
+  drawPlayed();buildInput();
+  const play=playsChimes(s)&&!cur.done;
+  chEl.style.display=play?'':'none';playedEl.style.display='none';
+  if(play&&needsChords(s)){const b=btn('ic pedalB');b.id='pedal';b.innerHTML=PEDAL+'<span>'+tr('together')+'</span>';b.onclick=togglePedal;inputEl.append(b);drawPedal();}
+}
+function headEl(){
+  const {s}=cur,head=mk('div','head');
+  head.append(mk('span',cur.done?'ok':'',cur.done?tr('fmt.'+s.fmt)+' · '+tr('res.solved'):tr('fmt.'+s.fmt)));
+  const d=mk('div','dots');
+  curG.puzzles.forEach((p,i)=>{const b=btn('dot',null,()=>openPuzzle(i));b.setAttribute('aria-label',String(i+1));
+    if(solved.has(p.id))b.classList.add('done');if(!pOpen(i))b.classList.add('sleep');if(cur.i===i)b.setAttribute('aria-current','true');d.append(b);});
+  head.append(d);return head;
+}
+function buildLines(){
+  const {s,inp,done}=cur;
+  s.lines.forEach((l,k)=>{
+    const o=lineParts(l),row=mk('div','line');
+    let marks;
+    if(o.ask==='marks'&&!done)marks=slotsHTML(inp.slots,inp.caret,inp.sel);
+    else if(o.hidden)marks='<span class="dots3">· · ·</span>';
+    else marks=marksHTML(o.m);
+    const yours=o.ask==='tune'&&!done,listen=(o.ask==='marks'&&!done)||o.hidden;
+    if(yours)row.classList.add('yours');if(listen)row.classList.add('listen');
+    if(o.ask==='tag'&&!done)row.classList.add('ask');
+    row.innerHTML=`${yours?CHIME_IC:s.fmt==='match'&&!done?'<span class="play"></span>':PLAY}<div class="marks">${marks}</div>`;
+    if(s.fmt==='sort'||s.fmt==='match'){
+      const tg=btn('mark');const val=o.ask==='tag'&&!done?inp.tags[k]:o.tag;
+      tg.innerHTML=val==='yes'?YES:val==='no'?NO:typeof val==='number'?NUM(val):'';
+      if(o.ask!=='tag'||done){tg.classList.add('given');tg.tabIndex=-1;}
+      else tg.onclick=e=>{e.stopPropagation();const v=inp.tags[k];
+        inp.tags[k]=s.fmt==='match'?(v===undefined?1:v>=s.recs.length?undefined:v+1):(v===undefined?'yes':v==='yes'?'no':undefined);
+        Snd.tick();Hap.go(5);keep();build();};
+      row.append(tg);
+    }
+    row.onclick=e=>{
+      if(o.ask==='marks'&&!done){const sl=e.target.closest('.slot');if(sl){setCaret(+sl.dataset.i);return;}
+        playLine(targetPh(s),{show:!o.listen});return;}
+      if(yours)return;
+      if(s.fmt==='match'&&!done)return;   // lines in Match aren't heard: the recordings are
+      playLine(o.ph,{row:o.hidden?null:row});
+    };
+    slabEl.append(row);
+  });
+}
+function buildRecs(){
+  const box=mk('div','recs');
+  cur.s.recs.forEach((r,i)=>{const b=btn('rec');b.innerHTML=`${PLAY}<span>${i+1}</span>`;b.onclick=()=>playLine(read(parse(r)),{show:false});box.append(b);});
+  slabEl.append(box);
+}
+function slotsHTML(slots,caret,selI){
+  let h='';for(let i=0;i<slots.length;i++){const t=slots[i];h+=`<span class="slot${i===caret?' caret':''}${i===selI?' sel':''}" data-i="${i}">${t?glyph(t,'mine',i):''}</span>`;}return h;
+}
+function buildAnswer(){
+  const {s}=cur;const row=mk('div','line listen');const ph=read(parse(s.call));
+  row.innerHTML=`<span class="who">${tr('who.call')}</span>${PLAY}<div class="marks">${marksHTML(s.call)}</div>`;
+  row.onclick=()=>playLine(ph,{row,far:true});slabEl.append(row);
+}
+function buildShape(){
+  const {s,inp,done}=cur;const row=mk('div','line listen');row.innerHTML=`${PLAY}<div class="marks">${marksHTML(s.song)}</div>`;
+  const ph=read(parse(s.song));row.onclick=()=>playLine(ph,{row});slabEl.append(row);
+  const box=mk('div','shapes');
+  s.shapes.forEach((sz,k)=>{const e=read(parse(sz)).flat();const pts=e.map((x,i)=>[i,x.ps[0]]);
+    const P=pts.map(([x,y])=>`${8+x*17} ${46-y*7}`).join(' L');
+    const t=btn('shape');t.innerHTML=`<svg viewBox="0 0 100 60"><path d="M${P}"/></svg>`;
+    t.setAttribute('aria-pressed',String(done?k===s.ans:inp.pick===k));
+    t.onclick=()=>{if(done)return;inp.pick=k;Snd.tick();Hap.go(5);keep();build();};box.append(t);});
+  slabEl.append(box);
+}
+
+/* ---------- input ---------- */
+const PEDAL='<svg viewBox="0 0 20 20"><path d="M4 6V14H16V6"/><path d="M8 6V11M12 6V11"/></svg>';
+const DEL='<svg viewBox="0 0 20 20"><path d="M7 5H17V15H7L3 10Z"/><path d="M10 8L14 12M14 8L10 12"/></svg>';
+const STROKE='<svg viewBox="0 0 20 20"><path d="M10 3V17M6 10H14"/></svg>';
+const BIND='<svg viewBox="0 0 20 20"><path d="M6 4V14M14 4V14M3 16H17"/></svg>';
+function buildInput(){
+  inputEl.innerHTML='';const {s,done}=cur;
+  if(done){
+    const nx=curG.puzzles.findIndex((p,i)=>i>cur.i&&!solved.has(p.id)),left=curG.puzzles.findIndex(p=>!solved.has(p.id));
+    const to=nx>=0?nx:left;
+    inputEl.append(to>=0?btn('primary',tr('nextP'),()=>openPuzzle(to)):btn('primary',tr('toMap'),toMap));return;}
+  if(playsChimes(s))return;
+  const r1=mk('div','krow'),r2=mk('div','krow');
+  if(['write','ear','mend'].includes(s.fmt)){
+    const m=new Set(store.met);
+    for(const [k,t] of [['u','u1'],['d','d1'],['s','s'],['r','r'],['|','|'],['e','e'],['m','m'],['L','Lb'],['L','Ld']])
+      if(m.has(k)){const sh=shifted(t),b=btn('key');b.dataset.t=t;b.innerHTML=glyph(sh);b.onclick=()=>type(sh);r1.append(b);}
+    if(m.has('stroke')){const b=btn('ic mod');b.innerHTML=modIcon('stroke');b.setAttribute('aria-label',tr('stroke'));b.title=tr('stroke');
+      b.setAttribute('aria-pressed',String(kmod.n>1));b.onclick=()=>{kmod.n=kmod.n%3+1;Snd.tick();Hap.go(5);buildInput();};r2.append(b);}
+    if(m.has('bind')){const b=btn('ic mod');b.innerHTML=modIcon('bind');b.setAttribute('aria-label',tr('bind'));b.title=tr('bind');
+      b.setAttribute('aria-pressed',String(kmod.bind));b.onclick=()=>{kmod.bind=!kmod.bind;Snd.tick();Hap.go(5);buildInput();};r2.append(b);}
+    r2.append(icon(DEL,tr('del'),del));
+  }
+  r2.append(btn('',tr('check'),check));
+  if(r1.children.length)inputEl.append(r1);inputEl.append(r2);
+}
+/* like Shift on a phone: the modifier changes the keys, the next mark you type takes it, then it lets go */
+let kmod={n:1,bind:false};
+function shifted(t){if(/^(\||e|m|L.)$/.test(t))return t;let b=t;if((t[0]==='u'||t[0]==='d')&&kmod.n>1)b=t[0]+kmod.n;return (kmod.bind?'+':'')+b;}
+function stemSVG(x,n,foot){let d=`<path d="M${x} 5V17"/><rect x="${x}" y="2.5" width="3" height="3" fill="none"/>`;for(let j=1;j<n;j++)d+=`<path d="M${x-2.5} ${9+j*3}H${x+2.5}"/>`;if(foot)d+=`<path d="M${x-6} 18.5H${x}"/>`;return d;}
+function modIcon(kind){
+  const a=kind==='stroke'?stemSVG(9,kmod.n,false):stemSVG(9,1,kmod.bind),b=kind==='stroke'?stemSVG(33,kmod.n%3+1,false):stemSVG(33,1,!kmod.bind);
+  return `<svg viewBox="0 0 42 20" style="width:42px">${a}<path d="M16 11H25M22 8L25 11L22 14"/>${b}</svg>`;
+}
+function type(t){const inp=cur.inp;Snd.tick();Hap.go(5);if(t[0]==='+'&&inp.caret===0)t=t.slice(1);
+  inp.slots[inp.caret]=t;inp.sel=inp.caret;if(inp.caret<inp.slots.length-1)inp.caret++;kmod={n:1,bind:false};keep();rebuild();buildInput();}
+function setCaret(i){const inp=cur.inp;inp.caret=i;inp.sel=inp.slots[i]?i:-1;Snd.tick();rebuild();}
+function modify(kind){
+  const inp=cur.inp,i=inp.sel;let t=inp.slots[i];if(!t||/^(\||e|m|L.)$/.test(t))return;
+  const bound=t[0]==='+';let b=bound?t.slice(1):t;
+  if(kind==='stroke'){if(b[0]!=='u'&&b[0]!=='d')return;b=b[0]+((+b[1]||1)%3+1);t=(bound?'+':'')+b;}
+  if(kind==='bind'){if(i===0)return;t=bound?b:'+'+b;}
+  inp.slots[i]=t;Snd.tick();Hap.go(5);keep();rebuild();
+}
+function del(){const inp=cur.inp;Snd.tick();let i=inp.sel>=0&&inp.slots[inp.sel]?inp.sel:inp.caret;if(!inp.slots[i]&&i>0)i--;inp.slots[i]=null;inp.caret=i;inp.sel=-1;keep();rebuild();}
+function rebuild(){const {s}=cur;slabEl.innerHTML='';slabEl.append(headEl());if(s.brief)slabEl.append(mk('div','brief',tr('brief.'+s.brief)));buildLines();}
+const keep=()=>{store.inputs[cur.s.id]=cur.inp;save();};
+
+/* a solve: a ring of light and sparks from the stone, and the chimes run up home's bright chord.
+   Discovering a group: two rings, more sparks, and the chord rings out together at the top. */
+let burstT=-99,burstBig=0,burstXY=[0,0];
+function burst(big){
+  const r=slabEl.getBoundingClientRect();burstXY=[r.left+r.width/2,r.top+r.height/2];burstT=now();burstBig=big?1:0;
+  const st=$('#status');st.classList.remove('pop');void st.offsetWidth;st.classList.add('pop');
+  const ac=Snd.ac;if(!ac)return;let t=ac.currentTime+.05;
+  const run=big?[0,2,4,7,9,11,14]:[0,2,4,7];
+  run.forEach((d,i)=>{Snd.note(d,t+i*(big?.09:.075),.045,Snd.near,chScale);waveVoice(d,t+i*.08);});
+  if(big)[7,9,11].forEach(d=>Snd.note(d,t+run.length*.09+.25,.035,Snd.far,chScale));
+}
+/* ---------- checking ---------- */
+function win(){
+  const s=cur.s;clearTimeout(hintT);
+  const big=s===curG.puzzles[curG.puzzles.length-1]||curG.puzzles.every(p=>p===s||solved.has(p.id));
+  burst(big);solved.add(s.id);delete store.inputs[s.id];save();cur.done=true;glowT=now();Hap.go([8,50,8]);
+  const tail=s.call?played.slice(-callLen(s)):played.slice(-10);
+  build();
+  const q=s.lines?qline(s):null;
+  if(s.fmt==='answer')setTimeout(()=>playEvents([...evsOf(read(parse(s.call))),{gap:true},...tail.map(e=>({ps:e.ps}))],{far:true,show:false}),1600);
+  if(s.fmt==='compose')setTimeout(()=>playEvents(tail.map(e=>({ps:e.ps})),{far:true,show:false}),1600);
+  if(done(curG)){
+    const more=GROUPS.filter(g=>g.needs.includes(curG.id)&&awake(g)&&!done(g)).length;
+    const all=GROUPS.every(done);
+    status(tr('res.found',{name:tr('g.'+curG.id)}),'good',tr('sum.'+curG.id)+' '+(all?tr('res.all'):more?tr('res.opens',{list:more===1?tr('one'):tr('many',{n:more})}):''));
+  }else status(tr('res.solved'),'good');
+}
+function miss(msg){missT=now();Hap.go(16);status(msg,'bad');playedEl.classList.add('bad');setTimeout(()=>playedEl.classList.remove('bad'),1200);}
+function check(){
+  const {s,inp}=cur;if(cur.done)return;
+  if(['write','ear','mend'].includes(s.fmt)){const ph=inp.slots.every(Boolean)?read(inp.slots):null;
+    if(sameT(ph,targetPh(s)))win();else{miss(tr(ph?'res.write':'res.retry'));if(ph)playLine(ph,{show:false,row:[...slabEl.querySelectorAll('.line')].find(r=>r.querySelector('.slot'))});}return;}
+  if(s.fmt==='sort'||s.fmt==='match'){const ok=s.lines.every((l,k)=>{const o=lineParts(l);return o.ask!=='tag'||inp.tags[k]===o.tag;});
+    if(ok)win();else miss(tr(s.fmt==='match'?'res.match':'res.sort'));return;}
+  if(s.fmt==='shape'){if(inp.pick===s.ans)win();else miss(tr('res.pick'));return;}
+}
+
+/* ---------- notebook ---------- */
+function drawBook(){
+  const list=$('#bookList');list.innerHTML='';
+  for(const g of GROUPS){const sol=g.puzzles.filter(p=>solved.has(p.id));if(!sol.length)continue;
+    list.append(mk('h3','',done(g)?tr('g.'+g.id):'· · ·'));if(done(g))list.append(mk('p','sum',tr('sum.'+g.id)));
+    for(const p of sol){const ls=p.lines?p.lines.map(lineParts).map(o=>o.mend?lineParts(p.right):o):p.song?[lineParts(p.song)]:p.call?[lineParts(p.call)]:[];
+      for(const o of ls){const row=mk('div','line');row.innerHTML=`${PLAY}<div class="marks">${marksHTML(o.m)}</div>`;
+        row.onclick=()=>{const c0=cur;cur=cur||{s:{sc:3}};playLine(o.ph,{row,show:false});cur=c0;};list.append(row);}}}
+}
+
+/* ---------- views ---------- */
+function show(){
+  mapEl.classList.toggle('on',began&&view==='map');siteEl.classList.toggle('on',began&&view==='site');
+  $('#mapB').hidden=view!=='site';
+  if(view==='map'){drawMap();say(tr('say.map'));Snd.drone(0);}
+}
+function toMap(){view='map';startT=now();cur=null;played=[];clearTimeout(hintT);show();}
+$('#mapB').onclick=toMap;
+const bookPanel=Calmwell.panel(null,$('#book'),v=>{if(v)drawBook();});
+Calmwell.menu($('#cog'),{app:'neumes',hap:Hap});
+Calmwell.panel($('#howB'),$('#how'));
+Calmwell.homeTitle($('#brand'));
+const showStats=()=>{$('#stats').textContent=solved.size?tr.n('stats',solved.size):'';};
+showStats();
+tr.on(()=>{showStats();if(view==='map')drawMap();else if(cur){build();status(cur.done?tr('res.solved'):tr('task.'+cur.s.fmt),cur.done?'good':'');}});
+$('#go').onclick=()=>{try{Snd.init();}catch(e){console.warn(e);}began=true;startT=now();intro.classList.add('gone');hud.classList.add('on');show();};
+addEventListener('resize',()=>{if(began&&view==='map')drawMap();});
+
+function frame(){
+  const t=now(),shown=!began?.55:still?1:.55+.45*Math.min((t-startT)/2,1);
+  const r=e=>{if(!e)return[0,0,0,0];const b=e.getBoundingClientRect();return[b.left,b.top,b.width,b.height];};
+  const site=began&&view==='site';
+  if(Snd.ac){const ct=Snd.ac.currentTime;
+    for(let j=lights.length-1;j>=0;j--){const L=lights[j];
+      if(L.ring){if(ct>=L.a&&!L.fired){L.fired=true;ringVis(L.el);}if(L.fired)lights.splice(j,1);continue;}
+      const on=ct>=L.a&&ct<L.b;L.el.classList.toggle('on',on);if(ct>=L.b)lights.splice(j,1);}}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);gl.useProgram(SC.p);
+  gl.uniform2f(SC.u.sres,sw,sh);gl.uniform2f(SC.u.view,W,H);gl.uniform1f(SC.u.D,D);
+  gl.uniform1f(SC.u.time,still?12:t);gl.uniform1f(SC.u.clk,t);gl.uniform1f(SC.u.shown,shown);
+  gl.uniform1f(SC.u.mode,site?1:0);gl.uniform1f(SC.u.glowT,still?-99:glowT);gl.uniform1f(SC.u.missT,still?-99:missT);
+  gl.uniform4fv(SC.u.slab,site?r(slabEl):[0,0,0,0]);gl.uniform4fv(SC.u.wave,site?r(waveEl):[0,0,0,0]);gl.uniform4fv(SC.u.V,VU);gl.uniform4f(SC.u.B,burstXY[0],burstXY[1],still?-99:burstT,burstBig);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform2f(CP.u.res,cv.width,cv.height);gl.uniform2f(CP.u.sres,sw,sh);gl.uniform1f(CP.u.px,px);gl.uniform1f(CP.u.D,D);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  requestAnimationFrame(frame);
+}
+resize();addEventListener('resize',resize);requestAnimationFrame(frame);
+window.__neumes={GROUPS,read,parse,flat,cur:()=>cur,played:()=>played};
+})();
+
+</script>
+</body>
+</html>
