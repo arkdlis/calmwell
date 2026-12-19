@@ -942,23 +942,72 @@ vec3 m16(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   pic=mix(pic,vec3(.62,.6,.55),step(.97,hash(si))*step(length(fract(sg)-.5-.2*(hash(si+1.)-.5)),.09));
   return mix(col,pic,step(bay+.001,edge));
 }
-/* 17 Hearth: three rings of an arch over a mirror floor, a small fire in flat dithered steps and its reflection */
+/* 17 Hearth: the arch room in miniature: three glowing rings over a mirror floor, a fire of three flames on two logs, two candles, the reflections, a few sparks */
+float fl17(vec2 q,float t,float H,float W,float s){        // one sheet of flame: q is the offset from its base, y up
+  if(q.y<0.)return 0.;
+  float k=q.y/H;if(k>1.6)return 0.;
+  float sw=.05*sin(t*2.1+s+q.y*5.)+.05*(noise(vec2(q.y*3.-t*1.7,s))-.5);
+  float kk=k/(.55+.9*noise(vec2(q.x*4.5+s,t*1.3+s)));    // the tongues: each column has its own height
+  float w=W*pow(max(1.-kk,0.),.65)*(.75+.25*smoothstep(0.,.12,k));
+  return max(1.-abs(q.x-sw)/max(w,.001),0.)*sqrt(max(1.-kk,0.));
+}
+vec3 r17(float l){l=clamp(l,0.,1.);vec3 c=l<.5?mix(NIGHT,EMBER,l*2.):mix(EMBER,GLOW,(l-.5)*2.);return mix(c,WGOLD,smoothstep(.88,1.,l));}
 vec3 m17(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
-  u.y=-u.y;float fy=-.22,dy=abs(u.y-fy);
-  vec2 c=vec2(0.,fy);float d=length(vec2(u.x,max(u.y-fy,0.)));
-  vec3 o=col;
-  float ring=0.;for(int i=0;i<3;i++)ring=max(ring,exp(-pow((d-(.62-.09*float(i)))/(e*1.6),2.)));
-  o+=EMBER*.9*step(bay+.001,ring*.9)*step(-.5,u.y)*(u.y>fy||u.y>fy-.3?1.:0.);
-  float up=u.y>fy?1.:0.,f=dy/.46;
-  float n=noise(vec2(u.x*9.,dy*5.-t*2.6*up+t*2.6*(1.-up)))*.5+noise(vec2(u.x*18.+4.,dy*10.-t*4.))*.2;
-  float w=.22*pow(max(1.-f,0.),.55)+.02-.07*n;
-  float v=(1.-f)*(1.-abs(u.x)/max(w,.001))*mix(.55,1.,up)*step(abs(u.x),w)*step(f,1.)*step(dy,.46);
-  v*=mix(.55*(1.-smoothstep(0.,.3,dy)),1.,up);
-  float lv=floor(clamp(v*1.4,0.,1.)*6.+bay)/6.;
-  vec3 pic=mix(mix(EMBER,GLOW,smoothstep(.2,.7,lv)),WGOLD,smoothstep(.75,1.,lv));
-  o=mix(o,pic,step(bay+.001,v*1.4)*step(.01,v));
-  o+=GLOW*.16*exp(-(u.x*u.x+dy*dy*1.5)/.09)*step(bay+.001,.8);
-  return o;
+  vec2 fr=u/vec2(1.5,1.08);
+  float edge=1.-smoothstep(.72,1.04,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25));
+  if(edge<=0.)return col;
+  vec2 p=vec2(u.x,-u.y);p.y-=.05;                          // y up
+  const float Y0=-.3;                                      // the floor's far edge, where the logs and the arch stand
+  float flick=1.+.07*sin(t*3.1)+.05*sin(t*5.3+1.);
+  vec2 fb=vec2(0.,Y0+.09);                                 // the base of the flames
+  float down=p.y<Y0?1.:0.;
+  /* the picture is built for the point itself and for its mirror image in the floor */
+  float v=0.,wallG=0.,ringV=0.,fireV=0.,refl=1.;
+  vec2 pm=p;
+  if(down>.5){pm=vec2(p.x+.012*sin(p.y*70.+t*2.),2.*Y0-p.y);refl=.5*exp((p.y-Y0)*2.4);}
+  vec2 q=pm-fb;
+  fireV=max(fl17(q,t,.5,.3,0.)*1.15,fl17(q*vec2(.8,1.),t*.9+1.,.42,.38,3.)*.6);
+  fireV=max(fireV,fl17(q-vec2(.15,0.),t*1.1,.3,.12,7.));
+  fireV=max(fireV,fl17(q+vec2(.17,0.),t*.95+2.,.26,.11,11.)*.9);
+  float g=exp(-dot((pm-vec2(0.,Y0+.28))*vec2(.85,1.),(pm-vec2(0.,Y0+.28))*vec2(.85,1.))*1.7)*.5*flick;
+  float da=length(vec2(pm.x,max(pm.y-Y0,0.)));
+  for(int i=0;i<3;i++)ringV=max(ringV,exp(-pow((da-(.95-.15*float(i)))/(e*1.5),2.)));
+  ringV*=step(Y0,pm.y)*(.55+1.1*g);
+  v=.03+g*(down>.5?.3:.42);
+  v=max(v,ringV*.95*refl);
+  vec3 pic=r17(floor(clamp(v,0.,1.)*9.+bay)/9.);
+  float fv=fireV*1.05*refl;
+  pic=mix(pic,r17(floor(clamp(.22+fv,0.,1.)*8.+bay)/8.),step(bay+.001,fv+.01)*step(.02,fireV));
+  /* the logs: a long one in front and a shorter one crossing behind, lit from above by the flames */
+  float dA=length(vec2(max(abs(p.x)-.36,0.),p.y-(Y0+.05)))-.065;
+  float dB=length(vec2(max(abs(p.x+.04)-.2,0.),p.y-(Y0+.145)))-.05;
+  float lg=min(dA,dB);
+  if(lg<0.&&down<.5){
+    float top=smoothstep(-.06,.04,p.y-(Y0+.05));
+    float lv=.05+.1*noise(p*vec2(26.,70.))+.34*g*(.3+.7*top)+.3*exp(-pow((min(dA,dB))/.012,2.))*top+.1*step(dB,dA)*0.;
+    if(dB<dA&&dA>0.)lv-=.04;
+    pic=r17(floor(clamp(lv,0.,1.)*9.+bay)/9.);
+  }
+  float coal=exp(-pow((p.y-(Y0+.012))/.022,2.))*step(abs(p.x),.3)*(.6+.4*noise(vec2(p.x*20.,t*1.5)));
+  pic=mix(pic,r17(.55+.3*coal),step(bay+.001,coal*.9)*step(0.,dA)*(1.-down));
+  /* two candles on the floor, in front, each mirrored about its own foot */
+  for(int i=0;i<2;i++){
+    float cx=i==0?-.74:.82,yb=Y0-.14;vec2 c=vec2(p.x-cx,p.y);float cr=1.;
+    if(p.y<yb){c.y=2.*yb-p.y;c.x+=.01*sin(p.y*80.+t*2.);cr=.45*exp((p.y-yb)*5.);}
+    float body=step(abs(c.x),.03)*step(yb,c.y)*step(c.y,yb+.15);
+    pic=mix(pic,r17((.22+.2*step(c.x,0.)+.1*g)*cr+.06),body);
+    float cf=fl17(c-vec2(0.,yb+.15),t*1.4+float(i)*3.,.11,.032,float(i)*5.+1.)*cr;
+    pic=mix(pic,r17(.55+.45*cf),step(bay+.001,cf)*step(.02,cf));
+    pic+=GLOW*.16*exp(-dot(c-vec2(0.,yb+.17),c-vec2(0.,yb+.17))/.01)*cr*step(bay+.001,.8);
+  }
+  /* sparks */
+  for(int i=0;i<6;i++){
+    float h=hash(vec2(float(i),3.7)),ph=fract(t*(.12+.05*h)+h*5.);
+    vec2 sp=vec2((h-.5)*.4+.07*sin(t*1.3+h*20.+ph*5.),Y0+.2+ph*.75);
+    pic=mix(pic,GLOW,step(length(p-sp),e*1.2)*(1.-ph)*step(bay+.001,1.-ph));
+  }
+  pic+=GLOW*.08*exp(-pow(length(p-fb-vec2(0.,.1))/.4,2.))*step(bay+.001,.7);
+  return mix(col,pic,step(bay+.001,edge));
 }
 vec3 motif(float id,vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   if(id<.5)return m0(u,e,t,F,col,bay,dc);if(id<1.5)return m1(u,e,t,F,col,bay,dc);if(id<2.5)return m2(u,e,t,F,col,bay,dc);
