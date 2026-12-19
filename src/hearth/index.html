@@ -815,14 +815,14 @@ catch(e){console.error(e);nogl();return;}
 /* ---------- layout: the same room, proportioned for the screen it is on ---------- */
 let W,H,D,px,sw,sh,R=null;                     // R: everything that depends on the size
 const CAMZ=3.7;
-/* the places. eye: camera height; z: where the things lie; hy: how high each rests, in its own size; hr: how the sprig-like one lies;
+/* the places. eye: camera height; z: where the things lie; at: where each of the five lies, as [x (screen-wide room, 1.12 = the edge of the hearth), depth, tilt, bob] or 0 for none; hy: how high each rests, in its own size; hr: how the sprig-like one lies;
    mz: depths the water looks for reflections at; top: how high sparks may climb */
 const PLACES=[
-  {id:'stone',eye:1.28,z:.47,hy:[.40,.62,.58,.34,.74],hr:1.25,mz:[0,0,0,0,0,0],top:.7,note:246.94},
-  {id:'arch',eye:1.28,z:.47,hy:[.37,.74,.66,.30,.80],hr:1.25,mz:[0,0,0,0,0,0],top:.7,note:293.66},
-  {id:'shore',eye:.72,z:.74,hy:[.26,.58,.46,.22,.50],hr:1.35,mz:[-.12,-.58,-1.2,-13,-15,-16],top:2.4,note:369.99},
-  {id:'rain',eye:.72,z:.74,hy:[.34,.58,.56,.30,.76],hr:1.3,mz:[.10,-.12,-.58,-4.4,-5.9,-3.1],top:.5,note:196},
-  {id:'woods',eye:.80,z:.70,hy:[.34,.72,.30,.40,.80],hr:1.2,mz:[-.12,-.58,-1.0,-2.6,-3.4,-5.1],top:2.4,note:440}];
+  {id:'stone',at:[[-.52,.36,-.09],[.18,.72,.4],[.72,.55,.14],[-1,.52,0],[1.08,.34,0]],eye:1.28,z:.47,hy:[.40,.62,.58,.34,.74],hr:1.25,mz:[0,0,0,0,0,0],top:.7,note:246.94},
+  {id:'arch',at:[[-.42,.58,.15],[.30,.42,.3],0,[-1.12,.70,0],[-.02,.92,0]],eye:1.28,z:.47,hy:[.37,.74,.66,.30,.80],hr:1.25,mz:[0,0,0,0,0,0],top:.7,note:293.66},
+  {id:'shore',at:[[-.5,.68,.07],[.78,.46,-.3],[.28,.98,0,1],[-1,.95,0,1],[1.12,.36,0]],eye:.72,z:.74,hy:[.26,.58,.46,.22,.50],hr:1.35,mz:[-.12,-.58,-1.2,-13,-15,-16],top:2.4,note:369.99},
+  {id:'rain',at:[[-.62,.42,-.08],[.10,.95,.3],[.98,.62,.55],[-1.15,.92,0,.5],[.72,.38,0]],eye:.72,z:.74,hy:[.34,.58,.56,.30,.76],hr:1.3,mz:[.10,-.12,-.58,-4.4,-5.9,-3.1],top:.5,note:196},
+  {id:'woods',at:[[-.78,.48,.06],[-.15,.80,.5],[.50,.60,.28],[-1.18,.78,0],[1.08,.52,0]],eye:.80,z:.70,hy:[.34,.72,.30,.40,.80],hr:1.2,mz:[-.12,-.58,-1.0,-2.6,-3.4,-5.1],top:2.4,note:440}];
 store.view=clamp(store.view|0,0,PLACES.length-1);
 const place=()=>PLACES[store.view],NOLAMPS=[[0,-9,0],[0,-9,0],[0,-9,0]],lamps=()=>store.view<3;   // the rain and the woods have only the fire
 function layout(){
@@ -1027,8 +1027,11 @@ const KIND=[                                   // size in world units, seconds t
 let small=1;const K1=k=>KIND[k].s*small;
 const ORDER=[3,1,0,2,4];                       // left to right on the slab
 const things=KIND.map((k,i)=>({k:i,x:0,y:0,z:.5,vx:0,vy:0,r:0,vr:0,state:'rest',burn:0,lit:0,heat:0,a:1,wait:0,sung:false}));
-function homes(){small=clamp(R.vw/2.6,.8,1);const span=Math.min(R.vw*(store.view>1?.325:.35),1.12);
-  ORDER.forEach((k,i)=>{const t=things[k];t.hx=(i-2)/2*span;t.hz=place().z+(i%2?.10:0);t.hy=K1(k)*place().hy[k];t.hr=k===3?place().hr:0;
+function homes(){small=clamp(R.vw/2.6,.8,1);const span=Math.min(R.vw*(store.view>1?.325:.35),1.12)/1.12;
+  things.forEach((t,k)=>{const a=place().at[k];t.off=!a;
+    if(!a){if(t.state==='rest'||t.state==='gone'){Object.assign(t,{state:'gone',wait:1e9,a:0,lit:0,burn:0});}return;}
+    t.hx=a[0]*span;t.hz=a[1];t.hy=K1(k)*place().hy[k];t.hr=a[2]+(k===3?place().hr:0);t.bob=a[3]||0;
+    if(t.state==='gone'&&t.wait>1e8){t.state='rest';t.a=0;t.wait=0;}
     if(t.state==='rest'||t.state==='gone'){t.x=t.hx;t.y=t.hy;t.z=t.hz;t.r=t.hr;}});}
 let held=null,energy=.8,fuel=.0,salt=0,blow=0,coalGlow=1,gustNow=[0,0],toWorldCache=[0,0];
 const pileY=x=>.50-.22*Math.pow(Math.abs(x)/R.ow,1.5);
@@ -1036,7 +1039,7 @@ const inOpening=(x,y)=>Math.abs(x)<R.ow*.97&&y>-.02&&y<R.oh*1.02;
 function stepThings(dt,t){
   let n=0;air.srcs.fill(0);
   for(const o of things){const K=KIND[o.k],pan=o.x/R.ow;
-    if(o.state==='rest'){o.x+=(o.hx-o.x)*Math.min(1,dt*7);o.y+=(o.hy-o.y)*Math.min(1,dt*9);o.z+=(o.hz-o.z)*Math.min(1,dt*7);o.r+=(o.hr-o.r)*Math.min(1,dt*7);o.a=Math.min(1,o.a+dt*.6);}
+    if(o.state==='rest'){const bs=o.bob*Math.sin(t*.9+o.k*2);o.x+=(o.hx-o.x)*Math.min(1,dt*7);o.y+=(o.hy+bs*.012-o.y)*Math.min(1,dt*9);o.z+=(o.hz-o.z)*Math.min(1,dt*7);o.r+=(o.hr+bs*.05-o.r)*Math.min(1,dt*7);o.a=Math.min(1,o.a+dt*.6);}
     else if(o.state==='held'){
       const over=Math.abs(o.x)<R.ow*1.05&&o.y<R.oh*1.1&&o.y>-.1,z=over?.02:.42;o.z+=(z-o.z)*Math.min(1,dt*6);
       const w=toWorld(o.sx,o.sy,o.z),nx=w[0],ny=w[1];o.vx=mix(o.vx,(nx-o.x)/Math.max(dt,.004),.35);o.vy=mix(o.vy,(ny-o.y)/Math.max(dt,.004),.35);
@@ -1051,7 +1054,7 @@ function stepThings(dt,t){
       const y=pileY(o.x)+K1(o.k)*.42;if(o.y<y&&o.vy<0){o.y=y;o.state='burn';o.vx=o.vy=0;o.vr=0;const w=[1,.5,.12,.2,.5][o.k];
         Snd.thud(pan,.05+.15*w);Hap.go(o.k===0?18:8);burst(o.x,o.y-.06,Math.round(6+26*w),.65+.4*w);blow=Math.max(blow,.25*w);if(!o.lit)light(o);}
     }else if(o.state==='burn'){o.y-=dt*.10*K1(o.k)*(6/K.burn);if(o.z>-.2)o.z=-.2001;}
-    else if(o.state==='gone'){o.wait-=dt;if(o.wait<=0){Object.assign(o,{state:'rest',x:o.hx,y:o.hy,z:o.hz,r:o.hr,a:0,burn:0,lit:0,heat:0,sung:false,vx:0,vy:0,vr:0});}}
+    else if(o.state==='gone'){o.wait=o.off?1e9:o.wait-dt;if(o.wait<=0){Object.assign(o,{state:'rest',x:o.hx,y:o.hy,z:o.hz,r:o.hr,a:0,burn:0,lit:0,heat:0,sung:false,vx:0,vy:0,vr:0});}}
     if(o.lit){
       o.lit=Math.min(1,o.lit+dt*1.3);o.burn+=dt/K.burn;const b=o.burn,str=K.f*Math.min(1,o.lit*1.2)*Math.min(1,(1-b)*4+.15);
       const s=toScreen(o.x,o.y,o.z),w=toWorld(s[0],s[1],FZ);air.srcs.set([w[0],w[1]+K1(o.k)*.12,K.r*(1-.35*b),Math.max(str,0)],n*4);air.tint[n]=o.k===4?1:salt;n++;

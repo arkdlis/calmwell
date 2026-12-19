@@ -100,6 +100,8 @@ Arek's brief: a relaxing endless hearth, as pretty and rich as possible, in the 
 - After 7 s without input the bar and cursor fade. The screen stays awake where the browser allows it.
 - No reduced-motion variant.
 
+- **Where things lie:** each place sets its own spot, depth and tilt for the five things, so they look left there rather than shelved in a row: a log by the fire's flank, a leaf or feather on the water, the paper boat and feather bobbing gently, the mushroom growing from the moss. Arch has no folded sheet. Dragging, burning and the return after burning are unchanged. Spots are `at` in `PLACES`.
+
 ## Sound
 - Bed: one noise loop read at three rates (rumble, flutter, breath), following the fire's strength.
 - Crackles rendered once into twenty buffers, one snap each, played dry; larger snaps throw visible sparks.
