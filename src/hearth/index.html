@@ -90,6 +90,7 @@ mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 
 /* ---------- 1. bake: the room ---------- */
 const FS_BAKE=`
+uniform int Z;                            // never set, so 0: loop bounds the compiler can't unroll (slow compiles on Windows)
 uniform vec2 sres;uniform vec4 rect;      // rect: left, bottom, width, height of the view at z = 0
 uniform vec4 G;                           // half width of the opening, its height, underside of the mantel, camera z
 uniform float eye;uniform vec3 cand[3];
@@ -157,22 +158,22 @@ vec2 map(vec3 p){
    if(p.z<-6.){float k=box(q-vec3(0,1.2,0),vec3(1.75-.22*q.y,1.75,.7),.4)-n*.5;k=max(k,-(length((q.xy-vec2(.35,.35))*vec2(1.,.62))-.82));
     q=p-deep(-.76,-15.);k=min(k,lobe(q,vec3(0,.2,0),vec3(.75,2.2,.8))-n*.4);q=p-deep(-.27,-16.);k=min(k,lobe(q,vec3(0,0,0),vec3(.8,.75,.8))-n*.4);d=U(d,vec2(k*.7,13.));}
    else d.x=min(d.x,p.z+6.2);}
-  for(int i=0;i<6;i++){float f=float(i);vec3 c=vec3((hash(vec2(f,3.))*2.-1.)*OW*1.25,.0,-.95-.5*hash(vec2(f,8.)));float w=.06+.07*hash(vec2(f,5.));d=U(d,vec2(lobe(p,c,vec3(w*1.5,w,w))*.8,13.));}
+  for(int i=0;i<6+Z;i++){float f=float(i);vec3 c=vec3((hash(vec2(f,3.))*2.-1.)*OW*1.25,.0,-.95-.5*hash(vec2(f,8.)));float w=.06+.07*hash(vec2(f,5.));d=U(d,vec2(lobe(p,c,vec3(w*1.5,w,w))*.8,13.));}
 #elif PLACE==3
   {vec3 q=vec3(abs(p.x)-OW*1.0,p.y,p.z+.36);float n=(noise3(p*5.)-.5)*.05;float s=sign(p.x)*.01;                    // two stones and a third laid over them
    q.x+=q.y*.045+s;float k=box(q-vec3(0,.6,0),vec3(.135-.02*q.y,.72,.25),.05)-n;
    vec3 c=p-vec3(0,1.40,-.32);c.xy=rot(.018)*c.xy;k=min(k,box(c,vec3(OW*1.0+.27-.25*abs(c.y),.125-.02*abs(c.x),.46),.06)-n);d=U(d,vec2(k*.85,13.));
-   for(int i=0;i<4;i++){float f=float(i);vec3 b=deep(i==0?-.86:i==1?.80:i==2?-.66:.97,i==0?-4.5:i==1?-6.:i==2?-9.:-3.2);float h=.95+.5*hash(vec2(f,2.));
+   for(int i=0;i<4+Z;i++){float f=float(i);vec3 b=deep(i==0?-.86:i==1?.80:i==2?-.66:.97,i==0?-4.5:i==1?-6.:i==2?-9.:-3.2);float h=.95+.5*hash(vec2(f,2.));
     d=U(d,vec2((box(p-b-vec3(0,h*.5,0),vec3(.24-.05*p.y,h*.6,.16),.07)-n)*.8,13.));}
   }
 #else
-  for(int i=0;i<11;i++){vec3 b=deep(TR[i].x,TR[i].y),q=p-b;float l=length(q.xz);if(l>1.2){d=U(d,vec2(l-.8,14.));continue;}
+  for(int i=0;i<11+Z;i++){vec3 b=deep(TR[i].x,TR[i].y),q=p-b;float l=length(q.xz);if(l>1.2){d=U(d,vec2(l-.8,14.));continue;}
     q.x-=q.y*(hash(vec2(float(i),6.))-.5)*.10;float an=atan(q.x,q.z),R=TR[i].z*(1.+.55*exp(-q.y*3.2)*(1.+.35*sin(an*5.+float(i)))-.03*q.y);
     d=U(d,vec2((length(q.xz)-R-.012*noise(vec2(an*5.,q.y*2.)))*.7,14.));}
-  for(int i=0;i<9;i++){float f=float(i),an=f*.698+.3;vec3 c=vec3(sin(an)*OW*1.02,.02,-.33+cos(an)*.62);float w=.075+.03*hash(vec2(f,5.));d=U(d,vec2(lobe(p,c,vec3(w*1.4,w,w))*.8,13.));}
+  for(int i=0;i<9+Z;i++){float f=float(i),an=f*.698+.3;vec3 c=vec3(sin(an)*OW*1.02,.02,-.33+cos(an)*.62);float w=.075+.03*hash(vec2(f,5.));d=U(d,vec2(lobe(p,c,vec3(w*1.4,w,w))*.8,13.));}
 #endif
 #if PLACE==2
-  for(int i=0;i<3;i++){vec3 c=p-cand[i]+vec3(0,.012,0);d=U(d,vec2(max(length(c)-.062,c.y)*.9,9.));}             // three small lamps afloat
+  for(int i=0;i<3+Z;i++){vec3 c=p-cand[i]+vec3(0,.012,0);d=U(d,vec2(max(length(c)-.062,c.y)*.9,9.));}             // three small lamps afloat
 #endif
   if(!noFloor)d=U(d,vec2(p.y,3.));
   return d;}
@@ -185,7 +186,7 @@ vec2 map(vec3 p){
   d=U(d,vec2(p.y,3.));
   if(p.z<.05&&p.y<.4&&abs(p.x)<OW)d=U(d,vec2((p.y+.014-bedH(p.xz))*.6,6.));
   if(p.y<.8&&p.z<.2)d=U(d,vec2(logs(p)*.7,5.));
-  for(int i=0;i<3;i++){vec3 c=p-cand[i];d=U(d,vec2(max(length(c.xz)-.046,c.y+.010+.004*noise(c.xz*60.))*.9-.004,9.));}   // three plain candles on the floor
+  for(int i=0;i<3+Z;i++){vec3 c=p-cand[i];d=U(d,vec2(max(length(c.xz)-.046,c.y+.010+.004*noise(c.xz*60.))*.9-.004,9.));}   // three plain candles on the floor
   return d;}
 #else
 vec2 map(vec3 p){
@@ -225,7 +226,7 @@ vec2 map(vec3 p){
   vec3 br=vec3(abs(p.x)-OW-.34,p.y-MY+.1,p.z-.05);
   d=U(d,vec2(box(br,vec3(.09,.11,.2-.12*clamp(-br.y/.11*.5+.5,0.,1.)),.02)-.008*noise3(p*14.),1.));
   // candles on little iron dishes
-  for(int i=0;i<3;i++){vec3 c=p-cand[i];float h=cand[i].y-MY-.2;
+  for(int i=0;i<3+Z;i++){vec3 c=p-cand[i];float h=cand[i].y-MY-.2;
     float w=length(c.xz)-.034-.006*noise(vec2(atan(c.x,c.z)*2.,c.y*9.));
     d=U(d,vec2(max(w,max(c.y+.035+.02*dot(c.xz,c.xz)*200.*.02,-c.y-h-.01)),9.));
     d=U(d,vec2(caps(c,vec3(0,-.04,0),vec3(0,-.012,0),.004),7.));
@@ -233,7 +234,7 @@ vec2 map(vec3 p){
   // split wood stacked on the right
   vec3 s=p-vec3(OW+.62,0,.3);
   if(s.x>-.2&&s.x<1.1&&s.y<.8){float k=1e3;
-    for(int r=0;r<3;r++)for(int i=0;i<4-r;i++){float f=float(i*7+r*13);
+    for(int r=0;r<3+Z;r++)for(int i=0;i<4-r+Z;i++){float f=float(i*7+r*13);
       vec3 c=s-vec3(float(i)*.235+float(r)*.118+.02*(hash(vec2(f,1.))-.5),.112+float(r)*.2,.05*(hash(vec2(f,4.))-.5));
       float R=.106+.012*(hash(vec2(f,2.))-.5);c.xy*=1.+.06*sin(atan(c.y,c.x)*2.+f);
       k=min(k,max(length(c.xy)-R-.008*noise(vec2(atan(c.y,c.x)*5.+f,c.z*3.)),abs(c.z)-.26));}
@@ -243,16 +244,16 @@ vec2 map(vec3 p){
 vec3 nrm(vec3 p){vec2 e=vec2(.0028,-.0028);
   return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
 float shade(vec3 p,vec3 l,float k){vec3 d=l-p;float L=length(d);d/=L;float t=.03,r=1.;
-  for(int i=0;i<44;i++){float h=map(p+d*t).x;r=min(r,k*h/t);t+=clamp(h,.012,.14);if(r<.01||t>L-.06)break;}
+  for(int i=0;i<32+Z;i++){float h=map(p+d*t).x;r=min(r,k*h/t);t+=clamp(h,.016,.18);if(r<.01||t>L-.06)break;}
   return clamp(r,0.,1.);}
 void one(vec2 fc){
   vec2 s=rect.xy+fc/sres*rect.zw;vec3 ro=vec3(0,eye,G.w),rd=normalize(vec3(s,0)-ro);
   float t=(G.w-2.9)/-rd.z;vec2 h;
 #ifdef OPEN
-  noFloor=true;bool hit=false;for(int i=0;i<150;i++){h=map(ro+rd*t);if(h.x<.0007*t){hit=true;break;}t+=h.x*.85;if(t>40.)break;}
+  noFloor=true;bool hit=false;for(int i=0;i<150+Z;i++){h=map(ro+rd*t);if(h.x<.0007*t){hit=true;break;}t+=h.x*.85;if(t>40.)break;}
   float tp=rd.y<0.?-eye/rd.y:1e9;noFloor=false;if(!hit||tp<t){if(tp>220.){o0=vec4(.5,.5,1,0);o1=vec4(0,0,-250,20);o2=vec4(0);o3=vec4(0,0,0,1);return;}t=tp;h.y=3.;}
 #else
-  for(int i=0;i<130;i++){h=map(ro+rd*t);if(h.x<.0007*t)break;t+=h.x*.8;if(t>9.)break;}
+  for(int i=0;i<130+Z;i++){h=map(ro+rd*t);if(h.x<.0007*t)break;t+=h.x*.8;if(t>9.)break;}
 #endif
   vec3 p=ro+rd*t,n=nrm(p);float m=h.y,alb=.5,wood=0.,gloss=0.,em=0.;
   float f=fbm3(p*9.),g=fbm3(p*34.);
@@ -307,7 +308,7 @@ void one(vec2 fc){
 #if defined(PLAIN)||defined(OPEN)
   if(m>5.5&&m<6.5)alb*=mix(.25,.8,smoothstep(OW*.75,OW*.4,abs(p.x)));if(m>8.5)alb=.5;
 #endif
-  float ao=0.,w=1.;for(int i=1;i<6;i++){float e=.035*float(i*i)*.6+.01;ao+=w*(e-map(p+n*e).x);w*=.62;}
+  float ao=0.,w=1.;for(int i=1;i<6+Z;i++){float e=.035*float(i*i)*.6+.01;ao+=w*(e-map(p+n*e).x);w*=.62;}
   ao=clamp(1.-2.4*ao,0.,1.);
   vec3 q=p+n*.012;float sx=OW*.46;
   vec3 vis=vec3(shade(q,vec3(-sx,.62,-.3),9.),shade(q,vec3(0,.78,-.3),9.),shade(q,vec3(sx,.62,-.3),9.));
@@ -316,9 +317,9 @@ void one(vec2 fc){
 void main(){
 #ifdef PLAIN
   one(gl_FragCoord.xy);if(o1.w>2.5)return;
-  vec4 a=o0,b=o1,c=o2,d=o3,A=vec4(0),B=vec4(0),C=vec4(0),E=vec4(0);float n=0.;
-  for(int i=0;i<4;i++){one(gl_FragCoord.xy+vec2(i%2==0?-.25:.25,i<2?-.25:.25));if(o1.w>2.5)continue;A+=o0;B+=o1;C+=o2;E+=o3;n++;}
-  if(n>0.){o0=A/n;o1=vec4(B.xyz/n,b.w);o2=C/n;o3=E/n;}else{o0=a;o1=b;o2=c;o3=d;}
+  vec4 A=o0,B=o1,C=o2,E=o3;float m=o1.w,n=1.;                                   // the centre counts as one of four samples
+  for(int i=0;i<3+Z;i++){float an=float(i)*2.0944+.5;one(gl_FragCoord.xy+vec2(cos(an),sin(an))*.33);if(o1.w>2.5)continue;A+=o0;B+=o1;C+=o2;E+=o3;n++;}
+  o0=A/n;o1=vec4(B.xyz/n,m);o2=C/n;o3=E/n;
 #else
   one(gl_FragCoord.xy);
 #endif
@@ -326,6 +327,7 @@ void main(){
 
 /* ---------- things to burn, each traced once into a small atlas ---------- */
 const FS_ITEMS=`
+uniform int Z;
 uniform float cell;layout(location=0)out vec4 o0;layout(location=1)out vec4 o1;
 float K;
 float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
@@ -347,7 +349,7 @@ vec2 map(vec3 p){vec3 q=p;vec2 d;
   q.xz=rot(.6)*q.xz;q.xy=rot(.16)*q.xy;q.y+=.12;return vec2(box(q,vec3(.50,.42,.44),.07)-.02*noise3(q*4.),7.);         // a block of salt
 #elif PLACE==3
   if(K<.5){q.yz=rot(.2)*q.yz;q.xz=rot(-.6)*q.xz;d=vec2(9.,1.);                                                         // kindling, tied
-    for(int i=0;i<7;i++){float f=float(i),a=f*1.0472;vec3 c=i==6?vec3(0):vec3(0,cos(a),sin(a))*.215;c.x=.10*sin(f*5.);float k=rod(q-c,.70,.088);d=U(d,vec2(k,abs(q.x-c.x)>.705?3.:1.));}
+    for(int i=0;i<7+Z;i++){float f=float(i),a=f*1.0472;vec3 c=i==6?vec3(0):vec3(0,cos(a),sin(a))*.215;c.x=.10*sin(f*5.);float k=rod(q-c,.70,.088);d=U(d,vec2(k,abs(q.x-c.x)>.705?3.:1.));}
     float ti=max(length(q.yz)-.335,abs(q.x+.05)-.055);return U(d,vec2(ti,5.));}
   if(K<1.5){float l=length(q)-.60;vec3 a=normalize(vec3(.6,.7,.2)),b=normalize(vec3(-.7,.5,.5)),c=normalize(vec3(.1,-.4,.9));                  // a ball of string
     float x=noise3(normalize(q)*1.7+3.);float k=x<.43?dot(q,a):x<.56?dot(q,b):dot(q,c);return vec2((l+.018*sin(k*42.))*.7,10.+.9*(.5-.5*sin(k*42.)));}
@@ -364,7 +366,7 @@ vec2 map(vec3 p){vec3 q=p;vec2 d;
   if(K<2.5){q.xy=rot(.22)*q.xy;q.xz=rot(-.5)*q.xz;float a=rod(q,.72,.23);return U(vec2(a,abs(q.x)>.725?9.:5.),vec2(max(length(q.yz)-.262,abs(q.x)-.06),6.));}   // a rolled letter
   q.xy=rot(-.10)*q.xy;float st=capn(q,vec3(0,-.80,0),vec3(0,.15,0),.21,.14);                                              // a mushroom
   float cp=max((length((q-vec3(0,.02,0))/vec3(.72,.60,.72))-1.)*.55,-(q.y-.04));float dt=1.;
-  for(int i=0;i<7;i++){float f=float(i);vec3 c=normalize(vec3(sin(f*2.4)*(.35+.1*f),1.1-.1*f,cos(f*2.4)*(.35+.1*f)))*vec3(.72,.60,.72)+vec3(0,.02,0);dt=min(dt,length(q-c)-(.11-.006*f));}
+  for(int i=0;i<7+Z;i++){float f=float(i);vec3 c=normalize(vec3(sin(f*2.4)*(.35+.1*f),1.1-.1*f,cos(f*2.4)*(.35+.1*f)))*vec3(.72,.60,.72)+vec3(0,.02,0);dt=min(dt,length(q-c)-(.11-.006*f));}
   return U(vec2(st,5.),vec2(cp*.8,dt<0.?5.:6.));
 #endif
 }
@@ -409,7 +411,7 @@ void main(){
       if(abs(q.x)<.016&&abs(y)<.95){a=1.;alb=.9;wood=.5;n=vec3(0,0,1);}}
 #elif PLACE==3
     vec2 q=u;q.x+=.10*q.y*q.y;                                             // a reed
-    for(int i=0;i<3;i++){float f=float(i);vec2 b=u-vec2(.02,-.95);b.x-=(f-1.)*(.16*b.y+.20*b.y*b.y)+(i==1?.18*b.y:0.);float L=1.25+.25*sin(f*4.),w=.062*(1.-b.y/L);if(b.y>0.&&b.y<L&&abs(b.x)<w){a=1.;alb=b.x>0.?.62:.42;wood=.3;n=normalize(vec3(b.x*9.,.2,.8));}}
+    for(int i=0;i<3+Z;i++){float f=float(i);vec2 b=u-vec2(.02,-.95);b.x-=(f-1.)*(.16*b.y+.20*b.y*b.y)+(i==1?.18*b.y:0.);float L=1.25+.25*sin(f*4.),w=.062*(1.-b.y/L);if(b.y>0.&&b.y<L&&abs(b.x)<w){a=1.;alb=b.x>0.?.62:.42;wood=.3;n=normalize(vec3(b.x*9.,.2,.8));}}
     if(abs(q.x)<.018&&q.y>-.95&&q.y<.94){a=1.;alb=.6;wood=.6;n=vec3(0,0,1);}
     float e=length(vec2(q.x,max(abs(q.y-.46)-.24,0.)));if(e<.105){a=1.;alb=.36+.12*hash(floor(u*38.));wood=.88;n=normalize(vec3(q.x*9.,0,1));}
 #else
@@ -428,16 +430,16 @@ void main(){
     if(abs(q.x)<.02&&q.y<-.6&&q.y>-.99){a=1.;alb=.4;wood=.3;n=vec3(0,0,1);}
 #else
     float best=9.;
-    for(int b=0;b<5;b++){float fb=float(b);vec2 o=b==0?vec2(0,-.95):vec2(0,-.62+fb*.24);float an=b==0?0.:(mod(fb,2.)<.5?.75:-.75),len=b==0?1.8:.78-.1*fb;
+    for(int b=0;b<5+Z;b++){float fb=float(b);vec2 o=b==0?vec2(0,-.95):vec2(0,-.62+fb*.24);float an=b==0?0.:(mod(fb,2.)<.5?.75:-.75),len=b==0?1.8:.78-.1*fb;
       vec2 q=rot(an)*(u-o);q.x+=.05*sin(q.y*3.);
       if(q.y>0.&&q.y<len&&abs(q.x)<.016){best=0.;a=1.;alb=.35;wood=.8;n=normalize(vec3(q.x*40.,0,1));}
-      for(int s=0;s<2;s++){float sd=s==0?1.:-1.;float l=.27*smoothstep(0.,.16,len-q.y+.1)*(b==0?step(.42,q.y):1.);
+      for(int s=0;s<2+Z;s++){float sd=s==0?1.:-1.;float l=.27*smoothstep(0.,.16,len-q.y+.1)*(b==0?step(.42,q.y):1.);
         float y=q.y-abs(q.x)*.95;float k=floor(y/.042);float jit=hash(vec2(k,fb*3.+float(s)));float fy=abs(fract(y/.042)-.5)*.042;
         if(q.x*sd>0.&&abs(q.x)<l*(.75+.4*jit)*.72&&fy<.0135&&y>0.&&y<len){a=1.;alb=.34+.5*jit*(.4+abs(q.x)*3.);wood=.3;n=normalize(vec3(sd*.5,.5+.4*jit,.7));}}}
 #endif
   }else{
     vec3 ro=vec3(u.x,0,0)+vec3(0,cos(.3),-sin(.3))*u.y+vec3(0,sin(.3),cos(.3))*2.5,rd=-vec3(0,sin(.3),cos(.3));float t=.8;vec2 h;bool hit=false;
-    for(int i=0;i<110;i++){h=map(ro+rd*t);if(h.x<.002){hit=true;break;}t+=h.x*.75;if(t>4.2)break;}
+    for(int i=0;i<110+Z;i++){h=map(ro+rd*t);if(h.x<.002){hit=true;break;}t+=h.x*.75;if(t>4.2)break;}
     if(hit){vec3 p=ro+rd*t;vec2 e=vec2(.006,-.006);a=1.;
       n=normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);float m=h.y;
 #ifdef OPEN
@@ -838,11 +840,13 @@ function layout(){
   const cs=[[.64,.175],[.45,.115],[-.28,.145]].map(([x,h])=>[x*ow,my+.2+h*(vh>2.9?1.6:1),.17]);
   return{vw,vh,ow,oh,my,eye,rect:[-vw/2,bottom,vw,vh],cand:cs};
 }
-let baking=0;const BANDS=14;
+/* baking is cut into small tiles, a few per frame, so no single draw holds the GPU (and the whole browser) for long */
+let jobs=[],perFrame=2;const TILE=64;
 function resize(){                             // re-lay out only; the fire, the things and the candles carry on
   W=innerWidth;H=innerHeight;const d=devicePixelRatio||1;
   const cw=Math.round(W*d),ch=Math.round(H*d);if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;}px=cv.width/W;
   D=Calmwell.grid('fine').D;cv.style.imageRendering='pixelated';sw=Math.ceil(W/D);sh=Math.ceil(H/D);
+  const key=[W,H,sw,sh,store.view].join();if(R&&R.key===key)return;
   if(R)for(const k of ['room','scene','b1','b1b','b2','b2b'])R[k].free();
   const L=layout(),N=gl.NEAREST,I=gl.LINEAR,keep=R&&R.sim;
   L.rect[2]*=sw*D/W;L.rect[3]*=sh*D/H;L.rect[1]-=L.vh*(sh*D/H-1);
@@ -852,17 +856,20 @@ function resize(){                             // re-lay out only; the fire, the
   R.b1=target(...q,[[gl.RGBA8,I]]);R.b1b=target(...q,[[gl.RGBA8,I]]);R.b2=target(...e,[[gl.RGBA8,I]]);R.b2b=target(...e,[[gl.RGBA8,I]]);
   R.box=[-R.ow*1.2,0,R.ow*2.4,R.oh*1.42];R.sim=keep;
   if(!R.sim)simInit();
-  homes();baking=BANDS;
+  R.key=key;homes();jobs=bakeJobs();
 }
-function bakeBand(){
-  const y0=Math.floor(sh*(1-baking/BANDS)),y1=Math.floor(sh*(1-(baking-1)/BANDS));baking--;
-  const here=placeOf(store.view);into(R.room);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,y0,sw,y1-y0);
-  use(here.bake,{sres:[sw,sh],rect:R.rect,G:[R.ow,R.oh,R.my,CAMZ],eye:R.eye,cand:R.cand.flat()});tri();gl.disable(gl.SCISSOR_TEST);
+const tile=(t,x,y,w,h,pr,vals)=>()=>{into(t);gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,w,h);use(pr,vals);tri();gl.disable(gl.SCISSOR_TEST);};
+function bakeJobs(){
+  const here=placeOf(store.view),J=[],A=88;
+  if(here.items)for(let y=0;y<CELL;y+=A)for(let x=0;x<CELL*5;x+=A)J.push(tile(here.atlas,x,y,A,A,here.items,{cell:CELL}));
+  if(here.items)J.push(()=>{gl.deleteProgram(here.items.p);here.items=null;});
+  const vals={sres:[sw,sh],rect:R.rect,G:[R.ow,R.oh,R.my,CAMZ],eye:R.eye,cand:R.cand.flat()};
+  for(let y=sh;y>0;y-=TILE)for(let x=0;x<sw;x+=TILE){const y0=Math.max(0,y-TILE);J.push(tile(R.room,x,y0,Math.min(TILE,sw-x),y-y0,here.bake,vals));}
+  return J;
 }
 /* each place compiles its own room and things the first time it is visited */
 const CELL=176,visited=[];
-function placeOf(v){if(!visited[v]){const it=program(variant(v)+FS_ITEMS),a=target(CELL*5,CELL,[[gl.RGBA8,gl.LINEAR],[gl.RGBA8,gl.LINEAR]]);into(a);use(it,{cell:CELL});tri();gl.deleteProgram(it.p);
-  visited[v]={bake:program(variant(v)+FS_BAKE),atlas:a};}return visited[v];}
+function placeOf(v){if(!visited[v])visited[v]={items:program(variant(v)+FS_ITEMS),bake:program(variant(v)+FS_BAKE),atlas:target(CELL*5,CELL,[[gl.RGBA8,gl.LINEAR],[gl.RGBA8,gl.LINEAR]])};return visited[v];}
 
 /* ---------- the air, stepped ---------- */
 const GW=coarse?144:176;
@@ -1173,7 +1180,8 @@ function paint(dt){
 function frame(){
   requestAnimationFrame(frame);
   const t=now(),raw=t-last;last=t;
-  if(baking>0){bakeBand();if(baking>0){if(!revealAt){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clearColor(.05,.037,.035,1);gl.clear(gl.COLOR_BUFFER_BIT);}return;}revealAt=t;shown=0;}
+  if(jobs.length){perFrame=raw<.022?Math.min(perFrame*2,64):raw>.045?Math.max(1,perFrame>>1):perFrame;   // as much as the device keeps up with
+    for(let i=0;i<perFrame&&jobs.length;i++)jobs.shift()();if(jobs.length){if(!revealAt){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clearColor(.05,.037,.035,1);gl.clear(gl.COLOR_BUFFER_BIT);}return;}revealAt=t;shown=0;}
   const dt=clamp(raw,.004,.034);
   shown=clamp((t-revealAt)/(began?1:2.6),0,1);
   if(raw<.2)slow=mix(slow,raw,.03);if(slow>.026&&iters>9)iters--;       // ease off on slower devices
