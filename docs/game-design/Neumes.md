@@ -1,222 +1,197 @@
-# Calmwell Neumes: game design v6 (2026-12-19)
+# Calmwell Neumes: game design
 
-**A puzzle game that teaches you to hear music as relationships.** You learn a notation in which every sign describes how one sound relates to another, never which sound it is. Working out a sign means discovering an idea from music; using it trains your ear. You play on an array of chimes. By the end you can hear a short tune or a chord and write it down, read a line and hear it in your head, and make up phrases and harmonies that sound right.
+**A puzzle game about a people who hear every sound by its place against home.** You work out their notation from examples, as in a linguistics olympiad, and play it on a rail of chimes. Each sign you crack is an idea from music. Each song you read or write trains your ear. By the end you can hear a short tune and write it down, read a line and hear it in your head, and make up little songs with calls, answers and chords that sound right.
 
-The game is about **pitch only**: melody (notes in sequence) and harmony (notes sounding together). There are no note lengths, rests or tempos.
+Kind: **Music** (last in the launcher's Music row). Size: **2 to 3 hours**, 54 puzzles in 13 groups. Save key `calmwell:neumes`. Code: [`src/neumes/index.html`](../../src/neumes/index.html).
 
-Kind: **Music** (last in the launcher's Music row). Size: **1 to 2 hours**, about 36 puzzles. Save key `calmwell:neumes`. Code: [`src/neumes/index.html`](../../src/neumes/index.html).
-
-This doc replaces the lore-first design in `claude/calmwell-neumes-scope.md`, which stays as history. Prototypes so far: 1 (https://claude.ai/artifact/FJdm2dScJLkaTMtMKqUhjz), the slice v2 (https://claude.ai/artifact/YZLMVaBY5eNq5hg91n75zb), and the chimes prototype, now the full horizontal slice (https://claude.ai/artifact/TZfp8PEfZv5oaGooVAUqtp; see "As built in prototype 4").
-
-## Why this framing
-Arek, after slice v2: better, but still not there; emphasising lore so early was probably wrong. What matters is an unfamiliar but sound notation, built on a different way of perceiving music, with no unfamiliar pitches. Players learn the linguistics of the notation and, at the same time, music theory rooted not in absolute pitches and tempos but in relations between sounds: theory that trains the ear and teaches musicality.
-
-Then (v6): instead of a step sequencer, an array of chimes to play on; feedback when a sound rings is a wave, not a picture of notes. Focus on pitch: both notes sounding together and melody. Drop note lengths and pauses.
+Status: prototype 5, built from this doc. A few parts aren't built yet; they're listed under Next step ideas.
 
 ## Pillars
-1. **Relations, never absolutes.** No note names, no frequencies, no tempo numbers. Every sign is a relationship: a move, a distance, a return home, a sound stacked on another.
-2. **Familiar sounds, unfamiliar writing.** Ordinary tuning and ordinary scales. All the strangeness is in how music is written down.
-3. **The ear is the evidence.** Nothing on screen draws a tune as a picture. What you see when something sounds (a chime swaying, a wave) is scaffolding that falls away.
-4. **Deduce, then hear, then use.** Each idea is first worked out from examples, then recognised by ear, then used to make music.
-5. **Name it after you find it.** The game never says what a sign means. When you finish a group, the idea you discovered gets its plain music name.
-6. **Calm.** No timer, no penalty, no score. Being stuck means wandering to another group and coming back.
+1. **Relations, never absolutes.** There are no note names, frequencies or tempo numbers. Every note is written by its place against home, and every length by its relation to the pulse. Each puzzle has its own home pitch and the player's own pace, so absolute pitch and a metronome are no help.
+2. **Familiar sounds, exotic writing.** The tuning and songs are ordinary. All the strangeness is in the writing, which is still easy to grasp once found. It is a language, and a natural one.
+3. **Sound before sign.** Each idea is first heard in a song, then worked out from the marks, then recognised by ear, then used to make music. This order comes from Kodály, who built his method on how people learn folk music.
+4. **It has to sound good.** Every line is part of a song: catchy, repeating, coming to rest. You never read or write random notes.
+5. **Never told, always found.** The game never explains a mark. Task lines say what to do ("Play the open line", "Write what you hear"), never what anything means. Hints point at evidence ("Compare the first two lines"). An idea gets its plain name only once its group is solved.
+6. **Calm.** There is no timer, penalty or score. If you're stuck, go to another group and come back.
 
-## What the player learns
-| Idea | In music terms | What the ear can do afterwards |
+## The way of hearing
+These people hear every note by its relation to **home**, the note where a song comes to rest. They write that relation, not a move from the note before. Their songs start in **five notes** (the major pentatonic: do re mi so la). Any of these sound good together, so a beginner can't play a wrong-sounding note. Later come the two notes they hear as **leaning**, which pull toward their neighbours. Their rhythm is spoken rather than counted: quick and long against a steady pulse, with no tempo.
+
+The steps between neighbouring notes are **not equal**. In the five-note ladder, some neighbours are a whole step apart and others a step and a half (mi to so, la to home). The game makes a point of this: the same difference in marks sounds near in one place and wider in another. Players learn the sound of each note against home, not a count of equal steps.
+
+## The script
+### Pitch
+| Mark | Meaning | Solfège |
 | --- | --- | --- |
-| Direction | melodic contour | hear whether a tune rises, falls or stays |
-| Distance | steps and leaps | tell a step from a leap, and how big a leap is |
-| Home | the tonic | hear which note sounds like rest |
-| Tension and rest | cadence, scale degrees against the tonic | hear whether a phrase asks or answers; feel which notes lean toward home |
-| Together | harmonic intervals | hear two notes at once as one sound and judge their distance |
-| Restful and restless | consonance and dissonance | tell intervals that settle (octave, fifth, third) from ones that rub (second, seventh) |
-| Chords | triads | hear three notes as one chord, and hear it as bright or dark |
-| Echo and mirror | sequence and inversion | recognise a shape moved to a new start, or turned upside down |
-| Mode | scales as patterns of whole and half steps | hear the same moves change colour on a different ladder |
-| Call and answer | phrase and form | build a phrase that asks and one that answers, ending on a chord that rests |
+| Ring | home | do |
+| Stem with one to four strokes | the 1st to 4th rung above home on the five-note ladder | re, mi, so, la |
+| Dot above / below | the same note an octave higher / lower | do', la, so, … |
+| Hook on a stem | the note that fills the wide gap above that mark: a leaning note | fa (on mi), ti (on la) |
+| Bind (a stroke joining the feet of marks) | these notes sound together | chords |
 
-These are the ideas musicians train with movable-do solfège, scale degrees and interval and chord drills, so the skills carry over to real music.
+The marks are built from parts that combine: more strokes is higher, the ring is zero, a dot moves a mark an octave, and a hook fills a gap. So the game can ask about forms you have never seen (see Discovery).
 
-## The notation
-### Principles
-- A line is a tune. It starts on **home**, which is never written.
-- Each note sign is a **move** from the previous note, counted in **steps of the current scale**. Because steps aren't all the same size, the Mode group can later show that "one step" is sometimes a whole tone, sometimes a half.
-- Only one sign is absolute: the **ring**, which returns home from anywhere.
-- **Notes sound together** when their signs are **bound**. In a bound group, the first sign moves from the previous note as usual, and each further sign stacks on the one before it. After the group, the next move is measured from the group's first (lowest-written) note, its **base**.
-- **No time is written.** Every note or chord takes one even, unhurried pulse (about 0.9 s). A **notch** ends a phrase and leaves a breath of space before the next.
-- **Every puzzle has its own home pitch**, chosen within a comfortable range, so absolute pitch is no help; only relations count.
+### Time
+Marks sit on a baseline, one per pulse.
 
-### Signs
-Built from strokes, each stroke carrying one feature: systematic, not pictorial (the slice's drawings stay).
-
-| Sign | Meaning | Group |
+| Mark | Meaning | Kodály |
 | --- | --- | --- |
-| Stem with a head on the right / left / top | one step up / down / the same note | Direction |
-| Cross-strokes on the stem (none, one, two) | a move of one, two or three steps | Distance |
-| Ring head | home | Home |
-| Notch | end of a phrase | Tension and rest |
-| Bind: a stroke joining the feet of neighbouring signs | these notes sound together | Together |
-| Hook right, alone in a phrase | echo: the phrase before, starting one step above its first note | Echo and mirror |
-| Hook left, alone in a phrase | mirror: the phrase before, every move upside down, from its last note | Echo and mirror |
-| Ladder at the start of a line | the mode: long and short rungs for whole and half steps | Mode |
+| A plain mark | one pulse | ta |
+| A beam over two marks | two quick notes in one pulse | ti-ti |
+| A tail after a mark | held for one more pulse | ta-a |
+| A tick in an empty slot | a silent pulse | rest |
+| A notch | end of a phrase | |
 
-**Examples** (home on G, major scale): ring bound to two-step and two-step = G B D sounding together, a bright chord on home. The same marks starting one step up (A C E) give a dark chord: the player hears bright and dark before ever meeting the words major and minor.
+Until the Pulse group is found, every mark takes one even pulse and none of these marks appear.
 
-**Bounds.** Twelve chimes, from two steps below home to nine above (the home chime's place on the array moves with each puzzle's home). At most three notes sound together. Tunes are compared by the notes sounded, in order, with bound groups as sets; any equivalent spelling is accepted.
+### Form
+| Mark | Meaning |
+| --- | --- |
+| Loop | again: everything back to the last notch (or the phrase before, when the loop opens a phrase) |
+| Loop with a stroke up / down | again, every mark one rung higher / lower. Because the rungs are uneven, the copy keeps its shape but changes colour |
+
+Form marks make written songs short and show how folk songs are built: a phrase, its repeat, its echo higher, an answer.
+
+## Discovery
+The script is decoded the way a linguistics olympiad problem is: by comparing examples until a rule fits. Each group gets its moment of discovery before its listening practice, and the decoding gets harder as the marks start to combine.
+
+- **Each group opens with a decoding puzzle (Decipher).** You get a few lines with their sound, built as **minimal pairs**: lines that differ by one mark, or one feature of a mark. The new mark's meaning only shows up when you compare them. No single example gives it away, and a simple wrong theory fits the first pair but not the last.
+- **Combining marks lets the game ask about forms you haven't seen (Predict).** One stroke before you've heard re. A hook on la once you know the hook on mi. A dotted mark in a new octave. Loops past the top of the ladder: la moved a rung up becomes a dotted ring. Some forms are missing, and working out why is part of the puzzle: there's never a hook on the ring, one stroke or three, because the step above them is too narrow to hold a note.
+- **Grammar, not just vocabulary (Parse).** Some marks have a reach: a loop repeats back to the last notch, a bind holds its neighbours together, and a loop with a stroke shifts by rungs, so its copy changes colour. Puzzles give a line and two or three recordings that read it differently, and ask which one is right. These stay puzzles after every mark is known.
+- **Then hear and use it.** After decoding, a group's remaining puzzles train the ear and put the idea to work. Reading should become fluent; the fresh puzzles come from the next new mark and from new combinations.
 
 ## The chimes
-### Playing
-- A row (on wide screens a gentle arc) of **twelve chimes**, low to high, all alike and **unlabelled**. Tap one and it rings with a long, clear bell tone.
-- Each puzzle retunes the array to its scale and home. **The home chime is marked** with the ring sign on the rail and a warmer tint (Arek's call, v3.2).
-- **Together:** chimes struck within about 150 ms of each other count as one chord (two or three fingers at once). Fallback for a mouse or one finger: hold a chime, then tap others while holding.
-- Reading a line means **playing it back**. The chimes remember what you played, and the last notes are judged as you go: when they match the line (or make a good answer), the puzzle is solved. No Check, Delete, Clear or Replay. A row of small rings above the chimes shows the last notes, as many as the line needs (v3.2).
+- A rail of **chimes**, low to high, unlabelled, each ringing with a long, clear bell tone. The **home chime** is warmer and carries the ring sign on the rail.
+- **The rail grows with you.** It starts with a single chime, home, and new chimes are hung as you discover their marks. A puzzle hangs home, the chimes its lines need, and the found notes between and just around them: at most twelve.
+- **Chimes are spaced by their real distance:** a whole step close, a step and a half wider, a half step almost touching. The shape of the ladder is visible without giving away which chime is which.
+- **Together:** chimes struck within about 150 ms count as one chord. The Together button (press, tap the notes, release) is the one-finger fallback.
+- **Playing is listened to, not submitted.** The game listens to the last notes you played. When they match the line (or make a good answer), the puzzle is solved. Rhythm is judged against your own pace: the game estimates your pulse from your taps and hears each gap as quick, one pulse, long or silent, with generous tolerance.
+- The rule on screen: **chimes visible means play; keyboard visible means write.**
 
-### Seeing a sound
-No notes on a grid. When anything rings, the screen shows **the sound itself**:
-- The chime that rings sways and glows.
-- **Motes** drift up from the band above the chimes and fade with the ring: higher notes rise faster and smaller; positions are random, so they never show which chime rang. No literal waveform (tried; it looked corny).
-- When notes sound together, their motes could show how they agree: settling into a steady drift for restful intervals, flickering for restless ones. You'd see consonance, not where a note sits.
+## Hearing aids that fall away
+Hearing intervals is the hard part, so the game gives a lot of help and removes it slowly, one group at a time:
+- **Arcs.** When two notes sound in turn, a thread of light arcs between two motes. The span grows with the distance and the thread bends up or down with the direction. It appears at a random spot, so it never shows which chimes rang.
+- **Swaying chimes.** The chime that rings sways and glows.
+- **The drone.** A soft drone holds home under early puzzles and fades later, so you learn to keep home in your ear.
+- **The drum.** In the Pulse group a soft drum keeps the pulse under every line.
 
-### Scaffold that falls away
-Each group moves through three kinds of evidence, like the hints that disappear in Resonance:
-1. **Hear and see.** When a line plays, its marks light, the chimes it uses sway and the wave shows.
-2. **Hear and wave.** The chimes no longer sway; only the wave shows.
-3. **Hear only.** No wave, no swaying; the marks still light so you know where you are.
+Each group moves through three stages: **hear and see** (chimes sway, arcs show), **hear and arc** (arcs only), and **hear only**. The marks still light as they sound.
 
-The **drone** on home is scaffolding too: it sounds under early puzzles and fades in later ones, so you learn to hold home in your ear.
+## Songs
+Every line is part of a song. **Each group has its own song,** heard whole as the reward when the group is discovered (and again from the Hear its song button). The song then goes in the notebook.
 
-## Groups
-Ten groups of three to four puzzles. Each is ordered so a simple wrong theory fits its first puzzles and a later one breaks it. On the map, a group shows only its new sign until finished; then it shows its name and one line about the idea.
+Songs follow folk rules: a short motif, repeated or echoed; two or four phrases; a call that ends open and an answer that comes home. They use only the notes found so far, and they have rhythm once the pulse is found. Most are written for the game. A few are well-known public-domain children's and folk tunes, so a familiar melody sometimes appears from the marks.
 
-| # | Group | Puzzles (formats) | The wrong theory to break | Needs |
-| --- | --- | --- | --- | --- |
-| 1 | **Direction** | Read, Write, Read, By ear | "each sign is a fixed note" (the same sign sounds at different heights) | – |
-| 2 | **Distance** | Read, Write, Shape, By ear | "a cross-stroke adds a note" (the number of notes stays the same) | 1 |
-| 3 | **Home** | Read, Write, Sort, By ear | "the ring is two steps down" (it lands home from any height) | 2 |
-| 4 | **Tension and rest** | Sort, Answer, Answer | "answers copy the call" (any phrase that comes to rest works) | 3 |
-| 5 | **Together** | Read, Write, By ear | "the bind means quickly, one after another" (they ring at once) | 2 |
-| 6 | **Restful and restless** | Sort, Sort, Mend | "wider is rougher" (an octave rests, a second rubs) | 5 |
-| 7 | **Chords** | Read, Sort, By ear, Write | "same marks, same chord" (the same stack is bright from one place, dark from another) | 3, 5 |
-| 8 | **Echo and mirror** | Read, Write, Match, Answer | "the echo repeats the same notes" / "the mirror plays backwards" | 2, 4 |
-| 9 | **Mode** | Read, Sort, By ear, Compose | "the ladder is decoration" (the same marks change colour; steps differ in size) | 3, 7 |
-| 10 | **Call and answer** | Compose, Compose, Compose | – | 4, 7, 8 |
+## Map and groups
+The map is a map of ideas: seals joined by threads. After The call it splits in two, **pitch** (The ladder) and **pulse**, which meet again at The gap; after that three paths open. A group shows only its new mark until it is finished. Then it shows its name, its song and one line about the idea. Later puzzles sometimes use a mark from a group you haven't finished. Nothing says so; go and learn it, then come back.
 
-Plus **hidden lines**: four short Read puzzles in the map's decoration. About 36 puzzles in all.
+| # | Group | New | Puzzles | The wrong theory it breaks | Needs |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Home** | ring, drone | Read, Play back, Write: nothing but home, two to five times | – (home is where everything starts, and the only chime) | – |
+| 2 | **The call** | so, mi (3 and 2 strokes) | Decipher, Predict (two strokes), Read, Write, By ear | "a mark is a fixed sound" (home moves from puzzle to puzzle) | 1 |
+| 3 | **Pulse** | beam, tail, rest | Tap ×3 (one chime, a mark each), Read (Rain, rain), By ear | "the beam means louder" (two notes share one pulse) | 2 |
+| 4 | **The ladder** | 4 strokes | Predict, Read, Fill, By ear | "each stroke is the same distance" (so to la is nearer than mi to so) | 2 |
+| 5 | **The gap** | 1 stroke (re) | Predict, Read (Hot cross buns), Write, By ear | – (fills the five-note ladder) | 3, 4 |
+| 6 | **Steps and skips** | – | Sort, Sort (sound only), Match, By ear | "one stroke apart is always a step" | 5 |
+| 7 | **Call and answer** | notch | Sort (open or rest), Answer, Answer, Compose | "any ending will do" | 5 |
+| 8 | **Octaves** | dots | Decipher, Sort (same note? sound only), Predict, By ear | "a dot is a new note" (it sounds like the same one) | 5 |
+| 9 | **Together** | bind | Decipher, Sort (bright or dark), Write, By ear | "every chord sounds alike" | 6, 8 |
+| 10 | **Again** | loops | Decipher, Parse (how far a loop reaches), Decipher (shifted loops), Predict (a loop past la), Answer | "the echo moves every note by the same distance" | 7, 8 |
+| 11 | **Dark home** | – | Sort (which home), Read, By ear, Compose (a lullaby) | "home is always the ring" (some songs rest on low la) | 8, 9 |
+| 12 | **Leaning** | hooks (fa, ti) | Decipher, Predict (the other hook), Sort (rub or rest), Mend, Answer (end on home's chord) | "a hook leans back to its mark" (ti goes on up to home) | 7, 9 |
+| 13 | **Rounds** | – | Round (a short one), Round (Frère Jacques), Compose (finale) | – | 10, 12 |
 
-### Non-linear by design
-The dependency column is the structure. After Distance, three paths open (Home, Together, and from Home the rest). Later puzzles borrow a sign from a group you may not have finished. Nothing says so; you meet a sign you don't know. Go learn it, come back.
+What the player can do after each stage:
+- **Groups 1–6:** hold home in the ear, tell steps from skips, and hear each of the five notes against home.
+- **Groups 3 and 7:** feel pulse, quick and long, and phrases that ask and answer.
+- **Groups 8–11:** hear octaves, bright and dark chords, sequences, and the minor colour of a song resting on la.
+- **Groups 12–13:** hear tension and release, a leaning chord resolving home, and two voices against each other.
 
 ## Puzzle formats
 | Format | You get | You give | Trains |
 | --- | --- | --- | --- |
-| **Read** | marks | the tune, played on the chimes | hearing marks in your head |
-| **Write** | a tune, heard | the marks | naming what you hear |
-| **By ear** | a tune, heard only (no scaffold) | the marks | dictation |
-| **Shape** | marks, heard | which of three contours | contour |
-| **Sort** | marked examples and open lines | the same marking for the open lines | finding the rule: rest/tension, restful/restless, bright/dark |
-| **Match** | shuffled lines and recordings | the pairs | holding several readings at once |
+| **Decipher** | minimal pairs of lines with their sound, and an open line | the open line, played or written | deducing a new mark |
+| **Predict** | lines, and a form you've never seen or heard | that form, played | deducing how marks combine |
+| **Parse** | a line using loops or binds, and two or three recordings | the recording that reads it right | the grammar of the script |
+| **Play back** | a phrase, heard (no marks) | the phrase on the chimes | ear and memory (Kodály's echo singing) |
+| **Read** | marks | the song on the chimes | hearing marks in your head |
+| **Write** | a phrase, heard, with aids | the marks | naming what you hear |
+| **By ear** | a phrase, heard only | the marks | dictation |
+| **Tap** | rhythm marks on one chime | the rhythm, against your own pulse | pulse, quick and long |
+| **Fill** | a song with one blank, heard with a silence there | the whole song played, with the note that fits | musical sense |
+| **Sort** | marked examples and open lines | the same marking for the open lines | finding the rule |
+| **Match** | lines and recordings | the pairs | holding several readings at once |
 | **Mend** | a line with one wrong mark, and how it should sound | the fix | close listening |
-| **Answer** | a call | a phrase that answers it | cadence |
-| **Compose** | a short brief | a whole call and answer | musicality |
+| **Answer** | a call | an answer on the chimes | cadence, phrase |
+| **Compose** | a short brief | a whole song | musicality |
+| **Round** | a song, played by the game | the same song, entering a phrase later | hearing two voices |
 
-### Judging music
+The **script keyboard** (Write, By ear, Mend, Decipher when written) has keys only for the marks found so far: the ring and each stroke count, rest, notch and loops. Modifiers work like Shift on a phone: dot, hook, bind, beam and hold each apply to the next mark.
+
+## Judging music
 Answer and Compose accept anything with the right musical properties, all computed from the notes:
-- **Rest:** a phrase ends on home, or on a chord built on home from restful intervals. **Open:** it ends away from home.
-- **Balance:** an answer about as long as its call (the same number of notes and chords early on, within one later).
-- **In prototype 3, answers are played on the chimes rather than written**, which felt closer to speaking; Compose may follow.
-- **Brief constraints** from what the groups taught: "include a leap of three steps", "approach home by a step", "end on a bright chord on home", "use the mirror", "keep every chord restful".
-- When something is off, a short far-away phrase plays and the message line says it plainly in music words the player has already earned: "Not quite: this answer doesn't come to rest on home." Only the first problem is named.
+- **A call ends open,** away from home (so, re, la, or low ti). The game's calls always do, so an answer has a clear job.
+- **An answer is the call's partner.** It has as many notes as the call, starts the way the call started (its first two notes) and **comes to rest on home**, or on home's bright chord in Leaning. This is the folk period, and it is why an answer sounds like it belongs.
+- **Compose** splits what you play into phrases at pauses. Briefs combine what the groups taught: a call that ends open and its answer; a lullaby that rests where the Dark home songs rest; a call ending on a leaning chord (one holding ti) and an answer ending on home's bright chord.
+- **Rounds** check the notes, the rhythm against your pace, that your pace is close to the song's, and that you came in as its first phrase ended.
+- When something is off, the message line names the first problem in plain words: "Not quite: the answer should start the way the call did." In Fill, your note is played in the song so you hear why it doesn't fit.
 
 ## The game's words
-Plain words only, never one that gives away a sign before it's found:
-- Before a group is finished: puzzle, line, marks, chimes, map.
-- After it's finished, its idea is named and used in messages from then on: step, leap, home, phrase, together, restful, restless, chord, bright, dark, echo, mirror, mode, call, answer.
-
-The **notebook** lists solved lines (tap to hear) and the ideas you've named, each with one plain sentence.
-
-## Script keyboard
-For Write, By ear, Answer and Compose. A line of slots with a caret; keys for the signs you've met; icon keys for the cross-stroke and the **bind** (binds the selected sign to the one before it); Delete; Check, which becomes Next after a solve. Tapping a line plays it, lighting each mark as it sounds.
+Before a group is finished, the game uses only plain words: puzzle, line, marks, chimes, map, song. Once a group is finished, its idea is named and used from then on: call, pulse, quick, long, home, step, skip, phrase, answer, octave, together, bright, dark, again, lean, round. The **notebook** keeps each discovered group's name, its idea in one plain sentence and its song, and the solved lines of groups still in progress.
 
 ## Sound
-- **Bells and chimes:** a strong fundamental, a quiet octave and twelfth, an instant attack and a long ring. Chords ring as one sound. Clean tuning, no detune, so beating in restless intervals comes from the intervals themselves.
-- **Home moves:** each puzzle picks a home within a comfortable band, never far from its neighbours.
-- **The drone** on home under early puzzles, fading later.
-- An even pulse of about 0.9 s per note or chord; a phrase break adds one pulse of space.
-- Replies and "not quite" figures come from far away: darker, panned, wetter.
-- Partial wavetables, one reverb, a voice cap of about 16 ringing notes.
+- **Chimes:** bell tones with a strong fundamental, a quiet octave and twelfth, an instant attack and a long ring. Clean tuning, so a rub beats only because of the interval itself.
+- **Second voice:** a soft wooden tone for the game's calls and for the other voice in rounds, so the two can be told apart.
+- **Pulse:** a soft frame drum, under the Pulse group's lines, rhythmic songs and rounds.
+- **Drone** on home under early puzzles, fading later.
+- **Home moves:** each puzzle picks a home within a comfortable band, never far from the previous one.
+- A solved answer or composition is played back from far away: darker, panned and wetter.
 
 ## Look
-- Calmwell's dither, dark and warm, on the fine pixel grid like the other 2D games, over the same slow fog as the other games, kept quieter behind a puzzle and the map. The scene draws the objects; sharp marks, text and touch targets sit on top.
-- **A puzzle** keeps its places whatever the format: the lines of marks on a **stone tablet** at the top (pecked, lit along its top edge, casting a soft shadow), the task under it on a darker pool so it reads, the motes in the middle, and the **chimes** or the keyboard at the bottom, close to the thumbs. The open line has a glowing edge (it breathes when it waits to be played); a line that sounds lights up, and its marks glow one by one.
-- **Chimes** are metal tubes on strings from a bronze rail, shaded in a few dithered tones with a bright highlight. Their lengths follow their pitch, so lower chimes hang longer. Home's tube is warmer, with the ring sign over the rail. Struck, a chime swings like a pendulum (longer ones slower), lights up with a glint sliding down it and a glow around it. They dissolve in when a puzzle opens, and stay out after a solve, when the closing run swings them in turn.
-- The motes are drawn in the dither in glow and cream, rising from just above the chimes, so they belong to the scene.
-- **The map is a map of ideas:** ten seals joined by threads that follow the dependencies. Seals are dithered discs with sharp rims: a dim stone with a dashed rim while asleep, a warm stone once open, glowing ember with a halo once discovered, with the group's name under it. Threads are sharp lines: those into open groups glow, with a dithered light running along them; the rest are faint dotted lines. The selected seal has a slowly pulsing ring. (Planned: borders drawn from the signs, where the hidden lines live.)
-- Discovering a group shows its name large in the status, in spaced capitals.
-- No lore in v1.
+- Calmwell's dither, dark and warm, on the fine pixel grid, over the slow fog, kept quieter behind puzzles and the map. The scene draws the objects; marks, text and touch targets are sharp on top.
+- **A puzzle** keeps its places: the lines on a lit **stone tablet** at the top, the task line under it, motes and arcs in the middle, and the chimes or keyboard at the bottom, near the thumbs. The open line glows, sounding marks light one by one, and a solved line plays back with its marks lighting.
+- **Chimes** are metal tubes on strings from a bronze rail, longer for lower notes, swinging like pendulums when struck.
+- **The map:** dithered seals with sharp rims, asleep, open or discovered. Threads glow into open groups.
+- Solving bursts light from the stone and the chimes run up the home chord. Discovering a group plays its song.
 
 ## Devices
-Tablet first; phones in portrait. Twelve chimes fit a 360 px phone at about 28 px each with 2 px gaps, so on phones the array can shift to show the nine around home first, with a swipe for the rest, or the chimes stretch into a two-row zig-zag. To be tested. Multi-touch for chords; hold-and-tap as the fallback. Pointer Events throughout; no hover-only features.
-
-## Plan
-1. ~~Prototype 3: chimes and the first branch.~~ Done, then grown into prototype 4.
-2. ~~Prototype 4: the remaining groups.~~ Done: all ten groups, 36 puzzles (see below).
-3. ~~Import into the repo.~~ Done: `src/neumes/` on the shared styles and script, a launcher tile and a preview (chimes on a rail ringing a short tune, motes rising).
-4. **Next:** playtest the whole path with friends and family; tune difficulty per group (where people stall, where it's trivial); hidden lines; consonance in the motes; chime spacing by real distance; Polish strings check; phone tuning.
-
-## What carries over from the slice
-Kept: the signs' drawings (minus the long head and the silence tick), comparison by sound, the keyboard, bells, the stone slab, the dithered scene, the map's layout and non-linear opening.
-Changed: the grid and editor become the chime array and the wave panel; places become groups named after you finish them; every puzzle gets its own home; the drone and visual feedback become scaffolds.
-Dropped: note lengths, silences and bars of equal time; the Halu and all lore.
-
-## As built in prototype 4: the horizontal slice (2026-12-19)
-Same artifact as prototype 3 (https://claude.ai/artifact/TZfp8PEfZv5oaGooVAUqtp), now with **all ten groups and 37 puzzles** playable end to end. Hidden lines are not built.
-
-**Groups and puzzles**
-| Group | Puzzles |
-| --- | --- |
-| Direction | Read, Write, Read (home lower, moves below it), By ear |
-| Distance | Read, Write, Sort (sound only: a leap of two or of three), By ear, By ear |
-| Home | Read (lines start away from home for the first time), Write, By ear |
-| Tension and rest | Sort (rest/open), Answer (come to rest), Answer (arrive by a step) |
-| Together | Read, Write, By ear |
-| Restful and restless | Sort (with marks), Sort (sound only), Mend |
-| Chords | Read (three chords), Sort (bright/dark), By ear, Write |
-| Echo and mirror | Read (echo), Read (mirror), Write, Match, Answer (with the mirror) |
-| Mode | Read (dark ladder), Sort (sound only: dark/bright), By ear (with ladder), Compose (dark chimes: four notes, a leap, rest on home) |
-| Call and answer | Compose (call away, pause, answer home by a step), Answer (end on home's bright chord), Compose (own call and answer, ending on home's bright chord) |
-
-**Notation as built:** echo repeats the previous phrase one step higher; mirror replays its moves upside down from its last note (the move into the phrase counts, from home or from the note before); ladders Lb (bright, major) and Ld (dark, natural minor) at the start of a line. Chimes are tuned to the puzzle's ladder. Restless means two stacked notes a single step apart.
-
-**Playing vs writing (Arek: it wasn't clear when to play and when to write):**
-- The rule on screen: **chimes visible = play on them; keyboard visible = write marks.** Chimes are hidden in Write, By ear, Mend, Shape, Sort and Match.
-- The open line you must play shows a chimes icon (no play button) and a dashed glowing border. Lines you listen to show a bright ▶. Match lines have no ▶; their recordings 1–3 sit under them.
-- A status line under the stone always says the task: "Play the open line on the chimes.", "Tap ▶ to hear the open line, then write its marks.", and so on.
-
-**Feedback (Arek: make completion, progress and failure clearer):**
-- **Solved:** the stone glows, the status turns gold ("Solved."), the line plays back with its marks lighting, and a gently pulsing **Next puzzle** button appears where the input was.
-- **Group done:** the status says "Direction discovered." with the idea's summary and "Now open on the map: a new group." The button becomes **Back to the map**, where the new group's sign has appeared.
-- **Not yet:** the status turns rose, shakes once and says what to do ("Not quite. Read the marks again and play once more.", "Not quite. That is how your marks sound; compare with the line.", or the broken rule for answers). The played rings flash ember. For playing puzzles this appears only after a pause (1.7 s, 2.6 s for Compose), so a phrase can finish.
-- **Compose** splits what you played into phrases at pauses longer than a second.
-
-**Round 2 (2026-12-19, from Arek's notes):**
-- **No played-notes counter.** The rings over the chimes kept showing only the needed number of notes when more were played, which confused; the status line carries the feedback instead.
-- **Solving pops:** a ring of light and a spray of sparks bursts from the stone through the dither, the status text springs in, and the chimes run up home's bright chord. Discovering a group is bigger: two rings, more sparks, a longer run and the chord ringing out at the top. Answer and Compose replies follow the flourish.
-- **Modifier keys work like Shift on a phone:** press Stroke or Bind first, the keys redraw with the cross-strokes or the binding foot, the next mark you type takes it, then the modifier lets go. Each modifier button shows the change it makes (one stem → the next: no cross → one → two → back; unbound → bound).
-- **More ear training for distance:** the Shape puzzle (unclear) is gone; Distance gained a sound-only Sort (leap of two or three) and a second By ear.
-- **Chords:** a **Together** button sits under the chimes in puzzles that need chords: press it, tap the notes one by one (mouse friendly), and the chord closes when you lift it or ring a third note. Tapping at the same moment still works. The task line says so.
-- **Map:** tapping a group twice opens it.
-
-**Map:** all ten seals; unopened ones show "?"; threads follow the dependencies; on portrait screens the map turns vertical with wrapped labels.
+Tablet first; phones in portrait. The growing rail helps phones: early puzzles have one to five chimes. Late puzzles go up to twelve, which still needs testing at 360 px (a shifted view around home, or two staggered rows). Multi-touch for chords, with Together as the fallback. Pointer Events throughout; no hover-only features.
 
 ## Risks
-- **Feeling like school.** Naming only after discovery, no explanations, music as the reward.
-- **Players who struggle to hear intervals.** The scaffold falls away per group, not all at once; early ear-only puzzles use steps and big leaps.
-- **Chords on small screens.** Twelve narrow chimes and multi-touch may be fiddly on phones; the hold-and-tap fallback and a shifted view need testing early.
-- **The wave giving answers away.** Interference figures could let players sort restful from restless by eye. Fine as scaffolding in Together; the Restful and restless group drops to sound only by its last puzzle.
+- **Too easy with few chimes.** Read is close to mapping marks to positions; the ear work is in Write, By ear and Play back, which each group must contain.
+- **Rhythm on touch.** If judging against the player's own pace proves unreliable, rhythm is read and written but not judged when played.
+- **Familiar tunes guessed rather than read.** That's fine, because recognising one is the reward. They are kept to a few.
 - **Judging musicality by code.** Each check is a property a group taught, named plainly when it fails.
+- **Length.** 13 groups is more than the last build had. If it drags, Octaves can fold into The gap, and Again into Call and answer.
 
 ## Open questions
-- Whether interval size is ever counted in half steps, or only in scale steps with the Mode group revealing the difference (current choice: scale steps only).
-- How many chimes phones really need, and the best layout for them.
-- Whether chords of four notes (sevenths) belong in v1 (current choice: no, three at most).
-- **Semitones on the instrument.** Arek asked whether the chimes should include semitones, like a keyboard. Current view: not as extra keys, since the notation counts scale steps and chromatic notes it can't write would only confuse. Instead, space the chimes by their real distance (a half step close, a whole step wider), so the scale's shape is visible and the Mode group can later show steps of different sizes. To try in prototype 4.
+- Whether solfège names appear at all, or only the game's marks and plain words.
+- Whether a song played back with your own rhythm should have its tempo kept or evened out.
+- Whether rounds are playable on phones.
+
+## Next step ideas (for review)
+- **The rail as free play:** after Home, the found chimes over the drone and an optional pulse, with what you play written in the script as you play it. Phrases you like kept in the notebook.
+- **Reference songs:** tapping a pair of notes in the notebook plays the song it was first met in, in the current home.
+- **Consonance in motes:** notes sounding together make motes drift steadily when restful and flicker when they rub.
+- **Answers that match rhythm too,** and contrasting answers in later groups (only length and rhythm match).
+- **A new chime hung with a small ceremony** when its mark is found; pitch and pulse threads drawn as two strands braiding on the map.
+- **Hidden lines:** familiar tunes written into the map's borders, read for fun.
+- **Drone on home and so** (a bagpipe fifth) as the culture's accompaniment in later songs.
+- **Listening stones:** an endless calm round of intervals and short dictations for practice after the story.
+- **Phrases that mean things.** Not only does the script write music; the music says something. Short phrases are this people's signals: "where are you?", "here", "come home", "night is falling". The danger is a cipher of arbitrary meanings, which is the lore trap again. The rule that could make it work: **a phrase's meaning follows from how it sounds**, so learning the meanings is learning musical expression:
+  - A question ends open; a statement comes home.
+  - Rising is calling out or going away; falling to home is coming back.
+  - Resting on the dark home is night or sorrow; leaning notes are longing; a rub is warning.
+  - Again a rung higher is "more" or "further"; quick notes are urgency, long ones calm.
+
+  Puzzles: decode a message from its phrases (the olympiad side), and answer a message with a fitting phrase. Compose briefs become messages ("call the herd home as night falls" means: a falling answer that rests on the dark home). They are judged by the same musical properties as now. Precedents: Solresol (a 19th-century language built from the seven note names, with opposites made by reversal), whistled languages, talking drums, herding calls (kulning), bugle calls.
+- **A second script.** Late in the game, another people write the same songs as moves (direction and distance from the note before: the previous build's marks). You decode it by lining up songs you know in both scripts, then translate between them. It brings decoding back when the first script is fluent, and it trains hearing intervals between notes alongside notes against home.
+- **Worn tablets:** lines with marks worn away, rebuilt from the song's structure (loops, call and answer) and the sound.
+- **Your own guesses in the notebook:** pin a label to a mark before its group names it.
+- **Mirror:** a form mark that turns a phrase upside down.
+- **Four-note chords** and a second leaning chord.
+
+## History
+- **Slices 1–2:** a linguistics-olympiad puzzle about a fictional people's notation, with lore first, a step sequencer and note lengths. The lore took over and the rhythm wasn't compelling.
+- **Prototypes 3–4 (built):** no lore and pitch only. Marks were moves from the previous note, counted in scale steps on the major scale, played on twelve chimes, in ten groups (Direction to Call and answer).
+- **Prototype 5 (built, this design):** playtesting showed too little interval hearing, answers that felt random (any phrase ending home), and marks that trained chaining intervals rather than hearing against home. Marks now name each note's place against home (Kodály's movable do), start pentatonic, bring rhythm back as relational quick and long, build lines from songs, and make calls end open so answers have a job. Decoding was strong at first but faded once the marks were known, so most groups now open with a decoding puzzle, and combinations and grammar keep it going. Home moved to the very first lesson: nothing but home, repeated, before any other mark.
