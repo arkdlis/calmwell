@@ -2,7 +2,7 @@
 
 **A puzzle game about an unknown music, where every instrument writes its part its own way.** You get a few written lines and their sound, and you work out how the writing works, as in a linguistics olympiad. Each group teaches one instrument's script from examples alone. Knots then ask for several scripts at once, so what you learned combines, as in The Witness. Along the way you learn to hear notes against home, moves between notes, and strokes in time.
 
-Kind: **Music** (last in the launcher's Music row). Size: **about 2 hours**, 40 puzzles in 11 groups. Save key `calmwell:neumes`. Code: [`src/neumes/index.html`](../../src/neumes/index.html).
+Kind: **Music** (last in the launcher's Music row). Size: **about 2 hours**, 42 puzzles in 11 groups. Save key `calmwell:neumes`. Code: [`src/neumes/index.html`](../../src/neumes/index.html).
 
 Status: prototype 6, built from this doc.
 
@@ -68,6 +68,13 @@ A flute line can climb past the top rung into the next octave: the moves keep co
 
 A group is discovered when its puzzles are solved. Only then do its name and a one-line summary appear. The **notebook** keeps them with every line of the puzzles you solved, playable, and opens from the top bar at any time, in a puzzle too.
 
+## Progression
+- **One new thing per puzzle.** Every mark, sign or pairing gets examples the first time it appears; recognition puzzles (Which, Match) never bring in anything new.
+- **Each group runs learn, use, master.** It opens with Decipher or Predict and full aids, uses the script in a different way in the middle (recordings, translating, playing back), and ends with By ear and no aids.
+- **Varied middles.** Groups end alike but differ in the middle: Chimes and Wood use recordings, Pipes translates from the chimes, Flute and gong plays a phrase back.
+- **Hard by length, not by surprise.** By ear gives short lines that grow; a finale writes the parts of a score one at a time rather than all at once.
+- **Play short, hear long.** Lines played on the chimes stay at five notes or fewer; long lines are heard and chosen.
+
 ## Puzzles
 Every puzzle by group. **Examples:** lines given with their sound before the task. **Task:** what you give, lengths in cells; "then" marks lines written one after another on one screen. **Aids:** 1 chimes sway and motes rise, 2 motes only, 3 sound only.
 
@@ -80,8 +87,9 @@ Every puzzle by group. **Examples:** lines given with their sound before the tas
 | **Chimes** | | | | | |
 | c1 | Decipher | three strokes, rung 3 | 3 | play 5 | 1 |
 | c2 | Predict | four strokes, never seen | 2 | play 4 | 1 |
-| c3 | Decipher | two strokes, rung 2 | 2 | play 7 | 1 |
-| c4 | Which | rung 1, in an example; recordings | 2 | a line of 5, 3 recordings | 2 |
+| c3 | Decipher | two strokes, rung 2 | 2 | play 5 | 1 |
+| c6 | Decipher | one stroke, rung 1 | 3 | play 5 | 1 |
+| c4 | Which | recordings | – | a line of 5, 3 recordings | 2 |
 | c5 | By ear | – | – | write 3, then 5, then 6 | 3 |
 | **Drum** | | | | | |
 | d1 | Decipher | deep and sharp strokes | 3 | write 4 | 2 |
@@ -89,19 +97,19 @@ Every puzzle by group. **Examples:** lines given with their sound before the tas
 | d3 | Match | matching | – | 3 lines of 4, 3 recordings | 3 |
 | d4 | By ear | – | – | write 4, then 4, then 6 | 3 |
 | **Flute** | | | | | |
-| f1 | Decipher | same note, moves of 3, hold | 3 | play 4 | 1 |
+| f1 | Decipher | same note, moves of 3 | 3 | play 4 | 1 |
 | f2 | Decipher | moves of 1 and 2 | 2 | play 4 | 1 |
 | f3 | Decipher | holds and breaths | 3 | write 6 | 2 |
 | f4 | By ear | – | – | write 3, then 4, then 6 | 3 |
 | **Pipes** | | | | | |
 | p1 | Decipher | longer is lower | 3 | play 4 | 1 |
-| p2 | Predict | bars for rungs 1 and 4, never seen | 2 | play 6 | 1 |
-| p3 | Which | – | – | a line of 6, 3 recordings | 2 |
+| p2 | Predict | bars for rungs 1 and 4, never seen | 2 | play 5 | 1 |
+| p3 | Translate | chimes into bars | the source | write 6 | 2 |
 | p4 | By ear | – | – | write 3, then 4, then 6 | 3 |
 | **Wood** | | | | | |
 | w1 | Decipher | the twin sign | 2 | choose a line of 4 from 3 recordings | 2 |
 | w2 | Decipher | the up sign | 2 | choose a line of 4 from 3 recordings | 2 |
-| w3 | Match | down and octave signs | – | 3 lines of 3, 3 recordings | 3 |
+| w3 | Decipher | down and octave signs | 2 | match 3 lines of 3 to 3 recordings | 2 |
 | w4 | Predict | a sign made of two | 3 | choose a line of 3 from 3 recordings | 3 |
 | w5 | By ear | – | – | write the chimes under a sign: 2, then 3, then 4 | 3 |
 | **Gong** | | | | | |
@@ -119,11 +127,12 @@ Every puzzle by group. **Examples:** lines given with their sound before the tas
 | v3 | Which | – | – | a line of 6, 3 recordings | 3 |
 | **Flute and gong** | | | | | |
 | l1 | Match | flute against the gong | – | 3 scores of 6, 3 recordings | 2 |
+| l3 | Play back | a phrase heard against the gong | – | play back the flute, 4 notes | 2 |
 | l2 | By ear | – | – | write the flute: 4, then 6 | 2 |
 | **All together** | | | | | |
 | a1 | Which | three-part scores | – | a score of 9, 3 recordings | 3 |
-| a2 | By ear | – | – | write the flute against the drum: 4, then 6 | 3 |
 | a3 | Which | wood in a full score | – | a score of 8, 3 recordings | 3 |
+| a2 | By ear | each part in turn | – | write the flute against the drum (4), the drum against the flute (6), the gong under both (6) | 3 |
 
 ## Judging
 - **By sound, not spelling:** a written line passes when it sounds like the target.
