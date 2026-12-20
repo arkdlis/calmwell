@@ -22,6 +22,7 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Sweeper | Puzzles | [Sweeper.md](Sweeper.md) |
 | Chains | Puzzles | [Chains.md](Chains.md) |
 | Threads | Puzzles | [Threads.md](Threads.md) |
+| Origami | Puzzles | [Origami.md](Origami.md) (prototype) |
 | Breakout | Puzzles | [Breakout.md](Breakout.md) |
 
 Ideas for new games: [_ideas.md](_ideas.md).

@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Origami · Calmwell</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<style>
+/* VOICE: plain and short; strings live in the page dictionary (tx) and Calmwell.COMMON. IDEA: fold a two-sided sheet until its outline fills a dashed shape.
+   PICTURE: dithered paper and fog in one WebGL shader (paper is drawn at the dither grid into two small canvases), sharp edges, crease and target on a canvas above.
+   COLOUR: cream front, ember back, glow for the target. TYPE: IBM Plex Sans light. LAYOUT: thin HUD top, the sheet centred, message line bottom. */
+#hud.on{opacity:1;pointer-events:auto}
+#hud button.ib{width:36px;height:36px;padding:0;display:grid;place-items:center}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:480px){#hud button.ib{width:34px;height:34px;padding:0}}
+#after{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));display:flex;justify-content:center;opacity:0;pointer-events:none;transition:opacity .9s}
+#after.on{opacity:1;pointer-events:auto}
+</style>
+</head>
+<body data-game="origami">
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<div id="probe"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Origami</b></a>
+  <span id="info" class="count no" aria-live="polite"></span>
+  <button id="undo" class="ib" data-t-title="undo" data-t-label="undo" disabled><svg viewBox="0 0 24 24"><path d="M9 6 4.500 10.500 9 15M5 10.500h8.500a5 5 0 0 1 0 10H11"/></svg></button>
+  <button id="flat" class="ib" data-t-title="flat" data-t-label="flat" disabled><svg viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300M19.500 4v4.500H15"/></svg></button>
+  <button id="next" class="ib" data-t-title="nextTitle" data-t-label="nextTitle"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M12.500 11.500v5M10 14h5"/></svg></button>
+  <button id="cog" class="gear"></button>
+</header>
+<p id="line" aria-live="polite"></p>
+<div id="after"><button id="another" class="primary" data-t="another"></button></div>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button></div>
+  <p class="how" data-th="how"></p>
+</main>
+<p id="nogl" data-t="nogl"></p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tx=Calmwell.i18n({en:{
+  how:'Touch the sheet and drag. The fold runs halfway between where you touched and your finger, and the part you hold swings over. Let go to keep it, or drag back to cancel.<br>Fold until the sheet fills the dashed shape. Creases pull towards corners and edge midpoints. Undo costs nothing.',
+  start:'Drag a corner across the sheet and let go.',
+  solved:'Puzzle solved.',
+  folds:['{n} fold','{n} folds'],
+  undo:'Undo the last fold', flat:'Flatten the sheet again', nextTitle:'Another shape', another:'Another',
+},pl:{
+  how:'Dotknij kartki i przeciągnij. Zgięcie biegnie w połowie drogi między miejscem dotyku a palcem, a trzymana część przekłada się na drugą stronę. Puść, by zachować zgięcie, albo przeciągnij z powrotem, by je anulować.<br>Składaj, aż kartka wypełni kształt zaznaczony przerywaną linią. Zgięcia przyciągają się do rogów i środków krawędzi. Cofanie nic nie kosztuje.',
+  start:'Przeciągnij róg przez kartkę i puść.',
+  solved:'Zagadka rozwiązana.',
+  folds:['{n} zgięcie','{n} zgięcia','{n} zgięć'],
+  undo:'Cofnij ostatnie zgięcie', flat:'Rozłóż kartkę od nowa', nextTitle:'Inny kształt', another:'Następny',
+}});
+const cv=$('#gl'),fx=$('#fx'),fctx=fx.getContext('2d'),probe=$('#probe'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+const T0=performance.now(),now=()=>(performance.now()-T0)/1000;
+const TAU=Math.PI*2,PI=Math.PI;
+const say=Calmwell.line(lineEl);
+
+/* ---------- shader: fog ground, dithered paper from two small canvases (A: colour, shadows and the target patch; B: layer count) ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const FS=`#version 300 es
+precision highp float;
+uniform vec2 res,view,gsz;
+uniform vec3 rip;
+uniform float px,D,time,shown,glow;
+uniform sampler2D A,B;
+out vec4 o;
+const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058);
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);
+  vec2 css=frag/px,dc=floor(css/D),p=(dc+.5)*D;
+  float bay=bayer4(dc);
+  vec2 bc=view*.5;float R=max(view.x,view.y)*.56,t=time*.22;
+  vec2 q=(p-bc)/R;
+  float age=time-rip.z,rw=0.;
+  if(age>0.&&age<9.){float ring=length(p-rip.xy)/R-age*.42;rw=exp(-ring*ring*60.)*exp(-age*.5);}
+  vec2 n=vec2(noise(q*1.3+vec2(t,0)),noise(q*1.3+vec2(7.3,-t)))-.5;
+  vec2 w=q+n*.22+normalize(q+1e-4)*rw*.05;
+  w*=vec2(1.+.07*sin(t*1.7),1.-.07*sin(t*1.7));
+  float r=length(w),drift=length(w-.16*vec2(cos(t*1.3),sin(t*.9)));
+  float a=.5+.5*sin(r*9.-t*3.1),b=.5+.5*sin(drift*6.2+t*1.9+1.6);
+  float v=smoothstep(0.,1.,a*.55+b*.45);
+  vec3 F=mix(NIGHT,EMBER,smoothstep(.12,.78,v));
+  F=mix(F,GLOW,smoothstep(.62,1.,v)*.85);
+  F=mix(F,NIGHT*.55,exp(-pow(drift*3.6,2.)));
+  float rr=length(q);
+  vec3 col=mix(BG,F*.28+BG*.5,1.-smoothstep(.55,1.7,rr));
+  col+=GLOW*rw*.32;
+  col+=GLOW*.05*glow*exp(-rr*rr*2.);
+  col=floor(col*28.+bay)/28.;
+
+  vec2 uv=(dc+.5)/gsz;
+  vec4 s=texture(A,uv);
+  float cnt=floor(texture(B,uv).r*255./16.+.5);
+  if(cnt>.5){
+    vec3 pc=s.rgb*(1.-.07*min(cnt-1.,7.));
+    pc*=.965+.06*noise(p/(D*2.5));
+    col=floor(pc*13.+bay)/13.;
+  }else{
+    col=mix(col,floor(s.rgb*28.+bay)/28.,s.a);
+  }
+  col=mix(BG,col,step(bay+.001,clamp(shown*2.4-rr*.9,0.,1.)));
+  col+=(hash(dc+fract(time))-.5)*.022;
+  col*=1.-.45*pow(length(frag/res-.5)*1.25,2.);
+  o=vec4(col,1);
+}`;
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();fx.remove();return;}
+const U={};
+{
+  const prog=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){
+    const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(prog,s);
+  }
+  gl.linkProgram(prog);gl.useProgram(prog);
+  for(const n of ['res','view','gsz','rip','px','D','time','shown','glow','A','B'])U[n]=gl.getUniformLocation(prog,n);
+  gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);
+}
+const mkTex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);return t;};
+const texA=mkTex(),texB=mkTex();
+const ac=document.createElement('canvas'),actx=ac.getContext('2d');
+const bc=document.createElement('canvas'),bctx=bc.getContext('2d');
+
+/* ---------- paper geometry: a stack of convex polygons, bottom to top; each {p:[[x,y]...], f:0 front | 1 back} ---------- */
+const EPS=1e-7;
+const area2=p=>{let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1];}return s;};
+const area=p=>Math.abs(area2(p))/2;
+function tidy(p){const o=[];for(const v of p){const l=o[o.length-1];if(!l||Math.hypot(v[0]-l[0],v[1]-l[1])>1e-6)o.push(v);}
+  while(o.length>1&&Math.hypot(o[0][0]-o[o.length-1][0],o[0][1]-o[o.length-1][1])<=1e-6)o.pop();
+  if(o.length<3||area(o)<1e-4)return null;
+  return area2(o)<0?o.reverse():o;}
+function split(poly,nx,ny,c){   // -> [side where n.x-c<0, side where >0]
+  const neg=[],pos=[],m=poly.length;
+  for(let i=0;i<m;i++){
+    const a=poly[i],b=poly[(i+1)%m],da=nx*a[0]+ny*a[1]-c,db=nx*b[0]+ny*b[1]-c;
+    if(da<-EPS)neg.push(a);if(da>EPS)pos.push(a);if(Math.abs(da)<=EPS){neg.push(a);pos.push(a);}
+    if((da<-EPS&&db>EPS)||(da>EPS&&db<-EPS)){const k=da/(da-db),x=[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];neg.push(x);pos.push(x);}
+  }
+  return [tidy(neg),tidy(pos)];
+}
+function splitStack(pcs,nx,ny,c){const held=[],stay=[];
+  for(const q of pcs){const [g,s]=split(q.p,nx,ny,c);if(g)held.push({p:g,f:q.f});if(s)stay.push({p:s,f:q.f});}
+  return{held,stay};}
+const mirror=(v,nx,ny,c)=>{const d=nx*v[0]+ny*v[1]-c;return[v[0]-2*d*nx,v[1]-2*d*ny];};
+function joinStack(held,stay,nx,ny,c){   // the held side is laid over onto the other: turned over, its layers in reverse order
+  const m=held.map(q=>({p:tidy(q.p.map(v=>mirror(v,nx,ny,c))),f:1-q.f})).filter(q=>q.p).reverse();
+  return stay.concat(m);}
+const foldStack=(pcs,nx,ny,c)=>{const s=splitStack(pcs,nx,ny,c);return joinStack(s.held,s.stay,nx,ny,c);};
+const inPoly=(p,x,y)=>{let pos=0,neg=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];
+  const k=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);if(k>1e-9)pos=1;else if(k<-1e-9)neg=1;if(pos&&neg)return false;}return true;};
+const inUnion=(pcs,x,y)=>{for(const q of pcs)if(inPoly(q.p,x,y))return true;return false;};
+const BASE=[{p:[[0,0],[1,0],[1,1],[0,1]],f:0}];
+
+/* a raster of the outline, to compare shapes: overlap divided by combined area */
+const R0=-.35,R1=1.35;
+function maskOf(pcs,N){const m=new Uint8Array(N*N),h=(R1-R0)/N;
+  for(const q of pcs){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(const v of q.p){x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);y0=Math.min(y0,v[1]);y1=Math.max(y1,v[1]);}
+    const i0=Math.max(0,Math.floor((x0-R0)/h)),i1=Math.min(N-1,Math.ceil((x1-R0)/h)),j0=Math.max(0,Math.floor((y0-R0)/h)),j1=Math.min(N-1,Math.ceil((y1-R0)/h));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i;if(!m[k]&&inPoly(q.p,R0+(i+.5)*h,R0+(j+.5)*h))m[k]=1;}}
+  return m;}
+function iou(a,b){let i=0,u=0;for(let k=0;k<a.length;k++){if(a[k]&b[k])i++;if(a[k]|b[k])u++;}return u?i/u:0;}
+
+/* points a crease likes: corners and edge midpoints of the outline of the whole sheet */
+function keyPts(pcs){
+  const seen=new Set(),out=[],r=.015;
+  const test=(x,y)=>{const k=Math.round(x*100)+','+Math.round(y*100);if(seen.has(k))return;seen.add(k);
+    for(let a=0;a<8;a++)if(!inUnion(pcs,x+r*Math.cos(a*TAU/8),y+r*Math.sin(a*TAU/8))){out.push([x,y]);return;}};
+  for(const q of pcs)for(let i=0;i<q.p.length;i++){const a=q.p[i],b=q.p[(i+1)%q.p.length];test(a[0],a[1]);test((a[0]+b[0])/2,(a[1]+b[1])/2);}
+  return out.slice(0,56);}
+
+/* ---------- puzzles: fold a sheet a few times and keep the outline ---------- */
+const rnd=a=>a[(Math.random()*a.length)|0];
+function makeTarget(folds){
+  for(let tries=0;tries<400;tries++){
+    let pcs=BASE,ok=true;
+    for(let k=0;k<folds&&ok;k++){
+      const kp=keyPts(pcs),before=maskOf(pcs,48);let next=null;
+      for(let a=0;a<90&&!next;a++){
+        const A=rnd(kp),B=rnd(kp),dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);
+        if(len<.15)continue;
+        let nx=-dy/len,ny=dx/len,c=nx*A[0]+ny*A[1];
+        const s=splitStack(pcs,nx,ny,c);if(!s.held.length||!s.stay.length)continue;
+        const ah=s.held.reduce((t,q)=>t+area(q.p),0),as=s.stay.reduce((t,q)=>t+area(q.p),0);
+        if(Math.min(ah,as)<.12*(ah+as))continue;
+        if((ah<as)!==(Math.random()<.75)){nx=-nx;ny=-ny;c=-c;}   // mostly fold the smaller side
+        const res=foldStack(pcs,nx,ny,c);
+        if(iou(maskOf(res,48),before)>.94)continue;
+        next=res;
+      }
+      if(next)pcs=next;else ok=false;
+    }
+    if(!ok)continue;
+    let inside=true;for(const q of pcs)for(const v of q.p)if(v[0]<-.3||v[0]>1.3||v[1]<-.3||v[1]>1.3)inside=false;
+    if(!inside)continue;
+    const m=maskOf(pcs,64),base=iou(m,maskOf(BASE,64));
+    if(base>(folds<=1?.92:.82))continue;
+    if(m.reduce((t,v)=>t+v,0)/(64*64)*(R1-R0)*(R1-R0)<.22)continue;
+    return pcs;
+  }
+  return foldStack(BASE,-Math.SQRT1_2,Math.SQRT1_2,0);
+}
+function outlineRuns(pcs){   // the boundary of the union as polylines, for a dashed line
+  const runs=[],taken=new Set(),h=.008;
+  for(const q of pcs)for(let i=0;i<q.p.length;i++){
+    const a=q.p[i],b=q.p[(i+1)%q.p.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),n=Math.max(2,Math.ceil(len/h));
+    const ox=-dy/len*.005,oy=dx/len*.005;let run=null;
+    for(let k=0;k<=n;k++){
+      const x=a[0]+dx*k/n,y=a[1]+dy*k/n;
+      const edge=inUnion(pcs,x+ox,y+oy)!==inUnion(pcs,x-ox,y-oy),key=Math.round(x/.006)+','+Math.round(y/.006);
+      if(edge&&!taken.has(key)){taken.add(key);if(!run){run=[];runs.push(run);}run.push([x,y]);}else run=null;
+    }}
+  return runs;}
+
+/* ---------- state ---------- */
+let st=BASE,hist=[],target=null,solved=false,level=0,counted=false,lastHeld=0,settleT=-9,fd=null,began=false,busy=false;
+let match=0,dispMatch=0,dispGlow=0,solvedT=-99,rip=[0,0,-99],dirty=true;
+const THRESH=.95;
+function newPuzzle(){
+  const folds=Math.min(6,1+Math.floor(level*.6)+(level>2&&Math.random()<.3?1:0));
+  const pcs=makeTarget(folds);
+  target={pcs,folds,runs:outlineRuns(pcs),m64:maskOf(pcs,64),m128:maskOf(pcs,128)};
+  st=BASE;hist=[];solved=false;counted=false;lastHeld=0;fd=null;solvedT=-99;
+  hide();updateMatch();tools();dirty=true;
+  $('#info').textContent=tx.n('folds',folds);
+}
+const hide=()=>$('#after').classList.remove('on');
+function updateMatch(){match=iou(maskOf(st,64),target.m64);dirty=true;}
+function tools(){$('#undo').disabled=!hist.length;$('#flat').disabled=st===BASE;}
+function judge(){
+  updateMatch();
+  if(iou(maskOf(st,128),target.m128)>=THRESH)solve();
+}
+function solve(){
+  solved=true;solvedT=now();dirty=true;
+  let sx=0,sy=0,n=0;for(const q of st)for(const v of q.p){sx+=v[0];sy+=v[1];n++;}
+  const c=toS([sx/n,sy/n]);rip=[c[0],c[1],now()];
+  Snd.solve();Hap.go([12,90,12,90,26]);say(tx('solved'));
+  if(!counted){counted=true;level++;}
+  setTimeout(()=>{if(solved)$('#after').classList.add('on');},1100);
+}
+function undo(){if(!canPlay()||!hist.length)return;
+  if(solved){solved=false;solvedT=-99;hide();}
+  st=hist.pop();lastHeld=0;updateMatch();tools();Snd.tick(.6);}
+function flatten(){if(!canPlay()||st===BASE)return;
+  hist.push(st);st=BASE;solved=false;solvedT=-99;hide();lastHeld=0;updateMatch();tools();Snd.rustleBurst();}
+function another(){if(busy||fd||!began)return;busy=true;hide();fade(0,.55);
+  setTimeout(()=>{newPuzzle();fade(1,1.3);busy=false;},600);}
+
+/* ---------- layout ---------- */
+let W,H,px,D,od,S,cx,cy,GW,GH;
+function safe(){const s=getComputedStyle(probe);return{t:parseFloat(s.paddingTop)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0,r:parseFloat(s.paddingRight)||0};}
+function resize(){
+  W=innerWidth;H=innerHeight;const d=devicePixelRatio||1;
+  cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;gl.viewport(0,0,cv.width,cv.height);
+  od=Math.min(d,2);fx.width=Math.round(W*od);fx.height=Math.round(H*od);
+  D=Calmwell.grid('fine').D;cv.style.imageRendering='pixelated';
+  GW=Math.ceil(W/D);GH=Math.ceil(H/D);ac.width=bc.width=GW;ac.height=bc.height=GH;
+  const s=safe(),top=58+s.t,bot=64+s.b,x=8+s.l,w=W-16-s.l-s.r,h=H-top-bot;
+  S=Math.min(Math.min(w,h)/1.6,640);cx=x+w/2;cy=top+h/2;
+  dirty=true;
+}
+const toS=v=>[cx+(v[0]-.5)*S,cy+(v[1]-.5)*S];
+const toW=(x,y)=>[(x-cx)/S+.5,(y-cy)/S+.5];
+
+/* ---------- drawing ---------- */
+const FRONT='#eadfc4',BACK='#c8552b';
+function buildList(){
+  const out=[];
+  if(!fd||!fd.n){
+    const settle=Math.max(0,1-(now()-settleT)/.45);
+    st.forEach((q,i)=>out.push({p:q.p.map(toS),f:q.f,lift:i>=st.length-lastHeld?settle*settle*.3:0}));
+    return out;}
+  const {n:[nx,ny],c,held,stay,phi}=fd,cp=Math.cos(phi),sp=Math.sin(phi);
+  for(const q of stay)out.push({p:q.p.map(toS),f:q.f,lift:0});
+  const flipped=phi>PI/2,order=flipped?held.slice().reverse():held;
+  for(const q of order){let mx=0;
+    const p=q.p.map(v=>{const d=nx*v[0]+ny*v[1]-c;mx=Math.max(mx,-d);const k=d*(1-cp);return toS([v[0]-k*nx,v[1]-k*ny]);});
+    out.push({p,f:flipped?1-q.f:q.f,lift:sp*mx*1.1});}
+  return out;}
+const path=(ctx,p)=>{ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();};
+function drawPaper(list){
+  actx.setTransform(1,0,0,1,0,0);actx.clearRect(0,0,GW,GH);actx.setTransform(1/D,0,0,1/D,0,0);
+  // the target as a faint patch that fills with light as the match rises
+  actx.fillStyle=`rgba(237,168,92,${(.10+.34*dispGlow).toFixed(3)})`;
+  actx.beginPath();for(const q of target.pcs)path(actx,q.p.map(toS));actx.fill('nonzero');
+  bctx.setTransform(1,0,0,1,0,0);bctx.globalCompositeOperation='source-over';bctx.fillStyle='#000';bctx.fillRect(0,0,GW,GH);
+  bctx.setTransform(1/D,0,0,1/D,0,0);bctx.globalCompositeOperation='lighter';bctx.fillStyle='rgb(16,0,0)';
+  actx.shadowColor='rgba(0,0,0,.45)';
+  for(const q of list){
+    actx.shadowBlur=1.2+q.lift*13;actx.shadowOffsetX=.7+q.lift*2.2;actx.shadowOffsetY=1.1+q.lift*4;
+    actx.fillStyle=q.f?BACK:FRONT;actx.beginPath();path(actx,q.p);actx.fill();
+    bctx.beginPath();path(bctx,q.p);bctx.fill();
+  }
+  actx.shadowColor='transparent';
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texA);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ac);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texB);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bc);
+}
+function drawFx(list){
+  fctx.setTransform(od,0,0,od,0,0);fctx.clearRect(0,0,W,H);
+  fctx.lineJoin='round';fctx.strokeStyle='rgba(48,26,18,.62)';fctx.lineWidth=1.2;
+  for(const q of list){   // each piece wipes the edges beneath it, then draws its own
+    fctx.globalCompositeOperation='destination-out';fctx.beginPath();path(fctx,q.p);fctx.fill();
+    fctx.globalCompositeOperation='source-over';fctx.beginPath();path(fctx,q.p);fctx.stroke();
+  }
+  // the target outline, over the paper
+  const lit=solved?Math.min(1,(now()-solvedT)*2):0;
+  const strokeRuns=()=>{for(const r of target.runs){fctx.beginPath();r.forEach((v,i)=>{const s=toS(v);i?fctx.lineTo(s[0],s[1]):fctx.moveTo(s[0],s[1]);});fctx.stroke();}};
+  fctx.lineCap='butt';fctx.setLineDash([]);fctx.strokeStyle='rgba(23,18,14,.5)';fctx.lineWidth=3.4;strokeRuns();
+  fctx.setLineDash(lit>0?[]:[7,6]);fctx.lineWidth=1.6+lit;fctx.strokeStyle=lit>0?'#ffedc7':'rgba(240,176,100,.95)';strokeRuns();
+  fctx.setLineDash([]);
+  if(!fd||!fd.n)return;
+  // the crease, and the touched point swinging to where the finger is
+  const [nx,ny]=fd.n,tx_=-ny,ty=nx;let lo=1e9,hi=-1e9;
+  for(const q of st)for(const v of q.p){const t=tx_*v[0]+ty*v[1];lo=Math.min(lo,t);hi=Math.max(hi,t);}
+  lo-=.1;hi+=.1;
+  const a=toS([nx*fd.c+tx_*lo,ny*fd.c+ty*lo]),b=toS([nx*fd.c+tx_*hi,ny*fd.c+ty*hi]);
+  const line=(w,col,dash)=>{fctx.setLineDash(dash);fctx.lineWidth=w;fctx.strokeStyle=col;fctx.beginPath();fctx.moveTo(a[0],a[1]);fctx.lineTo(b[0],b[1]);fctx.stroke();};
+  line(fd.snap>=0?4:3,'rgba(23,18,14,.45)',[]);
+  line(fd.snap>=0?2:1.4,fd.snap>=0?'#ffedc7':'rgba(255,237,199,.75)',fd.snap>=0?[]:[3,5]);
+  if(fd.snap>=0)for(const e of [a,b]){const u=[nx*7,ny*7];fctx.lineWidth=2;fctx.strokeStyle='#ffedc7';fctx.beginPath();fctx.moveTo(e[0]-u[0],e[1]-u[1]);fctx.lineTo(e[0]+u[0],e[1]+u[1]);fctx.stroke();}
+  fctx.setLineDash([]);
+  const p0=toS(fd.P),p1=toS(fd.Fp);
+  fctx.strokeStyle='rgba(255,237,199,.45)';fctx.lineWidth=1;fctx.setLineDash([2,4]);fctx.beginPath();fctx.moveTo(p0[0],p0[1]);fctx.lineTo(p1[0],p1[1]);fctx.stroke();fctx.setLineDash([]);
+  fctx.lineWidth=1.5;fctx.strokeStyle='#ffedc7';fctx.beginPath();fctx.arc(p0[0],p0[1],6.5,0,TAU);fctx.stroke();
+  fctx.fillStyle='#ffedc7';fctx.beginPath();fctx.arc(p1[0],p1[1],3.2,0,TAU);fctx.fill();
+}
+
+/* ---------- input ---------- */
+const canPlay=()=>began&&!busy&&!solved&&shownTo===1;
+const norm=(x,y)=>{const l=Math.hypot(x,y)||1;return[x/l,y/l];};
+function candidates(P){
+  const kp=keyPts(st),L=[];let lo=1e9,hi=-1e9;
+  const all=[];for(const q of st)for(const v of q.p)all.push(v);
+  const add=(nx,ny,c)=>{let d=nx*P[0]+ny*P[1]-c;if(d>0){nx=-nx;ny=-ny;c=-c;d=-d;}
+    if(-d<.02)return;let mn=1e9,mx=-1e9;for(const v of all){const e=nx*v[0]+ny*v[1]-c;mn=Math.min(mn,e);mx=Math.max(mx,e);}
+    if(mx<.03)return;L.push([nx,ny,c]);};
+  for(let i=0;i<kp.length;i++){
+    const A=kp[i];
+    for(let j=i+1;j<kp.length;j++){const B=kp[j],dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);if(len<.06)continue;
+      const nx=-dy/len,ny=dx/len;add(nx,ny,nx*A[0]+ny*A[1]);}
+    for(const a of [0,PI/4,PI/2,PI*.75]){const nx=Math.cos(a),ny=Math.sin(a);add(nx,ny,nx*A[0]+ny*A[1]);}
+    const dx=A[0]-P[0],dy=A[1]-P[1],len=Math.hypot(dx,dy);   // the touched point lands on this one
+    if(len>.06){const [nx,ny]=[dx/len,dy/len];add(nx,ny,nx*(P[0]+A[0])/2+ny*(P[1]+A[1])/2);}
+  }
+  return{L,kp};}
+function metric(l,n0,c0,M){return Math.abs((l[0]*M[0]+l[1]*M[1]-l[2])-(n0[0]*M[0]+n0[1]*M[1]-c0))+.4*Math.abs(l[0]*n0[1]-l[1]*n0[0]);}
+function setFinger(F,dt){
+  const P=fd.P,dx=F[0]-P[0],dy=F[1]-P[1],len=Math.hypot(dx,dy);
+  const spd=fd.F?Math.hypot(F[0]-fd.F[0],F[1]-fd.F[1])/Math.max(dt,.008):0;fd.F=F;Snd.rustle(spd);
+  let n=null;
+  if(len>=.03){
+    const n0=[dx/len,dy/len],c0=n0[0]*(P[0]+F[0])/2+n0[1]*(P[1]+F[1])/2;
+    let best=-1,bm=1e9;
+    for(let i=0;i<fd.L.length;i++){const m=metric(fd.L[i],n0,c0,fd.M);if(m<bm){bm=m;best=i;}}
+    let snap=-1;
+    if(bm<.03)snap=best;
+    else if(fd.snap>=0&&metric(fd.L[fd.snap],n0,c0,fd.M)<.05)snap=fd.snap;
+    const l=snap>=0?fd.L[snap]:[n0[0],n0[1],c0];
+    const s=splitStack(st,l[0],l[1],l[2]);
+    if(s.held.length&&s.stay.length){
+      n=[l[0],l[1]];fd.c=l[2];fd.held=s.held;fd.stay=s.stay;
+      if(snap!==fd.snap&&snap>=0){Snd.tick(1);Hap.go(6);}
+      fd.snap=snap;
+      const d=n[0]*P[0]+n[1]*P[1]-l[2];fd.Fp=[P[0]-2*d*n[0],P[1]-2*d*n[1]];
+      fd.dist=Math.hypot(fd.Fp[0]-P[0],fd.Fp[1]-P[1]);
+      const e=Math.min(1,fd.dist/.14);fd.phiT=PI*(1-(1-e)*(1-e));
+      match=iou(maskOf(joinStack(s.held,s.stay,n[0],n[1],l[2]),64),target.m64);
+    }else fd.snap=-1;
+  }else fd.snap=-1;
+  fd.n=n;if(!n){fd.phiT=0;fd.dist=0;updateMatch();}
+  dirty=true;
+}
+fx.addEventListener('contextmenu',e=>e.preventDefault());
+fx.addEventListener('pointerdown',e=>{
+  if(fd&&fd.releasing)commit();
+  if(fd||!canPlay()||e.button>0)return;
+  const w=toW(e.clientX,e.clientY),kp=keyPts(st);
+  let P=null,bd=.085;for(const k of kp){const d=Math.hypot(k[0]-w[0],k[1]-w[1]);if(d<bd){bd=d;P=k;}}
+  if(!P&&inUnion(st,w[0],w[1]))P=w;
+  if(!P)return;
+  try{fx.setPointerCapture(e.pointerId);}catch(_){}
+  const cs=candidates(P);let sx=0,sy=0,n=0;for(const q of st)for(const v of q.p){sx+=v[0];sy+=v[1];n++;}
+  fd={id:e.pointerId,P,F:null,Fp:P,L:cs.L,M:[sx/n,sy/n],n:null,c:0,held:[],stay:[],phi:0,phiT:0,dist:0,snap:-1,releasing:false,t:now()};
+  Snd.grab();setFinger(w,.016);
+});
+fx.addEventListener('pointermove',e=>{
+  if(!fd||fd.releasing||e.pointerId!==fd.id)return;
+  const t=now();setFinger(toW(e.clientX,e.clientY),t-fd.t);fd.t=t;
+});
+const up=e=>{
+  if(!fd||fd.releasing||e.pointerId!==fd.id)return;
+  Snd.rustle(0);fd.releasing=true;fd.fresh=now();
+  if(fd.n&&fd.dist>=.07&&e.type==='pointerup')fd.phiT=PI;else{fd.phiT=0;fd.n&&Snd.tick(.4);}
+  dirty=true;
+};
+fx.addEventListener('pointerup',up);fx.addEventListener('pointercancel',up);
+function commit(){
+  const f=fd;fd=null;
+  if(!f)return;
+  if(!f.n||f.phiT!==PI){updateMatch();return;}
+  hist.push(st);st=joinStack(f.held,f.stay,f.n[0],f.n[1],f.c);lastHeld=f.held.length;settleT=now();
+  Snd.pat(f.held.length);Hap.go(10);tools();judge();dirty=true;
+}
+$('#undo').onclick=undo;$('#flat').onclick=flatten;$('#next').onclick=another;$('#another').onclick=another;
+document.addEventListener('keydown',e=>{if(e.key==='z'||e.key==='Z')undo();else if(e.key==='r'||e.key==='R')flatten();});
+
+/* ---------- fade ---------- */
+let shownFrom=0,shownTo=0,shownT0=0,shownDur=1.8;
+function fade(to,dur){shownFrom=shownNow();shownTo=to;shownT0=now();shownDur=dur;}
+function shownNow(){const x=Math.min(Math.max((now()-shownT0)/shownDur,0),1),e=x*x*(3-2*x);return shownFrom+(shownTo-shownFrom)*e;}
+
+/* ---------- sound: paper is filtered noise ---------- */
+const Snd={ac:null,
+  SCALE:[196,246.94,293.66,369.99,440,554.37,587.33,739.99,880],
+  init(){
+    const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
+    const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
+    const verb=Calmwell.audio.reverb(ac,3,2.6),wet=ac.createGain();
+    wet.gain.value=.55;verb.connect(wet).connect(master.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.75;this.dry.connect(master.effects);this.send=verb;
+    Calmwell.audio.ambience(ac,master.ambient);
+    // a loop of noise whose band and level follow the speed of the paper
+    const nb=ac.createBuffer(1,sr*2,sr),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    this.noise=nb;
+    const src=ac.createBufferSource();src.buffer=nb;src.loop=true;
+    this.bp=ac.createBiquadFilter();this.bp.type='bandpass';this.bp.frequency.value=2200;this.bp.Q.value=.7;
+    this.rg=ac.createGain();this.rg.gain.value=0;
+    src.connect(this.bp).connect(this.rg).connect(this.dry);src.start();
+  },
+  rustle(speed){const ac=this.ac;if(!ac)return;const k=Math.min(1,speed/2.5),t=ac.currentTime;
+    this.rg.gain.setTargetAtTime(.1*k*k+.012*(k>0),t,.05);this.bp.frequency.setTargetAtTime(1500+2600*k,t,.06);},
+  rustleBurst(){const ac=this.ac;if(!ac)return;const t=ac.currentTime;
+    this.rg.gain.cancelScheduledValues(t);this.rg.gain.setTargetAtTime(.08,t,.01);this.rg.gain.setTargetAtTime(0,t+.12,.08);},
+  tone(f,when,level,pan=0,dur=2.4){
+    const ac=this.ac;if(!ac)return;
+    const g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=pan;
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.014);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+    g.connect(p);p.connect(this.dry);p.connect(this.send);
+    Calmwell.audio.partials(ac,f,[[1,1],[2,.2],[3,.05]],g,when,when+dur+.05);
+  },
+  grab(){const ac=this.ac;if(!ac)return;this.tone(this.SCALE[5],ac.currentTime+.01,.02,0,.7);},
+  pat(layers){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.005;
+    const s=ac.createBufferSource(),lp=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=this.noise;lp.type='lowpass';lp.frequency.value=900;
+    g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);
+    s.connect(lp).connect(g).connect(this.dry);s.start(t,Math.random(),.12);
+    this.tone(this.SCALE[Math.max(0,Math.min(8,8-layers))],t,.06,(Math.random()-.5)*.5,2.6);},
+  tick(a){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.005;
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.setValueAtTime(a>=1?987.77:587.33,t);o.frequency.exponentialRampToValueAtTime(a>=1?493.88:293.66,t+.06);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.025+.05*a,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.14);
+    o.connect(g);g.connect(this.dry);o.start(t);o.stop(t+.16);},
+  solve(){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.12;
+    this.tone(98,t,.055,0,6);
+    [196,246.94,293.66,369.99,440,554.37,739.99].forEach((f,i)=>this.tone(f,t+i*.11,.05-i*.004,(i%2?1:-1)*(.12+i*.07),5));},
+};
+/* ---------- haptics ---------- */
+const Hap={on:true,lab:null,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  ok(){return matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p){if(!this.on)return;try{
+    if('vibrate' in navigator){navigator.vibrate(p);return;}
+    if(this.ios){const a=[].concat(p);let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
+  }catch(e){}}
+};
+Calmwell.menu($('#cog'),{hap:Hap});
+Calmwell.homeTitle($('#brand'));
+tx.on(()=>{if(target)$('#info').textContent=tx.n('folds',target.folds);});
+
+/* ---------- start and frame ---------- */
+$('#go').onclick=()=>{
+  try{Snd.init();}catch(e){console.warn(e);}
+  began=true;intro.classList.add('gone');hud.classList.add('on');
+  fade(1,2.2);say(tx('start'));
+};
+let last=now();
+function frame(){
+  const t=now(),dt=Math.min(.05,t-last);last=t;
+  if(fd){
+    fd.phi+=(fd.phiT-fd.phi)*(1-Math.exp(-dt*26));dirty=true;
+    if(fd.releasing){
+      if(fd.phiT===PI&&(fd.phi>PI-.04||t-fd.fresh>.3)){fd.phi=PI;commit();}
+      else if(fd.phiT===0&&(fd.phi<.04||t-fd.fresh>.3)){fd=null;updateMatch();}
+    }
+  }
+  const tm=fd&&fd.n?match:solved?1:match,tg=Math.max(0,Math.min(1,(tm-.55)/.42));
+  dispGlow+=((solved?1:tg*tg)-dispGlow)*(1-Math.exp(-dt*7));
+  if(Math.abs((solved?1:tg*tg)-dispGlow)>.002)dirty=true;
+  if(t-settleT<.5||t-solvedT<.6)dirty=true;
+  if(dirty&&target){dirty=false;const list=buildList();drawPaper(list);drawFx(list);}
+  gl.uniform2f(U.res,cv.width,cv.height);gl.uniform2f(U.view,W,H);gl.uniform2f(U.gsz,GW,GH);gl.uniform1f(U.px,px);gl.uniform1f(U.D,D);
+  gl.uniform1f(U.time,t);gl.uniform1f(U.shown,shownNow());gl.uniform1f(U.glow,dispGlow);gl.uniform3f(U.rip,rip[0],rip[1],rip[2]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  requestAnimationFrame(frame);
+}
+resize();newPuzzle();
+addEventListener('resize',resize);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

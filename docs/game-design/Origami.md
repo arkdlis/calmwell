@@ -1,6 +1,6 @@
 # Origami
 
-**Status: design only, not built.** Working title: Origami (alternatives: Fold, Kami). Id `origami`. Crease was dropped because a Steam game already has it; check any name before settling.
+**Status: prototype.** Working title: Origami (alternatives: Fold, Kami). Id `origami`. Crease was dropped because a Steam game already has it; check any name before settling.
 
 **Kind: Puzzles.** *Fold a sheet of paper until its outline matches the shape.*
 
@@ -21,7 +21,7 @@ A flat, two-sided sheet lies on a dark ground. A faint target outline sits besid
 2. **Let go** to fix the fold. Move back to the start before letting go and nothing happens.
 3. **Match the outline.** When the folded sheet fills the target closely enough, the paper rustles, rings and settles, and the target glows through it.
 
-Undo and Reset are in the top bar, and a new sheet is one button. Touch and mouse work the same way.
+Undo, flatten (start the sheet over, itself undoable) and a new sheet are in the top bar; after a solve, Another sits at the bottom. Touch and mouse work the same way; Z undoes and R flattens.
 
 ## Mechanics
 
@@ -44,7 +44,7 @@ Undo and Reset are in the top bar, and a new sheet is one button. Touch and mous
 
 ### Judging
 
-- Solved when the folded outline covers the target to within a tolerance (the overlap of the two outlines divided by their combined area, about 95%, to be tuned). It is judged after each fold.
+- Solved when the folded outline covers the target to within a tolerance (the overlap of the two outlines divided by their combined area, 95%, to be tuned), compared on a raster. It is judged after each fold.
 - The target patch fills with light as the match rises, so you see how close you are. No percentage is shown.
 - On solving, the paper settles the last few percent to match exactly.
 - For a pattern target, the visible faces must also match, where the target is back-coloured, a flap must be showing its back.
@@ -55,9 +55,12 @@ Undo and Reset are in the top bar, and a new sheet is one button. Touch and mous
 - **Generated:** start from a square, make N random folds, keep the outline (and faces). N climbs with each solved puzzle: 1 and 2 folds as a warm-up, up to 6. Three or four is the usual size. Folds are placed where the magnets are, so a solution is reachable by a normal hand. Shapes that come out too small to see, or too close to the plain sheet, are redrawn.
 - **Curated (later):** a short list of flat shapes with a name revealed once solved, like Nonogram's pictures. Candidates are under next steps.
 - Sheet shapes: a square at first. A 1:2 rectangle and a right triangle later.
+- The prototype is generated only. Fold count for a level is 1 + 0.6 per solved puzzle, sometimes one more, up to 6, and is shown in the bar as a hint ("3 folds"), hidden on narrow phones. Progress is for the visit only.
+- The generator folds along lines through two corners or edge midpoints, mostly folding the smaller side, and redraws shapes that barely change, are too small, or leave the view.
 
 ## Look
 
+- (As built) The paper is drawn at the dither grid into two small canvases (colour with shadows, and layer count), which the ground shader dithers with a few visible steps; edges, crease, target outline and the touched point are sharp, on a canvas above. Each layer's edges are wiped by the layers above it, so only visible edges show.
 - A dithered dark ground with fog, as elsewhere. The paper is a **dithered fill** with a **sharp** hairline edge. Layers are separate tones with a soft cast shadow.
 - The target is a sharp dashed outline over a faintly lighter patch. The crease, its tick and the touched point are sharp overlays.
 - Solved: the outline brightens, the ground ripples once, and the paper rests. Another is one tap.

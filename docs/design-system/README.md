@@ -29,6 +29,7 @@ Featured games first, in launcher order, then the rest.
 | Neumes | Music | Work out how each instrument of an unknown music writes its part (chimes, flute, pipes, drum, wood, gong) from examples, then combine the scripts in knots (prototype). |
 | Chains | Puzzles | Drag across touching orbs of one colour to clear them. |
 | Threads | Puzzles | Connect pairs of lights and cover every square. |
+| Origami | Puzzles | Fold a two-sided sheet of paper until its outline fills a dashed shape (prototype). |
 | Breakout | Puzzles | An endless, unhurried brick breaker. |
 | Shoal | Experience | Sail a small boat between endless islets at dusk, over a mirror sea (prototype). |
 | Shire | Experience | A winter night's tale: walk home through a darkening village, then light the shrines in the woods, the meadow and the barrows past the carolers (prototype). |
