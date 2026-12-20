@@ -1,6 +1,6 @@
 # Shoal
 
-**Status: prototype of build steps 1, 3 and 4, and part of 2.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon. Three of the events are built (little shoals, flying fish, the whale); for now one of them comes after each great fish. No fireflies or octopus yet. Patches of silver mist lie on the sea and the boat clears them; where one lifts, three small fish can be caught (needle-fish, moonfish, grouper), and now and then a great one (sunfish, eel, leviathan), the whole loop from cast to release. Great fish don't yet return in the sky. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
+**Status: prototype of build steps 1, 3 and 4, and part of 2.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon. Four of the events are built (little shoals, flying fish, the whale, lanterns); for now one of them comes after each great fish. No fireflies or octopus yet. Patches of silver mist lie on the sea and the boat clears them; where one lifts, three small fish can be caught (needle-fish, moonfish, grouper), and now and then a great one (sunfish, eel, leviathan), the whole loop from cast to release. Great fish don't yet return in the sky. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
 
 *Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. Small patches of silver mist lie on it here and there; clear one and it lifts, and fish rise where it lay. You fish with a crane, playing the fish with the boat itself.
 
@@ -32,6 +32,7 @@ The sea is one continuous space; time gives it shape. Long calm, then signs, the
 | --- | --- | --- |
 | **Little shoals** | Clouds of small fish turning together, all over the reflection | Common; part of the calm too |
 | **Flying fish** | A swarm breaks the surface around the boat and races you | Small splashes ahead |
+| **Lanterns** | Paper lanterns gather on the water, then lift one by one into the sky | They appear softly, ahead, in loose clusters |
 | **Fireflies** | Little lights over the whole surface, parting around the boat | A few single lights off the islands |
 | **Whale** | It flies slowly across the reflected sky, trailing stars | A long low call; the small fish leave |
 | **Great octopus** | It unfolds from a cloud bank, its arms reaching across the view | The clouds begin to curl; the sea goes glassy |
@@ -40,11 +41,13 @@ Common events are small and close. The whale and octopus are rare, so they stay 
 
 Events are not earned or triggered: they come to anyone who is sailing. Later, each great fish you release joins them, returning now and then as a figure of stars.
 
-For now, as a prototype, one of the three built events comes 10 to 20 seconds after a great fish is let go, once the line is in, never the same one twice running:
+For now, as a prototype, one of the four built events comes 10 to 20 seconds after a great fish is let go, once the line is in, never the same one twice running:
 
 - **Little shoals:** three schools of small dark fish drift into the reflection, each a flock: every fish keeps a little room from its neighbours, swims the way they swim and stays among them, so the school flows and bends as a whole. They swim fast and loose, each fish wandering a little, and the schools turn often, now and then sharply with a faint shimmer of bells. A fish flashes silver as it turns and whenever it faces the light, so turns sweep a glint through the school. They swerve around the boat's picture as it sails through, then close up again. They stay a little over a minute.
 - **Flying fish:** a few seconds of small splashes ahead, with glassy ticks, then a swarm of a dozen or so silver fish with wide wing-fins bursts out around the boat. They leap again and again, racing alongside if you sail, and pull ahead over half a minute. Past the top of each leap the fish's picture in the water climbs on into the sky and fades, while the fish itself drops back with a splash.
 - **Whale:** a long call, pure tones sliding in the key like a whale song; any shoals in the sky leave. Then a whale far bigger than the view crosses the reflection slowly, in about forty seconds, its belly toward you, rowing with long pale flippers, stars streaming from them and its flukes and fading behind it. It calls twice more as it goes. Islands and the boat pass in front of it.
+
+- **Lanterns:** about two dozen paper lanterns fade in on the water ahead, in four loose clusters, a soft run of bells. They bob and drift together on a slow current, dim at first: dark paper with a low ember inside, each laying a warm pool of light on the ripples and a glow in the air. The boat shies them gently as it passes, and its own lantern wakes any it comes near. A woken lantern catches, the flame flickering up in a second or two, then rises with a glassy bell: slowly at first, then steadily, swaying, drifting on with the current, while its reflection climbs the water's sky as far as it goes. The rest light and lift of their own accord, spread over most of a minute, until the sea is dark again. They keep clear of land.
 
 The music swells when one arrives and thins back out over the next half minute.
 
@@ -150,4 +153,4 @@ Saved: which sea it is, where the boat is, the small catches since the last grea
 
 ## Next step ideas (for review)
 
-- **Lanterns, a fourth event:** small lights appear on the sea, each a paper lantern on the water. They drift slowly with the current, then lift one by one into the air, and their reflections climb on into the sky, as the flying fish's do. The sign beforehand is a hut or two lighting more windows. Sailing through them nudges them; the boat's lantern can wake a dark one, which then rises. Each has a glassy bell when it lifts. Questions: where they come from, how many, and whether this should replace one of the existing events in the rotation or join it.
+- **Lanterns, open questions:** they joined the rotation as a fourth event rather than replacing one; the sign beforehand (a hut or two lighting more windows) is not built, they simply appear. Where they come from is unsaid: they are just there. Alternatives: a stream released from a particular islet or jetty; fewer, larger lanterns; each carrying a small mark that returns later as a star.
