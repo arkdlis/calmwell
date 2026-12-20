@@ -87,7 +87,3 @@ Everything is meant to sound like one composition for a majestic flight at sundo
 - **Flight:** wind that rises with speed, soft wingbeats, a muted whoosh on a brush, and a canyon echo that grows near the walls and fades once you rise above them. The echo stays in time and in tune.
 
 Music and wind follow the Ambient volume; the sounds you trigger follow Effects.
-
-## Next step ideas (for review)
-
-- **Targets in the air** (orbs or rings) as extra links, if streams and thermals turn out not to be enough.

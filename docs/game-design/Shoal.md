@@ -147,27 +147,7 @@ Tablets first; phones playable with one thumb. Haptics for the bite, tension and
 
 Saved: which sea it is, where the boat is, the small catches since the last great fish, and the great fish released. Reset progress gives a new sea.
 
-## Scope
-
-**First:** sailing, the mirror sea, endless islands, mist, sky events, mist patches, fishing with the three small fish and the three great fish.
-
-**Later:** great fish returning in the sky.
-
-**Left out:** levels, collection log, sizes to beat, upgrades, other boats, weather, day and night cycle, dialogue or people.
-
-## Build steps
-
-Each step is playable on a tablet and judged before the next.
-
-1. **Sail.** Boat, camera, sea with reflections, endless islands, wake, mist. Question: is it good to just sail?
-2. **Sky.** Stars, clouds, shoals, then the events one at a time. Question: does the water read as a sky with fish in it?
-3. **Mist patches.** Question: does finding and clearing them stay pleasant for five minutes?
-4. **Fishing.** Crane, line, one fish, then the rest. Question: does the fight read and feel right with one touch?
-
-Main risks: reflections staying smooth on a phone, and the sky reading as a sky when seen only in water.
 
 ## Next step ideas (for review)
 
-- **Fishing in the sky:** the hooked fish runs down among the stars, and the line lights them as it sweeps.
-- **Your wake draws** on the water and the sky shoals follow it.
-- **Hut dwellers heard, not seen:** a hum or a few notes from a window as you pass.
+- **Lanterns, a fourth event:** small lights appear on the sea, each a paper lantern on the water. They drift slowly with the current, then lift one by one into the air, and their reflections climb on into the sky, as the flying fish's do. The sign beforehand is a hut or two lighting more windows. Sailing through them nudges them; the boat's lantern can wake a dark one, which then rises. Each has a glassy bell when it lifts. Questions: where they come from, how many, and whether this should replace one of the existing events in the rotation or join it.

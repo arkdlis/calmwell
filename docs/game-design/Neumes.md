@@ -196,17 +196,6 @@ Tablet first; phones in portrait. Rails stay small. Pointer Events throughout; a
   - Your marks only, with the score's part silent: you fit a part to what the others play; hardest, and closest to playing in a band.
   - A Check button instead of locking by itself: more control, less flow.
 
-## Next step ideas (for review)
-- **Context marks:** a note that bends up on the way up and down on the way down, found from examples (as in raga and makam practice).
-- **Phrases that mean things:** a small vocabulary of signal phrases whose meaning follows from how they sound (open or resting, rising or falling). Waits on a lore decision.
-- **Home moves:** a mark that shifts home mid-piece, with the chimes' marks following it.
-- **Worn tablets:** lines with marks worn away, rebuilt from the other parts of the score.
-- **Free play** on the found chimes over the gong cycle.
-- **Your own guesses** pinned to marks in the notebook.
-- **A tuning switch for playtests:** the same puzzles in the yo-like tuning, plain pentatonic and a mode with half steps (with shorter rings), to hear which feels foreign but still musical.
-- **Grouped meters:** a drum script whose cycle is written in groups (2+2+3), heard as a limp, found from examples.
-- **Landing, heard rather than counted:** a soft pulse through the cycle so the gong is felt coming; three recordings start a repeated phrase in different places and you pick the one that lands. Replaces a counting version (place a phrase played three times so it ends on the gong) that played as arithmetic over silent cells.
-- **Instruments as voices only:** a build where every group uses the chimes, and instruments appear first in knots, to compare with one instrument per group.
 
 ## History
 - **Slices 1–2:** a linguistics-olympiad puzzle about a fictional people's notation, lore first, with a step sequencer. The lore took over; rhythm wasn't compelling.
