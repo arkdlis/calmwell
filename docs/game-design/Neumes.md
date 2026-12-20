@@ -49,6 +49,8 @@ A flute line can climb past the top rung into the next octave: the moves keep co
 | **Match** | lines and recordings | the pairs | holding several readings |
 | **Translate** | a line in one script | the same music in another | both scripts at once |
 
+**Several lines a screen.** By ear gives two or three short lines, each a little harder than the one before, rather than one long line: a long line gets written half at a time anyway, with replays in between. The next line opens, and plays, once the line before is right; the lines still to come wait faintly below, so you see how far there is to go.
+
 ## Map and groups
 | # | Group | What it teaches | Needs |
 |---|---|---|---|
@@ -65,6 +67,63 @@ A flute line can climb past the top rung into the next octave: the moves keep co
 | 11 | Knot: **All together** | full scores | 8, 9, 10 |
 
 A group is discovered when its puzzles are solved. Only then do its name and a one-line summary appear. The **notebook** keeps them with every line of the puzzles you solved, playable, and opens from the top bar at any time, in a puzzle too.
+
+## Puzzles
+Every puzzle by group. **Examples:** lines given with their sound before the task. **Task:** what you give, lengths in cells; "then" marks lines written one after another on one screen. **Aids:** 1 chimes sway and motes rise, 2 motes only, 3 sound only.
+
+| # | Format | Introduces | Examples | Task | Aids |
+|---|---|---|---|---|---|
+| **Home** | | | | | |
+| h1 | Decipher | the ring is home | 2 | play 3 | 1 |
+| h2 | Play back | lines heard, not seen | – | play back 4 | 1 |
+| h3 | Write | the empty cell | 2 | write 6 | 1 |
+| **Chimes** | | | | | |
+| c1 | Decipher | three strokes, rung 3 | 3 | play 5 | 1 |
+| c2 | Predict | four strokes, never seen | 2 | play 4 | 1 |
+| c3 | Decipher | two strokes, rung 2 | 2 | play 7 | 1 |
+| c4 | Which | rung 1, in an example; recordings | 2 | a line of 5, 3 recordings | 2 |
+| c5 | By ear | – | – | write 3, then 5, then 6 | 3 |
+| **Drum** | | | | | |
+| d1 | Decipher | deep and sharp strokes | 3 | write 4 | 2 |
+| d2 | Predict | two in a cell; a mixed pair, never seen | 3 | write 4 | 2 |
+| d3 | Match | matching | – | 3 lines of 4, 3 recordings | 3 |
+| d4 | By ear | – | – | write 4, then 4, then 6 | 3 |
+| **Flute** | | | | | |
+| f1 | Decipher | same note, moves of 3, hold | 3 | play 4 | 1 |
+| f2 | Decipher | moves of 1 and 2 | 2 | play 4 | 1 |
+| f3 | Decipher | holds and breaths | 3 | write 6 | 2 |
+| f4 | By ear | – | – | write 3, then 4, then 6 | 3 |
+| **Pipes** | | | | | |
+| p1 | Decipher | longer is lower | 3 | play 4 | 1 |
+| p2 | Predict | bars for rungs 1 and 4, never seen | 2 | play 6 | 1 |
+| p3 | Which | – | – | a line of 6, 3 recordings | 2 |
+| p4 | By ear | – | – | write 3, then 4, then 6 | 3 |
+| **Wood** | | | | | |
+| w1 | Decipher | the twin sign | 2 | choose a line of 4 from 3 recordings | 2 |
+| w2 | Decipher | the up sign | 2 | choose a line of 4 from 3 recordings | 2 |
+| w3 | Match | down and octave signs | – | 3 lines of 3, 3 recordings | 3 |
+| w4 | Predict | a sign made of two | 3 | choose a line of 3 from 3 recordings | 3 |
+| w5 | By ear | – | – | write the chimes under a sign: 2, then 3, then 4 | 3 |
+| **Gong** | | | | | |
+| g1 | Write | the gong under chimes | 2 | write the gong, 8 | 2 |
+| g2 | Match | where the gong falls | – | 3 scores of 6, 3 recordings | 2 |
+| g3 | Which | – | – | a score of 6, 3 recordings | 2 |
+| g4 | By ear | – | – | write the gong: 4, then 6, then 8 | 3 |
+| **Two scripts** | | | | | |
+| t1 | Translate | chimes to flute | the source | write 6 | 2 |
+| t2 | Translate | flute to pipes | the source | write 5 | 2 |
+| t3 | Predict | moves past the octave | 2 | play 4 | 1 |
+| **Woven** | | | | | |
+| v1 | Decipher | wood signs over pipes | 2 | choose a line of 3 from 3 recordings | 2 |
+| v2 | By ear | – | – | write the pipes under a sign: 3, then 6 | 3 |
+| v3 | Which | – | – | a line of 6, 3 recordings | 3 |
+| **Flute and gong** | | | | | |
+| l1 | Match | flute against the gong | – | 3 scores of 6, 3 recordings | 2 |
+| l2 | By ear | – | – | write the flute: 4, then 6 | 2 |
+| **All together** | | | | | |
+| a1 | Which | three-part scores | – | a score of 9, 3 recordings | 3 |
+| a2 | By ear | – | – | write the flute against the drum: 4, then 6 | 3 |
+| a3 | Which | wood in a full score | – | a score of 8, 3 recordings | 3 |
 
 ## Judging
 - **By sound, not spelling:** a written line passes when it sounds like the target.

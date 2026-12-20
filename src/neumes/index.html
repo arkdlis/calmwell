@@ -81,6 +81,7 @@
 .line.listen .pb{border-color:var(--glow);color:var(--glow);background:#eda85c14}
 @keyframes breathe{0%,100%{box-shadow:inset 2px 0 0 var(--glow),0 0 0 #eda85c00}50%{box-shadow:inset 2px 0 0 var(--glow),0 0 14px #eda85c1f}}
 .line.ask{border-color:#8a795c38}
+.line.later{opacity:.45;cursor:default}.line.later:hover{background:none}
 .line .who{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--rule);width:5.4em;flex:none}
 .marks{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;flex:1;padding:4px 0;overflow-x:auto}
 .part{display:flex;align-items:center;gap:clamp(3px,.7vw,7px)}
@@ -228,7 +229,7 @@ const tr=Calmwell.i18n({en:{
   hint:'Compare the lines: listen for what changes where the marks change.',
   'res.retry':'Not quite. Play the line again.', 'res.write':'Not quite. This is how your marks sound: tap ▶ to hear the line again.',
   'res.match':'Not quite. Listen to the recordings again.', 
-  'res.solved':'Solved.', 'res.found':'{name} discovered.', 'res.opens':'{list} open on the map.', 'res.all':'Every group is discovered.',
+  'res.solved':'Solved.', 'res.line':'Right. Now the next line.', 'res.found':'{name} discovered.', 'res.opens':'{list} open on the map.', 'res.all':'Every group is discovered.',
   stats:['{n} puzzle solved','{n} puzzles solved']
 },
  pl:{
@@ -263,7 +264,7 @@ const tr=Calmwell.i18n({en:{
   hint:'Porównaj wiersze i posłuchaj, co się zmienia tam, gdzie zmieniają się znaki.',
   'res.retry':'Nie do końca. Zagraj wiersz jeszcze raz.', 'res.write':'Nie do końca. Tak brzmią twoje znaki: stuknij ▶, żeby znów usłyszeć wiersz.',
   'res.match':'Nie do końca. Posłuchaj nagrań jeszcze raz.', 
-  'res.solved':'Rozwiązane.', 'res.found':'Odkryto: {name}.', 'res.opens':'Na mapie {list}.', 'res.all':'Odkryto wszystkie grupy.',
+  'res.solved':'Rozwiązane.', 'res.line':'Dobrze. Teraz następny wiersz.', 'res.found':'Odkryto: {name}.', 'res.opens':'Na mapie {list}.', 'res.all':'Odkryto wszystkie grupy.',
   stats:['{n} łamigłówka rozwiązana','{n} łamigłówki rozwiązane','{n} łamigłówek rozwiązanych']
 }});
 /* saves from earlier designs are dropped */
@@ -335,51 +336,51 @@ const GROUPS=[
     {id:'c2',fmt:'predict',home:2,sc:1,rail:"0 2 3 4",lines:["c:0 3 0 3","c:3 . 0","?c:0 3 4 3"]},
     {id:'c3',fmt:'decipher',home:-1,sc:1,lines:["c:0 2 3 2","c:3 . 2 0","?c:0 2 3 4 3 2 0"]},
     {id:'c4',fmt:'which',home:1,sc:2,lines:["c:0 2 3","c:0 1 2","@2c:0 2 3 4 3"],recs:["c:0 2 3 2 3","c:0 2 3 4 3","c:0 1 3 4 3"]},
-    {id:'c5',fmt:'ear',home:-2,sc:3,lines:["~c:2 1 0 . 3 4 2 0"]}]},
+    {id:'c5',fmt:'ear',home:-2,sc:3,lines:["~c:0 2 3","~c:2 1 0 . 2","~c:3 4 3 . 2 0"]}]},
   {id:'drum',x:12,y:87,sign:['d','D'],needs:['home'],puzzles:[
     {id:'d1',fmt:'decipher',home:0,sc:2,lines:["d:D . D .","d:D T D T","d:T T D .","!d:D T T D"]},
     {id:'d2',fmt:'predict',home:2,sc:2,lines:["d:D T D T","d:D TT D T","d:DD T D T","!d:D T DT T"]},
     {id:'d3',fmt:'match',home:-1,sc:3,lines:["@2d:D . T .","@3d:D T . T","@1d:T T D ."],recs:["d:T T D .","d:D . T .","d:D T . T"]},
-    {id:'d4',fmt:'ear',home:1,sc:3,lines:["~d:D . TT D . T DD T"]}]},
+    {id:'d4',fmt:'ear',home:1,sc:3,lines:["~d:D T . T","~d:D . TT D","~d:D . T DD T ."]}]},
   {id:'flute',x:37,y:14,sign:['f','u2'],needs:['chimes'],puzzles:[
     {id:'f1',fmt:'decipher',home:0,sc:1,lines:["f:s u3 d3","f:u3 s d3","f:s . u3","?f:u3 d3 s u3"]},
     {id:'f2',fmt:'decipher',home:2,sc:1,lines:["f:u3 d1 d2","f:u2 u1 d3","?f:u1 u2 d1 d2"]},
     {id:'f3',fmt:'decipher',home:-1,sc:2,lines:["f:s . u2 .","f:u2 x u1 x","f:u3 . . d3","!f:s . u3 x d1 ."]},
-    {id:'f4',fmt:'ear',home:1,sc:3,lines:["~f:u2 u1 . d1 d2 . u3 ."]}]},
+    {id:'f4',fmt:'ear',home:1,sc:3,lines:["~f:u2 d2 u3","~f:u2 u1 . d3","~f:u3 d1 d2 . u2 x"]}]},
   {id:'pipes',x:44,y:63,sign:['p','0'],needs:['chimes'],puzzles:[
     {id:'p1',fmt:'decipher',home:0,sc:1,lines:["p:0 3 0","p:3 . 0","p:0 2 3","?p:3 2 0 2"]},
     {id:'p2',fmt:'predict',home:-2,sc:1,lines:["p:0 2 3 2","p:3 2 0","?p:0 2 4 3 1 0"]},
     {id:'p3',fmt:'which',home:1,sc:2,lines:["@1p:3 4 3 . 2 0"],recs:["p:3 4 3 . 2 0","p:3 4 2 . 2 0","p:3 . 4 3 2 0"]},
-    {id:'p4',fmt:'ear',home:-1,sc:3,lines:["~p:3 4 3 2 . 0 2 ."]}]},
+    {id:'p4',fmt:'ear',home:-1,sc:3,lines:["~p:0 2 3","~p:3 4 3 2","~p:2 . 0 2 3 ."]}]},
   {id:'wood',x:62,y:13,sign:['w','up'],needs:['chimes'],puzzles:[
     {id:'w1',fmt:'decipher',home:0,sc:2,lines:["e:twin 0 3 2","e:twin 3 . 0","@2e:twin 0 2 3 0"],recs:["e:up 0 2 3 0","e:twin 0 2 3 0","e:twin 0 3 2 0"]},
     {id:'w2',fmt:'decipher',home:2,sc:2,lines:["e:up 0 2 3","e:up 3 2 0","@3e:up 2 . 3 0"],recs:["e:twin 2 . 3 0","e:down 2 . 3 0","e:up 2 . 3 0"]},
     {id:'w3',fmt:'match',home:-1,sc:3,lines:["@1e:down 3 2 0","@3e:oct 3 2 0","@2e:twin 3 2 0"],recs:["e:down 3 2 0","e:twin 3 2 0","e:oct 3 2 0"]},
     {id:'w4',fmt:'predict',home:1,sc:3,lines:["e:up 0 2","e:oct 0 2","e:twin 0 2","@1e:upoct 0 2 3"],recs:["e:upoct 0 2 3","e:oct 0 2 3","e:up 0 2 3"]},
-    {id:'w5',fmt:'ear',home:-2,sc:3,lines:["~e:up 0 3 2 . 0"]}]},
+    {id:'w5',fmt:'ear',home:-2,sc:3,lines:["~e:up 0 2","~e:up 0 3 2","~e:up 3 2 . 0"]}]},
   {id:'gong',x:26,y:91,sign:['g','G'],needs:['drum','chimes'],puzzles:[
     {id:'g1',fmt:'write',home:0,sc:2,lines:["c:0 3 4 3 / g:G . . .","c:3 2 0 2 / g:G . G .","!c:0 2 3 2 0 2 3 2 / g:G . . . G . . ."]},
     {id:'g2',fmt:'match',home:2,sc:2,lines:["@2c:2 3 4 3 2 0 / g:G . G . G .","@3c:2 3 4 3 2 0 / g:G . . G . .","@1c:2 3 4 3 2 0 / g:G . . . . ."],
       recs:["c:2 3 4 3 2 0 / g:G . . . . .","c:2 3 4 3 2 0 / g:G . G . G .","c:2 3 4 3 2 0 / g:G . . G . ."]},
     {id:'g3',fmt:'which',home:-1,sc:2,lines:["@2c:0 3 2 0 2 3 / g:G . . G . ."],
       recs:["c:0 3 2 0 2 3 / g:G . . . G .","c:0 3 2 0 2 3 / g:G . . G . .","c:0 2 3 0 2 3 / g:G . . G . ."]},
-    {id:'g4',fmt:'ear',home:1,sc:3,lines:["~c:3 2 0 2 3 2 0 . / g:G . . G . . G ."]}]},
+    {id:'g4',fmt:'ear',home:1,sc:3,lines:["~c:3 2 0 2 / g:G . G .","~c:3 2 0 2 3 2 / g:G . . G . .","~c:3 2 0 2 3 2 0 . / g:G . . G . . G ."]}]},
   {id:'two',knot:1,x:77,y:57,sign:['k','k'],needs:['flute','pipes'],puzzles:[
     {id:'t1',fmt:'translate',home:0,sc:2,lines:["c:0 3 2 0 . 3","!f:s u3 d1 d2 . u3"]},
     {id:'t2',fmt:'translate',home:2,sc:2,lines:["f:u2 u1 . d3 u4","!p:2 3 . 0 4"]},
     {id:'t3',fmt:'predict',home:-2,sc:1,lines:["f:u3 u1 d4","f:u4 d1 d3","?f:u3 u2 d1 d4"]}]},
   {id:'woven',knot:1,x:93,y:13,sign:['k','k'],needs:['wood','pipes'],puzzles:[
     {id:'v1',fmt:'decipher',home:0,sc:2,lines:["e:up 0 2 3","E:up 0 2 3","@2E:twin 3 2 0"],recs:["E:twin 0 2 3","E:twin 3 2 0","E:down 3 2 0"]},
-    {id:'v2',fmt:'ear',home:2,sc:3,lines:["~E:down 3 4 3 . 2 0"]},
+    {id:'v2',fmt:'ear',home:2,sc:3,lines:["~E:down 3 2 0","~E:down 3 4 3 . 2 0"]},
     {id:'v3',fmt:'which',home:-1,sc:3,lines:["@2E:down 3 4 2 . 0"],recs:["E:down 3 2 4 . 0","E:down 3 4 2 . 0","E:up 3 4 2 . 0"]}]},
   {id:'flutegong',knot:1,x:74,y:89,sign:['k','k'],needs:['gong','flute'],puzzles:[
     {id:'l1',fmt:'match',home:0,sc:2,lines:["@3g:G . . G . . / f:s u2 d2 s u2 d2","@1g:G . . . . . / f:s u2 d2 s u2 d2","@2g:G . . G . . / f:s u3 d3 s u3 d3"],
       recs:["g:G . . . . . / f:s u2 d2 s u2 d2","g:G . . G . . / f:s u3 d3 s u3 d3","g:G . . G . . / f:s u2 d2 s u2 d2"]},
-    {id:'l2',fmt:'ear',home:2,sc:2,lines:["~g:G . . G . . G . / f:u2 . d1 u3 . d2 d2 ."]}]},
+    {id:'l2',fmt:'ear',home:2,sc:2,lines:["~g:G . . G / f:u2 . d2 .","~g:G . . G . . / f:u2 . d1 u3 . d2"]}]},
   {id:'together',knot:1,x:88,y:79,sign:['k','k'],needs:['two','woven','flutegong'],puzzles:[
     {id:'a1',fmt:'which',home:0,sc:3,lines:["@3g:G . . . . . . . G / d:D . T . D TT . T D / f:s u3 . d1 d2 . u1 u1 d2"],
       recs:["g:G . . . . . . . G / d:D . T . D TT . T D / f:s u3 . d1 d2 . u2 . d2","g:G . . . . . . . G / d:D . T . D T . T D / f:s u3 . d1 d2 . u1 u1 d2","g:G . . . . . . . G / d:D . T . D TT . T D / f:s u3 . d1 d2 . u1 u1 d2"]},
-    {id:'a2',fmt:'ear',home:-1,sc:3,lines:["~d:D . T T D . T . / f:u3 . d1 . u1 d3 . ."]},
+    {id:'a2',fmt:'ear',home:-1,sc:3,lines:["~d:D . T . / f:u3 . d3 .","~d:D . T T D . / f:u3 . d1 . u1 d3"]},
     {id:'a3',fmt:'which',home:1,sc:3,lines:["@2g:G . . . G . . . / d:D . T . D . T T / e:up 0 2 3 . 3 2 0 ."],
       recs:["g:G . . . . . . . / d:D . T . D . T T / e:up 0 2 3 . 3 2 0 .","g:G . . . G . . . / d:D . T . D . T T / e:up 0 2 3 . 3 2 0 .","g:G . . . G . . . / d:D . T . D T . T / e:up 0 2 3 . 3 2 0 ."]}]}
 ];
@@ -387,7 +388,9 @@ const G=id=>GROUPS.find(g=>g.id===id);
 const done=g=>g.puzzles.every(p=>solved.has(p.id));
 const awake=g=>g.needs.every(n=>done(G(n)));
 const rowsOf=s=>(s.lines||[]).map(rowOf);
-const qrow=s=>rowsOf(s).find(o=>o.ask==='play'||o.ask==='write')||null;
+/* the lines to play or write; a puzzle may have several, done one after another, and qrow is the one being done */
+const qrows=s=>rowsOf(s).filter(o=>o.ask==='play'||o.ask==='write');
+const qrow=s=>qrows(s)[cur&&cur.s===s?cur.inp.at||0:0]||null;
 const tagged=s=>rowsOf(s).some(o=>o.ask==='tag');
 /* the features of the scripts a puzzle shows: they unlock keys and chimes */
 const KIND={c:'c',e:'c',p:'p',E:'p',f:'f',d:'d',g:'g'};
@@ -831,7 +834,7 @@ function judge(){
   const T=tune(q.parts),n=T.length;
   if(played.length<n){if(played.length)later(tr('res.retry'),2400);return;}
   if(played.slice(-n).some((x,k)=>x!==T[k])){later(tr('res.retry'));return;}
-  win();
+  played=[];next();
 }
 
 /* ---------- the map of ideas ---------- */
@@ -883,8 +886,9 @@ function openPuzzle(i){
   try{Snd.init();}catch(e){}
   const s=curG.puzzles[i];meet(s);stopPlay();
   homeF=196*2**(s.home/12);
-  const saved=store.inputs[s.id],b=blank(s);
-  cur={i,s,done:solved.has(s.id),inp:saved&&saved.fmt===s.fmt&&(!b.slots||saved.slots&&saved.slots.length===b.slots.length)?saved:b};
+  const saved=store.inputs[s.id],b=blank(s),sb=saved&&saved.fmt===s.fmt&&blank(s,saved.at||0);
+  cur={i,s,done:solved.has(s.id),inp:sb&&(!sb.slots||saved.slots&&saved.slots.length===sb.slots.length)?saved:b};
+  if(cur.done)cur.inp.at=qrows(s).length-1;
   played=[];clearTimeout(hintT);misses=0;
   rail=playsChimes(s)?railFor(s):[];chOnT=-99;
   buildChimes();build();
@@ -893,8 +897,8 @@ function openPuzzle(i){
   const q=qrow(s);
   if(q&&q.hidden&&!cur.done)setTimeout(()=>{if(cur&&cur.s===s)playParts(q.parts,{show:false});},700);
 }
-function blank(s){
-  const b={fmt:s.fmt};const q=qrow(s);
+function blank(s,at=0){
+  const b={fmt:s.fmt,at};const q=qrows(s)[at];
   if(q&&q.ask==='write')Object.assign(b,{slots:Array(q.parts[q.parts.length-1].toks.length).fill(null),caret:0,sel:-1});
   if(tagged(s))b.tags={};
   return b;
@@ -924,15 +928,22 @@ function headEl(){
 }
 function buildLines(){
   const {s}=cur;
-  rowsOf(s).forEach((o,k)=>slabEl.append(lineOf(o,k)));
+  let w=-1;const at=cur.inp.at||0;
+  rowsOf(s).forEach((o,k)=>{const q=o.ask==='play'||o.ask==='write';if(q)w++;
+    slabEl.append(lineOf(o,k,!q||w===at?'now':w<at?'past':'later'));});
 }
-function lineOf(o,k){
-  const {s,inp,done}=cur,row=mk('div','line');
+/* st: a line to play or write is done before the current one (past), is the current one (now), or waits (later) */
+function lineOf(o,k,st){
+  const {s,inp}=cur,done=cur.done||st==='past',row=mk('div','line');
+  if(st==='later'){row.classList.add('later');
+    const p=o.parts[o.parts.length-1],empty={slots:Array(p.toks.length).fill(null),caret:-1,sel:-1};
+    row.innerHTML=`<span class="pb off"></span><div class="marks">${o.hidden?'<span class="dots3">· · ·</span>':rowHTML(o.parts,o.ask==='write'?empty:null)}</div>`;
+    return row;}
   const writing=o.ask==='write'&&!done,hidden=o.hidden&&!done,tag=o.ask==='tag';
   const marks=hidden?'<span class="dots3">· · ·</span>':rowHTML(o.parts,writing?inp:null);
   const yours=o.ask==='play'&&!done&&!o.hidden,quiet=tag&&!done;
   if(yours)row.classList.add('yours');if(writing||hidden)row.classList.add('listen');if(quiet)row.classList.add('ask');
-  if(o.ask==='play'||o.ask==='write')row.classList.add('q');
+  if((o.ask==='play'||o.ask==='write')&&st==='now')row.classList.add('q');
   row.innerHTML=`${yours?CHIME_IC:quiet?'<span class="pb off"></span>':PB}<div class="marks">${marks}</div>`;
   if(tag){const tg=btn('mark'),val=done?o.tag:inp.tags[k];
     tg.innerHTML=typeof val==='number'?NUM(val):'';
@@ -1014,6 +1025,15 @@ function win(){
     status(tr('res.found',{name:tr('g.'+curG.id)}),'good found',tr('sum.'+curG.id)+' '+(all?tr('res.all'):more?tr('res.opens',{list:more===1?tr('one'):tr('many',{n:more})}):''));
   }else status(tr('res.solved'),'good');
 }
+/* a line written right: on to the next one, or the puzzle is solved */
+function next(){
+  const {s,inp}=cur,at=(inp.at||0)+1,o=qrows(s)[at];
+  if(!o){win();return;}
+  cur.inp=blank(s,at);keep();glowT=now();Hap.go(8);
+  const ac=Snd.ac;if(ac){const t=ac.currentTime+.05;[0,3].map(semiR).forEach((d,i)=>Snd.note(d,t+i*.08,.04,Snd.near));}
+  build();status(tr('res.line'),'good');
+  setTimeout(()=>{if(cur&&cur.s===s&&cur.inp.at===at&&!cur.done)playParts(o.parts,{show:!o.listen,el:slabEl.querySelector('.line.q')});},1300);
+}
 function miss(msg){missT=now();misses++;Hap.go(16);status(msg,'bad',misses>=2&&['decipher','predict'].includes(cur.s.fmt)?tr('hint'):'');}
 function check(){
   const {s,inp}=cur;if(cur.done)return;
@@ -1021,7 +1041,7 @@ function check(){
     if(ok)win();else miss(tr('res.match'));return;}
   const q=qrow(s);if(!q||q.ask!=='write')return;
   const key=q.parts[q.parts.length-1],mine=writtenPart();
-  if(sigOf([mine])===sigOf([key]))win();
+  if(sigOf([mine])===sigOf([key]))next();
   else{miss(tr('res.write'));playParts([...q.parts.slice(0,-1),mine],{show:false,el:slabEl.querySelector('.line.q')});}
 }
 
