@@ -48,14 +48,16 @@ Undo, flatten (start the sheet over, itself undoable) and a new sheet are in the
 - The target patch fills with light as the match rises, so you see how close you are. No percentage is shown.
 - On solving, the paper settles the last few percent to match exactly.
 - For a pattern target, the visible faces must also match, where the target is back-coloured, a flap must be showing its back.
-- Any solution counts. A generated puzzle says how many folds made it ("a 4 fold shape") as a hint, never as a limit.
+- Any solution counts. A generated puzzle says how many folds made it ("a 4 fold shape") as the expected count, never as a limit.
 
 ### Puzzles
 
 - **Generated:** start from a square, make N random folds, keep the outline (and faces). N climbs with each solved puzzle: 1 and 2 folds as a warm-up, up to 6. Three or four is the usual size. Folds are placed where the magnets are, so a solution is reachable by a normal hand. Shapes that come out too small to see, or too close to the plain sheet, are redrawn.
 - **Curated (later):** a short list of flat shapes with a name revealed once solved, like Nonogram's pictures. Candidates are under next steps.
 - Sheet shapes: a square at first. A 1:2 rectangle and a right triangle later.
-- The prototype is generated only. Fold count for a level is 1 + 0.6 per solved puzzle, sometimes one more, up to 6, and is shown in the bar as a hint ("3 folds"), hidden on narrow phones. Progress is for the visit only.
+- The prototype is generated only. Fold count for a level is 1 + 0.6 per solved puzzle, sometimes one more, up to 6. Progress is for the visit only.
+- **Par and accuracy.** A counter under the bar shows folds made / folds the shape was made with. Solving still accepts anything under the tolerance, then shows folds, expected folds and the match as a percentage (100 only when exact). "Solved exactly, in the expected folds" marks a clean result. For perfectionists, **Try again** restarts the same shape on a fresh sheet and keeps the best folds and best match for that shape this visit; Undo also works after a solve.
+- **Hint.** The bulb shows the next crease with an arrow for the side that swings over. It works while the outline matches a step of the shape's own recipe; if the player has strayed it says how many folds to undo, or to flatten. It stays until the next touch. Hints aren't counted.
 - The generator folds along lines through two corners or edge midpoints, mostly folding the smaller side, and redraws shapes that barely change, are too small, or leave the view.
 
 ## Look
@@ -85,7 +87,7 @@ None: each visit starts at one fold. (See Open questions.)
 - **Whole stack or single layers?** Chosen: whole stack. Folding some layers is more origami-like, and also much harder to build and to read.
 - **Can the target be turned or mirrored?** Chosen: no, fixed. Matching up to rotation is kinder, but needs a shape comparison and weakens the "put this flap there" reading.
 - **Where is the target?** Under the sheet as a faint patch (hard to ignore, easy to match) or beside it (cleaner). To try both.
-- **A hint button?** One crease shown dimly. Would keep the game calm for stuck players; may be unneeded with free undo.
+- **Hints.** Built as one crease and arrow, uncounted. Open: whether to count or limit them, and whether a stray sheet should get a hint by searching for a new route.
 - **Save progress?** The curated shapes found, or nothing at all as in Sweeper.
 - **Generator quality.** Random folds make odd, shapeless outlines. A rule that prefers symmetry or a recognisable result may be needed.
 

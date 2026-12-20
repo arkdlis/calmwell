@@ -17,8 +17,14 @@
 #hud button.ib{width:36px;height:36px;padding:0;display:grid;place-items:center}
 .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:480px){#hud button.ib{width:34px;height:34px;padding:0}}
-#after{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));display:flex;justify-content:center;opacity:0;pointer-events:none;transition:opacity .9s}
+#info{position:fixed;left:0;right:0;top:calc(60px + env(safe-area-inset-top));text-align:center;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity 1.2s}
+#hud.on~#info{opacity:1}
+#after{position:fixed;left:0;right:0;bottom:calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;pointer-events:none;transition:opacity .9s}
 #after.on{opacity:1;pointer-events:auto}
+#after p{font-size:13px;letter-spacing:.12em;color:var(--ink);text-align:center;padding:0 16px}
+#after #best{color:var(--muted);font-size:12px}
+#after .acts{margin-top:8px}
+@media (max-height:520px){#after{left:auto;right:calc(16px + env(safe-area-inset-right));bottom:auto;top:50%;transform:translateY(-50%);width:210px}}
 </style>
 </head>
 <body data-game="origami">
@@ -28,37 +34,56 @@
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Origami</b></a>
-  <span id="info" class="count no" aria-live="polite"></span>
-  <button id="undo" class="ib" data-t-title="undo" data-t-label="undo" disabled><svg viewBox="0 0 24 24"><path d="M9 6 4.500 10.500 9 15M5 10.500h8.500a5 5 0 0 1 0 10H11"/></svg></button>
+    <button id="undo" class="ib" data-t-title="undo" data-t-label="undo" disabled><svg viewBox="0 0 24 24"><path d="M9 6 4.500 10.500 9 15M5 10.500h8.500a5 5 0 0 1 0 10H11"/></svg></button>
   <button id="flat" class="ib" data-t-title="flat" data-t-label="flat" disabled><svg viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300M19.500 4v4.500H15"/></svg></button>
+  <button id="hint" class="ib" data-t-title="hintTitle" data-t-label="hintTitle"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.900.400-1.600 1-2.100A6 6 0 0 0 12 3z"/></svg></button>
   <button id="next" class="ib" data-t-title="nextTitle" data-t-label="nextTitle"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M12.500 11.500v5M10 14h5"/></svg></button>
   <button id="cog" class="gear"></button>
 </header>
+<p id="info" aria-live="polite" data-t-title="foldsTitle"></p>
 <p id="line" aria-live="polite"></p>
-<div id="after"><button id="another" class="primary" data-t="another"></button></div>
+<div id="after"><p id="result"></p><p id="best"></p><div class="acts"><button id="retry" data-t="retry"></button><button id="another" class="primary" data-t="another"></button></div></div>
 <main id="intro">
   <p class="kind" data-g="kind"></p>
   <h1 data-g="name"></h1>
   <p class="desc" data-g="desc"></p>
-  <div class="acts"><button id="go" class="primary" data-t="begin"></button></div>
-  <p class="how" data-th="how"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
 </main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
 <p id="nogl" data-t="nogl"></p>
 
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
 const tx=Calmwell.i18n({en:{
-  how:'Touch the sheet and drag. The fold runs halfway between where you touched and your finger, and the part you hold swings over. Let go to keep it, or drag back to cancel.<br>Fold until the sheet fills the dashed shape. Creases pull towards corners and edge midpoints. Undo costs nothing.',
+  'how.1':'Touch the sheet and drag. The fold runs halfway between where you touched and your finger, and the part you hold swings over. Let go to keep it, or drag back to cancel.',
+  'how.2':'Fold until the sheet fills the dashed shape. Creases pull towards corners and edge midpoints.',
+  'how.3':'Every shape was made by folding a square, so <b>expected</b> is the number of folds it took. Any way that fits counts.',
+  'how.4':'<b>Hint</b> shows the next crease. <b>Another try</b> after a solve lets you go for fewer folds or an exact match. Undo costs nothing.',
   start:'Drag a corner across the sheet and let go.',
   solved:'Puzzle solved.',
   folds:['{n} fold','{n} folds'],
+  foldsLabel:'Folds {m} / {p}', foldsTitle:'Folds made / folds the shape was made with',
+  result:'{f} · expected {p} · {a}% match', best:'Best: {f} · {a}% match', perfect:'Solved exactly, in the expected folds.',
+  hintTitle:'Show the next crease', retry:'Try again',
+  hintUndo:'The sheet has left the path. Undo {f} to get back.', hintFlat:'The sheet has left the path. Flatten it and ask again.',
   undo:'Undo the last fold', flat:'Flatten the sheet again', nextTitle:'Another shape', another:'Another',
 },pl:{
-  how:'Dotknij kartki i przeciągnij. Zgięcie biegnie w połowie drogi między miejscem dotyku a palcem, a trzymana część przekłada się na drugą stronę. Puść, by zachować zgięcie, albo przeciągnij z powrotem, by je anulować.<br>Składaj, aż kartka wypełni kształt zaznaczony przerywaną linią. Zgięcia przyciągają się do rogów i środków krawędzi. Cofanie nic nie kosztuje.',
+  'how.1':'Dotknij kartki i przeciągnij. Zgięcie biegnie w połowie drogi między miejscem dotyku a palcem, a trzymana część przekłada się na drugą stronę. Puść, by zachować zgięcie, albo przeciągnij z powrotem, by je anulować.',
+  'how.2':'Składaj, aż kartka wypełni kształt zaznaczony przerywaną linią. Zgięcia przyciągają się do rogów i środków krawędzi.',
+  'how.3':'Każdy kształt powstał ze złożenia kwadratu, więc <b>oczekiwane</b> to liczba zgięć, jakiej to wymagało. Liczy się każdy sposób, który pasuje.',
+  'how.4':'<b>Podpowiedź</b> pokazuje następne zgięcie. <b>Jeszcze raz</b> po rozwiązaniu pozwala sięgnąć po mniej zgięć albo dokładne dopasowanie. Cofanie nic nie kosztuje.',
   start:'Przeciągnij róg przez kartkę i puść.',
   solved:'Zagadka rozwiązana.',
   folds:['{n} zgięcie','{n} zgięcia','{n} zgięć'],
+  foldsLabel:'Zgięcia {m} / {p}', foldsTitle:'Zgięcia wykonane / zgięcia, z których powstał kształt',
+  result:'{f} · oczekiwane {p} · dopasowanie {a}%', best:'Najlepszy wynik: {f} · dopasowanie {a}%', perfect:'Dokładnie i w oczekiwanej liczbie zgięć.',
+  hintTitle:'Pokaż następne zgięcie', retry:'Jeszcze raz',
+  hintUndo:'Kartka zeszła ze ścieżki. Cofnij ({f}), by wrócić.', hintFlat:'Kartka zeszła ze ścieżki. Rozłóż ją i spytaj jeszcze raz.',
   undo:'Cofnij ostatnie zgięcie', flat:'Rozłóż kartkę od nowa', nextTitle:'Inny kształt', another:'Następny',
 }});
 const cv=$('#gl'),fx=$('#fx'),fctx=fx.getContext('2d'),probe=$('#probe'),hud=$('#hud'),intro=$('#intro'),lineEl=$('#line');
@@ -168,7 +193,7 @@ const foldStack=(pcs,nx,ny,c)=>{const s=splitStack(pcs,nx,ny,c);return joinStack
 const inPoly=(p,x,y)=>{let pos=0,neg=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];
   const k=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);if(k>1e-9)pos=1;else if(k<-1e-9)neg=1;if(pos&&neg)return false;}return true;};
 const inUnion=(pcs,x,y)=>{for(const q of pcs)if(inPoly(q.p,x,y))return true;return false;};
-const BASE=[{p:[[0,0],[1,0],[1,1],[0,1]],f:0}];
+const BASE=[{p:[[0,0],[1,0],[1,1],[0,1]],f:0}];BASE.moves=0;
 
 /* a raster of the outline, to compare shapes: overlap divided by combined area */
 const R0=-.35,R1=1.35;
@@ -192,9 +217,9 @@ function keyPts(pcs){
 const rnd=a=>a[(Math.random()*a.length)|0];
 function makeTarget(folds){
   for(let tries=0;tries<400;tries++){
-    let pcs=BASE,ok=true;
+    let pcs=BASE,ok=true;const steps=[],states=[BASE];
     for(let k=0;k<folds&&ok;k++){
-      const kp=keyPts(pcs),before=maskOf(pcs,48);let next=null;
+      const kp=keyPts(pcs),before=maskOf(pcs,48);let next=null,step=null;
       for(let a=0;a<90&&!next;a++){
         const A=rnd(kp),B=rnd(kp),dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);
         if(len<.15)continue;
@@ -205,9 +230,9 @@ function makeTarget(folds){
         if((ah<as)!==(Math.random()<.75)){nx=-nx;ny=-ny;c=-c;}   // mostly fold the smaller side
         const res=foldStack(pcs,nx,ny,c);
         if(iou(maskOf(res,48),before)>.94)continue;
-        next=res;
+        next=res;step=[nx,ny,c];
       }
-      if(next)pcs=next;else ok=false;
+      if(next){pcs=next;steps.push(step);states.push(next);}else ok=false;
     }
     if(!ok)continue;
     let inside=true;for(const q of pcs)for(const v of q.p)if(v[0]<-.3||v[0]>1.3||v[1]<-.3||v[1]>1.3)inside=false;
@@ -215,9 +240,10 @@ function makeTarget(folds){
     const m=maskOf(pcs,64),base=iou(m,maskOf(BASE,64));
     if(base>(folds<=1?.92:.82))continue;
     if(m.reduce((t,v)=>t+v,0)/(64*64)*(R1-R0)*(R1-R0)<.22)continue;
-    return pcs;
+    return{pcs,steps,states};
   }
-  return foldStack(BASE,-Math.SQRT1_2,Math.SQRT1_2,0);
+  const fb=foldStack(BASE,-Math.SQRT1_2,Math.SQRT1_2,0);
+  return{pcs:fb,steps:[[-Math.SQRT1_2,Math.SQRT1_2,0]],states:[BASE,fb]};
 }
 function outlineRuns(pcs){   // the boundary of the union as polylines, for a dashed line
   const runs=[],taken=new Set(),h=.008;
@@ -233,36 +259,57 @@ function outlineRuns(pcs){   // the boundary of the union as polylines, for a da
 
 /* ---------- state ---------- */
 let st=BASE,hist=[],target=null,solved=false,level=0,counted=false,lastHeld=0,settleT=-9,fd=null,began=false,busy=false;
-let match=0,dispMatch=0,dispGlow=0,solvedT=-99,rip=[0,0,-99],dirty=true;
+let hintFx=null,match=0,dispMatch=0,dispGlow=0,solvedT=-99,rip=[0,0,-99],dirty=true;
 const THRESH=.95;
 function newPuzzle(){
   const folds=Math.min(6,1+Math.floor(level*.6)+(level>2&&Math.random()<.3?1:0));
-  const pcs=makeTarget(folds);
-  target={pcs,folds,runs:outlineRuns(pcs),m64:maskOf(pcs,64),m128:maskOf(pcs,128)};
-  st=BASE;hist=[];solved=false;counted=false;lastHeld=0;fd=null;solvedT=-99;
-  hide();updateMatch();tools();dirty=true;
-  $('#info').textContent=tx.n('folds',folds);
+  const g=makeTarget(folds),pcs=g.pcs;
+  target={pcs,folds:g.steps.length,steps:g.steps,masks:g.states.map(q=>maskOf(q,64)),runs:outlineRuns(pcs),m64:maskOf(pcs,64),m128:maskOf(pcs,128),best:null,tries:0};
+  retryState();
 }
 const hide=()=>$('#after').classList.remove('on');
+function retryState(){st=BASE;hist=[];solved=false;counted=false;lastHeld=0;fd=null;solvedT=-99;hintFx=null;
+  hide();updateMatch();tools();counter();dirty=true;}
+function counter(){$('#info').textContent=target?tx('foldsLabel',{m:st.moves,p:target.folds}):'';}
 function updateMatch(){match=iou(maskOf(st,64),target.m64);dirty=true;}
-function tools(){$('#undo').disabled=!hist.length;$('#flat').disabled=st===BASE;}
+function tools(){counter();$('#undo').disabled=!hist.length;$('#flat').disabled=st===BASE;}
 function judge(){
   updateMatch();
-  if(iou(maskOf(st,128),target.m128)>=THRESH)solve();
+  const a=iou(maskOf(st,128),target.m128);
+  if(a>=THRESH)solve(a);
 }
-function solve(){
-  solved=true;solvedT=now();dirty=true;
+function solve(acc){
+  solved=true;solvedT=now();dirty=true;hintFx=null;
   let sx=0,sy=0,n=0;for(const q of st)for(const v of q.p){sx+=v[0];sy+=v[1];n++;}
   const c=toS([sx/n,sy/n]);rip=[c[0],c[1],now()];
-  Snd.solve();Hap.go([12,90,12,90,26]);say(tx('solved'));
+  const pct=acc>=.9995?100:Math.floor(acc*100),m=st.moves,p=target.folds,B=target.best;
+  target.tries++;target.best=B?{m:Math.min(B.m,m),a:Math.max(B.a,pct)}:{m,a:pct};
+  const exact=pct===100&&m<=p;
+  $('#result').textContent=tx('result',{f:tx.n('folds',m),p,a:pct});
+  $('#best').textContent=target.tries>1?tx('best',{f:tx.n('folds',target.best.m),a:target.best.a}):'';
+  Snd.solve();Hap.go([12,90,12,90,26]);say(tx(exact?'perfect':'solved'));
   if(!counted){counted=true;level++;}
   setTimeout(()=>{if(solved)$('#after').classList.add('on');},1100);
 }
 function undo(){if(!canPlay()||!hist.length)return;
   if(solved){solved=false;solvedT=-99;hide();}
-  st=hist.pop();lastHeld=0;updateMatch();tools();Snd.tick(.6);}
+  st=hist.pop();lastHeld=0;hintFx=null;updateMatch();tools();Snd.tick(.6);}
 function flatten(){if(!canPlay()||st===BASE)return;
-  hist.push(st);st=BASE;solved=false;solvedT=-99;hide();lastHeld=0;updateMatch();tools();Snd.rustleBurst();}
+  hist.push(st);st=BASE;solved=false;solvedT=-99;hide();lastHeld=0;hintFx=null;updateMatch();tools();Snd.rustleBurst();}
+function retry(){if(!solved||busy)return;retryState();counted=true;Snd.rustleBurst();say(tx('start'));}
+function hint(){
+  if(!canPlay()||fd)return;
+  const m=maskOf(st,64),T=target;
+  const at=ms=>{for(let i=T.steps.length-1;i>=0;i--)if(iou(ms,T.masks[i])>.97)return i;return -1;};
+  const k=at(m);
+  if(k>=0){
+    const [nx,ny,c]=T.steps[k],{held}=splitStack(st,nx,ny,c);
+    let sx=0,sy=0,sw=0;for(const q of held){const a=area(q.p);let vx=0,vy=0;for(const v of q.p){vx+=v[0];vy+=v[1];}sx+=vx/q.p.length*a;sy+=vy/q.p.length*a;sw+=a;}
+    const cen=[sx/sw,sy/sw];hintFx={n:[nx,ny],c,from:cen,to:mirror(cen,nx,ny,c)};
+    Snd.tick(.6);dirty=true;return;}
+  for(let d=1;d<=hist.length;d++)if(at(maskOf(hist[hist.length-d],64))>=0){say(tx('hintUndo',{f:tx.n('folds',st.moves-hist[hist.length-d].moves)}));return;}
+  say(tx('hintFlat'));
+}
 function another(){if(busy||fd||!began)return;busy=true;hide();fade(0,.55);
   setTimeout(()=>{newPuzzle();fade(1,1.3);busy=false;},600);}
 
@@ -275,7 +322,7 @@ function resize(){
   od=Math.min(d,2);fx.width=Math.round(W*od);fx.height=Math.round(H*od);
   D=Calmwell.grid('fine').D;cv.style.imageRendering='pixelated';
   GW=Math.ceil(W/D);GH=Math.ceil(H/D);ac.width=bc.width=GW;ac.height=bc.height=GH;
-  const s=safe(),top=58+s.t,bot=64+s.b,x=8+s.l,w=W-16-s.l-s.r,h=H-top-bot;
+  const s=safe(),top=82+s.t,bot=64+s.b,x=8+s.l,w=W-16-s.l-s.r,h=H-top-bot;
   S=Math.min(Math.min(w,h)/1.6,640);cx=x+w/2;cy=top+h/2;
   dirty=true;
 }
@@ -331,6 +378,18 @@ function drawFx(list){
   fctx.lineCap='butt';fctx.setLineDash([]);fctx.strokeStyle='rgba(23,18,14,.5)';fctx.lineWidth=3.4;strokeRuns();
   fctx.setLineDash(lit>0?[]:[7,6]);fctx.lineWidth=1.6+lit;fctx.strokeStyle=lit>0?'#ffedc7':'rgba(240,176,100,.95)';strokeRuns();
   fctx.setLineDash([]);
+  if(hintFx&&!fd){
+    const [nx,ny]=hintFx.n,tx_=-ny,ty=nx;let lo=1e9,hi=-1e9;
+    for(const q of st)for(const v of q.p){const t=tx_*v[0]+ty*v[1];lo=Math.min(lo,t);hi=Math.max(hi,t);}
+    lo-=.12;hi+=.12;const a=toS([nx*hintFx.c+tx_*lo,ny*hintFx.c+ty*lo]),b=toS([nx*hintFx.c+tx_*hi,ny*hintFx.c+ty*hi]);
+    const ln=(w,col,d)=>{fctx.setLineDash(d);fctx.lineWidth=w;fctx.strokeStyle=col;fctx.beginPath();fctx.moveTo(a[0],a[1]);fctx.lineTo(b[0],b[1]);fctx.stroke();};
+    ln(4,'rgba(23,18,14,.5)',[]);ln(2,'#ffedc7',[9,6]);fctx.setLineDash([]);
+    const f=toS(hintFx.from),g=toS(hintFx.to),ang=Math.atan2(g[1]-f[1],g[0]-f[0]),h=10;
+    const arrow=(w,col)=>{fctx.lineWidth=w;fctx.strokeStyle=col;fctx.beginPath();fctx.moveTo(f[0],f[1]);fctx.lineTo(g[0],g[1]);
+      fctx.moveTo(g[0]-h*Math.cos(ang-.5),g[1]-h*Math.sin(ang-.5));fctx.lineTo(g[0],g[1]);fctx.lineTo(g[0]-h*Math.cos(ang+.5),g[1]-h*Math.sin(ang+.5));fctx.stroke();};
+    arrow(4,'rgba(23,18,14,.5)');arrow(2,'#ffedc7');
+    fctx.fillStyle='#ffedc7';fctx.beginPath();fctx.arc(f[0],f[1],3.5,0,TAU);fctx.fill();
+  }
   if(!fd||!fd.n)return;
   // the crease, and the touched point swinging to where the finger is
   const [nx,ny]=fd.n,tx_=-ny,ty=nx;let lo=1e9,hi=-1e9;
@@ -395,6 +454,7 @@ function setFinger(F,dt){
 }
 fx.addEventListener('contextmenu',e=>e.preventDefault());
 fx.addEventListener('pointerdown',e=>{
+  if(hintFx){hintFx=null;dirty=true;}
   if(fd&&fd.releasing)commit();
   if(fd||!canPlay()||e.button>0)return;
   const w=toW(e.clientX,e.clientY),kp=keyPts(st);
@@ -421,10 +481,10 @@ function commit(){
   const f=fd;fd=null;
   if(!f)return;
   if(!f.n||f.phiT!==PI){updateMatch();return;}
-  hist.push(st);st=joinStack(f.held,f.stay,f.n[0],f.n[1],f.c);lastHeld=f.held.length;settleT=now();
+  hist.push(st);const prev=st;st=joinStack(f.held,f.stay,f.n[0],f.n[1],f.c);st.moves=prev.moves+1;lastHeld=f.held.length;settleT=now();
   Snd.pat(f.held.length);Hap.go(10);tools();judge();dirty=true;
 }
-$('#undo').onclick=undo;$('#flat').onclick=flatten;$('#next').onclick=another;$('#another').onclick=another;
+$('#hint').onclick=hint;$('#retry').onclick=retry;$('#undo').onclick=undo;$('#flat').onclick=flatten;$('#next').onclick=another;$('#another').onclick=another;
 document.addEventListener('keydown',e=>{if(e.key==='z'||e.key==='Z')undo();else if(e.key==='r'||e.key==='R')flatten();});
 
 /* ---------- fade ---------- */
@@ -491,9 +551,10 @@ const Hap={on:true,lab:null,
 };
 Calmwell.menu($('#cog'),{hap:Hap});
 Calmwell.homeTitle($('#brand'));
-tx.on(()=>{if(target)$('#info').textContent=tx.n('folds',target.folds);});
+tx.on(()=>{counter();});
 
 /* ---------- start and frame ---------- */
+Calmwell.panel($('#howB'),$('#how'));
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');
@@ -515,7 +576,7 @@ function frame(){
   if(t-settleT<.5||t-solvedT<.6)dirty=true;
   if(dirty&&target){dirty=false;const list=buildList();drawPaper(list);drawFx(list);}
   gl.uniform2f(U.res,cv.width,cv.height);gl.uniform2f(U.view,W,H);gl.uniform2f(U.gsz,GW,GH);gl.uniform1f(U.px,px);gl.uniform1f(U.D,D);
-  gl.uniform1f(U.time,t);gl.uniform1f(U.shown,shownNow());gl.uniform1f(U.glow,dispGlow);gl.uniform3f(U.rip,rip[0],rip[1],rip[2]);
+  gl.uniform1f(U.time,t);const sh=shownNow();fx.style.opacity=sh;gl.uniform1f(U.shown,sh);gl.uniform1f(U.glow,dispGlow);gl.uniform3f(U.rip,rip[0],rip[1],rip[2]);
   gl.drawArrays(gl.TRIANGLES,0,3);
   requestAnimationFrame(frame);
 }
