@@ -114,14 +114,25 @@ Arek's brief: a relaxing endless hearth, as pretty and rich as possible, in the 
 - Not yet tried on a real phone or tablet: frame rate, loudness balance and feel. The simulation lowers its own precision when frames run slow.
 - Needs WebGL2 with float render targets (EXT_color_buffer_float).
 
+## Burn the thought
+A **Burn** button in the bar opens a short form, adapted from the thought-diffusion exercise in the Other You app. It sits at the top of the screen so a phone keyboard leaves the fire visible, and closing it keeps what you wrote until you make the letter.
+
+1. **The thought:** what is bothering you (required).
+2. **The facts:** what happened, and what is only your reading of it (skippable).
+3. **The traps:** eleven thinking traps (all or nothing, overgeneralising, mental filter, discounting the good, mind reading, fortune telling, catastrophising, emotional reasoning, personalising, should statements, labelling), each with a one-line description; tick any that fit (skippable). Then "Make the letter".
+
+The letter is the existing letter, now yours: it appears (in Arch too, which otherwise has none) and a line says to drop it in the fire. When it catches, your words hang over the fire and dissolve as it burns, with the traps you named beneath them; as it finishes, one kind line appears (a prompt only, nothing to write). Burnt, the letter is gone, and in Arch it does not return. English and Polish.
+
+Nothing is saved: the text lives only in the page, and a burnt letter is gone.
+
 ## Open (burn the thought)
 
-- **Is the exercise one flow or a set of steps you can skip?** Proposed: four short steps, each skippable, the last always ends in the letter.
-- **The new thought is a prompt, not a field.** Once the old thought is burning, one line suggests thinking about it differently ("Carry the kind thought with you."). Nothing is written and nothing is kept, so only the troubling thought is typed and burned. The wording, and whether it is one fixed line or one of a few, is still to decide.
-- **Typing on a phone or tablet.** On current Android Chrome and iOS Safari the on-screen keyboard overlays the page rather than resizing it, so the fire isn't rebuilt; but it covers the lower half, so the form sits in the top half, one field at a time, in a font at least 16 px. Needs a try on a real device before building.
-- **Where the text lives.** Only in the page, never saved; the letter holds it and a burnt letter is gone.
+- **One flow or steps you can skip?** Built as three steps with Back; only step 1 is required. A single page is the alternative.
+- **The kind line** is one of three, picked at random ("Carry the kind thought with you.", "What would you say to a friend who thought this?", "Let it be smaller than it felt."). One fixed line, or a longer set, is still to decide.
+- **Typing on a phone or tablet:** the form is at the top, 16 px type, one field at a time. Not yet tried on a real device (the on-screen keyboard overlays the page there).
+- **The letter looks like any letter.** It could look sealed or written on.
+- The traps and their Polish wording are first drafts.
 
 ## Next step ideas (for review)
 
-- **Burn the thought:** a button in the bar opens a short form, adapted from the thought-diffusion exercise in the Other You app. Write the thought that is bothering you; look at it plainly (what are the facts?); name the thinking traps it falls into, from a list of about eleven (all or nothing, overgeneralising, mental filter, mind reading, fortune telling, catastrophising, emotional reasoning, personalising, should statements and a few more) with a one-line description each; then it becomes a letter, the existing item, that you drop in the fire, and a closing line suggests carrying a kinder thought with you instead (a prompt only, nothing to write). Needs English and Polish versions of the list.
 - **Embers while away:** the fire cools while the page is closed and you find ash with a glow, which you blow back up. Uses the same elapsed-time idea as [Lull](Lull.md).

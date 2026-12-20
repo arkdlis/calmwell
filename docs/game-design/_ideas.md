@@ -13,7 +13,7 @@ Ideas for new games and for games that exist. Designs here are not built. Each l
 
 | Game | Ideas |
 | --- | --- |
-| Hearth | [Burn the thought](Hearth.md#next-step-ideas-for-review) (a thought-diffusion exercise whose result is a letter to burn); embers that cool while away. |
+| Hearth | Embers that cool while away ([Hearth](Hearth.md#next-step-ideas-for-review)). |
 | Shoal | [Lanterns](Shoal.md#next-step-ideas-for-review) as a fourth event: drift on the water, then rise into the sky. |
 | Breath | [Next step ideas](Breath.md#next-step-ideas-for-review): sparse voice guidance, a body scan. |
 | Ripples | [Next step ideas](Ripples.md#next-step-ideas-for-review): gradual phasing. |
