@@ -113,3 +113,15 @@ Arek's brief: a relaxing endless hearth, as pretty and rich as possible, in the 
 - The Polish name "Palenisko" is new. The kind is Experience, so Hearth is the last tile in Experiences (it is not in Featured).
 - Not yet tried on a real phone or tablet: frame rate, loudness balance and feel. The simulation lowers its own precision when frames run slow.
 - Needs WebGL2 with float render targets (EXT_color_buffer_float).
+
+## Open (burn the thought)
+
+- **Is the exercise one flow or a set of steps you can skip?** Proposed: four short steps, each skippable, the last always ends in the letter.
+- **The new thought is a prompt, not a field.** Once the old thought is burning, one line suggests thinking about it differently ("Carry the kind thought with you."). Nothing is written and nothing is kept, so only the troubling thought is typed and burned. The wording, and whether it is one fixed line or one of a few, is still to decide.
+- **Typing on a phone or tablet.** On current Android Chrome and iOS Safari the on-screen keyboard overlays the page rather than resizing it, so the fire isn't rebuilt; but it covers the lower half, so the form sits in the top half, one field at a time, in a font at least 16 px. Needs a try on a real device before building.
+- **Where the text lives.** Only in the page, never saved; the letter holds it and a burnt letter is gone.
+
+## Next step ideas (for review)
+
+- **Burn the thought:** a button in the bar opens a short form, adapted from the thought-diffusion exercise in the Other You app. Write the thought that is bothering you; look at it plainly (what are the facts?); name the thinking traps it falls into, from a list of about eleven (all or nothing, overgeneralising, mental filter, mind reading, fortune telling, catastrophising, emotional reasoning, personalising, should statements and a few more) with a one-line description each; then it becomes a letter, the existing item, that you drop in the fire, and a closing line suggests carrying a kinder thought with you instead (a prompt only, nothing to write). Needs English and Polish versions of the list.
+- **Embers while away:** the fire cools while the page is closed and you find ash with a glow, which you blow back up. Uses the same elapsed-time idea as [Lull](Lull.md).

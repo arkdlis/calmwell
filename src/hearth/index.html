@@ -26,6 +26,27 @@ body.idle{cursor:none}
 body.idle #hud{opacity:0;pointer-events:none}
 #intro{background:radial-gradient(closest-side,#17120ee6 0%,#17120ec4 45%,#17120e00 100%)}
 #brand{text-shadow:0 0 8px #17120e}
+#burnB{padding-right:14px}
+#burn{position:fixed;z-index:7;top:calc(58px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(460px,calc(100vw - 28px));max-height:calc(100dvh - 76px);overflow:auto;
+  background:var(--panel);border:1px solid var(--edge);padding:20px;display:flex;flex-direction:column;gap:14px;text-align:left}
+#burn[hidden]{display:none}
+#burn>*{flex:none;margin:0}
+#burn h2{font-size:18px;font-weight:300;line-height:1.4;letter-spacing:.01em;padding-right:36px}
+#burn .x{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;font-size:20px;letter-spacing:0}
+#burn textarea{font:inherit;font-size:16px;line-height:1.5;color:var(--ink);background:#0000004d;border:1px solid var(--edge);border-radius:0;padding:10px 12px;resize:none;width:100%;outline:none}
+#burn textarea:focus{border-color:var(--ink)}
+#btraps{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:46dvh}
+#btraps button{display:block;height:auto;white-space:normal;text-align:left;text-transform:none;letter-spacing:.01em;padding:8px 12px;font-size:14px;line-height:1.4}
+#btraps b{font-weight:400;display:block}
+#btraps span{font-size:12px;opacity:.75}
+#burn .row{display:flex;gap:8px;justify-content:space-between}
+#burn .row button{flex:0 1 auto}
+#burn .quote{font-size:14px;line-height:1.5;opacity:.75;border-left:1px solid var(--edge);padding-left:12px;max-height:5.5em;overflow:auto;white-space:pre-wrap}
+#ash{position:fixed;z-index:6;top:calc(20% + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 40px));text-align:center;pointer-events:none;text-shadow:0 0 10px #17120e,0 0 3px #17120e}
+#ash p{margin:0 0 12px;font-size:19px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#ashq{opacity:0}
+#ashr{font-size:13px!important;letter-spacing:.2em;text-transform:uppercase;opacity:0}
+#ashk{opacity:0;transition:opacity 2.4s;font-style:italic}
 </style>
 </head>
 <body data-game="hearth">
@@ -35,8 +56,19 @@ body.idle #hud{opacity:0;pointer-events:none}
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name"></b></a>
   <button id="view" aria-haspopup="listbox" aria-expanded="false" aria-controls="places" data-t-title="viewTitle"></button>
+  <button id="burnB" aria-haspopup="dialog" aria-expanded="false" aria-controls="burn" data-t="burn" data-t-title="burnTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
+<section id="burn" role="dialog" aria-labelledby="bq" hidden>
+  <button class="x" id="bx" data-t-label="close">×</button>
+  <p class="cw-note" id="bstep"></p>
+  <h2 id="bq"></h2>
+  <p class="quote" id="bquote" hidden></p>
+  <textarea id="bt" rows="4" maxlength="500" autocomplete="off" spellcheck="false"></textarea>
+  <div id="btraps" hidden></div>
+  <div class="row"><button id="bback"></button><button id="bnext" class="primary"></button></div>
+</section>
+<div id="ash" aria-live="polite"><p id="ashq"></p><p id="ashr"></p><p id="ashk"></p></div>
 <div id="places" class="cw-drop" role="listbox" hidden data-t-label="view"></div>
 <main id="intro">
   <p class="kind" data-g="kind"></p>
@@ -51,8 +83,16 @@ body.idle #hud{opacity:0;pointer-events:none}
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   view:'Place',viewTitle:'Choose where the fire burns','p.stone':'Stone','p.arch':'Arch','p.shore':'Shore','p.rain':'Rain','p.woods':'Woods',
+  burn:'Burn',burnTitle:'Burn a thought','b.step':'Step {n} of 3','b.q1':'What thought is bothering you?','b.q2':'Look at it plainly. What are the facts?','b.q3':'Does it fall into any of these traps?',
+  'b.h1':'Write it the way it comes.','b.h2':'What happened, and what is only your reading of it?','b.next':'Next','b.skip':'Skip','b.back':'Back','b.make':'Make the letter','b.cancel':'Close',
+  'b.drop':'Drop the letter in the fire.','b.kind':['Carry the kind thought with you.','What would you say to a friend who thought this?','Let it be smaller than it felt.'],
+  'trap.0.n':'All or nothing','trap.0.d':'Black and white: perfect or a failure, nothing between.','trap.1.n':'Overgeneralising','trap.1.d':'One event becomes “always” or “never”.','trap.2.n':'Mental filter','trap.2.d':'Dwelling on one bad detail while the rest fades.','trap.3.n':'Discounting the good','trap.3.d':'Good things “don’t count”.','trap.4.n':'Mind reading','trap.4.d':'Assuming you know what others think of you.','trap.5.n':'Fortune telling','trap.5.d':'Predicting that it will turn out badly.','trap.6.n':'Catastrophising','trap.6.d':'Expecting the worst and blowing it up.','trap.7.n':'Emotional reasoning','trap.7.d':'“I feel it, so it must be true.”','trap.8.n':'Personalising','trap.8.d':'Blaming yourself for what was not only yours.','trap.9.n':'Should statements','trap.9.d':'Rigid rules for how you or others must be.','trap.10.n':'Labelling','trap.10.d':'“I’m a failure” instead of “I made a mistake”.',
 },pl:{
   view:'Miejsce',viewTitle:'Wybierz, gdzie płonie ogień','p.stone':'Kamień','p.arch':'Łuk','p.shore':'Brzeg','p.rain':'Deszcz','p.woods':'Las',
+  burn:'Spal',burnTitle:'Spal myśl','b.step':'Krok {n} z 3','b.q1':'Jaka myśl ci przeszkadza?','b.q2':'Spójrz na nią spokojnie. Jakie są fakty?','b.q3':'Czy wpada w któraś z tych pułapek?',
+  'b.h1':'Zapisz ją tak, jak przychodzi.','b.h2':'Co się stało, a co jest tylko twoim odczytaniem?','b.next':'Dalej','b.skip':'Pomiń','b.back':'Wstecz','b.make':'Zrób list','b.cancel':'Zamknij',
+  'b.drop':'Wrzuć list w ogień.','b.kind':['Zabierz ze sobą tę życzliwszą myśl.','Co powiedział(a)byś przyjacielowi, który tak myśli?','Niech będzie mniejsza, niż się wydawała.'],
+  'trap.0.n':'Wszystko albo nic','trap.0.d':'Czerń i biel: ideał albo porażka, nic pomiędzy.','trap.1.n':'Nadmierne uogólnianie','trap.1.d':'Jedno zdarzenie staje się „zawsze” albo „nigdy”.','trap.2.n':'Filtr negatywny','trap.2.d':'Skupianie się na jednym złym szczególe, reszta znika.','trap.3.n':'Pomniejszanie dobrego','trap.3.d':'Dobre rzeczy „się nie liczą”.','trap.4.n':'Czytanie w myślach','trap.4.d':'Zakładasz, że wiesz, co inni o tobie myślą.','trap.5.n':'Wróżenie','trap.5.d':'Przewidujesz, że skończy się źle.','trap.6.n':'Katastrofizowanie','trap.6.d':'Spodziewasz się najgorszego i wyolbrzymiasz.','trap.7.n':'Rozumowanie z emocji','trap.7.d':'„Czuję to, więc to prawda.”','trap.8.n':'Branie na siebie','trap.8.d':'Obwiniasz się za to, co nie zależało tylko od ciebie.','trap.9.n':'Powinienem','trap.9.d':'Sztywne zasady, jak ty lub inni musicie się zachowywać.','trap.10.n':'Etykietowanie','trap.10.d':'„Jestem do niczego” zamiast „popełniłem błąd”.',
 }});
 const store=Calmwell.load('hearth',{candles:[1,1,0],view:1});
 const coarse=matchMedia('(pointer:coarse)').matches;
@@ -1046,11 +1086,13 @@ let small=1;const K1=k=>KIND[k].s*small;
 const ORDER=[3,1,0,2,4];                       // left to right on the slab
 const things=KIND.map((k,i)=>({k:i,x:0,y:0,z:.5,vx:0,vy:0,r:0,vr:0,state:'rest',burn:0,lit:0,heat:0,a:1,wait:0,sung:false}));
 function homes(){small=clamp(R.vw/2.6,.8,1);const span=Math.min(R.vw*(store.view>1?.325:.35),1.12)/1.12;
-  things.forEach((t,k)=>{const a=place().at[k];t.off=!a;
+  things.forEach((t,k)=>{const a=place().at[k]||(k===2&&hasThought()?[.62,.55,.14]:0);t.off=!a;
     if(!a){if(t.state==='rest'||t.state==='gone'){Object.assign(t,{state:'gone',wait:1e9,a:0,lit:0,burn:0});}return;}
     t.hx=a[0]*span;t.hz=a[1];t.hy=K1(k)*place().hy[k];t.hr=a[2]+(k===3?place().hr:0);t.bob=a[3]||0;
     if(t.state==='gone'&&t.wait>1e8){t.state='rest';t.a=0;t.wait=0;}
     if(t.state==='rest'||t.state==='gone'){t.x=t.hx;t.y=t.hy;t.z=t.hz;t.r=t.hr;}});}
+const Th={open:false,step:0,text:'',facts:'',traps:new Set(),pending:false,letter:null,shown:false,kindOn:false,kind:'',tm:0,q:$('#ashq'),r:$('#ashr'),k:$('#ashk')};
+const hasThought=()=>things[2].carry||Th.pending;
 let held=null,energy=.8,fuel=.0,salt=0,blow=0,coalGlow=1,gustNow=[0,0],toWorldCache=[0,0];
 const pileY=x=>.50-.22*Math.pow(Math.abs(x)/R.ow,1.5);
 const inOpening=(x,y)=>Math.abs(x)<R.ow*.97&&y>-.02&&y<R.oh*1.02;
@@ -1072,7 +1114,7 @@ function stepThings(dt,t){
       const y=pileY(o.x)+K1(o.k)*.42;if(o.y<y&&o.vy<0){o.y=y;o.state='burn';o.vx=o.vy=0;o.vr=0;const w=[1,.5,.12,.2,.5][o.k];
         Snd.thud(pan,.05+.15*w);Hap.go(o.k===0?18:8);burst(o.x,o.y-.06,Math.round(6+26*w),.65+.4*w);blow=Math.max(blow,.25*w);if(!o.lit)light(o);}
     }else if(o.state==='burn'){o.y-=dt*.10*K1(o.k)*(6/K.burn);if(o.z>-.2)o.z=-.2001;}
-    else if(o.state==='gone'){o.wait=o.off?1e9:o.wait-dt;if(o.wait<=0){Object.assign(o,{state:'rest',x:o.hx,y:o.hy,z:o.hz,r:o.hr,a:0,burn:0,lit:0,heat:0,sung:false,vx:0,vy:0,vr:0});}}
+    else if(o.state==='gone'){o.wait=o.off?1e9:o.wait-dt;if(o.wait<=0){const c=o.k===2&&Th.pending;if(c)Th.pending=false;Object.assign(o,{carry:c,state:'rest',x:o.hx,y:o.hy,z:o.hz,r:o.hr,a:0,burn:0,lit:0,heat:0,sung:false,vx:0,vy:0,vr:0});}}
     if(o.lit){
       o.lit=Math.min(1,o.lit+dt*1.3);o.burn+=dt/K.burn;const b=o.burn,str=K.f*Math.min(1,o.lit*1.2)*Math.min(1,(1-b)*4+.15);
       const s=toScreen(o.x,o.y,o.z),w=toWorld(s[0],s[1],FZ);air.srcs.set([w[0],w[1]+K1(o.k)*.12,K.r*(1-.35*b),Math.max(str,0)],n*4);air.tint[n]=o.k===4?1:salt;n++;
@@ -1080,9 +1122,10 @@ function stepThings(dt,t){
       if(o.k===1&&rnd()<dt*3.5){burst(o.x,o.y,Math.round(rnd(2,7)),.85,Math.min(o.z,-.1));Snd.pop(rnd(.04,.10),pan,rnd()<.3);}
       if(o.k===3&&rnd()<dt*13){burst(o.x+rnd(-.12,.12),o.y,2,.8,Math.min(o.z,-.1));if(rnd()<.3)Snd.pop(rnd(.012,.045),pan);}
       if(o.k===2&&rnd()<dt*7)flakes(o.x,o.y,o.z,1);
+      if(o.carry)thoughtBurns(b);
       if(o.k===4)salt=Math.min(1,salt+dt*.5);
       if(o.k===0&&rnd()<dt*.5){burst(o.x+rnd(-.2,.2),o.y,Math.round(rnd(4,16)));Snd.pop(rnd(.05,.11),pan,true);}
-      if(b>=1){if(o.state==='held')held=null;if(o.k===2)flakes(o.x,o.y,o.z,14);else burst(o.x,o.y,o.k===0?26:12,.6,Math.min(o.z,-.05));o.state='gone';o.lit=0;o.wait=rnd(3,5);o.a=0;}
+      if(b>=1){if(o.carry){o.carry=false;thoughtGone();homes();}if(o.state==='held')held=null;if(o.k===2)flakes(o.x,o.y,o.z,14);else burst(o.x,o.y,o.k===0?26:12,.6,Math.min(o.z,-.05));o.state='gone';o.lit=0;o.wait=rnd(3,5);o.a=0;}
     }
   }
 }
@@ -1147,6 +1190,43 @@ mark();tr.on(mark);viewB.onclick=e=>{picking(drop_.hidden,e.detail===0);if(e.det
 addEventListener('keydown',e=>{if(drop_.hidden)return;const l=[...drop_.children],i=l.indexOf(document.activeElement);
   if(e.key==='Escape')picking(false,true);else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();l[(i+(e.key==='ArrowDown'?1:-1)+l.length)%l.length].focus();}});
 addEventListener('resize',()=>picking(false));$('#cog').addEventListener('click',()=>picking(false));
+/* ---------- burn the thought: three short steps, then a letter ---------- */
+const bEl=$('#burn'),bt=$('#bt'),bTraps=$('#btraps'),bQuote=$('#bquote'),burnB=$('#burnB'),bNext=$('#bnext'),bBack=$('#bback');
+function bRender(){
+  const n=Th.step+1;$('#bstep').textContent=tr('b.step',{n});$('#bq').textContent=tr('b.q'+n);
+  bt.hidden=n===3;bTraps.hidden=n!==3;bQuote.hidden=n===1;bQuote.textContent=Th.text;
+  if(n<3){bt.placeholder=tr('b.h'+n);bt.value=n===1?Th.text:Th.facts;bt.setAttribute('aria-label',tr('b.q'+n));}
+  else if(!bTraps.children.length){for(let i=0;i<11;i++){const b=document.createElement('button');b.type='button';b.innerHTML='<b></b><span></span>';b.onclick=()=>{Th.traps.has(i)?Th.traps.delete(i):Th.traps.add(i);bMark();};bTraps.append(b);}}
+  [...bTraps.children].forEach((b,i)=>{b.firstChild.textContent=tr('trap.'+i+'.n');b.lastChild.textContent=tr('trap.'+i+'.d');});
+  bMark();bBack.textContent=tr(n===1?'b.cancel':'b.back');
+}
+function bMark(){const n=Th.step+1;[...bTraps.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(Th.traps.has(i))));
+  bNext.textContent=tr(n===3?'b.make':n===2&&!Th.facts.trim()?'b.skip':'b.next');bNext.disabled=n===1&&!Th.text.trim();}
+function bOpen(v){if(Th.open===v)return;Th.open=v;bEl.hidden=!v;burnB.setAttribute('aria-expanded',String(v));awake();
+  if(v){picking(false);bRender();if(Th.step<2)setTimeout(()=>bt.focus({preventScroll:true}),30);}else burnB.focus({preventScroll:true});}
+bt.addEventListener('input',()=>{if(Th.step===0)Th.text=bt.value;else Th.facts=bt.value;bMark();});
+bNext.onclick=()=>{if(Th.step<2){Th.step++;bRender();if(Th.step<2||true)bt.focus({preventScroll:true});}else makeLetter();};
+bBack.onclick=()=>{if(Th.step===0)bOpen(false);else{Th.step--;bRender();bt.focus({preventScroll:true});}};
+$('#bx').onclick=()=>bOpen(false);
+burnB.onclick=()=>bOpen(!Th.open);tr.on(()=>{if(Th.open)bRender();});
+bEl.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();bOpen(false);}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!bNext.disabled)bNext.click();});
+function inkSay(txt,ms){Th.k.textContent=txt;Th.k.style.opacity=1;clearTimeout(Th.tm);if(ms)Th.tm=setTimeout(()=>Th.k.style.opacity=0,ms);}
+function makeLetter(){
+  Th.letter={text:Th.text.trim(),traps:[...Th.traps].sort((a,b)=>a-b)};Th.text=Th.facts='';Th.traps.clear();Th.step=0;bTraps.replaceChildren();bt.value='';
+  const o=things[2];Th.pending=true;Th.shown=false;Th.kindOn=false;
+  if(o.state==='rest'||o.state==='gone'){o.carry=false;homes();Object.assign(o,{state:'rest',x:o.hx,y:o.hy,z:o.hz,r:o.hr,a:0,burn:0,lit:0,heat:0,sung:false,vx:0,vy:0,vr:0,wait:0,carry:true});Th.pending=false;}
+  else if(o.carry){o.carry=true;Th.pending=false;}   // an unburnt thought letter is simply rewritten
+  else homes();
+  bOpen(false);Snd.tone(293.66,.04,0,3);Hap.go(10);inkSay(tr('b.drop'),7000);
+}
+function thoughtBurns(b){
+  if(!Th.shown){Th.shown=true;Th.kind=tr.list('b.kind')[Math.floor(rnd(3))];clearTimeout(Th.tm);Th.k.style.opacity=0;
+    Th.q.textContent=Th.letter.text;Th.r.textContent=Th.letter.traps.map(i=>tr('trap.'+i+'.n')).join(' · ');Th.r.hidden=!Th.letter.traps.length;}
+  const f=clamp((b-.12)/.76,0,1);Th.q.style.opacity=1-Math.pow(f,1.6);Th.q.style.filter='blur('+(f*6).toFixed(1)+'px)';Th.q.style.letterSpacing=(f*.1).toFixed(3)+'em';
+  Th.r.style.opacity=.7*(1-Math.min(1,f*1.6));
+  if(b>.55&&!Th.kindOn){Th.kindOn=true;inkSay(Th.kind,0);}
+}
+function thoughtGone(){Th.q.style.opacity=0;Th.r.style.opacity=0;Th.shown=false;Th.kindOn=false;clearTimeout(Th.tm);Th.tm=setTimeout(()=>Th.k.style.opacity=0,7000);}
 let lock=null;const stayOn=async()=>{try{lock=await navigator.wakeLock?.request('screen');}catch(e){}};   // keep the screen on, where allowed
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}      // audio starts from a tap
@@ -1207,7 +1287,7 @@ function frame(){
   shown=clamp((t-revealAt)/(began?1:2.6),0,1);
   if(raw<.2)slow=mix(slow,raw,.03);if(slow>.026&&iters>9)iters--;       // ease off on slower devices
   tick(dt);
-  if(began){const q=t-lastAct;if(q>7&&!held&&!menuOpen.isOpen()){document.body.classList.add('idle');picking(false);}}
+  if(began){const q=t-lastAct;if(q>7&&!held&&!menuOpen.isOpen()&&!Th.open){document.body.classList.add('idle');picking(false);}}
 }
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,160);});
 resize();for(let i=0;i<50;i++)tick(1/40,false);                     // the fire is already burning when you arrive
