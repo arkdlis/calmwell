@@ -397,7 +397,9 @@ const GROUPS=[
 ];
 const G=id=>GROUPS.find(g=>g.id===id);
 const done=g=>g.puzzles.every(p=>solved.has(p.id));
-const awake=g=>g.needs.every(n=>done(G(n)));
+/* #debug (or ?debug) in the address: every group and puzzle open, every mark on the keyboard; nothing is marked solved */
+const DEBUG=/debug/.test(location.hash+location.search);
+const awake=g=>DEBUG||g.needs.every(n=>done(G(n)));
 const rowsOf=s=>(s.lines||[]).map(rowOf);
 /* the lines to play or write; a puzzle may have several, done one after another, and qrow is the one being done */
 const qrows=s=>rowsOf(s).filter(o=>o.ask==='play'||o.ask==='write');
@@ -412,7 +414,7 @@ function meet(s){
   rowsOf(s).forEach(o=>{if(!o.hidden&&o.ok)feats(o,m);});
   store.met=[...m];save();
 }
-const met=f=>store.met.includes(f);
+const met=f=>DEBUG||store.met.includes(f);
 
 /* ---------- marks: strokes, not pictures ---------- */
 const SQ='<rect class="f" x="8.5" y="0" width="3" height="3"/>';
@@ -914,7 +916,7 @@ function openGroup(id){
   const i=curG.puzzles.findIndex(p=>!solved.has(p.id));
   show();openPuzzle(i<0?0:i);
 }
-const pOpen=i=>i===0||solved.has(curG.puzzles[i-1].id);
+const pOpen=i=>DEBUG||i===0||solved.has(curG.puzzles[i-1].id);
 function taskKey(s){
   if(s.fmt==='loop')return 'task.loop';
   if(tagged(s))return rowsOf(s).filter(o=>o.ask==='tag').length>1?'task.match':'task.which';
