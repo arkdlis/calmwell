@@ -35,6 +35,7 @@ A flute line can climb past the top rung into the next octave: the moves keep co
 - **Decipher:** a few lines with sound, then one to play, write or choose. Minimal pairs make the meaning visible.
 - **Predict:** a mark never seen, made of known parts: four strokes after three, a sign that joins two known signs, moves that run past the octave.
 - **Combine:** knots ask for two scripts at once: translate a line, put a wood sign over pipe bars, hear a flute phrase against the gong.
+- **Examples only when something is new.** A puzzle shows example lines only when it brings in a mark, sign or pairing. Once nothing new appears, it goes straight to the task: hear and write, play it back, match recordings. The notebook is the reference.
 
 ## Puzzle formats
 | Format | Given | You give | Trains |
@@ -63,7 +64,7 @@ A flute line can climb past the top rung into the next octave: the moves keep co
 | 10 | Knot: **Flute and gong** | flute phrases against the gong | 4, 7 |
 | 11 | Knot: **All together** | full scores | 8, 9, 10 |
 
-A group is discovered when its puzzles are solved. Only then do its name and a one-line summary appear; the notebook keeps them with the lines you solved.
+A group is discovered when its puzzles are solved. Only then do its name and a one-line summary appear. The **notebook** keeps them with every line of the puzzles you solved, playable, and opens from the top bar at any time, in a puzzle too.
 
 ## Judging
 - **By sound, not spelling:** a written line passes when it sounds like the target.
@@ -72,10 +73,11 @@ A group is discovered when its puzzles are solved. Only then do its name and a o
 - After two misses in Decipher or Predict the task line adds one hint: compare the lines and listen for what changes where the marks change.
 
 ## Hearing aids
-Each puzzle has a level: the chimes sway with the lines and arcs of light show each move's size and direction; arcs only; sound only. Arcs matter most for the flute, whose script is moves.
+Each puzzle has a level: the chimes sway with the lines and motes rise with each note; motes only; sound only. Nothing draws the size of a move: intervals are heard, not shown.
 
 ## Input
 - **Chimes** hang only the notes a puzzle needs, plus found ones around them, spaced by their real distance. On a computer keyboard, the row A S D F G H J K L plays them left to right.
+- **Keys for everything:** writing types the letter shown on each mark's key (A S D F … then Z X C …), with Backspace, arrows, Space to play the line and Enter to check; 1 to 3 play the recordings; Enter moves on after a solve. Letters show only when there is a keyboard: no device reports one, so they appear with a mouse, or from the first key pressed.
 - **Writing:** a keyboard of the script's marks met so far. Each mark sounds as you place it, in its place in the line.
 
 ## Sound
@@ -84,11 +86,11 @@ Each puzzle has a level: the chimes sway with the lines and arcs of light show e
 
 ## Look
 - Calmwell's dither, dark and warm, over the slow fog. The scene draws the objects (stone tablet, chimes, seals); marks, text and touch targets are sharp on top.
-- **A puzzle:** the lines on a stone tablet at the top. A line with several parts is a small score with its cells aligned. Under it the task line, the motes and arcs, and the chimes or keyboard at the bottom.
+- **A puzzle:** the lines on a stone tablet at the top. A line with several parts is a small score with its cells aligned. Under it the task line, the motes, and the chimes or keyboard at the bottom.
 - **The map:** seals for groups and threads between them; knots are drawn as knots, where their threads meet.
 
 ## Devices
-Tablet first; phones in portrait. Rails stay small. Pointer Events throughout; the keyboard plays chimes on desktop.
+Tablet first; phones in portrait. Rails stay small. Pointer Events throughout; a keyboard plays, writes and checks.
 
 ## Risks
 - With no third, the scale may sound more open and generic than foreign.

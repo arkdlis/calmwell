@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* ---- Neumes' own styles. The stone, the chimes, the seals, the threads and the arcs are drawn in the dithered scene; the DOM over
+/* ---- Neumes' own styles. The stone, the chimes, the seals and the threads are drawn in the dithered scene; the DOM over
    them holds the sharp marks, the text and the touch targets. ---- */
 .view{position:fixed;left:0;right:0;top:calc(56px + env(safe-area-inset-top));bottom:calc(38px + env(safe-area-inset-bottom));
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.3vh,12px);
@@ -118,13 +118,14 @@
 #status.pop{animation:pop .8s cubic-bezier(.2,1.5,.4,1)}
 @keyframes nudge{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes pop{0%{transform:scale(.88);opacity:.2;filter:blur(2px)}55%{transform:scale(1.06)}100%{transform:none;opacity:1;filter:none}}
-/* the motes and arcs rise here, between the stone and the chimes */
+/* the motes rise here, between the stone and the chimes */
 #wave{width:var(--col);flex:1 1 30px;min-height:24px;max-height:240px}
 /* the chimes: touch targets over the tubes the scene draws, spaced by their real distance */
 #chimes{width:var(--col);height:clamp(150px,28vh,270px);position:relative;touch-action:none;flex:none}
 .chime{position:absolute;top:0;bottom:0;cursor:pointer;outline:none}
 .chime .kb{position:absolute;left:0;right:0;top:-16px;text-align:center;font-size:10px;letter-spacing:.1em;color:var(--rule);display:none;pointer-events:none}
-@media (pointer:fine){.chime .kb{display:block}}
+.haskb .chime .kb{display:block}
+.key{position:relative}.key .kb{position:absolute;right:5px;top:4px;font-size:9px;letter-spacing:0;color:var(--rule);display:none}.haskb .key .kb{display:block}
 .node.knot .seal{border-radius:30%}
 #input{width:var(--col);display:flex;flex-direction:column;align-items:center;gap:8px;min-height:46px;flex:none}
 .krow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -156,6 +157,7 @@
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name"></b></a>
+  <button id="bookB" class="tool" data-t="notebook" hidden></button>
   <button id="mapB" class="tool" data-t="map" hidden></button>
   <button id="cog" class="gear"></button>
 </header>
@@ -196,8 +198,8 @@
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   'how.1':'Each puzzle shows lines of <b>marks</b>. Tap ▶ on a line to hear it. Nothing is explained: compare the lines and work out what the marks mean.',
-  'how.2':'Every instrument writes its part its own way. When the <b>chimes</b> are out, play on them; on a computer the keys A S D F G H J K L play them from left to right. When a <b>keyboard</b> is out, write marks.',
-  'how.3':'When numbered <b>recordings</b> sit under the lines, listen to them, then tap the box at the end of a line to give it a number.',
+  'how.2':'Every instrument writes its part its own way. When the <b>chimes</b> are out, play on them; on a computer the keys A S D F G H J K L play them from left to right. When a <b>keyboard</b> is out, write marks: on a computer type the letter on a key, Backspace deletes, Space plays the line, Enter checks.',
+  'how.3':'When numbered <b>recordings</b> sit under the lines, listen to them, then tap the box at the end of a line to give it a number. On a computer, keys 1 to 3 play the recordings.',
   headphones:'Headphones recommended.',
   map:'Map', check:'Check', open:'Open', notebook:'Notebook', del:'Delete',
   nextP:'Next puzzle', toMap:'Back to the map', one:'A new group is', many:'{n} new groups are',
@@ -231,8 +233,8 @@ const tr=Calmwell.i18n({en:{
 },
  pl:{
   'how.1':'Każda łamigłówka to kilka wierszy <b>znaków</b>. Stuknij ▶ przy wierszu, żeby go usłyszeć. Nic nie jest wyjaśnione: porównuj wiersze i odkryj, co znaczą znaki.',
-  'how.2':'Każdy instrument zapisuje swoją partię po swojemu. Gdy na dole są <b>dzwonki</b>, graj na nich; na komputerze klawisze A S D F G H J K L grają je od lewej do prawej. Gdy na dole jest <b>klawiatura</b>, zapisuj znaki.',
-  'how.3':'Gdy pod wierszami są ponumerowane <b>nagrania</b>, posłuchaj ich i stuknij okienko na końcu wiersza, żeby przypisać mu numer.',
+  'how.2':'Każdy instrument zapisuje swoją partię po swojemu. Gdy na dole są <b>dzwonki</b>, graj na nich; na komputerze klawisze A S D F G H J K L grają je od lewej do prawej. Gdy na dole jest <b>klawiatura</b>, zapisuj znaki: na komputerze wpisz literę z klawisza, Backspace usuwa, spacja odtwarza wiersz, Enter sprawdza.',
+  'how.3':'Gdy pod wierszami są ponumerowane <b>nagrania</b>, posłuchaj ich i stuknij okienko na końcu wiersza, żeby przypisać mu numer. Na komputerze klawisze 1–3 odtwarzają nagrania.',
   headphones:'Najlepiej w słuchawkach.',
   map:'Mapa', check:'Sprawdź', open:'Otwórz', notebook:'Notatnik', del:'Usuń',
   nextP:'Następna łamigłówka', toMap:'Wróć do mapy', one:'otwiera się nowa grupa', many:'otwierają się nowe grupy ({n})',
@@ -322,62 +324,62 @@ const sigOf=parts=>render(parts).ev.map(e=>`${e.v}${e.t}:${e.s??e.k??''}${e.dur!
 const tune=parts=>render(parts).ev.filter(e=>e.s!=null&&e.v!=='wood').map(e=>e.s);
 
 /* ---------- groups and puzzles ----------
-   home: semitones from G3; sc: scaffold (1 chimes sway, arcs and motes show; 2 arcs and motes; 3 sound only). */
+   home: semitones from G3; sc: scaffold (1 chimes sway and motes rise; 2 motes; 3 sound only). */
 const GROUPS=[
-  {id:'home',x:5,y:50,sign:['c','0'],needs:[],puzzles:[
+  {id:'home',x:9,y:51,sign:['c','0'],needs:[],puzzles:[
     {id:'h1',fmt:'decipher',home:0,sc:1,lines:["c:0","c:0 0","?c:0 0 0"]},
     {id:'h2',fmt:'playback',home:3,sc:1,lines:["%?c:0 0 0 0"]},
     {id:'h3',fmt:'write',home:-2,sc:1,lines:["c:0 0 0","c:0 . 0","!c:0 . 0 0 . 0"]}]},
-  {id:'chimes',x:19,y:28,sign:['c','3'],needs:['home'],puzzles:[
+  {id:'chimes',x:33,y:48,sign:['c','3'],needs:['home'],puzzles:[
     {id:'c1',fmt:'decipher',home:0,sc:1,lines:["c:0 3 0","c:0 . 3","c:3 3 0","?c:0 3 . 3 0"]},
     {id:'c2',fmt:'predict',home:2,sc:1,rail:"0 2 3 4",lines:["c:0 3 0 3","c:3 . 0","?c:0 3 4 3"]},
     {id:'c3',fmt:'decipher',home:-1,sc:1,lines:["c:0 2 3 2","c:3 . 2 0","?c:0 2 3 4 3 2 0"]},
     {id:'c4',fmt:'which',home:1,sc:2,lines:["c:0 2 3","c:0 1 2","@2c:0 2 3 4 3"],recs:["c:0 2 3 2 3","c:0 2 3 4 3","c:0 1 3 4 3"]},
-    {id:'c5',fmt:'ear',home:-2,sc:3,lines:["c:0 1 2","~c:2 1 0 . 3 4 2 0"]}]},
-  {id:'drum',x:19,y:72,sign:['d','D'],needs:['home'],puzzles:[
+    {id:'c5',fmt:'ear',home:-2,sc:3,lines:["~c:2 1 0 . 3 4 2 0"]}]},
+  {id:'drum',x:12,y:87,sign:['d','D'],needs:['home'],puzzles:[
     {id:'d1',fmt:'decipher',home:0,sc:2,lines:["d:D . D .","d:D T D T","d:T T D .","!d:D T T D"]},
     {id:'d2',fmt:'predict',home:2,sc:2,lines:["d:D T D T","d:D TT D T","d:DD T D T","!d:D T DT T"]},
     {id:'d3',fmt:'match',home:-1,sc:3,lines:["@2d:D . T .","@3d:D T . T","@1d:T T D ."],recs:["d:T T D .","d:D . T .","d:D T . T"]},
-    {id:'d4',fmt:'ear',home:1,sc:3,lines:["d:D TT D T","~d:D . TT D . T DD T"]}]},
-  {id:'flute',x:35,y:12,sign:['f','u2'],needs:['chimes'],puzzles:[
+    {id:'d4',fmt:'ear',home:1,sc:3,lines:["~d:D . TT D . T DD T"]}]},
+  {id:'flute',x:37,y:14,sign:['f','u2'],needs:['chimes'],puzzles:[
     {id:'f1',fmt:'decipher',home:0,sc:1,lines:["f:s u3 d3","f:u3 s d3","f:s . u3","?f:u3 d3 s u3"]},
     {id:'f2',fmt:'decipher',home:2,sc:1,lines:["f:u3 d1 d2","f:u2 u1 d3","?f:u1 u2 d1 d2"]},
     {id:'f3',fmt:'decipher',home:-1,sc:2,lines:["f:s . u2 .","f:u2 x u1 x","f:u3 . . d3","!f:s . u3 x d1 ."]},
-    {id:'f4',fmt:'ear',home:1,sc:3,lines:["f:u2 u1 d3","~f:u2 u1 . d1 d2 . u3 ."]}]},
-  {id:'pipes',x:36,y:44,sign:['p','0'],needs:['chimes'],puzzles:[
+    {id:'f4',fmt:'ear',home:1,sc:3,lines:["~f:u2 u1 . d1 d2 . u3 ."]}]},
+  {id:'pipes',x:44,y:63,sign:['p','0'],needs:['chimes'],puzzles:[
     {id:'p1',fmt:'decipher',home:0,sc:1,lines:["p:0 3 0","p:3 . 0","p:0 2 3","?p:3 2 0 2"]},
     {id:'p2',fmt:'predict',home:-2,sc:1,lines:["p:0 2 3 2","p:3 2 0","?p:0 2 4 3 1 0"]},
-    {id:'p3',fmt:'which',home:1,sc:2,lines:["p:0 2 3 2","@1p:3 4 3 . 2 0"],recs:["p:3 4 3 . 2 0","p:3 4 2 . 2 0","p:3 . 4 3 2 0"]},
-    {id:'p4',fmt:'ear',home:-1,sc:3,lines:["p:0 2 3","~p:3 4 3 2 . 0 2 ."]}]},
-  {id:'wood',x:52,y:24,sign:['w','up'],needs:['chimes'],puzzles:[
+    {id:'p3',fmt:'which',home:1,sc:2,lines:["@1p:3 4 3 . 2 0"],recs:["p:3 4 3 . 2 0","p:3 4 2 . 2 0","p:3 . 4 3 2 0"]},
+    {id:'p4',fmt:'ear',home:-1,sc:3,lines:["~p:3 4 3 2 . 0 2 ."]}]},
+  {id:'wood',x:62,y:13,sign:['w','up'],needs:['chimes'],puzzles:[
     {id:'w1',fmt:'decipher',home:0,sc:2,lines:["e:twin 0 3 2","e:twin 3 . 0","@2e:twin 0 2 3 0"],recs:["e:up 0 2 3 0","e:twin 0 2 3 0","e:twin 0 3 2 0"]},
     {id:'w2',fmt:'decipher',home:2,sc:2,lines:["e:up 0 2 3","e:up 3 2 0","@3e:up 2 . 3 0"],recs:["e:twin 2 . 3 0","e:down 2 . 3 0","e:up 2 . 3 0"]},
     {id:'w3',fmt:'match',home:-1,sc:3,lines:["@1e:down 3 2 0","@3e:oct 3 2 0","@2e:twin 3 2 0"],recs:["e:down 3 2 0","e:twin 3 2 0","e:oct 3 2 0"]},
     {id:'w4',fmt:'predict',home:1,sc:3,lines:["e:up 0 2","e:oct 0 2","e:twin 0 2","@1e:upoct 0 2 3"],recs:["e:upoct 0 2 3","e:oct 0 2 3","e:up 0 2 3"]},
-    {id:'w5',fmt:'ear',home:-2,sc:3,lines:["e:up 0 2 3","~e:up 0 3 2 . 0"]}]},
-  {id:'gong',x:36,y:86,sign:['g','G'],needs:['drum','chimes'],puzzles:[
+    {id:'w5',fmt:'ear',home:-2,sc:3,lines:["~e:up 0 3 2 . 0"]}]},
+  {id:'gong',x:26,y:91,sign:['g','G'],needs:['drum','chimes'],puzzles:[
     {id:'g1',fmt:'write',home:0,sc:2,lines:["c:0 3 4 3 / g:G . . .","c:3 2 0 2 / g:G . G .","!c:0 2 3 2 0 2 3 2 / g:G . . . G . . ."]},
     {id:'g2',fmt:'match',home:2,sc:2,lines:["@2c:2 3 4 3 2 0 / g:G . G . G .","@3c:2 3 4 3 2 0 / g:G . . G . .","@1c:2 3 4 3 2 0 / g:G . . . . ."],
       recs:["c:2 3 4 3 2 0 / g:G . . . . .","c:2 3 4 3 2 0 / g:G . G . G .","c:2 3 4 3 2 0 / g:G . . G . ."]},
-    {id:'g3',fmt:'which',home:-1,sc:2,lines:["c:3 2 0 2 / g:G . . .","@2c:0 3 2 0 2 3 / g:G . . G . ."],
+    {id:'g3',fmt:'which',home:-1,sc:2,lines:["@2c:0 3 2 0 2 3 / g:G . . G . ."],
       recs:["c:0 3 2 0 2 3 / g:G . . . G .","c:0 3 2 0 2 3 / g:G . . G . .","c:0 2 3 0 2 3 / g:G . . G . ."]},
-    {id:'g4',fmt:'ear',home:1,sc:3,lines:["c:0 2 3 2 / g:G . . .","~c:3 2 0 2 3 2 0 . / g:G . . G . . G ."]}]},
-  {id:'two',knot:1,x:55,y:56,sign:['k','k'],needs:['flute','pipes'],puzzles:[
+    {id:'g4',fmt:'ear',home:1,sc:3,lines:["~c:3 2 0 2 3 2 0 . / g:G . . G . . G ."]}]},
+  {id:'two',knot:1,x:77,y:57,sign:['k','k'],needs:['flute','pipes'],puzzles:[
     {id:'t1',fmt:'translate',home:0,sc:2,lines:["c:0 3 2 0 . 3","!f:s u3 d1 d2 . u3"]},
     {id:'t2',fmt:'translate',home:2,sc:2,lines:["f:u2 u1 . d3 u4","!p:2 3 . 0 4"]},
     {id:'t3',fmt:'predict',home:-2,sc:1,lines:["f:u3 u1 d4","f:u4 d1 d3","?f:u3 u2 d1 d4"]}]},
-  {id:'woven',knot:1,x:71,y:28,sign:['k','k'],needs:['wood','pipes'],puzzles:[
+  {id:'woven',knot:1,x:93,y:13,sign:['k','k'],needs:['wood','pipes'],puzzles:[
     {id:'v1',fmt:'decipher',home:0,sc:2,lines:["e:up 0 2 3","E:up 0 2 3","@2E:twin 3 2 0"],recs:["E:twin 0 2 3","E:twin 3 2 0","E:down 3 2 0"]},
-    {id:'v2',fmt:'ear',home:2,sc:3,lines:["E:down 3 2 0","~E:down 3 4 3 . 2 0"]},
-    {id:'v3',fmt:'which',home:-1,sc:3,lines:["E:down 3 2 0","@2E:down 3 4 2 . 0"],recs:["E:down 3 2 4 . 0","E:down 3 4 2 . 0","E:up 3 4 2 . 0"]}]},
-  {id:'flutegong',knot:1,x:63,y:84,sign:['k','k'],needs:['gong','flute'],puzzles:[
+    {id:'v2',fmt:'ear',home:2,sc:3,lines:["~E:down 3 4 3 . 2 0"]},
+    {id:'v3',fmt:'which',home:-1,sc:3,lines:["@2E:down 3 4 2 . 0"],recs:["E:down 3 2 4 . 0","E:down 3 4 2 . 0","E:up 3 4 2 . 0"]}]},
+  {id:'flutegong',knot:1,x:74,y:89,sign:['k','k'],needs:['gong','flute'],puzzles:[
     {id:'l1',fmt:'match',home:0,sc:2,lines:["@3g:G . . G . . / f:s u2 d2 s u2 d2","@1g:G . . . . . / f:s u2 d2 s u2 d2","@2g:G . . G . . / f:s u3 d3 s u3 d3"],
       recs:["g:G . . . . . / f:s u2 d2 s u2 d2","g:G . . G . . / f:s u3 d3 s u3 d3","g:G . . G . . / f:s u2 d2 s u2 d2"]},
-    {id:'l2',fmt:'ear',home:2,sc:2,lines:["g:G . . G . . / f:s u2 d2 u3 . d3","~g:G . . G . . G . / f:u2 . d1 u3 . d2 d2 ."]}]},
-  {id:'together',knot:1,x:89,y:54,sign:['k','k'],needs:['two','woven','flutegong'],puzzles:[
+    {id:'l2',fmt:'ear',home:2,sc:2,lines:["~g:G . . G . . G . / f:u2 . d1 u3 . d2 d2 ."]}]},
+  {id:'together',knot:1,x:88,y:79,sign:['k','k'],needs:['two','woven','flutegong'],puzzles:[
     {id:'a1',fmt:'which',home:0,sc:3,lines:["@3g:G . . . . . . . G / d:D . T . D TT . T D / f:s u3 . d1 d2 . u1 u1 d2"],
       recs:["g:G . . . . . . . G / d:D . T . D TT . T D / f:s u3 . d1 d2 . u2 . d2","g:G . . . . . . . G / d:D . T . D T . T D / f:s u3 . d1 d2 . u1 u1 d2","g:G . . . . . . . G / d:D . T . D TT . T D / f:s u3 . d1 d2 . u1 u1 d2"]},
-    {id:'a2',fmt:'ear',home:-1,sc:3,lines:["d:D . T T D . T . / f:s . u2 u1 . d1 d2 .","~d:D . T T D . T . / f:u3 . d1 . u1 d3 . ."]},
+    {id:'a2',fmt:'ear',home:-1,sc:3,lines:["~d:D . T T D . T . / f:u3 . d1 . u1 d3 . ."]},
     {id:'a3',fmt:'which',home:1,sc:3,lines:["@2g:G . . . G . . . / d:D . T . D . T T / e:up 0 2 3 . 3 2 0 ."],
       recs:["g:G . . . . . . . / d:D . T . D . T T / e:up 0 2 3 . 3 2 0 .","g:G . . . G . . . / d:D . T . D . T T / e:up 0 2 3 . 3 2 0 .","g:G . . . G . . . / d:D . T . D T . T / e:up 0 2 3 . 3 2 0 ."]}]}
 ];
@@ -436,7 +438,7 @@ const PLAY='<svg class="play" viewBox="0 0 14 14" aria-hidden="true"><path d="M3
 const PB='<span class="pb">'+PLAY+'</span>';
 const CHIME_IC='<span class="pb off"><svg class="chime-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2H15M4 2V12M8 2V14M12 2V10"/></svg></span>';
 
-/* ---------- picture: the fog everywhere; in a puzzle the stone, the chimes, the motes and arcs; on the map the seals and threads ---------- */
+/* ---------- picture: the fog everywhere; in a puzzle the stone, the chimes, the motes; on the map the seals and threads ---------- */
 const VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 const HEAD=`#version 300 es
@@ -450,8 +452,6 @@ uniform vec2 sres,view;
 uniform float D,time,clk,shown,mode,glowT,missT,chA;   // mode: 0 intro, 1 a puzzle, 2 the map
 uniform vec4 slab,wave,shade;   // rects in CSS px: the stone, the motes' band, a darker pool behind text
 uniform vec4 V[6];
-uniform vec4 ARC[3];   // an arc between two notes: from, to
-uniform float ART[3];  // when it was drawn
 uniform vec4 B;        // a solve: centre x, y, start time, 1 when a group is discovered
 uniform vec4 rail;     // the chimes' rail: left x, right x, y, bottom of the chimes
 uniform vec4 CH[12];   // a chime: centre x, rail y, tube width, tube length (0: none)
@@ -522,8 +522,7 @@ void main(){
     }
   }
 
-  /* the motes, and arcs: a thread of light between two notes in turn; its span shows how far apart they are, it bends up or
-     down with the move, and it sits at a random spot, so it never says which chimes rang */
+  /* the motes: they rise with each note, higher notes faster */
   vec2 d=p-wave.xy;
   if(mode>.5&&mode<1.5&&wave.z>1.&&d.x>-20.&&d.y>-60.&&d.x<wave.z+20.&&d.y<wave.w+20.){
     float glow=0.;
@@ -536,15 +535,6 @@ void main(){
         float r=(1.2+2.6*(1.-h.y))*(1.25-.5*v.x)+1.;
         glow+=a*.75*smoothstep(r,r*.35,length(d-q));
       }}
-    for(int i=0;i<3;i++){float age=clk-ART[i];if(age<0.||age>3.2)continue;vec4 A=ARC[i];vec2 a=A.xy,b=A.zw;
-      if(p.x<min(a.x,b.x)-12.||p.x>max(a.x,b.x)+12.||p.y<min(a.y,b.y)-30.||p.y>max(a.y,b.y)+12.)continue;
-      vec2 m=(a+b)*.5+vec2(0.,-18.);float pr=min(age/.32,1.),dm=1e5;vec2 pv=a;
-      for(int k=1;k<=14;k++){float u=float(k)/14.*pr;vec2 q=mix(mix(a,m,u),mix(m,b,u),u);float h;dm=min(dm,seg(p,pv,q,h));pv=q;}
-      float f=exp(-age/1.2);
-      glow+=f*(smoothstep(2.,.5,dm)+.35*exp(-dm*dm/30.));
-      glow+=f*smoothstep(4.,2.,length(p-a));
-      if(pr>=1.)glow+=f*smoothstep(4.,2.,length(p-b));
-    }
     col=mix(col,mix(GLOW,CREAM,.45),clamp(glow,0.,1.));
     col+=EMBER*.08*clamp(glow,0.,1.);
   }
@@ -621,7 +611,7 @@ function program(fs,names){
   }
   gl.linkProgram(p);const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
-const SC=program(FS_SCENE,['sres','view','D','time','clk','shown','mode','glowT','missT','chA','slab','wave','shade','V','ARC','ART','B','rail','CH','CS','NODE','THR','THS']);
+const SC=program(FS_SCENE,['sres','view','D','time','clk','shown','mode','glowT','missT','chA','slab','wave','shade','V','B','rail','CH','CS','NODE','THR','THS']);
 const CP=program(FS_COMP,['res','sres','px','D','scene']);
 const tex=gl.createTexture(),fbo=gl.createFramebuffer();
 gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -679,16 +669,24 @@ const Snd={ac:null,
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(.05*lv,when+.03);g.gain.setTargetAtTime(.0001,when+.12,.32);
     g.connect(bus);Calmwell.audio.partials(ac,f,[[1,1],[2,.04],[3,.14]],g,when,when+1.8,1.5);
     this.breath(f*1.5,when,when+.35,.07*lv,bus,1.4);},
-  drum(when,k){const ac=this.ac,o=ac.createOscillator(),g=ac.createGain();
-    if(k==='D'){o.setPeriodicWave(Calmwell.audio.wave(ac,[0,1,.55,.3,.12]));
-      o.frequency.setValueAtTime(140,when);o.frequency.exponentialRampToValueAtTime(72,when+.16);
-      g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(.1,when+.005);g.gain.exponentialRampToValueAtTime(.0001,when+.45);
-      o.connect(g).connect(this.low);o.start(when);o.stop(when+.47);
-      this.breath(700,when,when+.07,.16,this.low,1.1);return;}
-    o.type='triangle';o.frequency.setValueAtTime(520,when);o.frequency.exponentialRampToValueAtTime(300,when+.06);
-    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(.07,when+.002);g.gain.exponentialRampToValueAtTime(.0001,when+.12);
-    o.connect(g).connect(this.low);o.start(when);o.stop(when+.14);
-    this.breath(2600,when,when+.05,.12,this.low,1.2);},
+  /* the drum: Duets' hand drum (a pitched body that bends down a little, two membrane modes, a short skin noise, a crack on
+     the sharp stroke), tuned to home: the deep stroke a fourth below it, the sharp one a fifth above */
+  osc(dest,when,f0,f1,glide,lvl,dec){const ac=this.ac,o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.setValueAtTime(f0,when);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,when+glide);
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+.002);g.gain.exponentialRampToValueAtTime(.0001,when+.002+dec);
+    o.connect(g).connect(dest);o.start(when);o.stop(when+dec+.05);},
+  skin(when,lvl,freq,Q,dur,dest,type='bandpass'){const ac=this.ac,src=ac.createBufferSource();src.buffer=this.nb;
+    const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=Q;const g=ac.createGain();
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+.002);g.gain.exponentialRampToValueAtTime(.0001,when+.002+dur);
+    src.connect(f).connect(g).connect(dest);src.start(when,Math.random()*1.5,dur+.05);},
+  drum(when,k){const D=k==='D',f=homeF*(D?.75:1.5),o=D?{bend:1.45,dec:.6,m2:.3,m3:.12,nz:.35,nf:500,nt:'lowpass',nd:.03}
+      :{bend:1.12,dec:.14,m2:.4,m3:.3,nz:1,nf:2400,nq:.9,nd:.07,crack:.5};
+    const g=this.ac.createGain();g.gain.value=D?.11:.075;g.connect(this.near);
+    this.osc(g,when,f*o.bend,f,.045,1,o.dec);
+    this.osc(g,when,f*1.59*o.bend,f*1.59,.03,o.m2,o.dec*.45);
+    this.osc(g,when,f*2.14,f*2.14,0,o.m3,o.dec*.28);
+    this.skin(when,o.nz,o.nf,o.nq??1.1,o.nd,g,o.nt||'bandpass');
+    if(o.crack)this.skin(when,o.crack,5200,.8,.03,g,'highpass');},
   gong(when,lv=1){const ac=this.ac,g=ac.createGain();
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(.08*lv,when+.02);g.gain.setTargetAtTime(.0001,when+.05,1.6);
     g.connect(this.low);Calmwell.audio.partials(ac,homeF/2,[[1,1],[1.5,.22],[2,.4],[3,.24],[4.07,.08],[6.02,.04]],g,when,when+7,1);},
@@ -726,22 +724,15 @@ const now=()=>performance.now()/1000;
 let began=false,startT=0,view='map',sel='home',cur=null,curG=null,glowT=-99,missT=-99;
 const mapEl=$('#map'),siteEl=$('#site'),slabEl=$('#slab'),inputEl=$('#input'),chEl=$('#chimes'),waveEl=$('#wave'),ideasEl=$('#ideas');
 
-/* ---------- motes and arcs ---------- */
+/* ---------- motes ---------- */
 const VU=new Float32Array(24);let vi=0;
 function waveVoice(s,when){
   if(!Snd.ac)return;const t=now()+(when-Snd.ac.currentTime);
   const pn=Math.max(0,Math.min(1,(s+12*Math.log2(homeF/196)+8)/30));
   VU.set([pn,1,t,1.5],vi*4);vi=(vi+1)%6;
 }
-const ARCU=new Float32Array(12),ARTU=new Float32Array(3).fill(-99);let ai=0;
-function fireArc(dv){
-  const r=waveEl.getBoundingClientRect();if(r.height<16||r.width<120)return;
-  const x=r.left+16+Math.random()*Math.max(8,r.width-110-Math.abs(dv)*5),y=r.top+r.height*.62;
-  const dy=Math.max(-r.height*.5,Math.min(r.height*.32,-dv*5));
-  ARCU.set([x,y,x+22+Math.abs(dv)*5,y+dy],ai*4);ARTU[ai]=now();ai=(ai+1)%3;
-}
 
-/* ---------- playing lines: marks light, chimes sway, arcs and motes rise, as the scaffold allows ---------- */
+/* ---------- playing lines: marks light, chimes sway, motes rise, as the scaffold allows ---------- */
 let lights=[];
 const lvl=()=>cur?cur.s.sc:3;
 /* one playback at a time: notes are scheduled shortly before they sound, so a new playback (or leaving) cancels the rest */
@@ -751,7 +742,7 @@ function stopPlay(){playTimers.forEach(clearTimeout);playTimers=[];
 addEventListener('visibilitychange',()=>{if(document.hidden)stopPlay();});
 function playParts(parts,{el=null,show=true,far=false}={}){
   const ac=Snd.ac;if(!ac||!parts)return 0;stopPlay();
-  const L=lvl(),{ev,len}=render(parts),t0=ac.currentTime+.08,prev={};
+  const L=lvl(),{ev,len}=render(parts),t0=ac.currentTime+.08;
   const at=(t,f)=>{const d=(t-ac.currentTime-.3)*1000;if(d<=0)f();else playTimers.push(setTimeout(f,d));};
   for(const e of ev){const t=t0+e.t*C;
     at(t,()=>{
@@ -759,7 +750,7 @@ function playParts(parts,{el=null,show=true,far=false}={}){
     if(e.s!=null&&!e.soft&&show){
       if(L<=2)waveVoice(e.s,t);
       if(L<=1&&e.v!=='wood'){const c=chimeAt(e.s);if(c)lights.push({el:c,a:t,b:t+.3,ring:true,pb:1});}
-      if(L<=2&&e.v!=='wood'){if(prev[e.j]!=null)lights.push({arc:e.s-prev[e.j],a:t,pb:1});prev[e.j]=e.s;}}
+}
     if(el){const g=el.querySelector(`.part[data-j="${e.j}"] .g[data-i="${e.i}"]`);if(g)lights.push({el:g,a:t,b:t+Math.min(e.dur||1,1)*C*.85,pb:1});}
     });
   }
@@ -768,7 +759,7 @@ function playParts(parts,{el=null,show=true,far=false}={}){
 }
 
 /* ---------- the chimes: only the notes a puzzle needs, plus the found ones around them, spaced by their real distance ---------- */
-let rail=[],played=[],lastStrike=-9,lastSemi=null,judgeT=0,hintT=0,misses=0;
+let rail=[],played=[],judgeT=0,hintT=0,misses=0;
 const foundRung=r=>r>=0&&r<=4&&(met('c'+r)||met('p'+r));
 const playsChimes=s=>rowsOf(s).some(o=>o.ask==='play');
 function railFor(s){
@@ -798,19 +789,37 @@ const chT=new Array(12).fill(-99);let chOnT=-99;
 function ringVis(c){chT[+c.dataset.k]=now();}
 function strike(c,s){
   try{Snd.init();}catch(e){}
-  const t=now(),ac=Snd.ac;
+  const ac=Snd.ac;
   Snd.note(s,ac.currentTime+.005,.06,Snd.near);ringVis(c);Hap.go(6);
   const L=cur&&!cur.done?cur.s.sc:1;
-  if(L<=2){waveVoice(s,ac.currentTime+.005);if(lastSemi!=null&&t-lastStrike<3)fireArc(s-lastSemi);}
-  lastSemi=s;lastStrike=t;
+  if(L<=2)waveVoice(s,ac.currentTime+.005);
   if(!cur||cur.done||!playsChimes(cur.s))return;
   played.push(s);if(played.length>40)played.shift();
   clearTimeout(judgeT);judgeT=setTimeout(judge,180);
   if($('#status').classList.contains('bad'))taskStatus();
 }
+/* a keyboard: hints show with a mouse, or from the first key pressed (no device reports a keyboard directly) */
+const root=document.documentElement;
+if(matchMedia('(hover:hover) and (pointer:fine)').matches)root.classList.add('haskb');
+addEventListener('keydown',e=>{if(e.isTrusted)root.classList.add('haskb');},true);
 addEventListener('keydown',e=>{
-  if(!began||view!=='site'||!cur||chEl.style.display==='none'||!$('#how').hidden||!$('#book').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
-  const k=KB.indexOf(e.key.toUpperCase());if(k<0||k>=rail.length||e.key.length!==1)return;
+  if(!began||view!=='site'||!cur||!$('#how').hidden||!$('#book').hidden||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+  const key=e.key,up=key.toUpperCase();
+  if(cur.done){if(key==='Enter'){const b=inputEl.querySelector('.onward');if(b){e.preventDefault();b.click();}}return;}
+  const q=qrow(cur.s);
+  if(q&&q.ask==='write'){
+    const keys=inputEl.querySelectorAll('.keys .key'),n=WKB.indexOf(up);
+    if(key.length===1&&n>=0&&n<keys.length){e.preventDefault();keys[n].click();}
+    else if(key==='Backspace'||key==='Delete'){e.preventDefault();del();}
+    else if(key==='ArrowLeft'||key==='ArrowRight'){e.preventDefault();const i=cur.inp.caret+(key==='ArrowLeft'?-1:1);if(i>=0&&i<cur.inp.slots.length)setCaret(i);}
+    else if(key===' '){e.preventDefault();const r=slabEl.querySelector('.line.q');if(r)r.click();}
+    else if(key==='Enter'){e.preventDefault();check();}
+    return;}
+  if(tagged(cur.s)){const recs=slabEl.querySelectorAll('.rec'),n=+key;
+    if(n>=1&&n<=recs.length){e.preventDefault();recs[n-1].click();}else if(key==='Enter'){e.preventDefault();check();}
+    return;}
+  if(chEl.style.display==='none')return;
+  const k=KB.indexOf(up);if(k<0||k>=rail.length||key.length!==1)return;
   e.preventDefault();strike(chEl.children[k],rail[k]);
 });
 
@@ -853,7 +862,6 @@ function drawMap(){
     info.append(mk('p','count',tr('st.count',{s:g.puzzles.filter(p=>solved.has(p.id)).length,n:g.puzzles.length})));}
   const acts=mk('div','acts');
   if(awake(g))acts.append(btn('primary',tr('open'),()=>openGroup(g.id)));
-  if(solved.size)acts.append(btn('',tr('notebook'),()=>bookPanel(true)));
   info.append(acts);
 }
 
@@ -877,7 +885,7 @@ function openPuzzle(i){
   homeF=196*2**(s.home/12);
   const saved=store.inputs[s.id],b=blank(s);
   cur={i,s,done:solved.has(s.id),inp:saved&&saved.fmt===s.fmt&&(!b.slots||saved.slots&&saved.slots.length===b.slots.length)?saved:b};
-  played=[];clearTimeout(hintT);misses=0;lastSemi=null;
+  played=[];clearTimeout(hintT);misses=0;
   rail=playsChimes(s)?railFor(s):[];chOnT=-99;
   buildChimes();build();
   say.clear();
@@ -949,6 +957,7 @@ function buildRecs(){
 
 /* ---------- the script keyboard: the marks met so far, for the script of the line being written ---------- */
 const DEL='<svg viewBox="0 0 20 20"><path d="M7 5H17V15H7L3 10Z"/><path d="M10 8L14 12M14 8L10 12"/></svg>';
+const WKB='ASDFGHJKLZXCVBNM';
 const KEYS={c:['0','1','2','3','4','.'],p:['0','1','2','3','4','.'],f:['s','u1','u2','u3','u4','d1','d2','d3','d4','.','x'],d:['D','T','DD','DT','TD','TT','.'],g:['G','.']};
 const keyMet=(k,t)=>k==='d'&&t.length===2?met('d2'):met(k+t);
 function buildInput(){
@@ -962,7 +971,7 @@ function buildInput(){
   const q=qrow(s),r2=mk('div','krow');
   if(q&&q.ask==='write'){
     const p=q.parts[q.parts.length-1],k=KIND[p.inst],r1=mk('div','krow keys');
-    for(const t of KEYS[k])if(keyMet(k,t)){const b=btn('key');b.innerHTML=glyph(p.inst,t);b.setAttribute('aria-label',t);b.onclick=()=>type(t);r1.append(b);}
+    for(const t of KEYS[k])if(keyMet(k,t)){const b=btn('key'),n=r1.children.length;b.innerHTML=glyph(p.inst,t)+(n<WKB.length?`<span class="kb">${WKB[n]}</span>`:'');b.setAttribute('aria-label',t);b.onclick=()=>type(t);r1.append(b);}
     inputEl.append(r1);r2.append(icon(DEL,tr('del'),del));
   }
   r2.append(btn('primary',tr('check'),check));inputEl.append(r2);
@@ -994,7 +1003,7 @@ function burst(big){
 function win(){
   const s=cur.s;clearTimeout(hintT);
   const big=curG.puzzles.every(p=>p===s||solved.has(p.id));
-  burst(big);solved.add(s.id);delete store.inputs[s.id];save();cur.done=true;glowT=now();Hap.go([8,50,8]);
+  burst(big);solved.add(s.id);$('#bookB').hidden=false;delete store.inputs[s.id];save();cur.done=true;glowT=now();Hap.go([8,50,8]);
   build();
   const q=qrow(s);
   setTimeout(()=>{if(!cur||cur.s!==s)return;
@@ -1024,19 +1033,19 @@ function drawBook(){
   for(const g of GROUPS){const sol=g.puzzles.filter(p=>solved.has(p.id));if(!sol.length)continue;
     list.append(mk('h3','',done(g)?tr('g.'+g.id):'· · ·'));
     if(done(g))list.append(mk('p','sum',tr('sum.'+g.id)));
-    for(const p of sol){
-      rowsOf(p).filter(o=>o.ok&&o.ask).forEach(o=>list.append(rowEl(o.parts)));}}
+    const seen=new Set();
+    for(const p of sol)rowsOf(p).filter(o=>o.ok).forEach(o=>{const k=JSON.stringify(o.parts);if(seen.has(k))return;seen.add(k);list.append(rowEl(o.parts));});}
 }
 
 /* ---------- views ---------- */
 function show(){
   mapEl.classList.toggle('on',began&&view==='map');siteEl.classList.toggle('on',began&&view==='site');
-  $('#mapB').hidden=view!=='site';
+  $('#mapB').hidden=view!=='site';$('#bookB').hidden=!solved.size;
   if(view==='map'){stopPlay();drawMap();say(tr('say.map'));}
 }
 function toMap(){view='map';startT=now();cur=null;played=[];clearTimeout(hintT);rail=[];chEl.innerHTML='';show();}
 $('#mapB').onclick=toMap;
-const bookPanel=Calmwell.panel(null,$('#book'),v=>{if(v)drawBook();else stopPlay();});
+const bookPanel=Calmwell.panel($('#bookB'),$('#book'),v=>{if(v)drawBook();else stopPlay();});
 Calmwell.menu($('#cog'),{app:'neumes',hap:Hap});
 Calmwell.panel($('#howB'),$('#how'));
 Calmwell.homeTitle($('#brand'));
@@ -1075,7 +1084,6 @@ function frame(){
   const site=began&&view==='site',onMap=began&&view==='map';
   if(Snd.ac){const ct=Snd.ac.currentTime;
     for(let j=lights.length-1;j>=0;j--){const L=lights[j];
-      if(L.arc!=null){if(ct>=L.a){if(site)fireArc(L.arc);lights.splice(j,1);}continue;}
       if(L.ring){if(ct>=L.a&&!L.fired){L.fired=true;if(L.el.isConnected)ringVis(L.el);}if(L.fired)lights.splice(j,1);continue;}
       const on=ct>=L.a&&ct<L.b;L.el.classList.toggle(L.cls||'on',on);if(ct>=L.b)lights.splice(j,1);}}
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,sw,sh);gl.useProgram(SC.p);
@@ -1085,7 +1093,7 @@ function frame(){
   gl.uniform4fv(SC.u.shade,site?r($('#status')):onMap?r($('#info')):[0,0,0,0]);
   sceneChimes(site,t);sceneMap(onMap);
   gl.uniform4fv(SC.u.slab,site?r(slabEl):[0,0,0,0]);gl.uniform4fv(SC.u.wave,site?r(waveEl):[0,0,0,0]);gl.uniform4fv(SC.u.V,VU);
-  gl.uniform4fv(SC.u.ARC,ARCU);gl.uniform1fv(SC.u.ART,ARTU);
+
   gl.uniform4f(SC.u.B,burstXY[0],burstXY[1],burstT,burstBig);
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(CP.p);
