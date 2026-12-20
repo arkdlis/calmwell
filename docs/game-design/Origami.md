@@ -1,0 +1,95 @@
+# Origami
+
+**Status: design only, not built.** Working title: Origami (alternatives: Fold, Kami). Id `origami`. Crease was dropped because a Steam game already has it; check any name before settling.
+
+**Kind: Puzzles.** *Fold a sheet of paper until its outline matches the shape.*
+
+A flat, two-sided sheet lies on a dark ground. A faint target outline sits beside it, or under it. You pick up a corner or an edge and fold it over wherever you like, until what's left matches the target. Puzzles are solved by thinking about where the folds go, and a new one is always a moment away.
+
+## Pillars
+
+- **Folding is the move.** Where the fold goes and which way it turns. The paper follows your finger and feels like paper.
+- **Always solvable.** Puzzles are made by folding a sheet and keeping the result, so a solution exists by construction.
+- **Forgiving of hands.** Magnets and a tolerance mean a steady hand isn't the skill. A close fold counts.
+- **Mistakes are free.** Undo is unlimited and instant. No timer, no score, no fold count to beat.
+- **Paper you can read.** Layers, front and back, and the shadow under a flap show at a glance.
+- **Infinite, but not shapeless.** Generated shapes are folds of a square; curated ones resemble something.
+
+## How to play
+
+1. **Touch the sheet** at a corner, an edge or anywhere on it, and drag. The crease runs halfway between where you touched and where your finger is now (the line a paper fold would make if you lifted that spot and set it down there). The part of the paper that your finger holds swings over live, and the other part stays.
+2. **Let go** to fix the fold. Move back to the start before letting go and nothing happens.
+3. **Match the outline.** When the folded sheet fills the target closely enough, the paper rustles, rings and settles, and the target glows through it.
+
+Undo and Reset are in the top bar, and a new sheet is one button. Touch and mouse work the same way.
+
+## Mechanics
+
+### The sheet
+
+- A stack of flat pieces. Each has a polygon and a face (front or back). A fresh sheet is one square, front up.
+- Front is warm cream, back is ember, so a flipped flap is plain to see, and a target can ask for a pattern of the two (later puzzles).
+- Shades darken a little with every layer of paper under a point, dithered in steps, so layers can be counted by eye.
+
+### Folding
+
+- A fold works on **the whole stack at once**: every piece on the held side of the crease is mirrored across it, turned over, and laid on top. There are no partial folds of a few layers and no pocket or reverse folds. This keeps every state a simple stack of polygons and keeps the puzzle about where the line goes.
+- **The crease is the perpendicular bisector** of the touched point and the finger. It can lie anywhere, at any angle, as long as it splits the sheet into two non-empty sides.
+- **Magnets** make exact folds easy without taking the freedom away. The crease is drawn as a sharp dashed line with a tick, and eases onto it when:
+  - it passes through a corner or an edge midpoint of the current outline;
+  - it runs parallel or at 45° to an edge;
+  - the held point lands on a corner or an edge, or an edge lands on another (edge to edge).
+  The pull is gentle and short, and dragging on through it is always possible.
+- Folding is live: the flap follows the finger by squashing toward the crease and widening on the other side, its colour switching at the midpoint, with a shadow that shortens as it comes down. On release it settles.
+
+### Judging
+
+- Solved when the folded outline covers the target to within a tolerance (the overlap of the two outlines divided by their combined area, about 95%, to be tuned). It is judged after each fold.
+- The target patch fills with light as the match rises, so you see how close you are. No percentage is shown.
+- On solving, the paper settles the last few percent to match exactly.
+- For a pattern target, the visible faces must also match, where the target is back-coloured, a flap must be showing its back.
+- Any solution counts. A generated puzzle says how many folds made it ("a 4 fold shape") as a hint, never as a limit.
+
+### Puzzles
+
+- **Generated:** start from a square, make N random folds, keep the outline (and faces). N climbs with each solved puzzle: 1 and 2 folds as a warm-up, up to 6. Three or four is the usual size. Folds are placed where the magnets are, so a solution is reachable by a normal hand. Shapes that come out too small to see, or too close to the plain sheet, are redrawn.
+- **Curated (later):** a short list of flat shapes with a name revealed once solved, like Nonogram's pictures. Candidates are under next steps.
+- Sheet shapes: a square at first. A 1:2 rectangle and a right triangle later.
+
+## Look
+
+- A dithered dark ground with fog, as elsewhere. The paper is a **dithered fill** with a **sharp** hairline edge. Layers are separate tones with a soft cast shadow.
+- The target is a sharp dashed outline over a faintly lighter patch. The crease, its tick and the touched point are sharp overlays.
+- Solved: the outline brightens, the ground ripples once, and the paper rests. Another is one tap.
+
+## Sound
+
+- Paper is filtered noise: a soft rustle as a flap moves, with its pitch following the speed, and a dull pat as it lands. The pat carries one note of the key, higher for fewer layers and lower for more.
+- A tick at each magnet, and a short chord on solving. A quiet ambient bed.
+
+## Devices
+
+Tablets and phones. The crease follows a finger from the side so the line stays visible; the held point is drawn as a small sharp dot above the fingertip on touch. The sheet and target are both on screen: side by side in landscape, stacked in portrait. Pointer Events; keys optional (Z undo, R reset).
+
+## Saves
+
+None: each visit starts at one fold. (See Open questions.)
+
+## Open questions
+
+- **The gesture.** Chosen: grab a point and drag it to where it should land, which is how paper behaves and gives a live fold. The alternative is to draw a line across the sheet and tap the side to fold, which is easier to aim but fiddlier to do.
+- **How big is the tolerance, and how strong the magnets?** Too loose and the target is meaningless; too tight and the player fights the screen. Needs playtesting on a phone and a tablet. A looser match could mean a fold slightly off still solves, while a magnet pulling to the exact one does the rest.
+- **Whole stack or single layers?** Chosen: whole stack. Folding some layers is more origami-like, and also much harder to build and to read.
+- **Can the target be turned or mirrored?** Chosen: no, fixed. Matching up to rotation is kinder, but needs a shape comparison and weakens the "put this flap there" reading.
+- **Where is the target?** Under the sheet as a faint patch (hard to ignore, easy to match) or beside it (cleaner). To try both.
+- **A hint button?** One crease shown dimly. Would keep the game calm for stuck players; may be unneeded with free undo.
+- **Save progress?** The curated shapes found, or nothing at all as in Sweeper.
+- **Generator quality.** Random folds make odd, shapeless outlines. A rule that prefers symmetry or a recognisable result may be needed.
+
+## Next step ideas (for review)
+
+- **Named shapes:** a small set of authored fold sequences that end in something recognisable (a kite, a house, a boat or hat, an arrow, a fox head, a tulip), with the name shown on solving.
+- **Patterned paper:** targets that ask for the back showing in places, as flat colour blocks.
+- **Cut and unfold:** fold a few times, snip one corner or edge, unfold: the cut-out pattern is the target.
+- **Hint:** one dim crease on request.
+- **Paper types:** a rectangle or triangle sheet, or a sheet with a pattern printed on it.
