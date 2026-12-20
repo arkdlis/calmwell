@@ -2,7 +2,7 @@
 
 **A puzzle game about an unknown music, where every instrument writes its part its own way.** You get a few written lines and their sound, and you work out how the writing works, as in a linguistics olympiad. Each group teaches one instrument's script from examples alone. Knots then ask for several scripts at once, so what you learned combines, as in The Witness. Along the way you learn to hear notes against home, moves between notes, and strokes in time.
 
-Kind: **Music** (last in the launcher's Music row). Size: **about 2 hours**, 42 puzzles in 11 groups. Save key `calmwell:neumes`. Code: [`src/neumes/index.html`](../../src/neumes/index.html).
+Kind: **Music** (last in the launcher's Music row). Size: **about 2 hours**, 45 puzzles in 11 groups. Save key `calmwell:neumes`. Code: [`src/neumes/index.html`](../../src/neumes/index.html).
 
 Status: prototype 6, built from this doc.
 
@@ -47,7 +47,10 @@ A flute line can climb past the top rung into the next octave: the moves keep co
 | **By ear** | a line, heard only | its marks | dictation |
 | **Which** | a line and three recordings | the recording it describes | reading in your head |
 | **Match** | lines and recordings | the pairs | holding several readings |
-| **Translate** | a line in one script | the same music in another | both scripts at once |
+| **Translate** | a line in one script, read, not heard | the same music in another; Check plays what you wrote | both scripts at once, in your head |
+| **Loop** | a short score playing round and round | its parts, one at a time | hearing a part inside the music |
+
+**Loop.** The score loops without a break. Each turn plays the parts given and solved, and the part being written: as the score has it (Listen), then, once you have marks, as your marks (Yours), turn about. A turn of yours that sounds like the score locks the part into the loop and opens the next; there is no Check. Typing only ticks, so the music isn't broken. When every part is in, the whole score loops a few more times. Parts start with the cycle (gong, drum) and end with the tune, so the music builds up as you solve.
 
 **Several lines a screen.** By ear gives two or three short lines, each a little harder than the one before, rather than one long line: a long line gets written half at a time anyway, with replays in between. The next line opens, and plays, once the line before is right; the lines still to come wait faintly below, so you see how far there is to go.
 
@@ -73,6 +76,7 @@ A group is discovered when its puzzles are solved. Only then do its name and a o
 - **Each group runs learn, use, master.** It opens with Decipher or Predict and full aids, uses the script in a different way in the middle (recordings, translating, playing back), and ends with By ear and no aids.
 - **Varied middles.** Groups end alike but differ in the middle: Chimes and Wood use recordings, Pipes translates from the chimes, Flute and gong plays a phrase back.
 - **Hard by length, not by surprise.** By ear gives short lines that grow; a finale writes the parts of a score one at a time rather than all at once.
+- **Bosses.** Groups that combine instruments end on a Loop: Gong, Flute and gong, and the last puzzle of the game, which builds a four-part score.
 - **Play short, hear long.** Lines played on the chimes stay at five notes or fewer; long lines are heard and chosen.
 
 ## Puzzles
@@ -117,6 +121,7 @@ Every puzzle by group. **Examples:** lines given with their sound before the tas
 | g2 | Match | where the gong falls | – | 3 scores of 6, 3 recordings | 2 |
 | g3 | Which | – | – | a score of 6, 3 recordings | 2 |
 | g4 | By ear | – | – | write the gong: 4, then 6, then 8 | 3 |
+| g5 | Loop | building a score in a loop | gong given | write the drum, then the chimes; 8 each | 2 |
 | **Two scripts** | | | | | |
 | t1 | Translate | chimes to flute | the source | write 6 | 2 |
 | t2 | Translate | flute to pipes | the source | write 5 | 2 |
@@ -129,15 +134,18 @@ Every puzzle by group. **Examples:** lines given with their sound before the tas
 | l1 | Match | flute against the gong | – | 3 scores of 6, 3 recordings | 2 |
 | l3 | Play back | a phrase heard against the gong | – | play back the flute, 4 notes | 2 |
 | l2 | By ear | – | – | write the flute: 4, then 6 | 2 |
+| l4 | Loop | – | – | write the gong, then the flute; 8 each | 2 |
 | **All together** | | | | | |
 | a1 | Which | three-part scores | – | a score of 9, 3 recordings | 3 |
 | a3 | Which | wood in a full score | – | a score of 8, 3 recordings | 3 |
 | a2 | By ear | each part in turn | – | write the flute against the drum (4), the drum against the flute (6), the gong under both (6) | 3 |
+| a4 | Loop | – | gong given | write the drum, the pipes, then the flute; 8 each | 2 |
 
 ## Judging
 - **By sound, not spelling:** a written line passes when it sounds like the target.
 - **Playing:** the chimes listen to your last notes; order and pitch count, rhythm doesn't.
 - **Choices** (Which, Match) are checked when you press Check.
+- **Loops** judge themselves: a part locks after a turn of yours sounds like the score.
 - After two misses in Decipher or Predict the task line adds one hint: compare the lines and listen for what changes where the marks change.
 
 ## Hearing aids
@@ -183,6 +191,10 @@ Tablet first; phones in portrait. Rails stay small. Pointer Events throughout; a
   - Rhythm only through the gong cycle, with no drum script.
 - Does the cycle want its own picture (a ring) rather than a line?
 - How long do the flute's moves stay a challenge once read fluently?
+- **How should a Loop compare your part with the score?** The prototype alternates turns (Listen, then Yours) and locks a part by itself. Alternatives:
+  - Both at once: the score and your marks play together, and a wrong mark is heard as a clash; quicker, but muddier.
+  - Your marks only, with the score's part silent: you fit a part to what the others play; hardest, and closest to playing in a band.
+  - A Check button instead of locking by itself: more control, less flow.
 
 ## Next step ideas (for review)
 - **Context marks:** a note that bends up on the way up and down on the way down, found from examples (as in raga and makam practice).
