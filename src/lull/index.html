@@ -12,7 +12,19 @@
 <style>
 /* VOICE: no messages; the creature answers every touch. IDEA: a toy. Tap, drag and hold anywhere, and a small light answers each.
    PICTURE: dithered mist, mirror water, the creature's glow and the warm light of a hold in one WebGL shader;
-   sharp face, wings, sparkles and dust on a canvas above. TYPE: IBM Plex Sans light. LAYOUT: thin HUD top, the room full screen. */
+   sharp face, wings, sparkles and dust on a canvas above. TYPE: IBM Plex Sans light. LAYOUT: thin HUD top, the room full screen;
+   the book of discoveries as a sheet, and a small card under the bar when something new is found. */
+#bookB[hidden]{display:none}
+#book{touch-action:pan-y}
+#finds li{display:flex;flex-direction:column;gap:2px}
+#finds li.locked{color:var(--rule)}
+#finds li.locked b{color:var(--rule)}
+#finds li span{font-size:12px}
+#card{all:unset;position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-6px);display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:10px 20px;background:var(--panel);border:1px solid var(--edge);opacity:0;pointer-events:none;transition:opacity .8s,transform .8s;z-index:2;cursor:pointer;text-align:center;font-family:var(--font)}
+#card.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#card small{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--rule)}
+#card b{font-weight:300;font-size:14px;letter-spacing:.12em;color:var(--ink)}
 </style>
 </head>
 <body data-game="lull">
@@ -22,8 +34,15 @@
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Lull</b></a>
+  <button id="bookB" hidden data-t="book"></button>
   <button id="cog" class="gear"></button>
 </header>
+<button id="card" type="button"><small data-t="newFind"></small><b></b></button>
+<section id="book" class="panel" hidden role="dialog" tabindex="-1">
+  <h2 data-t="bookTitle"></h2>
+  <ul id="finds"></ul>
+  <button class="close" data-t="close"></button>
+</section>
 <main id="intro">
   <p class="kind" data-g="kind"></p>
   <h1 data-g="name"></h1>
@@ -36,10 +55,36 @@
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
-Calmwell.i18n({en:{
+const tx=Calmwell.i18n({en:{
   how:'Tap, drag or hold, anywhere.',
+  book:'Book',bookTitle:'Discoveries',newFind:'New in the book',
+  'find.morning':['Good morning','You woke it up.'],
+  'find.tickles':['Tickles','A tap on a glad creature starts a game of catch.'],
+  'find.follow':['Follow the light','A trail of dust made it glad.'],
+  'find.warm':['Warm hands','Holding comforted it when it was sad.'],
+  'find.brave':['Brave again','Holding calmed it after a fright.'],
+  'find.bright':['From blue to bright','Sad to glad in one visit.'],
+  'find.toomuch':['Too much!','Pushed too far, it turned cross.'],
+  'find.makeup':['Making up','Left alone a while, it forgave you.'],
+  'find.tuckered':['All tuckered out','It played until it flopped onto the water.'],
+  'find.shh':['Shh','Rocked back to sleep.'],
+  'find.stars':['Star counter','Five stars lit in one night.'],
+  'find.gift':['For me?','A gift was waiting on the water.'],
 },pl:{
   how:'Stuknij, przeciągnij albo przytrzymaj palec, gdziekolwiek.',
+  book:'Księga',bookTitle:'Odkrycia',newFind:'Nowe w księdze',
+  'find.morning':['Dzień dobry','Obudził się przy tobie.'],
+  'find.tickles':['Łaskotki','Stuknięcie w radosnego Ukojka zaczyna zabawę w berka.'],
+  'find.follow':['Za światełkiem','Ślad pyłu go rozweselił.'],
+  'find.warm':['Ciepłe dłonie','Przytrzymany palec pocieszył go w smutku.'],
+  'find.brave':['Znowu odważny','Przytrzymany palec uspokoił go po strachu.'],
+  'find.bright':['Z chmurki w słonko','Ze smutku do radości w jednej wizycie.'],
+  'find.toomuch':['Za dużo!','Tego było za wiele: zezłościł się.'],
+  'find.makeup':['Zgoda','Zostawiony na chwilę, wybaczył.'],
+  'find.tuckered':['Padnięty','Bawił się, aż opadł na wodę.'],
+  'find.shh':['Ciii','Ukołysany z powrotem do snu.'],
+  'find.stars':['Liczę gwiazdy','Pięć gwiazd zapalonych jednej nocy.'],
+  'find.gift':['To dla mnie?','Na wodzie czekał prezent.'],
 }});
 const cv=$('#gl'),fx=$('#fx'),fctx=fx.getContext('2d'),probe=$('#probe'),hud=$('#hud'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
@@ -270,6 +315,7 @@ const Snd={ac:null,hv:null,pv:null,
   breath(){this.burst(1400,.012,.45,'lowpass');},
   star(p){if(!this.ac)return;this.tone(HI[7+(Math.random()*5|0)],this.at(),.014,3.5,[[1,1]],p);},
   hum(n,p){if(!this.ac)return;this.tone([392,493.88,587.33,493.88][n%4],this.at(),.018,1.8,[[1,1],[2,.15]],p);},
+  chime(){if(!this.ac)return;const t=this.at();[783.99,987.77,1174.66,1567.98].forEach((f,i)=>this.tone(f,t+i*.11,.03,3,[[1,1],[2,.08],[4.2,.03]],(i-1.5)*.2));},
   swish(p){if(!this.ac)return;this.burst(1800,.03,.18,'bandpass');},
   drop(big){if(!this.ac)return;const ac=this.ac,t=this.at(),o=ac.createOscillator(),g=ac.createGain();
     o.frequency.setValueAtTime(big?520:1500+Math.random()*700,t);o.frequency.exponentialRampToValueAtTime(big?180:700,t+.09);
@@ -295,7 +341,7 @@ const Hap={on:true,lab:null,
 const VER=2;
 let S=Calmwell.load('lull',{});
 if(S.v!==VER)S={v:VER,seed:(Math.random()*2**31)|0,feel:'calm',fi:0,last:Date.now()};
-S.energy??=1;S.pat??=0;S.worn??=false;
+S.energy??=1;S.pat??=0;S.worn??=false;S.found??={};
 const save=()=>{S.last=Date.now();Calmwell.save('lull',S);};
 Calmwell.menu($('#cog'),{app:'lull',hap:Hap});
 Calmwell.homeTitle($('#brand'),save);
@@ -332,7 +378,50 @@ function setFeel(k,i,why){
   else{exhaleV=1;}                                                                               // a long breath out
   onFeel(k,was,why);
 }
-function onFeel(k,was,why){}                    // discoveries hook
+function onFeel(k,was,why){if(k==='sad')visit.sad=true;emit({type:'feel',k,was,why});}
+const visit={sad:false};                        // what happened in this visit
+
+/* ---------- discoveries: a book of things that can happen ---------- */
+/* An entry: its id, the moment that unlocks it (a test on an event below), and 'find.<id>': [name, what happened] in the dictionary.
+   Events: feel {k, was, why}, tap {feel}, wake, tired, rocked, star {n}, gift. */
+const FINDS=[
+  {id:'morning', when:e=>e.type==='wake'},
+  {id:'tickles', when:e=>e.type==='tap'&&e.feel==='glad'},
+  {id:'follow',  when:e=>e.type==='feel'&&e.k==='glad'&&e.why==='dust'},
+  {id:'warm',    when:e=>e.type==='feel'&&e.k==='calm'&&e.was==='sad'&&e.why==='held'},
+  {id:'brave',   when:e=>e.type==='feel'&&e.k==='calm'&&e.was==='startled'&&e.why==='held'},
+  {id:'bright',  when:e=>e.type==='feel'&&e.k==='glad'&&visit.sad},
+  {id:'toomuch', when:e=>e.type==='feel'&&e.k==='cross'&&e.why!=='debug'},
+  {id:'makeup',  when:e=>e.type==='feel'&&e.was==='cross'&&e.k==='calm'&&e.why!=='debug'},
+  {id:'tuckered',when:e=>e.type==='tired'},
+  {id:'shh',     when:e=>e.type==='rocked'},
+  {id:'stars',   when:e=>e.type==='star'&&e.n>=5},
+  {id:'gift',    when:e=>e.type==='gift'},
+];
+function emit(e){for(const f of FINDS)if(!S.found[f.id]&&f.when(e))find(f.id);}
+const bookB=$('#bookB'),bookEl=$('#book'),findsEl=$('#finds'),card=$('#card');
+let cardTimer=0;
+function find(id){
+  if(S.found[id])return;
+  S.found[id]=Date.now();save();
+  Snd.chime();
+  card.lastChild.textContent=tx.list('find.'+id)[0];
+  card.classList.add('on');clearTimeout(cardTimer);cardTimer=setTimeout(()=>card.classList.remove('on'),4500);
+  showBook();
+}
+function showBook(){bookB.hidden=!Object.keys(S.found).length;}
+function fillBook(){
+  findsEl.textContent='';
+  for(const f of FINDS){
+    const [name,line]=tx.list('find.'+f.id),got=!!S.found[f.id],li=document.createElement('li'),b=document.createElement('b');
+    b.textContent=name;li.append(b);
+    if(got){const s=document.createElement('span');s.textContent=line;li.append(s);}else li.className='locked';
+    findsEl.append(li);
+  }
+}
+const openBook=Calmwell.panel(bookB,bookEl,v=>{if(v){fillBook();card.classList.remove('on');}});
+card.onclick=()=>{card.classList.remove('on');openBook(true);};
+tx.on(()=>{if(!bookEl.hidden)fillBook();});
 
 /* ---------- the body: energy, patience, night ---------- */
 /* Energy: play costs it (a tap a little, dragging most, holding nothing); rest brings it back, about 30 min awake or 10 asleep.
@@ -341,7 +430,7 @@ const COST={tap:.008,drag:1/200,glad:1/1500};   // tap: each; drag and glad: per
 const REST={awake:1/1800,asleep:1/600};         // per second of rest
 const WINDED_AT=.45,WORN_AT=.06,UP_AT=.5,FAST=900,PAT_BACK=20;
 let nightOv=null,wokeUntil=0,lastPush=-99,lastRest=-99,bodyNow='lively',oneEyeT=0,lookAwayT=0,yawnT=-9,nextYawn=0,nextBreath=0;
-let stretchT=-9,flopAt=0,lieX=0,snug=0,humAt=0,humN=0,touchAt={x:0,y:0};
+let stretchT=-9,flopAt=0,lieX=0,snug=0,humAt=0,humN=0,touchAt={x:0,y:0},rockT=0;
 const stars=[],tapTimes=[];
 const isNight=()=>{if(nightOv!=null)return nightOv;const h=new Date().getHours();return h>=22||h<7;};
 const bodyOf=()=>isNight()&&Date.now()>wokeUntil?'asleep':S.worn?'worn':S.energy<WINDED_AT?'winded':'lively';
@@ -359,8 +448,7 @@ function push(){                                // pushed while it rests: a groa
   onPush(S.pat);
 }
 function onPush(){}
-function wake(){wokeUntil=Date.now()+30*60e3;push();onWake();}   // woken at night; left alone, it drops off again
-function onWake(){}
+function wake(){wokeUntil=Date.now()+30*60e3;push();emit({type:'wake'});}   // woken at night; left alone, it drops off again
 function bodyMoment(from,to){
   const t=now(),p=pan(P.x);
   if(to==='winded'&&from==='lively'){yawnT=t;Snd.yawn(p);nextYawn=t+rand(18,30);}
@@ -372,7 +460,7 @@ function bodyMoment(from,to){
     else Snd.mumble(p);
   }
 }
-function onTired(){}
+function onTired(){emit({type:'tired'});}
 function bodyTick(t,dt,sp){
   const b=bodyOf();
   if(b!==bodyNow){const was=bodyNow;bodyNow=b;bodyMoment(was,b);}
@@ -390,6 +478,12 @@ function bodyTick(t,dt,sp){
     if(t>nextYawn){nextYawn=t+rand(18,30);yawnT=t;Snd.yawn(pan(P.x));}
   }
   if(b==='asleep'&&dragSp>FAST)wake();          // a fast drag wakes it
+  if(isNight()&&wokeUntil>Date.now()){          // woken: a slow drag rocks it back to sleep
+    const rocking=dragSp>20&&dragSp<FAST*.7;
+    rockT=rocking?rockT+dt:Math.max(0,rockT-dt*.5);
+    if(rockT>2&&t-yawnT>3){yawnT=t;Snd.yawn(pan(P.x));}
+    if(rockT>4.5){rockT=0;wokeUntil=0;emit({type:'rocked'});}
+  }
 }
 function nightTap(x,y){                         // asleep: one tap lights a faint star; tapping wakes it
   const t=now();tapTimes.push(t);while(tapTimes.length&&t-tapTimes[0]>1.2)tapTimes.shift();
@@ -399,7 +493,7 @@ function nightTap(x,y){                         // asleep: one tap lights a fain
   else{addRipple(x,y,.5);Snd.drop();}
   oneEyeT=t+2.5;seen={x,y,until:t+2.5};
 }
-function onStar(){}
+function onStar(n){emit({type:'star',n});}
 
 /* ---------- gestures: tap (on release), drag (any move), hold (still, grows while held) ---------- */
 const HOLD_T=.3,MOVE=10,UNHOLD=22,STEP=13;
@@ -467,6 +561,7 @@ function tap(x,y){
   if(b==='worn'){oneEyeT=t+2.5;seen={x,y,until:t+2.5};push();return;}   // it opens one eye, watches the sparkles, mumbles
   cost(COST.tap);
   const dx=P.x-x,dy=P.y-y,d=Math.hypot(dx,dy),near=d<P.r*2.8,f=S.feel,tired=b==='winded'?.6:1;
+  emit({type:'tap',feel:f});
   if(f==='glad'){
     if(near)dodge(x,y,t,tired>.9,tired);                          // a game of catch
     else{mode={k:'rush',x,y,until:t+1.2};Snd.curious(pan(P.x));}   // it races to the sparkles
@@ -836,7 +931,7 @@ $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');
   fadeFrom=0;fadeTo=1;fadeT0=now();nextDrop=now()+3;lastTouch=now();nextEvent=now()+rand(50,110);
-  bodyNow=bodyOf();lieX=P.x;touchAt=home();
+  bodyNow=bodyOf();lieX=P.x;touchAt=home();showBook();
   save();
 };
 /* hidden: every touch ends, and the held sounds with it (the audio itself is paused by the shared master) */
@@ -857,6 +952,7 @@ lull.energy(0..1)                         how much play it has left (under 0.06 
 lull.rest(minutes)                        as if it had rested that long
 lull.patience(0..4)                       steps up the ladder: groan, look away, huff, cross
 lull.night(true|false|null)               force night or day; null follows the clock
+lull.find(id) / lull.finds() / lull.clearFinds()   unlock one, list them, clear the book
 lull.state()                              what it is now`);},
   feel(k,i=.8){if(!FEEL[k])return FEELS;setFeel(k,i,'debug');return this.state();},
   event(k){roomEvent(k);},
@@ -865,6 +961,9 @@ lull.state()                              what it is now`);},
   rest(m){S.energy=Math.min(1,S.energy+m*60*(bodyNow==='asleep'?REST.asleep:REST.awake));if(S.energy>=UP_AT)S.worn=false;S.pat=Math.max(0,S.pat-Math.floor(m*60/PAT_BACK));return this.state();},
   patience(n){S.pat=clamp(n|0,0,4);return this.state();},
   night(v=true){nightOv=v;wokeUntil=0;return this.state();},
+  find(id){if(!FINDS.some(f=>f.id===id))return FINDS.map(f=>f.id);find(id);},
+  finds(){return FINDS.map(f=>(S.found[f.id]?'+ ':'  ')+f.id).join('\n');},
+  clearFinds(){S.found={};save();showBook();},
   state(){return{feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
 };
 console.info('Lull: lull.help() lists the debug commands.');
