@@ -326,8 +326,9 @@ const Snd={ac:null,hv:null,pv:null,
   breath(){this.burst(1400,.012,.45,'lowpass');},
   star(p){if(!this.ac)return;this.tone(HI[7+(Math.random()*5|0)],this.at(),.014,3.5,[[1,1]],p);},
   hum(n,p){if(!this.ac)return;this.tone([392,493.88,587.33,493.88][n%4],this.at(),.018,1.8,[[1,1],[2,.15]],p);},
-  tune(){if(!this.ac)return;const t=this.at()+.3;   // the gift's tune (a fixed placeholder)
-    [587.33,739.99,880,987.77,880,1174.66,987.77].forEach((f,i)=>this.tone(f,t+i*.24+(i===5?.12:0),.035,i===6?3.5:1.6,[[1,1],[2,.1],[3,.03]],(i/6-.5)*.5));},
+  tune(notes,beat=.24,cb){if(!this.ac)return;const t0=this.at()+.3;   // notes: [index in HI, beats]; cb(i, seconds from now) for each
+    let at=0;notes.forEach(([n,b],i)=>{const last=i===notes.length-1;
+      this.tone(HI[n],t0+at,.035,last?3.5:1.6,[[1,1],[2,.1],[3,.03]],(i/(notes.length-1)-.5)*.5);cb?.(i,.3+at);at+=b*beat;});},
   chime(){if(!this.ac)return;const t=this.at();[783.99,987.77,1174.66,1567.98].forEach((f,i)=>this.tone(f,t+i*.11,.03,3,[[1,1],[2,.08],[4.2,.03]],(i-1.5)*.2));},
   swish(p){if(!this.ac)return;this.burst(1800,.03,.18,'bandpass');},
   drop(big){if(!this.ac)return;const ac=this.ac,t=this.at(),o=ac.createOscillator(),g=ac.createGain();
@@ -351,10 +352,10 @@ const Hap={on:true,lab:null,
 };
 
 /* ---------- saved: the creature and how it feels ---------- */
-const VER=2;
+const VER=2,FEEL_IDS=['calm','glad','startled','sad','cross'];
 let S=Calmwell.load('lull',{});
 if(S.v!==VER)S={v:VER,seed:(Math.random()*2**31)|0,feel:'calm',fi:0,last:Date.now()};
-S.energy??=1;S.pat??=0;S.worn??=false;S.found??={};S.met??=false;S.gift??=null;S.nudge??=null;
+if(!FEEL_IDS.includes(S.feel)){S.feel='calm';S.fi=0;}S.seed??=(Math.random()*2**31)|0;S.energy??=1;S.pat??=0;S.worn??=false;S.found??={};S.met??=false;S.gift??=null;S.nudge??=null;
 let saving=true;                                 // off while a debug jump in time reloads the page
 const save=()=>{if(!saving)return;S.last=Date.now();Calmwell.save('lull',S);};
 Calmwell.menu($('#cog'),{app:'lull',hap:Hap});
@@ -440,12 +441,42 @@ tx.on(()=>{if(!bookEl.hidden)fillBook();});
 /* ---------- coming back: a gift on the water, and the home screen nudge ---------- */
 const GIFT_AFTER=3*3600,LONG_AWAY=3600;         // seconds away
 const giftPos=t=>({x:W*.72,y:yh+(H-yh)*.14+Math.sin(t*1.3)*2});
-let opened=null;                                // the gift opened in this visit: it stays until you leave
+let opened=null;                                // the drawing opened in this visit: it stays until you leave
+/* gifts: a drawing in light, or a tune that rises off the water as motes; one is picked when the gift appears */
+const arc=(cx,cy,r,a0,a1,n=10)=>Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r];});
+const DRAWINGS=[
+  /* a flower */
+  [[[0,0],[2,-22],[-1,-44],[0,-62]],[[1,-24],[12,-30],[18,-26]],[[-1,-38],[-12,-42],[-16,-37]],
+   ...[0,1,2,3,4].map(k=>{const a=-PI/2+k*TAU/5,b=a+.5,c=a-.5;return[[0,-70],[Math.cos(c)*12,-70+Math.sin(c)*12],[Math.cos(a)*18,-70+Math.sin(a)*18],[Math.cos(b)*12,-70+Math.sin(b)*12],[0,-70]];})],
+  /* a star over the water */
+  [Array.from({length:11},(_,i)=>{const a=-PI/2+i*PI/5,r=i%2?9:22;return[Math.cos(a)*r,-70+Math.sin(a)*r];}),[[-34,-70],[-28,-70]],[[28,-70],[34,-70]],[[0,-104],[0,-98]],[[-20,-4],[20,-4]]],
+  /* a fish jumping */
+  [[...arc(0,-30,26,PI*1.15,PI*1.85,8)],[...arc(0,-12,26,PI*1.2,PI*1.8,8)],[[21,-27],[32,-38],[30,-20],[21,-27]],[[-15,-31],[-14,-30]],[[-40,-2],[-30,-6],[-22,-2]],[[24,-2],[32,-6],[40,-2]]],
+  /* a moon */
+  [[...arc(0,-60,24,-PI*.6,PI*.6,14)],[...arc(10,-60,18,-PI*.62,PI*.62,12).reverse()],[[-30,-92],[-26,-88]],[[-38,-56],[-34,-56]]],
+  /* the creature itself */
+  [[...arc(0,-55,18,0,TAU,18)],[[-18,-58],[-36,-70],[-24,-52],[-18,-58]],[[18,-58],[36,-70],[24,-52],[18,-58]],[[-7,-58],[-6,-56]],[[7,-58],[6,-56]],[...arc(0,-52,6,PI*.2,PI*.8,6)]],
+  /* a little boat */
+  [[[-30,-8],[30,-8],[20,2],[-20,2],[-30,-8]],[[0,-8],[0,-64]],[[0,-60],[24,-14],[0,-14]],[[0,-56],[-18,-18],[0,-18]]],
+];
+const TUNES=[                                   // [note in HI, beats]
+  [[0,1],[1,1],[3,1],[4,1],[3,1],[6,1.5],[4,2]],
+  [[4,1],[3,.5],[1,.5],[0,1],[1,1],[3,2],[0,2]],
+  [[6,.5],[4,.5],[3,.5],[4,.5],[6,1],[8,1],[7,.5],[6,.5],[4,2]],
+  [[1,1.5],[3,.5],[4,1],[6,1],[5,1],[4,1],[1,2]],
+  [[0,.5],[3,.5],[6,.5],[9,1.5],[8,.5],[6,.5],[4,.5],[3,2]],
+];
+const newGift=()=>Math.random()<.5?{kind:'draw',i:Math.random()*DRAWINGS.length|0}:{kind:'tune',i:Math.random()*TUNES.length|0};
 function openGift(){
-  const t=now(),g=giftPos(t);
-  S.gift=null;opened={x:g.x,y:yh-6,t0:t};save();
+  const t=now(),g=giftPos(t),gift=S.gift.kind?S.gift:{kind:'draw',i:0};
+  S.gift=null;save();
   burst(g.x,g.y,18,200,1.1,GLOW);addFlash(g.x,g.y,1);addRipple(g.x,g.y,1);
-  Snd.chime();Snd.tune();Hap.go(15);
+  Snd.chime();Hap.go(15);
+  if(gift.kind==='draw'){opened={x:g.x,y:yh-6,t0:t,d:DRAWINGS[gift.i%DRAWINGS.length]};}
+  else setTimeout(()=>Snd.tune(TUNES[gift.i%TUNES.length],.26,(i,at)=>setTimeout(()=>{   // each note a mote of light, rising
+    const x=g.x+rand(-30,30);burst(x,g.y-10,4,50,1.6,GLOW);motes.push({x,y:g.y-8,t0:now(),ph:rand(0,TAU)});
+    if(!lying(bodyNow)){pulseV=Math.min(1,pulseV+.25);if(i%3===2&&mode.k!=='loop')mode={k:'loop',x:P.x,y:P.y-P.r*1.2,t0:now(),until:now()+.9,s:i%2?1:-1};}
+  },at*1000)),900);
   if(!lying(bodyNow)){setFeel('glad',.8,'gift');mode={k:'come',x:g.x,y:g.y-P.r*2,until:t+4};}
   emit({type:'gift'});
   if(S.nudge==null)setTimeout(()=>{if(bookEl.hidden)askEl.hidden=false;},6000);
@@ -457,10 +488,10 @@ Calmwell.outside(askEl,()=>setNudge(false));
 const paintNudge=()=>{nudgeB.hidden=S.nudge==null;nudgeB.setAttribute('aria-pressed',String(!!S.nudge));};
 nudgeB.onclick=()=>setNudge(!S.nudge);
 paintNudge();
-/* a gift drawn in light: a fixed placeholder, a flower that grows out of the water */
-const DRAWING=[[[0,0],[2,-22],[-1,-44],[0,-62]],[[1,-24],[12,-30],[18,-26]],[[-1,-38],[-12,-42],[-16,-37]],
-  ...[0,1,2,3,4].map(k=>{const a=-PI/2+k*TAU/5,b=a+.5,c=a-.5;return[[0,-70],[Math.cos(c)*12,-70+Math.sin(c)*12],[Math.cos(a)*18,-70+Math.sin(a)*18],[Math.cos(b)*12,-70+Math.sin(b)*12],[0,-70]];})];
+const motes=[];
 function drawGift(t,fade){
+  for(let k=motes.length-1;k>=0;k--){const m=motes[k],age=t-m.t0;if(age>6){motes.splice(k,1);continue;}
+    star(m.x+Math.sin(age*1.4+m.ph)*8,m.y-age*38,4,fade*Math.min(1,(6-age)/2)*(.7+.3*Math.sin(t*6+m.ph)),[255,237,199]);}
   if(S.gift){                                   // a small bundle bobbing on the water, and its reflection
     const g=giftPos(t),a=Math.sin(t*.9)*.08;
     for(const [y,al,sy] of [[g.y-6,1,1],[g.y+8,.25,-.7]]){
@@ -471,12 +502,12 @@ function drawGift(t,fade){
     }
   }
   if(opened){
-    const k=clamp((t-opened.t0-.4)/2.6,0,1),n=DRAWING.length,sc=Math.min(W,H)/420;
+    const D=opened.d,k=clamp((t-opened.t0-.4)/2.6,0,1),n=D.length,sc=Math.min(W,H)/420;
     fctx.save();fctx.translate(opened.x,opened.y);fctx.scale(sc,sc);
     fctx.lineCap='round';fctx.lineJoin='round';
     for(let i=0;i<n;i++){
       const q=clamp(k*n-i,0,1);if(!q)break;
-      const pts=DRAWING[i],m=Math.max(1,Math.ceil(q*(pts.length-1)));
+      const pts=D[i],m=Math.max(1,Math.ceil(q*(pts.length-1)));
       fctx.globalAlpha=fade*(.55+.2*Math.sin(t*1.5+i));fctx.strokeStyle='#ffedc7';fctx.lineWidth=1.6/sc*1.2;
       fctx.beginPath();fctx.moveTo(pts[0][0],pts[0][1]);for(let j=1;j<=m;j++)fctx.lineTo(pts[j][0],pts[j][1]);fctx.stroke();
     }
@@ -1012,7 +1043,7 @@ function frame(){
   S.energy=Math.min(1,S.energy+away*REST.awake);if(S.energy>=UP_AT)S.worn=false;
   S.pat=Math.max(0,S.pat-Math.floor(away/PAT_BACK));
   if(away>=LONG_AWAY){S.energy=1;S.pat=0;S.worn=false;S.feel='calm';S.fi=0;}   // rested: full energy and patience
-  if(away>=GIFT_AFTER&&S.met&&!S.gift)S.gift={t:Date.now()};}
+  if(away>=GIFT_AFTER&&S.met&&!S.gift)S.gift={t:Date.now(),...newGift()};}
 function start(first){
   began=true;intro.classList.add('gone');if(!first)hud.classList.add('on');
   fadeFrom=0;fadeTo=1;fadeT0=now();nextDrop=now()+3;lastTouch=now();nextEvent=now()+rand(50,110);
@@ -1040,7 +1071,7 @@ lull.patience(0..4)                       steps up the ladder: groan, look away,
 lull.night(true|false|null)               force night or day; null follows the clock
 lull.find(id) / lull.finds() / lull.clearFinds()   unlock one, list them, clear the book
 lull.away(hours)                          leave and come back that many hours later (reloads)
-lull.gift()                               a gift on the water now
+lull.gift('draw'|'tune'?, n?)             a gift on the water now (random without arguments)
 lull.firstVisit()                         start over from the first visit (reloads)
 lull.nudge(true|false|null)               the home screen choice (null: not asked yet)
 lull.state()                              what it is now`);},
@@ -1055,7 +1086,7 @@ lull.state()                              what it is now`);},
   finds(){return FINDS.map(f=>(S.found[f.id]?'+ ':'  ')+f.id).join('\n');},
   clearFinds(){S.found={};save();showBook();},
   away(h){save();saving=false;S.last-=h*3600e3;Calmwell.save('lull',S);location.reload();},
-  gift(){S.gift={t:Date.now()};save();},
+  gift(kind,i){S.gift={t:Date.now(),...(kind?{kind,i:i|0}:newGift())};save();return S.gift;},
   firstVisit(){saving=false;Calmwell.save('lull',{...S,met:false,last:Date.now()});location.reload();},
   nudge(v=true){S.nudge=v;paintNudge();save();return v;},
   state(){return{met:S.met,gift:!!S.gift,nudge:S.nudge,feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},

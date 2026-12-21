@@ -1,6 +1,6 @@
 # Lull
 
-**Status: redesign, being built step by step (see Prototype plan); steps 1 to 5 are in (the gift is still one fixed placeholder, and the first visit does not yet introduce the gestures one at a time).** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do. It stays at `src/lull/lull-legacy.html` for reference. This doc replaces it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
+**Status: redesign, being built step by step (see Prototype plan); steps 1 to 5 are in, and from step 6 the random gifts (six drawings, five tunes). Not built yet: the first visit introducing the gestures one at a time, and more expression and entries.** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do. It stays at `src/lull/lull-legacy.html` for reference. This doc replaces it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
 
 **Kind: Experience.** *A small light with big feelings. Play with it, read how it feels, and let it rest.*
 
@@ -166,6 +166,10 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 - **A small return moment.** Should something be there besides the gift, such as a leaf on the water to play with? Not in the plan yet.
 - **Rest times.** To be playtested.
 - **A drag that is slow or fast.** Night depends on telling them apart. If that is unclear, any drag rocks it and only tapping wakes it.
+- **A tap on a calm creature.** Any tap startles it now, a far one only a little. Alternative: a far tap only makes it look, so only a near one startles.
+- **First visit and text.** The "Good morning" card appears a few seconds after the first wake, so the silent first visit ends with one line of text. Alternative: hold the card back until the second visit.
+- **Gestures introduced on the first visit.** Not built: how to show tap, drag and hold one at a time with no words is open (the creature could, for example, glance at an empty spot until you touch it).
+- **Numbers to playtest:** sad after 4 minutes alone; a patience step back every 20 seconds alone; fully rested after an hour away; a fast drag over about 900 px/s; two taps within 1.2 s wake it at night; a slow drag of about 4.5 s rocks a woken creature back to sleep.
 
 ## Next step ideas (for review)
 

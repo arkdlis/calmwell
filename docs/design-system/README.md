@@ -29,7 +29,7 @@ Featured games first, in launcher order, then the rest.
 | Neumes | Music | Work out how each instrument of an unknown music writes its part (chimes, flute, pipes, drum, wood, gong) from examples, then combine the scripts in knots (prototype). |
 | Chains | Puzzles | Drag across touching orbs of one colour to clear them. |
 | Threads | Puzzles | Connect pairs of lights and cover every square. |
-| Lull | Experience | A small light creature to play with: tap, drag and hold, and it answers; it tires and rests (prototype, being rebuilt). |
+| Lull | Experience | A small light creature to play with: tap, drag and hold, and it answers by how it feels; it tires, rests, sleeps at night and leaves gifts (prototype). |
 | Origami | Puzzles | Fold a two-sided sheet of paper until its outline fills a dashed shape (prototype). |
 | Breakout | Puzzles | An endless, unhurried brick breaker. |
 | Shoal | Experience | Sail a small boat between endless islets at dusk, over a mirror sea (prototype). |
