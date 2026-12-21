@@ -77,7 +77,7 @@ const mixSeed=(a,b)=>Math.imul(a^Math.imul(b,0x9E3779B1),0x85EBCA6B)^b;
 const night=ms=>{const h=new Date(ms).getHours();return h>=23||h<7;};
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
 
-const S=Calmwell.load('lull',{});
+const S=Calmwell.load('lull-legacy',{});
 if(!S.seed){Object.assign(S,{seed:(Math.random()*2**31)|0,f:1,i:.5,tick:Math.floor(Date.now()/MIN),days:[],hist:[],woke:false,dots:false});S.hist=[1];}
 {const ago=+new URLSearchParams(location.search).get('ago');if(ago>0)S.tick-=Math.round(ago*6);}   // ?ago=8: as if the last visit was 8 hours ago (testing)
 const SENS=(()=>{const r=rng(S.seed);return[0,1,2,3,4].map(()=>.55+r()*.9);})();   // each creature is a little jumpy or sulky
@@ -101,7 +101,7 @@ function catchUp(){
   strip();
 }
 const bondK=()=>1-Math.exp(-S.days.length/12);
-const save=()=>{S.last=Date.now();Calmwell.save('lull',S);};
+const save=()=>{S.last=Date.now();Calmwell.save('lull-legacy',S);};
 
 /* ---------- the strip: its feelings hour by hour over the last day ---------- */
 const stripEl=$('#strip');for(let k=0;k<24;k++)stripEl.appendChild(document.createElement('b'));
@@ -264,7 +264,7 @@ const Hap={on:true,lab:null,
     if(this.ios){const a=[].concat(p);let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
   }catch(e){}}
 };
-Calmwell.menu($('#cog'),{app:'lull',hap:Hap});
+Calmwell.menu($('#cog'),{app:'lull-legacy',hap:Hap});
 Calmwell.homeTitle($('#brand'));
 
 /* ---------- the live room ---------- */

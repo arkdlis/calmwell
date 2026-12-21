@@ -196,7 +196,7 @@ const Snd={ac:null,hv:null,pv:null,
   },
   tone(f,when,level,dur=2.4,parts=[[1,1],[2,.2],[3,.05]],pan=0){
     if(!this.ac)return;
-    Calmwell.audio.partials(this.ac,f,parts,this.out(level,when,dur,pan),when,when+dur+.05);
+    return Calmwell.audio.partials(this.ac,f,parts,this.out(level,when,dur,pan),when,when+dur+.05);
   },
   chirp(f0,f1,when,level,dur,pan=0){           // one sine that slides: a question, a pip
     if(!this.ac)return;
@@ -204,11 +204,11 @@ const Snd={ac:null,hv:null,pv:null,
     o.frequency.setValueAtTime(f0,when);o.frequency.exponentialRampToValueAtTime(f1,when+Math.min(.16,dur*.4));
     o.connect(this.out(level,when,dur,pan));o.start(when);o.stop(when+dur+.05);
   },
-  burst(freq,level,dur,type='lowpass'){
-    if(!this.ac)return;const ac=this.ac,t=this.at();
+  burst(freq,level,dur,type='lowpass',delay=0){
+    if(!this.ac)return;const ac=this.ac,t=this.at()+delay;
     const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
     s.buffer=this.noise;f.type=type;f.frequency.value=freq;
-    g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+Math.min(.03,dur*.2));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     s.connect(f).connect(g).connect(this.dry);s.start(t,Math.random(),dur+.05);
   },
   /* marks */
@@ -247,17 +247,30 @@ const Snd={ac:null,hv:null,pv:null,
     this.pv={g,os:[...os,lfo]};
   },
   purrOff(){this.release(this.pv,.4);this.pv=null;},
-  /* its voice */
+  /* its voice: one call per feeling, and a few small sounds */
+  voice(k,p,soft){if(!this.ac)return;const t=this.at(),l=soft?.6:1;
+    if(k==='glad')[493.88,587.33,739.99,987.77].forEach((f,i)=>this.tone(f,t+i*.09,.04*l,1.4,undefined,p));
+    else if(k==='calm')this.tone(293.66,t,.045*l,4.5,undefined,p);
+    else if(k==='sad'){this.tone(587.33,t,.04*l,2.4,undefined,p);this.tone(440,t+.7,.04*l,3.2,undefined,p);}
+    else if(k==='startled')for(let i=0;i<5;i++)this.tone(i%2?1108.73:987.77,t+i*.055,.028*l,.4,[[1,1]],p);
+    else this.grumble(p,l);},
+  grumble(p,l=1){if(!this.ac)return;const t=this.at();
+    const os=this.tone(110,t,.06*l,1.1,[[1,1],[2,.8],[3,.6],[4,.4],[5,.25],[6,.12]],p);
+    for(const o of os||[]){o.frequency.setValueAtTime(110,t);o.frequency.linearRampToValueAtTime(98,t+.5);o.frequency.linearRampToValueAtTime(104,t+.9);}
+    this.burst(500,.02,.5,'lowpass');},
+  huff(){this.burst(900,.05,.3,'lowpass');},
   giggle(p){if(!this.ac)return;const t=this.at(),i=3+(Math.random()*3|0);
     [0,2,1,3,2,4].forEach((s,j)=>this.tone(HI[i+s],t+j*.055,.026,.3,[[1,1],[2,.12]],p));},
   curious(p){if(!this.ac)return;this.chirp(587.33,739.99,this.at()+.08,.035,.7,p);},
   pip(n,p){if(!this.ac)return;const f=HI[Math.min(n,HI.length-1)];this.chirp(f*.84,f,this.at(),.022,.35,p);},
-  glad(p){if(!this.ac)return;const t=this.at();[493.88,587.33,739.99,987.77].forEach((f,i)=>this.tone(f,t+i*.09,.04,1.4,undefined,p));},
-  calm(p){if(!this.ac)return;this.tone(293.66,this.at(),.04,4.5,undefined,p);},
-  drop(){if(!this.ac)return;const ac=this.ac,t=this.at(),o=ac.createOscillator(),g=ac.createGain();
-    o.frequency.setValueAtTime(1500+Math.random()*700,t);o.frequency.exponentialRampToValueAtTime(700,t+.09);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.018,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
-    o.connect(g);g.connect(this.dry);g.connect(this.send);o.start(t);o.stop(t+.18);},
+  swish(p){if(!this.ac)return;this.burst(1800,.03,.18,'bandpass');},
+  drop(big){if(!this.ac)return;const ac=this.ac,t=this.at(),o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.setValueAtTime(big?520:1500+Math.random()*700,t);o.frequency.exponentialRampToValueAtTime(big?180:700,t+.09);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(big?.05:.018,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
+    o.connect(g);g.connect(this.dry);g.connect(this.send);o.start(t);o.stop(t+.18);
+    if(big)this.burst(2400,.04,.08,'highpass');},
+  rumble(){this.burst(90,.35,1.8);this.burst(60,.25,2.4,'lowpass',.3);},
+  spark(p){if(!this.ac)return;this.tone(1108.73,this.at(),.028,2.5,[[1,1],[2,.1]],p);},
 };
 const Hap={on:true,lab:null,
   ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
@@ -270,22 +283,63 @@ const Hap={on:true,lab:null,
     if(this.ios){const a=[].concat(p);let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
   }catch(e){}}
 };
-Calmwell.menu($('#cog'),{hap:Hap});
-Calmwell.homeTitle($('#brand'));
+
+/* ---------- saved: the creature and how it feels ---------- */
+const VER=2;
+let S=Calmwell.load('lull',{});
+if(S.v!==VER)S={v:VER,seed:(Math.random()*2**31)|0,feel:'calm',fi:0,last:Date.now()};
+const save=()=>{S.last=Date.now();Calmwell.save('lull',S);};
+Calmwell.menu($('#cog'),{app:'lull',hap:Hap});
+Calmwell.homeTitle($('#brand'),save);
+/* its temperament: each creature is a little jumpier or sulkier than another */
+const TEMPER=(()=>{let a=S.seed;const r=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+  return{jumpy:.75+.5*r(),sulky:.75+.5*r()};})();
+
+/* ---------- feelings ---------- */
+/* c: colour (it tints the room). face: eyes open, brows (+ sad, - cross), mouth curve, "o" mouth, mouth width.
+   sc: size. br: brightness. fl: wing speed. tau: seconds for a strong feeling to halve by itself. */
+const FEEL={
+  calm:    {c:[232,220,192],face:{eo:.5,brow:0,mc:.25,mo:0,mw:.2},sc:1,br:.8,fl:4,tau:0},
+  glad:    {c:[237,168,92],face:{eo:1.15,brow:0,mc:.8,mo:0,mw:.22},sc:1.04,br:1,fl:14,tau:45},
+  startled:{c:[201,123,107],face:{eo:1.5,brow:.35,mc:0,mo:1,mw:.1},sc:.76,br:.75,fl:18,tau:20},
+  sad:     {c:[168,98,127],face:{eo:.7,brow:.5,mc:-.45,mo:0,mw:.13},sc:.94,br:.5,fl:2.5,tau:150},
+  cross:   {c:[204,79,33],face:{eo:.35,brow:-.6,mc:-.1,mo:0,mw:.2},sc:1.2,br:.85,fl:9,tau:18},
+};
+const FEELS=Object.keys(FEEL);
+const SAD_AFTER=240;           // seconds left alone, calm, before it turns sad
+const CROSS_ALONE=10;          // seconds alone before a cross creature starts to peek and cool down
+let feelT0=0,nag=0,caught=0,leanT=0;
+const feelNow=()=>S.feel;
+/* a change of feeling is always a visible moment, with its own call */
+function setFeel(k,i,why){
+  i=clamp(i,0,1);
+  if(k===S.feel){S.fi=Math.max(S.fi,i);return;}
+  const was=S.feel;S.feel=k;S.fi=k==='calm'?0:i;feelT0=now();nag=0;caught=0;leanT=0;
+  const t=now(),p=pan(P.x);
+  Snd.voice(k,p);
+  if(k==='glad'){pulseV=1;burst(P.x,P.y,14,220,1,FEEL.glad.c);addFlash(P.x,P.y,.8);}            // a bloom
+  else if(k==='startled'){shiverT=t+.6;pulseV=.5;}                                               // a shiver
+  else if(k==='sad'){sinkV=1;}                                                                   // a droop
+  else if(k==='cross'){puffV=1;puff(P.x,P.y,10);Snd.huff();Hap.go([20,40,20]);}                 // a puff
+  else{exhaleV=1;}                                                                               // a long breath out
+  onFeel(k,was,why);
+}
+function onFeel(k,was,why){}                    // discoveries hook
 
 /* ---------- gestures: tap (on release), drag (any move), hold (still, grows while held) ---------- */
 const HOLD_T=.3,MOVE=10,UNHOLD=22,STEP=13;
 const ptrs=new Map();
 const hold={on:false,p:null,x:0,y:0,t0:0,g:0,R:20,a:0};   // the warm light: one at a time, the latest hold
 const dust=[],sparks=[];
-let began=false,dustN=0;
+let began=false,dustN=0,lastTouch=0;
+const alone=()=>now()-lastTouch;
 
 fx.addEventListener('pointerdown',e=>{
   if(!began)return;
   try{fx.setPointerCapture(e.pointerId);}catch(_){}
   const x=e.clientX,y=e.clientY;
   ptrs.set(e.pointerId,{x,y,x0:x,y0:y,lx:x,ly:y,t0:now(),kind:'press',carry:0,moved:0});
-  seen={x,y,until:now()+.8};
+  seen={x,y,until:now()+.8};lastTouch=now();
 });
 fx.addEventListener('pointermove',e=>{
   const p=ptrs.get(e.pointerId);if(!p)return;
@@ -300,7 +354,7 @@ function move(p,x,y){
     p.kind='drag';p.carry=STEP*.6;
   }
   if(p.kind==='drag'&&l>0){                     // dust every few pixels along the path
-    p.moved+=l;
+    p.moved+=l;lastTouch=now();
     for(let s=STEP-p.carry;s<=l;s+=STEP){const k=s/l;spawnDust(p.lx+dx*k,p.ly+dy*k,dx/l,dy/l);}
     p.carry=(p.carry+l)%STEP;
   }
@@ -308,34 +362,52 @@ function move(p,x,y){
 }
 function up(e){
   const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId);
+  lastTouch=now();
   if(p.kind==='press'&&e.type==='pointerup')tap(p.x,p.y);
   else if(p.kind==='hold')endHold(p,true);
 }
 fx.addEventListener('pointerup',up);fx.addEventListener('pointercancel',up);
 
+const css=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
 function spawnDust(x,y,ux,uy){
   if(dust.length>240)dust.shift();
   dust.push({x,y,vx:-ux*14+rand(-16,16),vy:-uy*14+rand(-16,16),t0:now(),life:rand(4.5,6.5),ph:rand(0,TAU),s:rand(.7,1.35)});
   if(++dustN%4===0)Snd.twinkle(pan(x));
   if(y>yh&&dustN%3===0)addRipple(x,y,.25);
 }
-function burst(x,y,n,sp,life){
-  for(let j=0;j<n;j++){const a=rand(0,TAU),v=rand(.4,1)*sp;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t0:now(),life:life*rand(.7,1.1),s:rand(.7,1.3)});}
+function burst(x,y,n,sp,life,c){
+  for(let j=0;j<n;j++){const a=rand(0,TAU),v=rand(.4,1)*sp;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t0:now(),life:life*rand(.7,1.1),s:rand(.7,1.3),c});}
+}
+function puff(x,y,n){                           // ember smoke from a cross creature
+  for(let j=0;j<n;j++){const a=rand(-PI*.9,-PI*.1);sparks.push({x:x+Math.cos(a)*P.r*.8,y:y+Math.sin(a)*P.r*.8,vx:Math.cos(a)*rand(20,60),vy:Math.sin(a)*rand(30,70),t0:now(),life:rand(.8,1.4),s:rand(.8,1.5),puff:1});}
 }
 function tap(x,y){
   burst(x,y,11,170,.8);addFlash(x,y,1);
   if(y>yh)addRipple(x,y,.7);
   Snd.tickle(pan(x));Hap.go(8);
-  const t=now(),dx=P.x-x,dy=P.y-y,d=Math.hypot(dx,dy);
-  if(d<P.r*2.8)dodge(x,y,dx,dy,d,t);
-  else{                                         // far: it looks, hops and asks
-    mode={k:'look',x,y,until:t+1.8};
-    P.vy-=P.r*4.5;Snd.curious(pan(P.x));
+  const t=now(),dx=P.x-x,dy=P.y-y,d=Math.hypot(dx,dy),near=d<P.r*2.8,f=S.feel;
+  if(f==='glad'){
+    if(near)dodge(x,y,t,true);                                    // a game of catch
+    else{mode={k:'rush',x,y,until:t+1.2};Snd.curious(pan(P.x));}   // it races to the sparkles
+    S.fi=Math.max(S.fi,.8);
+  }else if(f==='calm'){
+    dodge(x,y,t,false,near?1:.55);
+    setFeel('startled',(near?.75:.45)*TEMPER.jumpy,'tap');
+  }else if(f==='startled'){
+    nag++;dodge(x,y,t,false,1.2);
+    if(nag>=2)setFeel('cross',.7,'tap');                         // again, and it has had enough
+    else{S.fi=Math.min(1,S.fi+.3);shiverT=t+.5;Snd.voice('startled',pan(P.x));}
+  }else if(f==='sad'){
+    setFeel('cross',.6*TEMPER.sulky,'tap');
+  }else{                                                          // cross: it huffs, and stays cross longer
+    S.fi=Math.min(1,S.fi+.25);puffV=.6;puff(P.x,P.y,5);Snd.huff();
+    if(Math.random()<.5)Snd.grumble(pan(P.x),.6);
   }
 }
-function dodge(x,y,dx,dy,d,t){                  // near: it darts away, then giggles
+function dodge(x,y,t,giggle,amt=1){             // it darts away from the touch
+  let dx=P.x-x,dy=P.y-y;const d=Math.hypot(dx,dy);
   if(d<1){const a=rand(0,TAU);dx=Math.cos(a);dy=Math.sin(a);}else{dx/=d;dy/=d;}
-  const j=P.r*3.6;
+  const j=P.r*3.6*amt;
   let tg=bound(P.x+dx*j,P.y+dy*j*.8,P.r);
   if(Math.hypot(tg.x-P.x,tg.y-P.y)<j*.5){        // a wall behind it: slip sideways instead
     const s=x<P.x?1:-1;tg=bound(P.x+s*j,P.y-j*.3,P.r);
@@ -343,28 +415,75 @@ function dodge(x,y,dx,dy,d,t){                  // near: it darts away, then gig
   }
   mode={k:'dodge',x:tg.x,y:tg.y,fx:x,fy:y,until:t+1.1};
   const vx=tg.x-P.x,vy=tg.y-P.y,l=Math.hypot(vx,vy)||1;
-  P.vx+=vx/l*P.r*9;P.vy+=vy/l*P.r*9;
-  surprise=1;giggleAt=t+.2;pulseV=Math.max(pulseV,.4);Hap.go(10);
+  P.vx+=vx/l*P.r*9*amt;P.vy+=vy/l*P.r*9*amt;
+  surprise=1;pulseV=Math.max(pulseV,.4);Hap.go(10);
+  cause={x,y};
+  if(giggle)giggleAt=t+.2;
 }
 function startHold(p){
   if(hold.on&&hold.p)hold.p.kind='still';       // the newest hold takes the light
   p.kind='hold';
   Object.assign(hold,{on:true,p,x:p.x,y:p.y,t0:now(),g:0,R:20});
   Snd.holdOn();Hap.go(12);
+  if(S.feel==='cross'){turnV=1;Snd.huff();}      // it turns its back
 }
 function endHold(p,released){
   if(hold.p!==p)return;
   hold.on=false;hold.p=null;Snd.holdOff();
-  if(released&&lean>.6)Snd.calm(pan(P.x));     // a content little note as you let go
+  if(released&&lean>.6)Snd.voice('calm',pan(P.x),true);   // a content little note as you let go
+}
+
+/* ---------- the room: now and then something happens, seen or heard ---------- */
+let nextEvent=0;
+const sparkO={on:false,x:0,y:0,vx:0,t0:0};      // a drifting spark it may chase
+function roomEvent(k){
+  const t=now(),f=S.feel;
+  k=k||['ripple','rumble','spark','spark'][Math.random()*4|0];
+  if(k==='ripple'){                             // something plops into the water nearby
+    const x=clamp(P.x+rand(-1,1)*W*.25,W*.08,W*.92),y=yh+(H-yh)*rand(.08,.3);
+    addRipple(x,y,1.2);addRipple(x+8,y+4,.7);Snd.drop(true);
+    if(f!=='cross'){dodge(x,y,t,false,.8);setFeel('startled',.5*TEMPER.jumpy,'ripple');}
+    else{mode={k:'look',x,y,until:t+1.5};}
+  }else if(k==='rumble'){                       // thunder far away
+    shakeT=t+1.8;for(let j=0;j<3;j++)addRipple(W*(.2+.3*j),yh+(H-yh)*rand(.2,.5),.8);
+    Snd.rumble();Hap.go([40,60,30]);
+    if(f!=='cross'){setFeel('startled',.65*TEMPER.jumpy,'rumble');cause={x:Math.random()<.5?0:W,y:yh};}
+  }else{                                        // a spark drifts across
+    const l=Math.random()<.5;
+    Object.assign(sparkO,{on:true,x:l?-10:W+10,y:top+(yh-top)*rand(.15,.6),vx:(l?1:-1)*(W*.05+10),t0:t,ph:rand(0,6)});
+    Snd.spark(l?-.7:.7);
+  }
+  nextEvent=t+rand(80,170);
 }
 
 /* ---------- the creature ---------- */
-const P={x:0,y:0,vx:0,vy:0,r:30,sc:1,br:.8,fl:4,ph:0,tilt:0,
-  eo:.55,brow:0,mc:.25,mo:0,mw:.2,lx:0,ly:0,blink:0,nextBlink:2,mood:BODY.colour.slice()};
-const FACE={calm:{eo:.55,mc:.25,mo:0,mw:.2},glad:{eo:1.1,mc:.8,mo:0,mw:.22},startled:{eo:1.5,mc:0,mo:1,mw:.1}};
-let mode={k:'idle',until:0},seen=null,surprise=0,giggleAt=0,joy=0,lean=0,purring=false,pulseV=0,combo=0,lastCatch=-9,dragSp=0;
+const P={x:0,y:0,vx:0,vy:0,r:30,sc:1,br:.8,fl:4,ph:0,tilt:0,turn:0,
+  eo:.5,brow:0,mc:.25,mo:0,mw:.2,lx:0,ly:0,blink:0,nextBlink:2,mood:FEEL[S.feel].c.slice()};
+const STARTLED_FACE=FEEL.startled.face;
+let mode={k:'idle',until:0},seen=null,cause={x:0,y:0},surprise=0,giggleAt=0,joy=0,lean=0,purring=false,pulseV=0,combo=0,lastCatch=-9,dragSp=0;
+let shiverT=0,shakeT=0,sinkV=0,puffV=0,exhaleV=0,turnV=0,swatT=-9,swatS=1,sighAt=0;
 let started=false,last=now(),nextDrop=0,fadeFrom=0,fadeTo=0,fadeT0=0;
 const shownNow=()=>{const x=clamp((now()-fadeT0)/2.2,0,1);return fadeFrom+(fadeTo-fadeFrom)*x*x*(3-2*x);};
+
+function feelings(t,dt){
+  const f=S.feel,F=FEEL[f],a=alone();
+  if(f==='calm'){
+    if(a>SAD_AFTER*(2-TEMPER.sulky)&&!hold.on)setFeel('sad',.7,'alone');
+    return;
+  }
+  /* a strong feeling fades by itself; some things hold it up */
+  let tau=F.tau;
+  if(f==='sad'||f==='cross')tau*=TEMPER.sulky;
+  if(f==='startled')tau/=TEMPER.jumpy;
+  const scary=f==='startled'&&dust.some(d=>Math.hypot(d.x-P.x,d.y-P.y)<P.r*4);
+  const fuming=f==='cross'&&a<CROSS_ALONE;
+  if(!scary&&!fuming)S.fi*=Math.exp(-dt*Math.LN2/tau);
+  if(S.fi<.12)setFeel('calm',0,'faded');
+  /* comfort: held long enough, it settles */
+  if(lean>.6)leanT+=dt;else leanT=Math.max(0,leanT-dt*.5);
+  const need={glad:2,startled:2.5,sad:3.2}[f];
+  if(need&&leanT>need)setFeel('calm',0,'held');
+}
 
 function update(t,dt){
   const r=R0;P.r=r;
@@ -373,6 +492,7 @@ function update(t,dt){
   for(const p of ptrs.values()){
     if(p.kind==='press'&&t-p.t0>HOLD_T)startHold(p);
     if(p.kind==='drag'){sp=Math.max(sp,p.moved/Math.max(dt,.008));p.moved=0;}
+    if(p.kind==='hold'||p.kind==='still')lastTouch=t;
   }
   dragSp=lerp(dragSp,sp,ease(dt,8));Snd.airLevel(Math.min(1,dragSp/1600)*.035);
   if(hold.on){
@@ -380,77 +500,125 @@ function update(t,dt){
     hold.R=lerp(22,Math.min(W,H)*.3,hold.g);hold.a=lerp(hold.a,1,ease(dt,5));
     Snd.holdGrow(hold.g);
   }else hold.a*=Math.exp(-dt*2.2);
+  if(began){feelings(t,dt);if(t>=nextEvent&&nextEvent)roomEvent();}
+  const f=S.feel,F=FEEL[f];
   /* the marks drift and fade */
   for(let k=sparks.length-1;k>=0;k--){const s=sparks[k];
-    s.vx*=Math.exp(-dt*4);s.vy=s.vy*Math.exp(-dt*4)+40*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
+    if(s.puff){s.vx*=Math.exp(-dt*2);s.vy=s.vy*Math.exp(-dt*2)-10*dt;}
+    else{s.vx*=Math.exp(-dt*4);s.vy=s.vy*Math.exp(-dt*4)+40*dt;}
+    s.x+=s.vx*dt;s.y+=s.vy*dt;
     if(t-s.t0>s.life)sparks.splice(k,1);}
-  const ym=yMax(r);
+  const ym=yMax(r),eats=f==='calm'||f==='glad';
   for(let k=dust.length-1;k>=0;k--){const d=dust[k];
     d.vx*=Math.exp(-dt*1.6);d.vy=d.vy*Math.exp(-dt*1.6)+(d.y<yh?5:-3)*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;
     if(t-d.t0>d.life){dust.splice(k,1);continue;}
-    if(Math.hypot(d.x-P.x,Math.min(d.y,ym+r*.3)-P.y)<r*1.1){   // caught: it skims what lies on the water
+    const dd=Math.hypot(d.x-P.x,Math.min(d.y,ym+r*.3)-P.y);
+    if(eats&&dd<r*1.1){                         // caught: it skims what lies on the water
       dust.splice(k,1);
-      combo=t-lastCatch<1.3?combo+1:0;lastCatch=t;
+      combo=t-lastCatch<1.3?combo+1:0;lastCatch=t;caught++;
       burst(d.x,d.y,3,60,.45);
       if(Math.random()<.6||combo<3)Snd.pip(combo,pan(d.x));
       pulseV=Math.min(1,pulseV+.12);joy=Math.min(1,joy+.05);
-      if(combo&&combo%10===0){Snd.glad(pan(P.x));joy=1;Hap.go(10);}
+      if(f==='calm'&&caught>=4)setFeel('glad',.8,'dust');
+      else if(f==='glad'){S.fi=Math.max(S.fi,.85);if(combo&&combo%6===0&&mode.k!=='loop')mode={k:'loop',x:P.x,y:P.y-r*1.2,t0:t,until:t+.9,s:Math.random()<.5?1:-1};}
+    }else if(f==='cross'&&dd<r*2.4&&t-swatT>.5){ // it swats the dust away
+      swatT=t;swatS=d.x<P.x?-1:1;Snd.swish(pan(P.x));S.fi=Math.min(1,S.fi+.04);
+      for(const e of dust){const ex=e.x-P.x,ey=e.y-P.y,el=Math.hypot(ex,ey)||1;if(el<r*3.2){e.vx+=ex/el*260;e.vy+=ey/el*200;}}
+      if(Math.random()<.3)Snd.grumble(pan(P.x),.5);
+    }
+  }
+  /* the room's spark */
+  if(sparkO.on){
+    sparkO.x+=sparkO.vx*dt;sparkO.y+=Math.sin((t-sparkO.t0)*.8+sparkO.ph)*14*dt;
+    if(sparkO.x<-30||sparkO.x>W+30)sparkO.on=false;
+    else if((f==='calm'||f==='glad')&&Math.hypot(sparkO.x-P.x,sparkO.y-P.y)<r*1.1){
+      sparkO.on=false;burst(sparkO.x,sparkO.y,8,120,.7);Snd.pip(6,pan(P.x));setFeel('glad',.9,'spark');S.fi=Math.max(S.fi,.9);
     }
   }
   if(giggleAt&&t>=giggleAt){giggleAt=0;Snd.giggle(pan(P.x));joy=Math.min(1,joy+.45);}
   surprise=Math.max(0,surprise-dt*3.5);
-  pulseV*=Math.exp(-dt*1.8);
+  pulseV*=Math.exp(-dt*1.8);sinkV*=Math.exp(-dt*1.2);puffV*=Math.exp(-dt*2.5);exhaleV*=Math.exp(-dt*.8);
 
-  /* what it wants: dodging, then the warm light, then the dust, then a look, then floating at home */
-  const h=home();let tx=h.x,ty=h.y,k=1.6,look=null,leanNow=0,fl=4,sc=1,joyTo=0;
+  /* where it wants to be: a quick move first, then the warm light, the dust, a look, and its feeling's own float */
+  const h=home();let tx=h.x,ty=h.y,k=1.6,look=null,leanNow=0,fl=F.fl,sc=F.sc,joyTo=f==='glad'?.7:0,turnTo=0;
   let near=null,bd=1e9;
   for(const d of dust){if(t-d.t0<.15)continue;const dd=Math.hypot(d.x-P.x,Math.min(d.y,ym)-P.y);if(dd<bd){bd=dd;near=d;}}
   const drag=[...ptrs.values()].find(p=>p.kind==='drag');
   if(mode.k==='dodge'&&t<mode.until){
-    tx=mode.x;ty=mode.y;k=6;fl=16;sc=.92;look={x:mode.fx,y:mode.fy};
+    tx=mode.x;ty=mode.y;k=6;fl=16;sc*=.92;look={x:mode.fx,y:mode.fy};
+  }else if(mode.k==='loop'&&t<mode.until){      // a loop-the-loop
+    const a=-PI/2+mode.s*TAU*(t-mode.t0)/.9;tx=mode.x+Math.cos(a)*r*1.3;ty=mode.y+r*1.2+Math.sin(a)*r*1.3;k=10;fl=18;
+  }else if(mode.k==='rush'&&t<mode.until){
+    tx=mode.x;ty=mode.y;k=5;fl=16;look=mode;
+  }else if(hold.on&&f==='cross'){               // it turns its back on the light
+    tx=P.x;ty=P.y;k=1.2;turnTo=1;
   }else if(hold.on){
-    const dx=P.x-hold.x,dy=P.y-hold.y,l=Math.hypot(dx,dy)||1,gap=r*1.5;
+    const dx=P.x-hold.x,dy=P.y-hold.y,l=Math.hypot(dx,dy)||1,gap=r*(f==='startled'&&leanT<1?1.9:1.5);
     const tg=bound(hold.x+dx/l*gap,hold.y+dy/l*gap,r);
     tx=tg.x-dx/l*Math.sin(t*1.9)*r*.12*lean;ty=tg.y-dy/l*Math.sin(t*1.9)*r*.12*lean;   // nuzzles
-    k=2.3;look=hold;fl=2.5;
+    k=f==='startled'?1.1:f==='sad'?1.5:2.3;look=hold;fl=f==='startled'?10:2.5;
     if(Math.hypot(P.x-tg.x,P.y-tg.y)<r*.9&&t-hold.t0>.25)leanNow=1;
-  }else if(near){
-    tx=near.x;ty=near.y;k=4.4;fl=11;look=near;joyTo=.55;
-  }else if(drag){
-    tx=lerp(P.x,drag.x,.5);ty=lerp(P.y,drag.y,.5);k=2.6;look=drag;fl=8;joyTo=.3;
+  }else if(near&&eats){
+    tx=near.x;ty=near.y;k=f==='glad'?5.2:4;fl=Math.max(fl,11);look=near;joyTo=.55;
+  }else if(near&&f==='startled'){              // it hides from the dust, peeking
+    const dx=P.x-near.x,dy=P.y-near.y,l=Math.hypot(dx,dy)||1;
+    tx=P.x+dx/l*r*3;ty=P.y+dy/l*r*2;k=3;look=near;sc*=.92;
+  }else if(near&&f==='cross'){                  // it stays put, back half turned, and swats
+    tx=P.x;ty=P.y;k=1.5;look=near;turnTo=.35;
+  }else if(near||drag){                         // sad: it only watches
+    tx=lerp(h.x,P.x,.8);ty=yh-r*1.4;k=1;look=near||drag;
+  }else if(sparkO.on&&eats){
+    tx=sparkO.x;ty=sparkO.y;k=f==='glad'?4.5:2.6;look=sparkO;fl=Math.max(fl,10);
   }else if(mode.k==='look'&&t<mode.until){
-    tx=lerp(h.x,mode.x,.35);ty=lerp(h.y,mode.y,.25);k=2.4;look=mode;fl=6;
+    tx=lerp(h.x,mode.x,.35);ty=lerp(h.y,mode.y,.25);k=2.4;look=mode;
+  }else if(f==='glad'){                         // loops and swoops around
+    tx=h.x+Math.cos(t*.8)*W*.16;ty=h.y+Math.sin(t*1.6)*H*.06;k=4;
+  }else if(f==='startled'){                     // darts back from the cause and trembles
+    const dir=P.x>=cause.x?1:-1;tx=h.x+dir*W*.22+Math.sin(t*41)*2;ty=h.y-r*.5+Math.sin(t*37)*2;k=6;look=cause;
+  }else if(f==='sad'){                          // low over the water, dim and slow
+    tx=h.x+Math.sin(t*.13)*W*.04;ty=yh-r*1.4+Math.sin(t*.5)*3;k=1.2;
+    if(t>sighAt){sighAt=t+rand(28,45);if(t>feelT0+8)Snd.voice('sad',pan(P.x),true);}
+  }else if(f==='cross'){                        // puffed up and turned away; alone a while, it peeks over its shoulder
+    tx=P.x+Math.sin(t*23)*2;ty=h.y+Math.cos(t*29)*2;k=3;turnTo=1;
+    if(alone()>CROSS_ALONE){const pk=Math.max(0,Math.sin(t*.9));turnTo=1-.55*pk*pk*pk;if(pk>.7)look={x:W/2,y:H*.85};}
   }else{
     tx=h.x+Math.sin(t*.23)*W*.06+Math.sin(t*.61)*r*.3;ty=h.y+Math.sin(t*.31)*H*.02+Math.sin(t*.7)*5;
     if(seen&&t<seen.until)look=seen;
   }
+  if(t<shiverT){tx+=Math.sin(t*70)*4;ty+=Math.cos(t*83)*3;}
+  if(t<shakeT){tx+=Math.sin(t*60)*5;ty+=Math.cos(t*71)*3;}
+  ty+=sinkV*r*.8;
   lean=lerp(lean,leanNow,ease(dt,leanNow?1.6:3.5));
   if(lean>.6&&!purring){purring=true;Snd.purrOn();}
   else if(lean<.4&&purring){purring=false;Snd.purrOff();}
   joy=joyTo>joy?lerp(joy,joyTo,ease(dt,1.5)):joy*Math.exp(-dt/3.5);
-  fl+=joy*6;
+  fl+=joy*4;
+  turnV=lerp(turnV,turnTo,ease(dt,turnTo>turnV?4:1.5));P.turn=turnV;
   const b=bound(tx,ty,r);tx=b.x;ty=b.y;
   if(!started){P.x=tx;P.y=ty;started=true;}
   /* a critically damped spring */
   const ax=k*k*(tx-P.x)-2*k*P.vx,ay=k*k*(ty-P.y)-2*k*P.vy;
   P.vx+=ax*dt;P.vy+=ay*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;
   P.y=Math.min(P.y,ym+r*.15);
-  P.sc=lerp(P.sc,sc*(1+.06*lean),ease(dt,4));
-  P.br=lerp(P.br,.78+.22*joy+.3*lean+.2*hold.a*(1-lean)*.5,ease(dt,2.5));
+  P.sc=lerp(P.sc,sc*(1+.06*lean+.3*puffV-.1*exhaleV),ease(dt,4));
+  let br=F.br*(.85+.15*Math.min(1,S.fi+.3))+.2*joy+.3*lean-.25*sinkV+.3*exhaleV;
+  if(f==='startled')br*=.8+.2*Math.sin(t*61)*Math.sin(t*23);   // flickers
+  P.br=lerp(P.br,br,ease(dt,2.5));
   P.fl=lerp(P.fl,fl,ease(dt,3));P.ph+=dt*P.fl;
-  const tiltTo=(hold.on?lean*Math.sign(hold.x-P.x||1)*.28:0)+clamp(P.vx*.0006,-.35,.35);
+  const tiltTo=(hold.on&&f!=='cross'?lean*Math.sign(hold.x-P.x||1)*.28:0)+clamp(P.vx*.0006,-.35,.35)+(f==='sad'?.12*Math.sin(t*.4):0);
   P.tilt=lerp(P.tilt,tiltTo,ease(dt,5));
-  /* colour: cream, warmed by the light it leans into and by play */
-  const wk=lean*.4+joy*.15;for(let j=0;j<3;j++)P.mood[j]=lerp(P.mood[j],lerp(BODY.colour[j],GLOW[j],wk),ease(dt,2));
+  /* colour: its feeling, warmed by the light it leans into */
+  const wk=lean*.4;for(let j=0;j<3;j++)P.mood[j]=lerp(P.mood[j],lerp(F.c[j],GLOW[j],wk),ease(dt,1.4));
   /* face */
-  const base=FACE.calm,g=FACE.glad,s=FACE.startled,kk=ease(dt,7);
-  let eo=lerp(base.eo,g.eo,joy),mc=lerp(base.mc,g.mc,joy),mo=0,mw=lerp(base.mw,g.mw,joy);
-  if(surprise>0){eo=lerp(eo,s.eo,surprise);mc=lerp(mc,s.mc,surprise);mo=surprise;mw=lerp(mw,s.mw,surprise);}
-  mc=lerp(mc,.6,lean);
+  const fc=F.face,kk=ease(dt,7);
+  let eo=fc.eo,brow=fc.brow,mc=lerp(fc.mc,FEEL.glad.face.mc,f==='calm'?joy*.6:0),mo=fc.mo,mw=fc.mw;
+  if(f==='calm')eo=lerp(eo,1,joy*.6);
+  if(surprise>0&&f!=='cross'){const s=STARTLED_FACE;eo=lerp(eo,s.eo,surprise);mo=Math.max(mo,surprise);mw=lerp(mw,s.mw,surprise);}
+  mc=lerp(mc,.6,lean);brow*=1-lean;
   P.nextBlink-=dt;if(P.nextBlink<0){P.blink=.13;P.nextBlink=rand(2.5,6);}
   if(P.blink>0){P.blink-=dt;eo*=.1;}
-  P.eo=lerp(P.eo,eo,kk);P.mc=lerp(P.mc,mc,kk);P.mo=lerp(P.mo,mo,kk);P.mw=lerp(P.mw,mw,kk);
-  let lx=Math.sin(t*.4)*.3,ly=0;
+  P.eo=lerp(P.eo,eo,kk);P.brow=lerp(P.brow,brow,kk);P.mc=lerp(P.mc,mc,kk);P.mo=lerp(P.mo,mo,kk);P.mw=lerp(P.mw,mw,kk);
+  let lx=Math.sin(t*.4)*.3,ly=f==='sad'?.5:0;
   if(look){const dx=look.x-P.x,dy=look.y-P.y,l=Math.hypot(dx,dy)||1;lx=dx/l;ly=dy/l;}
   P.lx=lerp(P.lx,lx,ease(dt,6));P.ly=lerp(P.ly,ly,ease(dt,6));
   /* the room: a drop now and then */
@@ -459,10 +627,10 @@ function update(t,dt){
 
 /* ---------- sharp overlay: dust, sparkles, wings, face ---------- */
 const DARK='#2a1420';
-function star(x,y,s,a){
+function star(x,y,s,a,c){
   fctx.globalAlpha=a;
-  fctx.fillStyle='#ffedc7';fctx.beginPath();fctx.arc(x,y,Math.max(.8,s*.45),0,TAU);fctx.fill();
-  if(s>2){fctx.strokeStyle='#eda85c';fctx.lineWidth=1;fctx.beginPath();fctx.moveTo(x-s,y);fctx.lineTo(x+s,y);fctx.moveTo(x,y-s);fctx.lineTo(x,y+s);fctx.stroke();}
+  fctx.fillStyle=c?css(c):'#ffedc7';fctx.beginPath();fctx.arc(x,y,Math.max(.8,s*.45),0,TAU);fctx.fill();
+  if(s>2){fctx.strokeStyle=c?css(c):'#eda85c';fctx.lineWidth=1;fctx.beginPath();fctx.moveTo(x-s,y);fctx.lineTo(x+s,y);fctx.moveTo(x,y-s);fctx.lineTo(x,y+s);fctx.stroke();}
 }
 function drawFx(t){
   fctx.setTransform(od,0,0,od,0,0);fctx.clearRect(0,0,W,H);
@@ -472,19 +640,36 @@ function drawFx(t){
     star(d.x,d.y,s,a);
     if(d.y<yh&&2*yh-d.y<H)star(d.x+Math.sin(t*1.1+d.y*.35)*2,2*yh-d.y,s*.8,a*.28);   // and in the water
   }
-  for(const s of sparks){const k=1-(t-s.t0)/s.life;star(s.x,s.y,s.s*6*k,k*fade);}
+  for(const s of sparks){const k=1-(t-s.t0)/s.life;
+    if(s.puff){fctx.globalAlpha=k*.55*fade;fctx.fillStyle=css(FEEL.cross.c);fctx.beginPath();fctx.arc(s.x,s.y,P.r*.12*s.s*(1.6-k),0,TAU);fctx.fill();}
+    else star(s.x,s.y,s.s*6*k,k*fade,s.c);}
+  if(sparkO.on){const a=.7+.3*Math.sin(t*7+sparkO.ph);star(sparkO.x,sparkO.y,7,a*fade,GLOW);star(sparkO.x,2*yh-sparkO.y,5,a*.3*fade,GLOW);}
   fctx.globalAlpha=fade;
   const r=P.r*P.sc*(1+.05*Math.sin(t*1.3)+.14*pulseV),sy=clamp(1+P.vy*.0006,.88,1.14),sx=1/sy,m=P.mood;
   fctx.save();fctx.translate(P.x,P.y);fctx.rotate(P.tilt);
-  /* wings: two small leaves that flutter faster the livelier it is */
-  const flap=Math.sin(P.ph)*(.3+.2*joy)*(1-.5*lean),wl=r*BODY.wing;
+  /* wings: two small leaves that flutter at the speed of the feeling; one swings out to swat */
+  const f=S.feel,droop=f==='sad'?-.35:0;
+  const flap=Math.sin(P.ph)*(.3+.2*joy)*(1-.5*lean)+(f==='startled'?(Math.random()-.5)*.4:0),wl=r*BODY.wing;
+  const sw=Math.max(0,1-(t-swatT)/.35);
   for(const s of [-1,1]){
-    const ang=.45+.55*flap,cx=s*(r*.8+wl*.5*Math.cos(ang)),cy=-wl*.5*Math.sin(ang)-r*.05;
+    const ang=.45+.55*flap+droop+(s===swatS?sw*1.2:0),cx=s*(r*.8+wl*.5*Math.cos(ang)),cy=-wl*.5*Math.sin(ang)-r*.05;
     fctx.fillStyle='rgba(255,237,199,.75)';fctx.beginPath();fctx.ellipse(cx,cy,wl*.5,wl*.2,-s*ang,0,TAU);fctx.fill();
-    fctx.strokeStyle=`rgba(${m[0]|0},${m[1]|0},${m[2]|0},.8)`;fctx.lineWidth=1;fctx.stroke();
+    fctx.strokeStyle=css(m,.8);fctx.lineWidth=1;fctx.stroke();
   }
   fctx.scale(sx,sy);
-  /* eyes: open by eo, or shut in a happy curve while it leans in */
+  /* the face slides round to the back when it turns away, clipped by the body */
+  if(P.turn<.98){
+    fctx.save();
+    fctx.beginPath();fctx.arc(0,0,r*.97,0,TAU);fctx.clip();
+    const side=cause.x>P.x?-1:1;fctx.translate(side*P.turn*r*1.15,0);fctx.scale(1-P.turn*.45,1);
+    drawFace(r);
+    fctx.restore();
+  }
+  fctx.restore();
+  fctx.globalAlpha=1;
+}
+function drawFace(r){
+  /* eyes: open by eo, shut in a happy curve while it leans in */
   const ex=r*BODY.eyeGap,ey=r*BODY.eyeY+P.ly*r*.06,lx=P.lx*r*.07;
   fctx.fillStyle=DARK;fctx.strokeStyle=DARK;fctx.lineCap='round';fctx.lineWidth=Math.max(1.5,r*.07);
   for(const s of [-1,1]){
@@ -493,19 +678,22 @@ function drawFx(t){
     else if(P.eo<.12){fctx.beginPath();fctx.arc(x,ey,r*.11,.15*PI,.85*PI);fctx.stroke();}
     else{
       const h=r*BODY.eyeH*P.eo,w=r*BODY.eyeW*(P.eo>1.3?1.1:1);
-      fctx.beginPath();fctx.ellipse(x,ey,w,h,0,0,TAU);fctx.fill();
+      fctx.beginPath();fctx.ellipse(x,ey+(P.brow>0?r*.03:0),w,h,0,0,TAU);fctx.fill();
       if(P.eo>.6){fctx.fillStyle='#fff3';fctx.beginPath();fctx.arc(x+w*.3,ey-h*.3,Math.max(1,w*.28),0,TAU);fctx.fill();fctx.fillStyle=DARK;}
+    }
+    if(Math.abs(P.brow)>.05&&P.eo>.12&&lean<.55){   // sad: inner ends up; cross: inner ends down
+      const bx=s*ex+lx,by=ey-r*.22,inY=-P.brow*r*.12,outY=P.brow*r*.04;
+      fctx.beginPath();fctx.moveTo(bx+s*r*.12,by+outY);fctx.lineTo(bx-s*r*.12,by+inY);fctx.stroke();
     }
   }
   /* mouth: a curve, or a small "o" */
   const my=r*BODY.mouthY+P.ly*r*.04,mw=r*P.mw*1.6;
   if(P.mo>.5){fctx.beginPath();fctx.ellipse(lx*.5,my,mw*.5,mw*.62,0,0,TAU);fctx.fill();}
   else{fctx.beginPath();fctx.moveTo(-mw+lx*.5,my);fctx.quadraticCurveTo(lx*.5,my+P.mc*r*.35,mw+lx*.5,my);fctx.stroke();}
-  fctx.restore();
-  fctx.globalAlpha=1;
 }
 
 /* ---------- frame ---------- */
+let accSave=0;
 function frame(){
   const t=now(),dt=Math.min(.05,t-last);last=t;
   update(t,dt);
@@ -521,19 +709,40 @@ function frame(){
   gl.uniform4fv(U.rip,new Float32Array(rip.flat()));gl.uniform4fv(U.fl,new Float32Array(fls.flat()));
   gl.drawArrays(gl.TRIANGLES,0,3);
   drawFx(t);
+  accSave+=dt;if(began&&accSave>10){accSave=0;save();}
   requestAnimationFrame(frame);
 }
+/* a feeling fades while you are away too */
+{const away=(Date.now()-(S.last||Date.now()))/1000,F=FEEL[S.feel];
+  if(F&&F.tau)S.fi*=Math.exp(-away*Math.LN2/F.tau);
+  if(!F||S.fi<.12){S.feel='calm';S.fi=0;}}
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');
-  fadeFrom=0;fadeTo=1;fadeT0=now();nextDrop=now()+3;
+  fadeFrom=0;fadeTo=1;fadeT0=now();nextDrop=now()+3;lastTouch=now();nextEvent=now()+rand(50,110);
+  save();
 };
 /* hidden: every touch ends, and the held sounds with it (the audio itself is paused by the shared master) */
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden){last=now();return;}
+  save();
   ptrs.clear();if(hold.on){hold.on=false;hold.p=null;Snd.holdOff();}
   if(purring){purring=false;Snd.purrOff();}Snd.airLevel(0);
 });
+addEventListener('pagehide',()=>{if(began)save();});
+
+/* ---------- debug, from the browser console: lull.help() ---------- */
+window.lull={
+  help(){console.log(`lull.feel('calm'|'glad'|'startled'|'sad'|'cross', strength 0..1)
+lull.event('ripple'|'rumble'|'spark')   something happens in the room
+lull.alone(seconds)                       as if nobody had touched it for that long
+lull.state()                              what it is now`);},
+  feel(k,i=.8){if(!FEEL[k])return FEELS;setFeel(k,i,'debug');return this.state();},
+  event(k){roomEvent(k);},
+  alone(s){lastTouch-=s;return this.state();},
+  state(){return{feel:S.feel,strength:+S.fi.toFixed(2),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
+};
+console.info('Lull: lull.help() lists the debug commands.');
 resize();addEventListener('resize',resize);
 requestAnimationFrame(frame);
 })();
