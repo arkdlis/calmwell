@@ -485,7 +485,7 @@ const Snd={ac:null,hv:null,pv:null,
     [0,2,1,3,2,4].forEach((s,j)=>this.tone(HI[i+s],t+j*.055,.026,.3,[[1,1],[2,.12]],p));},
   curious(p){if(!this.ac)return;this.chirp(587.33,739.99,this.at()+.08,.035,.7,p);},
   blub(p){if(!this.room('blub',2,.14))return;this.chirp(260+Math.random()*120,620+Math.random()*200,this.at(),.016,.14,p,.06);},
-  pluck(n,p){if(!this.room('pluck',3,.3))return;const k=n%16;this.tone(HI[k>8?16-k:k],this.at(),.04,.5,[[1,1],[2,.5],[3,.22],[5,.06]],p);this.burst(5000,.012,.03,'highpass');},   // a streak goes up the scale and back down
+  pluck(n,p){if(!this.room('pluck',3,.3))return;const k=n%16;this.tone(HI[k>8?16-k:k],this.at(),.04,.5,[[1,1],[2,.4],[3,.12]],p);},   // a streak goes up the scale and back down
   pop(p){if(!this.room('pop',2,.1))return;const f=rand(550,1000);this.chirp(f,f*1.65,this.at(),.012,.09,p,.04);},
   pip(n,p){if(!this.ac)return;const f=HI[Math.min(n,HI.length-1)];this.chirp(f*.84,f,this.at(),.022,.35,p);},
   /* tired and sleepy */
