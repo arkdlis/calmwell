@@ -98,7 +98,7 @@ It does not rest while it is grumpy or worse. The hold helps, but cannot undo a 
 
 **Patience** is the same ladder at night: pushes wake a sleeping creature and add up to **Cross**, and being left alone walks back down.
 
-Rest brings energy back: about 30 minutes awake, 10 asleep. A few minutes of play wears it out (to be playtested), and play with a glad creature tires it faster: it gives everything.
+Rest brings energy back: about 30 minutes awake, 10 asleep (worn out, at night, or while you are away). Two or three minutes of play wear it out, and play with a glad creature tires it faster: it gives everything. Worn out, it naps about 7 minutes (5 on a lily pad) and wakes well rested, with most of its energy back.
 
 ## Night
 
@@ -121,13 +121,13 @@ A small book of things that can happen, in the spirit of Yoshi and the Mysteriou
 
 ### Pages
 
-The book has pages. Only the open pages can be filled, and the next page opens when the last one is full, with something new that comes with it. Each page holds an entry or two that take real time (coming back, another day), so a page is not finished in one sitting.
+The book has pages. Only the open pages can be filled, and the next page opens when the last one is full, with something new that comes with it. Each page holds an entry or two that take real time (coming back, another day), so a page is not finished in one sitting. The first two pages can be filled by day; the night's entries are on page 3, which asks you to come after dark.
 
 | Page | Opens with it | Entries |
 | --- | --- | --- |
 | **1. Hello** | The start | Good morning, Bubble chaser, Tickles, Brave again, Too much!, Making up, All tuckered out, For me? |
-| **2. Getting closer** | It can feel lonely, it starts to wish for things, and the first seed: the garden begins | Warm hands, From blue to bright, A wish come true, Three wishes, Something green, First bloom, Lily nap, Hide and seek, Shh, Star counter, Three mornings, It likes you |
-| **3. Night garden** | Fireflies at night, and new seeds: water bells and the moonbloom | Bell ringer, A tune on the bells, Moonbloom, Firefly catcher, Under the moonbloom, A full garden, A week of mornings, It loves you |
+| **2. Getting closer** | It can feel lonely, it starts to wish for things, and the first seed: the garden begins | Warm hands, From blue to bright, A wish come true, Three wishes, Something green, First bloom, Lily nap, Hide and seek, Three mornings, It likes you |
+| **3. Night garden** | A line asking you to come after dark, fireflies at night, and new seeds: water bells and the moonbloom | Shh, Star counter, Bell ringer, A tune on the bells, Moonbloom, Firefly catcher, Under the moonbloom, A full garden, A week of mornings, It loves you |
 
 Entries in short (names to be refined):
 
@@ -166,12 +166,12 @@ Entries in short (names to be refined):
 
 How attached it is to you. It has no number on screen: the book's first line says it in words, from "It is shy of you" through curious, likes, trusts, to "It loves you". Each step up is a moment: it loops around you with a warm chime, and a card says the new words.
 
-- **Grows from:** a granted wish (most), kind moments (comforting it, making up, rocking it to sleep, a gift opened together) and coming back on a new day. It grows at most a little each day, so it takes over a week to reach the top. It never falls.
+- **Grows from:** a granted wish (most), kind moments (comforting it, making up, rocking it to sleep, a gift opened together) and coming back on a new day. Comforting counts only when the fright was not your own tap, and each kind of moment counts once a visit, so upsetting it to make up again earns nothing. It grows at most a little each day, so it takes over a week to reach the top. It never falls.
 - **Changes how it acts:**
   1. **Curious:** it greets you when you arrive, coming close with a chirp.
   2. **Likes you:** a far tap only makes it look; only a near one startles it.
   3. **Trusts you:** one more step of patience, and strong feelings fade faster.
-  4. **Loves you:** asleep, it drifts to your warm hand wherever you hold, and gifts come sooner.
+  4. **Loves you:** asleep, it drifts to your warm hand wherever you hold, and gifts come a third sooner.
 
 ## Wishes
 
@@ -183,16 +183,16 @@ From page 2, now and then while it is awake and well, it wishes for something: a
 | Sparkle | A game of catch | Three dodges in a row |
 | Warm hand | Your warm hand | It leans in for a few seconds |
 | Sprout | A plant to grow | You give a plant warmth |
-| Moon | A rest, when winded | You leave it alone for a while |
+| Moon | A rest, when winded | You leave it alone, or hold still near it, for a while |
 | Bell | A bell to hear (from page 3) | You ring a water bell |
 
 A granted wish makes it glad, gives warmth and bond, and the next gift comes sooner (after one hour instead of three). An ungranted wish fades with a small sigh, and nothing is lost.
 
 ## Warmth and the water garden
 
-**Warmth** comes from kind moments: comforting it, making up, rocking it to sleep, a granted wish (more), a long catch of bubbles. It shows as a few small lights circling the creature (at most six). It is kept between visits.
+**Warmth** comes from kind moments (as for the bond: comforting it, making up, rocking it to sleep, a gift), a granted wish (more) and a long catch of bubbles. It shows as a few small lights circling the creature (at most six). It is kept between visits.
 
-**The garden** grows on the water, in a few fixed spots. Seeds come as gifts; the creature plants each one in a free spot. **Hold your finger on a plant** to give it warmth: a light flies from the creature into the plant, and it grows one stage (sprout, young, grown, in bloom). The creature comes to watch.
+**The garden** grows on the water, in six fixed spots. Seeds come as gifts; the creature plants each one in a free spot. Two spots are kept for the night garden's water bell and moonbloom, so page 2's plants fill four and page 3 always has room. **Hold your finger on a plant** to give it warmth: a light flies from the creature into the plant, and it grows one stage (sprout, young, grown, in bloom). The creature comes to watch.
 
 A plant in bloom opens while the creature is calm or glad nearby and closes while it is cross, startled or sad. At night the garden glows: fluorescent rims, veins and dots in teal, violet and pink, pulses of light climbing the stems, cattails and bells lit from inside, and pools of coloured light on the water.
 
@@ -204,13 +204,13 @@ A plant in bloom opens while the creature is calm or glad nearby and closes whil
 | **Water bell** (page 3) | Hums along when you ring it | Tap: rings a note | A cross mood fades faster |
 | **Moonbloom** (page 3) | Sleeps by it | Tap at night: it scatters glowing spores | Opens and glows only at night; more patience at night |
 
-**A full garden:** when every spot is taken, seeds stop coming. Gifts then are tunes or a new colour for a flower already there. Nothing is removed.
+**A full garden:** when no spot is free for any plant it may grow, seeds stop coming. Gifts then are tunes or a new colour for a flower already there. Nothing is removed.
 
 ## When you are away
 
-It rests: after a long absence it comes back with full energy and patience, calm or asleep by the hour. Nothing else is simulated.
+It rests, as if asleep: after ten minutes or so it has full energy, and after an hour full patience too, calm or asleep by the hour. Nothing else is simulated. Coming back to a page left open counts the same as opening it again: a gift, a new day and the rest.
 
-- **A gift:** after about 3 hours away (1 hour after a granted wish), something is floating on the water. Touch it to unpack: a tune whose notes rise as motes, or, once the garden has begun, a seed (or a new colour when the garden is full). A one-time delight.
+- **A gift:** after about 3 hours away (1 hour after a granted wish, and a third sooner when it loves you), something is floating on the water. Touch it to unpack: a tune whose notes rise as motes, or, once the garden has begun, a seed (or a new colour when the garden is full). A one-time delight.
 - **One gift only.** An unopened gift waits.
 
 ## Home screen nudge
@@ -231,10 +231,10 @@ Each later system is explained when it first appears, with one line: the book (w
 
 ## Messages
 
-One line at the bottom (the shared message line), with plain words for what the body says:
+One line at the bottom (the shared message line), with plain words for what the body says. Lines said close together wait their turn, each shown a few seconds, and one kept waiting too long is dropped:
 
-- **On arrival:** day or night and what that means (awake and ready to play; asleep, with the three quiet gestures), or that it is worn out, or that something is floating on the water. Night falling and morning are told as they happen.
-- **Changes you might miss:** getting tired, getting sleepy, asleep (let it be and come back later), each step of being woken, dozing off again, rested again, sad from being left alone, glad (tap it for a game of catch).
+- **On arrival:** what is new: something floating on the water, night (asleep, with the three quiet gestures), or that it is worn out. "Awake and ready to play" only in the first days. Night falling and morning are told as they happen.
+- **Changes you might miss:** getting tired (leave it be or hold still near it: either way it rests), getting sleepy, asleep (let it be and come back in a few minutes), each step of being woken, dozing off again, rested again, sad from being left alone (counted only while it is awake), glad (tap it for a game of catch; the first few times only).
 - **When it seems stuck:** a cross, startled or sad creature that you keep touching, or that stays so for a while as you play, gets a hint of what helps: leave it alone, or hold still near it. Pushing a sleeping creature says to let it sleep.
 
 Each hint shows at most once in a while, and none during the first visit's lessons.
@@ -274,7 +274,11 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 
 - **Hold on a cross creature.** It peeks at the warm light but stays cross as long. Alternative: a patient hold wins it over, which is kinder but makes holding the answer to everything.
 - **Waking it at night.** It only climbs the same patience ladder; it could also wake visibly grumpy, as a worn-out one does.
-- **Sleeping it off.** A worn-out creature gets up after about 13 minutes left alone (the awake rate). Alternative: the faster asleep rate, about 4.
+- **Sleeping it off.** A worn-out creature rests at the asleep rate and gets up rested after about 7 minutes. Alternative: the awake rate (it was 13 minutes, getting up at half energy and soon tired again).
+- **The night's entries.** Shh and Star counter are on page 3, so the first two pages can be filled by day. Alternative: keep them on page 2 and say that some things only happen at night.
+- **Room for the night garden.** Two spots are kept for the bell and moonbloom. Alternative: page 3 opens two new spots on the water.
+- **Kind moments once a visit.** So that frightening it and comforting it is no way to farm warmth. Alternative: only moments it did not owe to you, with no cap.
+- **Three wishes in one day.** A player who visits once a day gets one or two wishes a visit and may never find it. Alternative: three wishes in a row, or over any span.
 - **Is Sad reached often enough?** It only comes from being left alone while playing is open. It may need another cause.
 - **A small return moment.** Should something be there besides the gift, such as a leaf on the water to play with? Not in the plan yet.
 - **Rest times.** To be playtested.
@@ -285,8 +289,8 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 - **When a page opens the next.** Now when it is full. Alternative: all but one, so a stubborn entry never blocks.
 - **Locked feelings.** Sad opens with page 2, so the first days are simpler. More could be locked (glad's game of catch, the night's stars).
 - **Bond pace.** How much a day can add, and whether coming back on a new day should count.
-- **How much play with a glad creature costs.** Now 2.5 times as much, and being glad tires it a little by itself.
-- **Numbers to playtest:** sad after 4 minutes alone; a patience step back every 20 seconds alone (9 when worn out); 8 seconds drowsy; fully rested after an hour away; a fast drag over about 900 px/s; two taps within 1.2 s wake it at night; a slow drag of about 4.5 s rocks a woken creature back to sleep.
+- **How much play with a glad creature costs.** Now 1.5 times as much, and being glad tires it a little by itself.
+- **Numbers to playtest:** play costs (dragging empties it in about 5 minutes calm, 2 glad); it gets up at 80% energy; the first wish 15 to 30 seconds after arriving, then one every 70 to 130 seconds; sad after 4 minutes alone; a patience step back every 20 seconds alone (9 when worn out); 8 seconds drowsy; full patience after an hour away; a fast drag over about 900 px/s; two taps within 1.2 s wake it at night; a slow drag of about 4.5 s rocks a woken creature back to sleep.
 
 ## Next step ideas (for review)
 
