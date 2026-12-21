@@ -281,6 +281,11 @@ const Snd={ac:null,hv:null,pv:null,
     s.connect(f).connect(g);g.connect(this.dry);g.connect(this.send);s.start();
   },
   at(){return this.ac.currentTime+.01;},
+  busy:{},
+  room(kind,max,dur){                          // at most max sounds of a kind at once: more would only clip
+    if(!this.ac)return false;const t=this.ac.currentTime,v=this.busy[kind]=(this.busy[kind]||[]).filter(end=>end>t);
+    return v.length<max&&v.push(t+dur)>0;
+  },
   out(level,when,dur,pan){                     // an enveloped gain, panned, into dry and reverb
     const ac=this.ac,g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=pan||0;
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.015);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
@@ -354,9 +359,9 @@ const Snd={ac:null,hv:null,pv:null,
   giggle(p){if(!this.ac)return;const t=this.at(),i=3+(Math.random()*3|0);
     [0,2,1,3,2,4].forEach((s,j)=>this.tone(HI[i+s],t+j*.055,.026,.3,[[1,1],[2,.12]],p));},
   curious(p){if(!this.ac)return;this.chirp(587.33,739.99,this.at()+.08,.035,.7,p);},
-  blub(p){if(!this.ac)return;this.chirp(260+Math.random()*120,620+Math.random()*200,this.at(),.016,.14,p,.06);},
-  pluck(n,p){if(!this.ac)return;this.tone(HI[Math.min(n,HI.length-1)],this.at(),.04,.5,[[1,1],[2,.5],[3,.22],[5,.06]],p);this.burst(5000,.012,.03,'highpass');},
-  pop(p){if(!this.ac)return;this.chirp(900,1500,this.at(),.012,.09,p,.04);},
+  blub(p){if(!this.room('blub',2,.14))return;this.chirp(260+Math.random()*120,620+Math.random()*200,this.at(),.016,.14,p,.06);},
+  pluck(n,p){if(!this.room('pluck',3,.3))return;const k=n%16;this.tone(HI[k>8?16-k:k],this.at(),.04,.5,[[1,1],[2,.5],[3,.22],[5,.06]],p);this.burst(5000,.012,.03,'highpass');},   // a streak goes up the scale and back down
+  pop(p){if(!this.room('pop',2,.1))return;const f=rand(550,1000);this.chirp(f,f*1.65,this.at(),.012,.09,p,.04);},
   pip(n,p){if(!this.ac)return;const f=HI[Math.min(n,HI.length-1)];this.chirp(f*.84,f,this.at(),.022,.35,p);},
   /* tired and sleepy */
   mumble(p){if(!this.ac)return;const t=this.at();this.chirp(330,294,t,.03,.35,p);this.chirp(311,262,t+.22,.026,.45,p);},
