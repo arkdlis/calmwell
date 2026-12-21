@@ -198,10 +198,10 @@ const Snd={ac:null,hv:null,pv:null,
     if(!this.ac)return;
     return Calmwell.audio.partials(this.ac,f,parts,this.out(level,when,dur,pan),when,when+dur+.05);
   },
-  chirp(f0,f1,when,level,dur,pan=0){           // one sine that slides: a question, a pip
+  chirp(f0,f1,when,level,dur,pan=0,slide=Math.min(.16,dur*.4)){   // one sine that slides: a question, a pip, a yawn
     if(!this.ac)return;
     const o=this.ac.createOscillator();
-    o.frequency.setValueAtTime(f0,when);o.frequency.exponentialRampToValueAtTime(f1,when+Math.min(.16,dur*.4));
+    o.frequency.setValueAtTime(f0,when);o.frequency.exponentialRampToValueAtTime(f1,when+slide);
     o.connect(this.out(level,when,dur,pan));o.start(when);o.stop(when+dur+.05);
   },
   burst(freq,level,dur,type='lowpass',delay=0){
@@ -237,13 +237,13 @@ const Snd={ac:null,hv:null,pv:null,
   holdGrow(k){const v=this.hv;if(!v)return;const t=this.ac.currentTime;
     v.g.gain.setTargetAtTime(.045*k,t,.2);v.f.frequency.setTargetAtTime(260+1500*k,t,.25);},
   holdOff(){this.release(this.hv,.3);this.hv=null;},
-  purrOn(){                                    // a low buzz, trembling fast: it purrs
+  purrOn(level=.035){                          // a low buzz, trembling fast: it purrs
     if(!this.ac||this.pv)return;
     const ac=this.ac,t=ac.currentTime,g=ac.createGain(),am=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
     am.gain.value=.5;lfo.frequency.value=23;lg.gain.value=.5;lfo.connect(lg).connect(am.gain);lfo.start(t);
     g.gain.value=0;am.connect(g);g.connect(this.dry);
     const os=this.sustain([[146.83,1]],[[1,1],[2,.7],[3,.45],[4,.3],[5,.15]],am);
-    g.gain.setTargetAtTime(.035,t,.35);
+    g.gain.setTargetAtTime(level,t,.35);
     this.pv={g,os:[...os,lfo]};
   },
   purrOff(){this.release(this.pv,.4);this.pv=null;},
@@ -263,6 +263,13 @@ const Snd={ac:null,hv:null,pv:null,
     [0,2,1,3,2,4].forEach((s,j)=>this.tone(HI[i+s],t+j*.055,.026,.3,[[1,1],[2,.12]],p));},
   curious(p){if(!this.ac)return;this.chirp(587.33,739.99,this.at()+.08,.035,.7,p);},
   pip(n,p){if(!this.ac)return;const f=HI[Math.min(n,HI.length-1)];this.chirp(f*.84,f,this.at(),.022,.35,p);},
+  /* tired and sleepy */
+  mumble(p){if(!this.ac)return;const t=this.at();this.chirp(330,294,t,.03,.35,p);this.chirp(311,262,t+.22,.026,.45,p);},
+  yawn(p){if(!this.ac)return;const t=this.at();this.chirp(523.25,293.66,t,.03,1.4,p,1.1);this.burst(900,.016,1.2,'lowpass');},
+  sigh(p){if(!this.ac)return;const t=this.at();this.chirp(392,261.63,t,.032,1.5,p,1.1);this.burst(700,.03,1.3,'lowpass');},
+  breath(){this.burst(1400,.012,.45,'lowpass');},
+  star(p){if(!this.ac)return;this.tone(HI[7+(Math.random()*5|0)],this.at(),.014,3.5,[[1,1]],p);},
+  hum(n,p){if(!this.ac)return;this.tone([392,493.88,587.33,493.88][n%4],this.at(),.018,1.8,[[1,1],[2,.15]],p);},
   swish(p){if(!this.ac)return;this.burst(1800,.03,.18,'bandpass');},
   drop(big){if(!this.ac)return;const ac=this.ac,t=this.at(),o=ac.createOscillator(),g=ac.createGain();
     o.frequency.setValueAtTime(big?520:1500+Math.random()*700,t);o.frequency.exponentialRampToValueAtTime(big?180:700,t+.09);
@@ -288,6 +295,7 @@ const Hap={on:true,lab:null,
 const VER=2;
 let S=Calmwell.load('lull',{});
 if(S.v!==VER)S={v:VER,seed:(Math.random()*2**31)|0,feel:'calm',fi:0,last:Date.now()};
+S.energy??=1;S.pat??=0;S.worn??=false;
 const save=()=>{S.last=Date.now();Calmwell.save('lull',S);};
 Calmwell.menu($('#cog'),{app:'lull',hap:Hap});
 Calmwell.homeTitle($('#brand'),save);
@@ -326,6 +334,73 @@ function setFeel(k,i,why){
 }
 function onFeel(k,was,why){}                    // discoveries hook
 
+/* ---------- the body: energy, patience, night ---------- */
+/* Energy: play costs it (a tap a little, dragging most, holding nothing); rest brings it back, about 30 min awake or 10 asleep.
+   Patience: a ladder, one step for each push while it is worn out or asleep; being left alone walks back down. */
+const COST={tap:.008,drag:1/200,glad:1/1500};   // tap: each; drag and glad: per second
+const REST={awake:1/1800,asleep:1/600};         // per second of rest
+const WINDED_AT=.45,WORN_AT=.06,UP_AT=.5,FAST=900,PAT_BACK=20;
+let nightOv=null,wokeUntil=0,lastPush=-99,lastRest=-99,bodyNow='lively',oneEyeT=0,lookAwayT=0,yawnT=-9,nextYawn=0,nextBreath=0;
+let stretchT=-9,flopAt=0,lieX=0,snug=0,humAt=0,humN=0,touchAt={x:0,y:0};
+const stars=[],tapTimes=[];
+const isNight=()=>{if(nightOv!=null)return nightOv;const h=new Date().getHours();return h>=22||h<7;};
+const bodyOf=()=>isNight()&&Date.now()>wokeUntil?'asleep':S.worn?'worn':S.energy<WINDED_AT?'winded':'lively';
+const lying=b=>b==='asleep'||b==='worn';
+function cost(e){if(lying(bodyNow))return;S.energy=Math.max(0,S.energy-e);lastRest=now();}
+function push(){                                // pushed while it rests: a groan, a look away, a huff, then cross
+  const t=now();lastPush=t;lastRest=t;
+  S.pat=Math.min(4,S.pat+1);
+  const p=pan(P.x);
+  if(S.pat===1)Snd.mumble(p);
+  else if(S.pat===2){lookAwayT=t+3.5;Snd.mumble(p);}
+  else if(S.pat===3){Snd.huff();puff(P.x,P.y,4);puffV=.4;}
+  else if(S.feel!=='cross')setFeel('cross',.85,'patience');
+  else{S.fi=Math.min(1,S.fi+.2);Snd.huff();}
+  onPush(S.pat);
+}
+function onPush(){}
+function wake(){wokeUntil=Date.now()+30*60e3;push();onWake();}   // woken at night; left alone, it drops off again
+function onWake(){}
+function bodyMoment(from,to){
+  const t=now(),p=pan(P.x);
+  if(to==='winded'&&from==='lively'){yawnT=t;Snd.yawn(p);nextYawn=t+rand(18,30);}
+  else if(to==='worn'){Snd.sigh(p);flopAt=t+.8;lieX=P.x;mode={k:'idle',until:0};onTired();}   // it flops onto the water
+  else if(to==='asleep'){yawnT=t;Snd.yawn(p);flopAt=t+1.4;lieX=P.x;}
+  else if(from==='worn'||from==='asleep'){                  // up again: a stretch and a shake
+    stretchT=t;shiverT=t+1.2;
+    if(from==='worn'){setTimeout(()=>Snd.voice('glad',pan(P.x),true),800);mode={k:'come',x:touchAt.x,y:touchAt.y,until:t+4};}
+    else Snd.mumble(p);
+  }
+}
+function onTired(){}
+function bodyTick(t,dt,sp){
+  const b=bodyOf();
+  if(b!==bodyNow){const was=bodyNow;bodyNow=b;bodyMoment(was,b);}
+  if(sp>30)cost(dt*COST.drag);
+  if(S.feel==='glad'&&!lying(b))S.energy=Math.max(0,S.energy-dt*COST.glad);
+  if(t-lastRest>4)S.energy=Math.min(1,S.energy+dt*(b==='asleep'?REST.asleep:REST.awake));
+  if(!S.worn&&S.energy<WORN_AT&&b!=='asleep')S.worn=true;
+  if(S.worn&&S.energy>=UP_AT)S.worn=false;
+  if(S.pat>0&&t-lastPush>PAT_BACK){S.pat--;lastPush=t;}
+  if(wokeUntil>Date.now()&&isNight()&&alone()>60)wokeUntil=0;
+  if(!isNight()&&stars.length)stars.length=0;
+  if(flopAt&&t>=flopAt){flopAt=0;addRipple(P.x,yh+5,1);Snd.drop(true);}
+  if(b==='winded'){                             // puffs and yawns
+    if(t>nextBreath){nextBreath=t+rand(3,5);for(let j=0;j<3;j++)sparks.push({x:P.x+P.r*.5*(P.lx>0?1:-1),y:P.y+P.r*.3,vx:rand(-15,15),vy:rand(-25,-10),t0:t,life:rand(.6,1),s:rand(.6,1),puff:2});Snd.breath();}
+    if(t>nextYawn){nextYawn=t+rand(18,30);yawnT=t;Snd.yawn(pan(P.x));}
+  }
+  if(b==='asleep'&&dragSp>FAST)wake();          // a fast drag wakes it
+}
+function nightTap(x,y){                         // asleep: one tap lights a faint star; tapping wakes it
+  const t=now();tapTimes.push(t);while(tapTimes.length&&t-tapTimes[0]>1.2)tapTimes.shift();
+  if(tapTimes.length>=2){tapTimes.length=0;burst(x,y,8,150,.7);Snd.tickle(pan(x));wake();return;}
+  addFlash(x,y,.3);
+  if(y<yh-6){stars.push({x,y,t0:t,ph:rand(0,TAU)});Snd.star(pan(x));onStar(stars.length);}
+  else{addRipple(x,y,.5);Snd.drop();}
+  oneEyeT=t+2.5;seen={x,y,until:t+2.5};
+}
+function onStar(){}
+
 /* ---------- gestures: tap (on release), drag (any move), hold (still, grows while held) ---------- */
 const HOLD_T=.3,MOVE=10,UNHOLD=22,STEP=13;
 const ptrs=new Map();
@@ -339,7 +414,8 @@ fx.addEventListener('pointerdown',e=>{
   try{fx.setPointerCapture(e.pointerId);}catch(_){}
   const x=e.clientX,y=e.clientY;
   ptrs.set(e.pointerId,{x,y,x0:x,y0:y,lx:x,ly:y,t0:now(),kind:'press',carry:0,moved:0});
-  seen={x,y,until:now()+.8};lastTouch=now();
+  if(!lying(bodyNow))seen={x,y,until:now()+.8};
+  lastTouch=now();touchAt={x,y};
 });
 fx.addEventListener('pointermove',e=>{
   const p=ptrs.get(e.pointerId);if(!p)return;
@@ -382,19 +458,24 @@ function puff(x,y,n){                           // ember smoke from a cross crea
   for(let j=0;j<n;j++){const a=rand(-PI*.9,-PI*.1);sparks.push({x:x+Math.cos(a)*P.r*.8,y:y+Math.sin(a)*P.r*.8,vx:Math.cos(a)*rand(20,60),vy:Math.sin(a)*rand(30,70),t0:now(),life:rand(.8,1.4),s:rand(.8,1.5),puff:1});}
 }
 function tap(x,y){
+  const b=bodyNow;
+  if(b==='asleep')return nightTap(x,y);
   burst(x,y,11,170,.8);addFlash(x,y,1);
   if(y>yh)addRipple(x,y,.7);
   Snd.tickle(pan(x));Hap.go(8);
-  const t=now(),dx=P.x-x,dy=P.y-y,d=Math.hypot(dx,dy),near=d<P.r*2.8,f=S.feel;
+  const t=now();
+  if(b==='worn'){oneEyeT=t+2.5;seen={x,y,until:t+2.5};push();return;}   // it opens one eye, watches the sparkles, mumbles
+  cost(COST.tap);
+  const dx=P.x-x,dy=P.y-y,d=Math.hypot(dx,dy),near=d<P.r*2.8,f=S.feel,tired=b==='winded'?.6:1;
   if(f==='glad'){
-    if(near)dodge(x,y,t,true);                                    // a game of catch
+    if(near)dodge(x,y,t,tired>.9,tired);                          // a game of catch
     else{mode={k:'rush',x,y,until:t+1.2};Snd.curious(pan(P.x));}   // it races to the sparkles
     S.fi=Math.max(S.fi,.8);
   }else if(f==='calm'){
-    dodge(x,y,t,false,near?1:.55);
+    dodge(x,y,t,false,(near?1:.55)*tired);
     setFeel('startled',(near?.75:.45)*TEMPER.jumpy,'tap');
   }else if(f==='startled'){
-    nag++;dodge(x,y,t,false,1.2);
+    nag++;dodge(x,y,t,false,1.2*tired);
     if(nag>=2)setFeel('cross',.7,'tap');                         // again, and it has had enough
     else{S.fi=Math.min(1,S.fi+.3);shiverT=t+.5;Snd.voice('startled',pan(P.x));}
   }else if(f==='sad'){
@@ -425,7 +506,8 @@ function startHold(p){
   p.kind='hold';
   Object.assign(hold,{on:true,p,x:p.x,y:p.y,t0:now(),g:0,R:20});
   Snd.holdOn();Hap.go(12);
-  if(S.feel==='cross'){turnV=1;Snd.huff();}      // it turns its back
+  if(bodyNow==='worn')oneEyeT=now()+2;
+  else if(S.feel==='cross'&&!lying(bodyNow)){turnV=1;Snd.huff();}   // it turns its back
 }
 function endHold(p,released){
   if(hold.p!==p)return;
@@ -468,7 +550,7 @@ const shownNow=()=>{const x=clamp((now()-fadeT0)/2.2,0,1);return fadeFrom+(fadeT
 function feelings(t,dt){
   const f=S.feel,F=FEEL[f],a=alone();
   if(f==='calm'){
-    if(a>SAD_AFTER*(2-TEMPER.sulky)&&!hold.on)setFeel('sad',.7,'alone');
+    if(a>SAD_AFTER*(2-TEMPER.sulky)&&!hold.on&&!lying(bodyNow))setFeel('sad',.7,'alone');
     return;
   }
   /* a strong feeling fades by itself; some things hold it up */
@@ -493,6 +575,7 @@ function update(t,dt){
     if(p.kind==='press'&&t-p.t0>HOLD_T)startHold(p);
     if(p.kind==='drag'){sp=Math.max(sp,p.moved/Math.max(dt,.008));p.moved=0;}
     if(p.kind==='hold'||p.kind==='still')lastTouch=t;
+    if(p.kind==='drag'&&bodyNow==='worn'&&(p.pushT==null||t-p.pushT>2.5)){p.pushT=t;push();oneEyeT=t+2.5;}
   }
   dragSp=lerp(dragSp,sp,ease(dt,8));Snd.airLevel(Math.min(1,dragSp/1600)*.035);
   if(hold.on){
@@ -500,20 +583,24 @@ function update(t,dt){
     hold.R=lerp(22,Math.min(W,H)*.3,hold.g);hold.a=lerp(hold.a,1,ease(dt,5));
     Snd.holdGrow(hold.g);
   }else hold.a*=Math.exp(-dt*2.2);
-  if(began){feelings(t,dt);if(t>=nextEvent&&nextEvent)roomEvent();}
-  const f=S.feel,F=FEEL[f];
+  if(began){
+    feelings(t,dt);bodyTick(t,dt,sp);
+    if(t>=nextEvent&&nextEvent){if(lying(bodyNow))nextEvent=t+60;else roomEvent();}
+  }
+  const f=S.feel,F=FEEL[f],b=bodyNow,lie=lying(b);
   /* the marks drift and fade */
   for(let k=sparks.length-1;k>=0;k--){const s=sparks[k];
     if(s.puff){s.vx*=Math.exp(-dt*2);s.vy=s.vy*Math.exp(-dt*2)-10*dt;}
     else{s.vx*=Math.exp(-dt*4);s.vy=s.vy*Math.exp(-dt*4)+40*dt;}
     s.x+=s.vx*dt;s.y+=s.vy*dt;
     if(t-s.t0>s.life)sparks.splice(k,1);}
-  const ym=yMax(r),eats=f==='calm'||f==='glad';
+  const ym=yMax(r),eats=(f==='calm'||f==='glad')&&!lie;
   for(let k=dust.length-1;k>=0;k--){const d=dust[k];
     d.vx*=Math.exp(-dt*1.6);d.vy=d.vy*Math.exp(-dt*1.6)+(d.y<yh?5:-3)*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;
     if(t-d.t0>d.life){dust.splice(k,1);continue;}
     const dd=Math.hypot(d.x-P.x,Math.min(d.y,ym+r*.3)-P.y);
-    if(eats&&dd<r*1.1){                         // caught: it skims what lies on the water
+    if(eats&&!d.miss&&dd<r*1.1){                // caught: it skims what lies on the water
+      if(b==='winded'&&Math.random()<.35){d.miss=1;d.vx+=rand(-70,70);d.vy-=50;Snd.breath();continue;}   // too slow: it misses
       dust.splice(k,1);
       combo=t-lastCatch<1.3?combo+1:0;lastCatch=t;caught++;
       burst(d.x,d.y,3,60,.45);
@@ -521,7 +608,7 @@ function update(t,dt){
       pulseV=Math.min(1,pulseV+.12);joy=Math.min(1,joy+.05);
       if(f==='calm'&&caught>=4)setFeel('glad',.8,'dust');
       else if(f==='glad'){S.fi=Math.max(S.fi,.85);if(combo&&combo%6===0&&mode.k!=='loop')mode={k:'loop',x:P.x,y:P.y-r*1.2,t0:t,until:t+.9,s:Math.random()<.5?1:-1};}
-    }else if(f==='cross'&&dd<r*2.4&&t-swatT>.5){ // it swats the dust away
+    }else if(f==='cross'&&!lie&&dd<r*2.4&&t-swatT>.5){ // it swats the dust away
       swatT=t;swatS=d.x<P.x?-1:1;Snd.swish(pan(P.x));S.fi=Math.min(1,S.fi+.04);
       for(const e of dust){const ex=e.x-P.x,ey=e.y-P.y,el=Math.hypot(ex,ey)||1;if(el<r*3.2){e.vx+=ex/el*260;e.vy+=ey/el*200;}}
       if(Math.random()<.3)Snd.grumble(pan(P.x),.5);
@@ -531,7 +618,7 @@ function update(t,dt){
   if(sparkO.on){
     sparkO.x+=sparkO.vx*dt;sparkO.y+=Math.sin((t-sparkO.t0)*.8+sparkO.ph)*14*dt;
     if(sparkO.x<-30||sparkO.x>W+30)sparkO.on=false;
-    else if((f==='calm'||f==='glad')&&Math.hypot(sparkO.x-P.x,sparkO.y-P.y)<r*1.1){
+    else if(eats&&Math.hypot(sparkO.x-P.x,sparkO.y-P.y)<r*1.1){
       sparkO.on=false;burst(sparkO.x,sparkO.y,8,120,.7);Snd.pip(6,pan(P.x));setFeel('glad',.9,'spark');S.fi=Math.max(S.fi,.9);
     }
   }
@@ -540,11 +627,27 @@ function update(t,dt){
   pulseV*=Math.exp(-dt*1.8);sinkV*=Math.exp(-dt*1.2);puffV*=Math.exp(-dt*2.5);exhaleV*=Math.exp(-dt*.8);
 
   /* where it wants to be: a quick move first, then the warm light, the dust, a look, and its feeling's own float */
-  const h=home();let tx=h.x,ty=h.y,k=1.6,look=null,leanNow=0,fl=F.fl,sc=F.sc,joyTo=f==='glad'?.7:0,turnTo=0;
+  const h=home();if(b==='winded')h.y=Math.min(h.y+r*.9,ym);   // winded, it floats lower
+  let tx=h.x,ty=h.y,k=1.6,look=null,leanNow=0,fl=F.fl,sc=F.sc,joyTo=f==='glad'&&!lie?.7:0,turnTo=0;
   let near=null,bd=1e9;
-  for(const d of dust){if(t-d.t0<.15)continue;const dd=Math.hypot(d.x-P.x,Math.min(d.y,ym)-P.y);if(dd<bd){bd=dd;near=d;}}
+  for(const d of dust){if(t-d.t0<.15||d.miss)continue;const dd=Math.hypot(d.x-P.x,Math.min(d.y,ym)-P.y);if(dd<bd){bd=dd;near=d;}}
   const drag=[...ptrs.values()].find(p=>p.kind==='drag');
-  if(mode.k==='dodge'&&t<mode.until){
+  const snugNow=lie&&hold.on&&Math.abs(hold.x-lieX)<W*.35?1:0;
+  snug=lerp(snug,snugNow,ease(dt,snugNow?1:2.5));
+  if(lie){                                      // it lies on the water and breathes slowly
+    let gx=lieX;
+    if(hold.on&&snugNow)gx=lerp(lieX,hold.x,.45);             // curls up to the warmth
+    if(drag&&b==='asleep'){                     // a slow drag rocks it, with a soft hum
+      gx=lieX+clamp((drag.x-lieX)*.3,-r*1.6,r*1.6);
+      if(dragSp>20&&t>humAt){humAt=t+1.3;Snd.hum(humN++,pan(P.x));}
+    }
+    tx=gx;ty=yh-r*.6+Math.sin(t*1.1)*1.5;k=b==='asleep'?.9:1.3;fl=.5;sc*=.95;
+    if(t<oneEyeT)look=seen;
+    turnTo=f==='cross'?1:0;
+  }else if(mode.k==='come'&&t<mode.until){      // up again, it comes to you
+    const dx=P.x-mode.x,dy=P.y-mode.y,l=Math.hypot(dx,dy)||1;
+    tx=mode.x+dx/l*r*1.6;ty=mode.y+dy/l*r*1.6;k=2.6;look=mode;fl=10;
+  }else if(mode.k==='dodge'&&t<mode.until){
     tx=mode.x;ty=mode.y;k=6;fl=16;sc*=.92;look={x:mode.fx,y:mode.fy};
   }else if(mode.k==='loop'&&t<mode.until){      // a loop-the-loop
     const a=-PI/2+mode.s*TAU*(t-mode.t0)/.9;tx=mode.x+Math.cos(a)*r*1.3;ty=mode.y+r*1.2+Math.sin(a)*r*1.3;k=10;fl=18;
@@ -588,34 +691,43 @@ function update(t,dt){
   if(t<shiverT){tx+=Math.sin(t*70)*4;ty+=Math.cos(t*83)*3;}
   if(t<shakeT){tx+=Math.sin(t*60)*5;ty+=Math.cos(t*71)*3;}
   ty+=sinkV*r*.8;
+  if(b==='winded')k*=.6;                        // slower answers
+  if(t<lookAwayT)turnTo=Math.max(turnTo,.5);
   lean=lerp(lean,leanNow,ease(dt,leanNow?1.6:3.5));
-  if(lean>.6&&!purring){purring=true;Snd.purrOn();}
-  else if(lean<.4&&purring){purring=false;Snd.purrOff();}
+  const purrWant=lean>.6||snug>.6,purrStop=lean<.4&&snug<.4;
+  if(purrWant&&!purring){purring=true;Snd.purrOn(lie?.018:.035);}
+  else if(purrStop&&purring){purring=false;Snd.purrOff();}
   joy=joyTo>joy?lerp(joy,joyTo,ease(dt,1.5)):joy*Math.exp(-dt/3.5);
   fl+=joy*4;
   turnV=lerp(turnV,turnTo,ease(dt,turnTo>turnV?4:1.5));P.turn=turnV;
-  const b=bound(tx,ty,r);tx=b.x;ty=b.y;
-  if(!started){P.x=tx;P.y=ty;started=true;}
+  {const bb=bound(tx,ty,r);tx=bb.x;if(!lie)ty=bb.y;}
+  if(!started){P.x=tx;P.y=ty;started=true;if(lie)lieX=tx;}
   /* a critically damped spring */
   const ax=k*k*(tx-P.x)-2*k*P.vx,ay=k*k*(ty-P.y)-2*k*P.vy;
   P.vx+=ax*dt;P.vy+=ay*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;
-  P.y=Math.min(P.y,ym+r*.15);
+  P.y=Math.min(P.y,lie?yh-r*.5:ym+r*.15);
   P.sc=lerp(P.sc,sc*(1+.06*lean+.3*puffV-.1*exhaleV),ease(dt,4));
   let br=F.br*(.85+.15*Math.min(1,S.fi+.3))+.2*joy+.3*lean-.25*sinkV+.3*exhaleV;
-  if(f==='startled')br*=.8+.2*Math.sin(t*61)*Math.sin(t*23);   // flickers
+  if(f==='startled'&&!lie)br*=.8+.2*Math.sin(t*61)*Math.sin(t*23);   // flickers
+  if(lie)br=(b==='worn'?.22+.55*S.energy:.3)+.3*snug;           // dims; the glow returns as it rests
+  else if(b==='winded')br*=.85;
   P.br=lerp(P.br,br,ease(dt,2.5));
   P.fl=lerp(P.fl,fl,ease(dt,3));P.ph+=dt*P.fl;
-  const tiltTo=(hold.on&&f!=='cross'?lean*Math.sign(hold.x-P.x||1)*.28:0)+clamp(P.vx*.0006,-.35,.35)+(f==='sad'?.12*Math.sin(t*.4):0);
+  const tiltTo=(hold.on&&f!=='cross'?lean*Math.sign(hold.x-P.x||1)*.28:0)+clamp(P.vx*(lie?.005:.0006),-.4,.4)+(f==='sad'?.12*Math.sin(t*.4):0);
   P.tilt=lerp(P.tilt,tiltTo,ease(dt,5));
   /* colour: its feeling, warmed by the light it leans into */
-  const wk=lean*.4;for(let j=0;j<3;j++)P.mood[j]=lerp(P.mood[j],lerp(F.c[j],GLOW[j],wk),ease(dt,1.4));
+  const wk=lean*.4+snug*.3,NIGHTC=[120,105,140],c=b==='asleep'?F.c.map((v,j)=>lerp(v,NIGHTC[j],.55)):F.c;
+  for(let j=0;j<3;j++)P.mood[j]=lerp(P.mood[j],lerp(c[j],GLOW[j],wk),ease(dt,1.4));
   /* face */
   const fc=F.face,kk=ease(dt,7);
   let eo=fc.eo,brow=fc.brow,mc=lerp(fc.mc,FEEL.glad.face.mc,f==='calm'?joy*.6:0),mo=fc.mo,mw=fc.mw;
   if(f==='calm')eo=lerp(eo,1,joy*.6);
   if(surprise>0&&f!=='cross'){const s=STARTLED_FACE;eo=lerp(eo,s.eo,surprise);mo=Math.max(mo,surprise);mw=lerp(mw,s.mw,surprise);}
   mc=lerp(mc,.6,lean);brow*=1-lean;
-  P.nextBlink-=dt;if(P.nextBlink<0){P.blink=.13;P.nextBlink=rand(2.5,6);}
+  if(lie){eo=0;mo=0;mc=.1+.3*snug;mw=.14;brow*=.3;}
+  if(t-yawnT<1.4){const y=Math.sin(PI*(t-yawnT)/1.4);eo*=1-y;mo=Math.max(mo,y);mw=lerp(mw,.24,y);}
+  P.oneEye=lerp(P.oneEye||0,t<oneEyeT?1:0,ease(dt,4));
+  if(!lie)P.nextBlink-=dt;if(P.nextBlink<0){P.blink=.13;P.nextBlink=rand(2.5,6);}
   if(P.blink>0){P.blink-=dt;eo*=.1;}
   P.eo=lerp(P.eo,eo,kk);P.brow=lerp(P.brow,brow,kk);P.mc=lerp(P.mc,mc,kk);P.mo=lerp(P.mo,mo,kk);P.mw=lerp(P.mw,mw,kk);
   let lx=Math.sin(t*.4)*.3,ly=f==='sad'?.5:0;
@@ -632,24 +744,26 @@ function star(x,y,s,a,c){
   fctx.fillStyle=c?css(c):'#ffedc7';fctx.beginPath();fctx.arc(x,y,Math.max(.8,s*.45),0,TAU);fctx.fill();
   if(s>2){fctx.strokeStyle=c?css(c):'#eda85c';fctx.lineWidth=1;fctx.beginPath();fctx.moveTo(x-s,y);fctx.lineTo(x+s,y);fctx.moveTo(x,y-s);fctx.lineTo(x,y+s);fctx.stroke();}
 }
+const squash=t=>clamp(1+P.vy*.0006,.88,1.14)*(1+(t-stretchT<1.2?Math.sin(PI*(t-stretchT)/1.2)*.22:0)+(lying(bodyNow)?.03*Math.sin(t*1.1):0));
 function drawFx(t){
   fctx.setTransform(od,0,0,od,0,0);fctx.clearRect(0,0,W,H);
   const fade=clamp(shownNow()*1.4-.2,0,1);
+  for(const s of stars){const a=Math.min(1,(t-s.t0)*2)*(.5+.3*Math.sin(t*2+s.ph))*fade;star(s.x,s.y,3.5,a,[255,237,199]);star(s.x,2*yh-s.y,2.5,a*.3,[255,237,199]);}
   for(const d of dust){
     const age=t-d.t0,a=Math.min(1,age*10)*Math.min(1,(d.life-age)/1.2)*(.55+.45*Math.sin(t*8+d.ph))*fade,s=d.s*(d.s>1.2?4.5:2.6);
     star(d.x,d.y,s,a);
     if(d.y<yh&&2*yh-d.y<H)star(d.x+Math.sin(t*1.1+d.y*.35)*2,2*yh-d.y,s*.8,a*.28);   // and in the water
   }
   for(const s of sparks){const k=1-(t-s.t0)/s.life;
-    if(s.puff){fctx.globalAlpha=k*.55*fade;fctx.fillStyle=css(FEEL.cross.c);fctx.beginPath();fctx.arc(s.x,s.y,P.r*.12*s.s*(1.6-k),0,TAU);fctx.fill();}
+    if(s.puff){fctx.globalAlpha=k*(s.puff===2?.35:.55)*fade;fctx.fillStyle=s.puff===2?'#ffedc7':css(FEEL.cross.c);fctx.beginPath();fctx.arc(s.x,s.y,P.r*.12*s.s*(1.6-k),0,TAU);fctx.fill();}
     else star(s.x,s.y,s.s*6*k,k*fade,s.c);}
   if(sparkO.on){const a=.7+.3*Math.sin(t*7+sparkO.ph);star(sparkO.x,sparkO.y,7,a*fade,GLOW);star(sparkO.x,2*yh-sparkO.y,5,a*.3*fade,GLOW);}
   fctx.globalAlpha=fade;
-  const r=P.r*P.sc*(1+.05*Math.sin(t*1.3)+.14*pulseV),sy=clamp(1+P.vy*.0006,.88,1.14),sx=1/sy,m=P.mood;
+  const r=P.r*P.sc*(1+.05*Math.sin(t*1.3)+.14*pulseV),sy=squash(t),sx=1/sy,m=P.mood;
   fctx.save();fctx.translate(P.x,P.y);fctx.rotate(P.tilt);
   /* wings: two small leaves that flutter at the speed of the feeling; one swings out to swat */
   const f=S.feel,droop=f==='sad'?-.35:0;
-  const flap=Math.sin(P.ph)*(.3+.2*joy)*(1-.5*lean)+(f==='startled'?(Math.random()-.5)*.4:0),wl=r*BODY.wing;
+  const flap=Math.sin(P.ph)*(.3+.2*joy)*(1-.5*lean)*(lying(bodyNow)?.3:1)+(f==='startled'?(Math.random()-.5)*.4:0),wl=r*BODY.wing;
   const sw=Math.max(0,1-(t-swatT)/.35);
   for(const s of [-1,1]){
     const ang=.45+.55*flap+droop+(s===swatS?sw*1.2:0),cx=s*(r*.8+wl*.5*Math.cos(ang)),cy=-wl*.5*Math.sin(ang)-r*.05;
@@ -673,13 +787,13 @@ function drawFace(r){
   const ex=r*BODY.eyeGap,ey=r*BODY.eyeY+P.ly*r*.06,lx=P.lx*r*.07;
   fctx.fillStyle=DARK;fctx.strokeStyle=DARK;fctx.lineCap='round';fctx.lineWidth=Math.max(1.5,r*.07);
   for(const s of [-1,1]){
-    const x=s*ex+lx;
+    const x=s*ex+lx,eo=s===1&&P.oneEye>.3?Math.max(P.eo,.55*P.oneEye):P.eo;
     if(lean>.55){fctx.beginPath();fctx.arc(x,ey+r*.06,r*.11,1.15*PI,1.85*PI);fctx.stroke();}
-    else if(P.eo<.12){fctx.beginPath();fctx.arc(x,ey,r*.11,.15*PI,.85*PI);fctx.stroke();}
+    else if(eo<.12){fctx.beginPath();fctx.arc(x,ey,r*.11,.15*PI,.85*PI);fctx.stroke();}
     else{
-      const h=r*BODY.eyeH*P.eo,w=r*BODY.eyeW*(P.eo>1.3?1.1:1);
+      const h=r*BODY.eyeH*eo,w=r*BODY.eyeW*(eo>1.3?1.1:1);
       fctx.beginPath();fctx.ellipse(x,ey+(P.brow>0?r*.03:0),w,h,0,0,TAU);fctx.fill();
-      if(P.eo>.6){fctx.fillStyle='#fff3';fctx.beginPath();fctx.arc(x+w*.3,ey-h*.3,Math.max(1,w*.28),0,TAU);fctx.fill();fctx.fillStyle=DARK;}
+      if(eo>.6){fctx.fillStyle='#fff3';fctx.beginPath();fctx.arc(x+w*.3,ey-h*.3,Math.max(1,w*.28),0,TAU);fctx.fill();fctx.fillStyle=DARK;}
     }
     if(Math.abs(P.brow)>.05&&P.eo>.12&&lean<.55){   // sad: inner ends up; cross: inner ends down
       const bx=s*ex+lx,by=ey-r*.22,inY=-P.brow*r*.12,outY=P.brow*r*.04;
@@ -697,7 +811,7 @@ let accSave=0;
 function frame(){
   const t=now(),dt=Math.min(.05,t-last);last=t;
   update(t,dt);
-  const crad=P.r*P.sc*(1+.05*Math.sin(t*1.3)+.14*pulseV),sy=clamp(1+P.vy*.0006,.88,1.14);
+  const crad=P.r*P.sc*(1+.05*Math.sin(t*1.3)+.14*pulseV),sy=squash(t);
   const m=P.mood;
   gl.uniform2f(U.res,cv.width,cv.height);gl.uniform2f(U.view,W,H);gl.uniform1f(U.px,px);gl.uniform1f(U.D,D);
   gl.uniform1f(U.time,t);gl.uniform1f(U.shown,shownNow());gl.uniform1f(U.yh,yh);
@@ -715,11 +829,14 @@ function frame(){
 /* a feeling fades while you are away too */
 {const away=(Date.now()-(S.last||Date.now()))/1000,F=FEEL[S.feel];
   if(F&&F.tau)S.fi*=Math.exp(-away*Math.LN2/F.tau);
-  if(!F||S.fi<.12){S.feel='calm';S.fi=0;}}
+  if(!F||S.fi<.12){S.feel='calm';S.fi=0;}
+  S.energy=Math.min(1,S.energy+away*REST.awake);if(S.energy>=UP_AT)S.worn=false;
+  S.pat=Math.max(0,S.pat-Math.floor(away/PAT_BACK));}
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');
   fadeFrom=0;fadeTo=1;fadeT0=now();nextDrop=now()+3;lastTouch=now();nextEvent=now()+rand(50,110);
+  bodyNow=bodyOf();lieX=P.x;touchAt=home();
   save();
 };
 /* hidden: every touch ends, and the held sounds with it (the audio itself is paused by the shared master) */
@@ -736,11 +853,19 @@ window.lull={
   help(){console.log(`lull.feel('calm'|'glad'|'startled'|'sad'|'cross', strength 0..1)
 lull.event('ripple'|'rumble'|'spark')   something happens in the room
 lull.alone(seconds)                       as if nobody had touched it for that long
+lull.energy(0..1)                         how much play it has left (under 0.06 it flops, worn out)
+lull.rest(minutes)                        as if it had rested that long
+lull.patience(0..4)                       steps up the ladder: groan, look away, huff, cross
+lull.night(true|false|null)               force night or day; null follows the clock
 lull.state()                              what it is now`);},
   feel(k,i=.8){if(!FEEL[k])return FEELS;setFeel(k,i,'debug');return this.state();},
   event(k){roomEvent(k);},
   alone(s){lastTouch-=s;return this.state();},
-  state(){return{feel:S.feel,strength:+S.fi.toFixed(2),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
+  energy(v){S.energy=clamp(v,0,1);if(S.energy<WORN_AT)S.worn=true;if(S.energy>=UP_AT)S.worn=false;return this.state();},
+  rest(m){S.energy=Math.min(1,S.energy+m*60*(bodyNow==='asleep'?REST.asleep:REST.awake));if(S.energy>=UP_AT)S.worn=false;S.pat=Math.max(0,S.pat-Math.floor(m*60/PAT_BACK));return this.state();},
+  patience(n){S.pat=clamp(n|0,0,4);return this.state();},
+  night(v=true){nightOv=v;wokeUntil=0;return this.state();},
+  state(){return{feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
 };
 console.info('Lull: lull.help() lists the debug commands.');
 resize();addEventListener('resize',resize);

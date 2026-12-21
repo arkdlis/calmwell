@@ -1,6 +1,6 @@
 # Lull
 
-**Status: redesign, being built step by step (see Prototype plan); steps 1 and 2 (the toy, feelings) are in.** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do. It stays at `src/lull/lull-legacy.html` for reference. This doc replaces it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
+**Status: redesign, being built step by step (see Prototype plan); steps 1 to 3 (the toy, feelings, tiring) are in.** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do. It stays at `src/lull/lull-legacy.html` for reference. This doc replaces it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
 
 **Kind: Experience.** *A small light with big feelings. Play with it, read how it feels, and let it rest.*
 
