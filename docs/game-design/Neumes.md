@@ -163,7 +163,7 @@ Each puzzle has a level: the chimes sway with the lines and motes rise with each
 ## Look
 - Calmwell's dither, dark and warm, over the slow fog. The scene draws the objects (stone tablet, chimes, seals); marks, text and touch targets are sharp on top.
 - **A puzzle:** the lines on a stone tablet at the top. A line with several parts is a small score with its cells aligned. Under it the task line, the motes, and the chimes or keyboard at the bottom.
-- **The map:** seals for groups and threads between them; knots are drawn as knots, where their threads meet.
+- **The map:** seals for groups and threads between them; knots are drawn as knots, where their threads meet. Groups sit in columns by unlock depth, left to right (top to bottom on a tall screen), and no thread crosses another.
 
 ## Devices
 Tablet first; phones in portrait. Rails stay small. Pointer Events throughout; a keyboard plays, writes and checks.

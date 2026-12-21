@@ -333,39 +333,39 @@ const tune=parts=>render(parts).ev.filter(e=>e.s!=null&&e.v!=='wood').map(e=>e.s
 /* ---------- groups and puzzles ----------
    home: semitones from G3; sc: scaffold (1 chimes sway and motes rise; 2 motes; 3 sound only). */
 const GROUPS=[
-  {id:'home',x:9,y:51,sign:['c','0'],needs:[],puzzles:[
+  {id:'home',x:8,y:55,sign:['c','0'],needs:[],puzzles:[
     {id:'h1',fmt:'decipher',home:0,sc:1,lines:["c:0","c:0 0","?c:0 0 0"]},
     {id:'h2',fmt:'playback',home:3,sc:1,lines:["%?c:0 0 0 0"]},
     {id:'h3',fmt:'write',home:-2,sc:1,lines:["c:0 0 0","c:0 . 0","!c:0 . 0 0 . 0"]}]},
-  {id:'chimes',x:33,y:48,sign:['c','3'],needs:['home'],puzzles:[
+  {id:'chimes',x:27,y:30,sign:['c','3'],needs:['home'],puzzles:[
     {id:'c1',fmt:'decipher',home:0,sc:1,lines:["c:0 3 0","c:0 . 3","c:3 3 0","?c:0 3 . 3 0"]},
     {id:'c2',fmt:'predict',home:2,sc:1,rail:"0 2 3 4",lines:["c:0 3 0 3","c:3 . 0","?c:0 3 4 3"]},
     {id:'c3',fmt:'decipher',home:-1,sc:1,lines:["c:0 2 3 2","c:3 . 2 0","?c:0 2 3 4 2"]},
     {id:'c6',fmt:'decipher',home:2,sc:1,lines:["c:0 2 0","c:0 1 0","c:2 1 0","?c:0 1 2 1 0"]},
     {id:'c4',fmt:'which',home:1,sc:2,lines:["@2c:0 2 3 4 3"],recs:["c:0 2 3 2 3","c:0 2 3 4 3","c:0 1 3 4 3"]},
     {id:'c5',fmt:'ear',home:-2,sc:3,lines:["~c:0 2 3","~c:2 1 0 . 2","~c:3 4 3 . 2 0"]}]},
-  {id:'drum',x:12,y:87,sign:['d','D'],needs:['home'],puzzles:[
+  {id:'drum',x:27,y:80,sign:['d','D'],needs:['home'],puzzles:[
     {id:'d1',fmt:'decipher',home:0,sc:2,lines:["d:D . D .","d:D T D T","d:T T D .","!d:D T T D"]},
     {id:'d2',fmt:'predict',home:2,sc:2,lines:["d:D T D T","d:D TT D T","d:DD T D T","!d:D T DT T"]},
     {id:'d3',fmt:'match',home:-1,sc:3,lines:["@2d:D . T .","@3d:D T . T","@1d:T T D ."],recs:["d:T T D .","d:D . T .","d:D T . T"]},
     {id:'d4',fmt:'ear',home:1,sc:3,lines:["~d:D T . T","~d:D . TT D","~d:D . T DD T ."]}]},
-  {id:'flute',x:37,y:14,sign:['f','u2'],needs:['chimes'],puzzles:[
+  {id:'flute',x:49,y:63,sign:['f','u2'],needs:['chimes'],puzzles:[
     {id:'f1',fmt:'decipher',home:0,sc:1,lines:["f:s u3 d3","f:u3 s d3","f:s s u3","?f:u3 d3 s u3"]},
     {id:'f2',fmt:'decipher',home:2,sc:1,lines:["f:u3 d1 d2","f:u2 u1 d3","?f:u1 u2 d1 d2"]},
     {id:'f3',fmt:'decipher',home:-1,sc:2,lines:["f:s . u2 .","f:u2 x u1 x","f:u3 . . d3","!f:s . u3 x d1 ."]},
     {id:'f4',fmt:'ear',home:1,sc:3,lines:["~f:u2 d2 u3","~f:u2 u1 . d3","~f:u3 d1 d2 . u2 x"]}]},
-  {id:'pipes',x:44,y:63,sign:['p','0'],needs:['chimes'],puzzles:[
+  {id:'pipes',x:49,y:37,sign:['p','0'],needs:['chimes'],puzzles:[
     {id:'p1',fmt:'decipher',home:0,sc:1,lines:["p:0 3 0","p:3 . 0","p:0 2 3","?p:3 2 0 2"]},
     {id:'p2',fmt:'predict',home:-2,sc:1,lines:["p:0 2 3 2","p:3 2 0","?p:2 4 3 1 0"]},
     {id:'p3',fmt:'translate',home:1,sc:2,lines:["c:3 4 3 . 2 0","!p:3 4 3 . 2 0"]},
     {id:'p4',fmt:'ear',home:-1,sc:3,lines:["~p:0 2 3","~p:3 4 3 2","~p:2 . 0 2 3 ."]}]},
-  {id:'wood',x:62,y:13,sign:['w','up'],needs:['chimes'],puzzles:[
+  {id:'wood',x:49,y:10,sign:['w','up'],needs:['chimes'],puzzles:[
     {id:'w1',fmt:'decipher',home:0,sc:2,lines:["e:twin 0 3 2","e:twin 3 . 0","@2e:twin 0 2 3 0"],recs:["e:up 0 2 3 0","e:twin 0 2 3 0","e:twin 0 3 2 0"]},
     {id:'w2',fmt:'decipher',home:2,sc:2,lines:["e:up 0 2 3","e:up 3 2 0","@3e:up 2 . 3 0"],recs:["e:twin 2 . 3 0","e:down 2 . 3 0","e:up 2 . 3 0"]},
     {id:'w3',fmt:'decipher',home:-1,sc:2,lines:["e:down 0 2 3","e:oct 0 2 3","@1e:down 3 2 0","@3e:oct 3 2 0","@2e:twin 3 2 0"],recs:["e:down 3 2 0","e:twin 3 2 0","e:oct 3 2 0"]},
     {id:'w4',fmt:'predict',home:1,sc:3,lines:["e:up 0 2","e:oct 0 2","e:twin 0 2","@1e:upoct 0 2 3"],recs:["e:upoct 0 2 3","e:oct 0 2 3","e:up 0 2 3"]},
     {id:'w5',fmt:'ear',home:-2,sc:3,lines:["~e:up 0 2","~e:up 0 3 2","~e:up 3 2 . 0"]}]},
-  {id:'gong',x:26,y:91,sign:['g','G'],needs:['drum','chimes'],puzzles:[
+  {id:'gong',x:49,y:90,sign:['g','G'],needs:['drum','chimes'],puzzles:[
     {id:'g1',fmt:'write',home:0,sc:2,lines:["c:0 3 4 3 / g:G . . .","c:3 2 0 2 / g:G . G .","!c:0 2 3 2 0 2 3 2 / g:G . . . G . . ."]},
     {id:'g2',fmt:'match',home:2,sc:2,lines:["@2c:2 3 4 3 2 0 / g:G . G . G .","@3c:2 3 4 3 2 0 / g:G . . G . .","@1c:2 3 4 3 2 0 / g:G . . . . ."],
       recs:["c:2 3 4 3 2 0 / g:G . . . . .","c:2 3 4 3 2 0 / g:G . G . G .","c:2 3 4 3 2 0 / g:G . . G . ."]},
@@ -373,21 +373,21 @@ const GROUPS=[
       recs:["c:0 3 2 0 2 3 / g:G . . . G .","c:0 3 2 0 2 3 / g:G . . G . .","c:0 2 3 0 2 3 / g:G . . G . ."]},
     {id:'g4',fmt:'ear',home:1,sc:3,lines:["~c:3 2 0 2 / g:G . G .","~c:3 2 0 2 3 2 / g:G . . G . .","~c:3 2 0 2 3 2 0 . / g:G . . G . . G ."]},
     {id:'g5',fmt:'loop',home:0,sc:2,lines:["g:G . . . G . . .","~d:D . T T D . T .","~c:0 2 3 . 2 . 0 ."]}]},
-  {id:'two',knot:1,x:77,y:57,sign:['k','k'],needs:['flute','pipes'],puzzles:[
+  {id:'two',knot:1,x:70,y:50,sign:['k','k'],needs:['flute','pipes'],puzzles:[
     {id:'t1',fmt:'translate',home:0,sc:2,lines:["c:0 3 2 0 . 3","!f:s u3 d1 d2 . u3"]},
     {id:'t2',fmt:'translate',home:2,sc:2,lines:["f:u2 u1 . d3 u4","!p:2 3 . 0 4"]},
     {id:'t3',fmt:'predict',home:-2,sc:1,lines:["f:u3 u1 d4","f:u4 d1 d3","?f:u3 u2 d1 d4"]}]},
-  {id:'woven',knot:1,x:93,y:13,sign:['k','k'],needs:['wood','pipes'],puzzles:[
+  {id:'woven',knot:1,x:70,y:22,sign:['k','k'],needs:['wood','pipes'],puzzles:[
     {id:'v1',fmt:'decipher',home:0,sc:2,lines:["e:up 0 2 3","E:up 0 2 3","@2E:twin 3 2 0"],recs:["E:twin 0 2 3","E:twin 3 2 0","E:down 3 2 0"]},
     {id:'v2',fmt:'ear',home:2,sc:3,lines:["~E:down 3 2 0","~E:down 3 4 3 . 2 0"]},
     {id:'v3',fmt:'which',home:-1,sc:3,lines:["@2E:down 3 4 2 . 0"],recs:["E:down 3 2 4 . 0","E:down 3 4 2 . 0","E:up 3 4 2 . 0"]}]},
-  {id:'flutegong',knot:1,x:74,y:89,sign:['k','k'],needs:['gong','flute'],puzzles:[
+  {id:'flutegong',knot:1,x:70,y:80,sign:['k','k'],needs:['gong','flute'],puzzles:[
     {id:'l1',fmt:'match',home:0,sc:2,lines:["@3g:G . . G . . / f:s u2 d2 s u2 d2","@1g:G . . . . . / f:s u2 d2 s u2 d2","@2g:G . . G . . / f:s u3 d3 s u3 d3"],
       recs:["g:G . . . . . / f:s u2 d2 s u2 d2","g:G . . G . . / f:s u3 d3 s u3 d3","g:G . . G . . / f:s u2 d2 s u2 d2"]},
     {id:'l3',fmt:'playback',home:-2,sc:2,lines:["%?g:G . . G . . / f:s u2 . u1 d3 ."]},
     {id:'l2',fmt:'ear',home:2,sc:2,lines:["~g:G . . G / f:u2 . d2 .","~g:G . . G . . / f:u2 . d1 u3 . d2"]},
     {id:'l4',fmt:'loop',home:2,sc:2,lines:["~g:G . . G . . G .","~f:s . u2 u1 . d1 d2 ."]}]},
-  {id:'together',knot:1,x:88,y:79,sign:['k','k'],needs:['two','woven','flutegong'],puzzles:[
+  {id:'together',knot:1,x:90,y:50,sign:['k','k'],needs:['two','woven','flutegong'],puzzles:[
     {id:'a1',fmt:'which',home:0,sc:3,lines:["@3g:G . . . . . . . G / d:D . T . D TT . T D / f:s u3 . d1 d2 . u1 u1 d2"],
       recs:["g:G . . . . . . . G / d:D . T . D TT . T D / f:s u3 . d1 d2 . u2 . d2","g:G . . . . . . . G / d:D . T . D T . T D / f:s u3 . d1 d2 . u1 u1 d2","g:G . . . . . . . G / d:D . T . D TT . T D / f:s u3 . d1 d2 . u1 u1 d2"]},
     {id:'a3',fmt:'which',home:1,sc:3,lines:["@2g:G . . . G . . . / d:D . T . D . T T / e:up 0 2 3 . 3 2 0 ."],
