@@ -78,7 +78,7 @@ Tiredness must read as the creature's own act, not as the game stopping. It come
 | --- | --- | --- |
 | **Lively** | Bright, quick; drooping bit by bit as energy runs low | Full, getting slower |
 | **Winded** | Puffs, yawns, misses a catch | Slow and short |
-| **Drowsy** (a few seconds) | Lids closing, yawns, sinks to the water | None to play: sparkles fade, bubbles drift past, a mumble |
+| **Drowsy** (about 12 seconds) | Spent, even mid-play: it glides to a stop and hangs there, wings slowing, lids heavy; a big yawn; it drifts down to its nap spot as its eyes close and settles on the water with a sigh | None to play: sparkles fade, bubbles drift past, a mumble |
 | **Worn out** | Asleep on the water, dim, breathing slowly | See below |
 | **Recovering** | Glow returns bit by bit, a stretch and a shake | A happy chirp: it comes to you |
 
@@ -290,7 +290,7 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 - **Locked feelings.** Sad opens with page 2, so the first days are simpler. More could be locked (glad's game of catch, the night's stars).
 - **Bond pace.** How much a day can add, and whether coming back on a new day should count.
 - **How much play with a glad creature costs.** Now 1.5 times as much, and being glad tires it a little by itself.
-- **Numbers to playtest:** play costs (dragging empties it in about 5 minutes calm, 2 glad); it gets up at 80% energy; the first wish 15 to 30 seconds after arriving, then one every 70 to 130 seconds; sad after 4 minutes alone; a patience step back every 20 seconds alone (9 when worn out); 8 seconds drowsy; full patience after an hour away; a fast drag over about 900 px/s; two taps within 1.2 s wake it at night; a slow drag of about 4.5 s rocks a woken creature back to sleep.
+- **Numbers to playtest:** play costs (dragging empties it in about 5 minutes calm, 2 glad); it gets up at 80% energy; the first wish 15 to 30 seconds after arriving, then one every 70 to 130 seconds; sad after 4 minutes alone; a patience step back every 20 seconds alone (9 when worn out); 12 seconds drowsy (landing at 10); full patience after an hour away; a fast drag over about 900 px/s; two taps within 1.2 s wake it at night; a slow drag of about 4.5 s rocks a woken creature back to sleep.
 
 ## Next step ideas (for review)
 
