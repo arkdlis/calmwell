@@ -1,10 +1,12 @@
 # Lull
 
-**Status: redesign, being built step by step (see Prototype plan); steps 1 to 5 are in, and from step 6 the random gifts (six drawings, five tunes). Not built yet: more expression and entries.** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do, and this design replaced it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
+**Status: redesign, being built step by step (see Prototype plan); steps 1 to 5 are in, and from step 6 the random gifts. Steps 7 to 10 (book pages, bond, wishes, warmth and the water garden) are being built.** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do, and this design replaced it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
 
 **Kind: Experience.** *A small light with big feelings. Play with it, read how it feels, and let it rest.*
 
 A toy with a slow tamagotchi loop: you play, it gets tired, you leave it alone, it recovers, and it has a surprise for you when you come back. The same three gestures do different things depending on how it feels, and finding out what they do is the game.
+
+Over days, three things build up: the **bond** between you, a **water garden** grown with the warmth of kind moments, and the **book**, whose pages open new things as they fill. What brings you back is variety: something different from last time.
 
 ## Pillars
 
@@ -12,7 +14,7 @@ A toy with a slow tamagotchi loop: you play, it gets tired, you leave it alone, 
 - **It always answers.** Every touch gets a picture, a movement and a sound, even when the answer is "no".
 - **Read it, then react.** Its body says how it feels. What you do next changes how it feels.
 - **Something to do, then nothing to do.** A tired creature is the "watching paint dry" part.
-- **Nothing is lost.** It cannot die, shrink or be spoiled, and absence is never punished.
+- **Nothing is lost.** It cannot die, shrink or be spoiled, and absence is never punished. The bond never falls and plants never shrink: a flower only closes while the creature is upset, and opens again.
 - **No numbers.** No bars or streaks. No reminders beyond a soft glow on the home screen when a gift waits.
 
 ## The scene and the creature
@@ -100,29 +102,99 @@ A small book of things that can happen, in the spirit of Yoshi and the Mysteriou
 - The book button appears with the first discovery.
 - A new entry should be easy to add: its name, its hint and the moment that unlocks it.
 
-First entries, names to be refined:
+### Pages
+
+The book has pages. Only the open pages can be filled, and the next page opens when the last one is full, with something new that comes with it. Each page holds an entry or two that take real time (coming back, another day), so a page is not finished in one sitting.
+
+| Page | Opens with it | Entries |
+| --- | --- | --- |
+| **1. Hello** | The start | Good morning, Bubble chaser, Tickles, Brave again, Too much!, Making up, All tuckered out, For me? |
+| **2. Getting closer** | It can feel lonely, it starts to wish for things, and the first seed: the garden begins | Warm hands, From blue to bright, A wish come true, Three wishes, Something green, First bloom, Lily nap, Hide and seek, Shh, Star counter, Three mornings, It likes you |
+| **3. Night garden** | Fireflies at night, and new seeds: water bells and the moonbloom | Bell ringer, A tune on the bells, Moonbloom, Firefly catcher, Under the moonbloom, A full garden, A week of mornings, It loves you |
+
+Entries in short (names to be refined):
 
 | Name | Unlocked when |
 | --- | --- |
 | Good morning | You wake it for the first time |
-| Tickles | You tap a glad creature |
 | Bubble chaser | Catching bubbles makes it glad |
-| Warm hands | Holding comforts it |
+| Tickles | You tap a glad creature |
 | Brave again | Holding calms a startle |
-| From blue to bright | Sad to glad in one visit |
 | Too much! | You make it cross |
 | Making up | It forgives you |
 | All tuckered out | It wears itself out |
+| For me? | You open a gift |
+| Warm hands | Holding comforts it when it is sad |
+| From blue to bright | Sad to glad in one visit |
+| A wish come true | You grant a wish |
+| Three wishes | Three wishes granted in one day |
+| Something green | A seed is planted |
+| First bloom | A plant flowers |
+| Lily nap | It naps on a lily pad |
+| Hide and seek | Startled, it hides in the reeds |
 | Shh | You rock it back to sleep |
 | Star counter | You light five stars in a night |
-| For me? | You open a gift |
+| Three mornings | You visit on three different days |
+| It likes you | The bond reaches its third step |
+| Bell ringer | You ring a water bell |
+| A tune on the bells | It hums along to the bells |
+| Moonbloom | A moonbloom opens at night |
+| Firefly catcher | It catches a firefly |
+| Under the moonbloom | It sleeps by a moonbloom |
+| A full garden | Every spot on the water grows something |
+| A week of mornings | You visit on seven different days |
+| It loves you | The bond reaches its last step |
+
+## Bond
+
+How attached it is to you. It has no number on screen: the book's first line says it in words, from "It is shy of you" through curious, likes, trusts, to "It loves you". Each step up is a moment: it loops around you with a warm chime, and a card says the new words.
+
+- **Grows from:** a granted wish (most), kind moments (comforting it, making up, rocking it to sleep, a gift opened together) and coming back on a new day. It grows at most a little each day, so it takes over a week to reach the top. It never falls.
+- **Changes how it acts:**
+  1. **Curious:** it greets you when you arrive, coming close with a chirp.
+  2. **Likes you:** a far tap only makes it look; only a near one startles it.
+  3. **Trusts you:** one more step of patience, and strong feelings fade faster.
+  4. **Loves you:** asleep, it drifts to your warm hand wherever you hold, and gifts come sooner.
+
+## Wishes
+
+From page 2, now and then while it is awake and well, it wishes for something: a small thought bubble with a picture over its head. Grant it within about a minute.
+
+| Picture | It wants | Granted when |
+| --- | --- | --- |
+| Bubbles | Bubbles to chase | It catches five |
+| Sparkle | A game of catch | Three dodges in a row |
+| Warm hand | Your warm hand | It leans in for a few seconds |
+| Sprout | A plant to grow | You give a plant warmth |
+| Moon | A rest, when winded | You leave it alone for a while |
+| Bell | A bell to hear (from page 3) | You ring a water bell |
+
+A granted wish makes it glad, gives warmth and bond, and the next gift comes sooner (after one hour instead of three). An ungranted wish fades with a small sigh, and nothing is lost.
+
+## Warmth and the water garden
+
+**Warmth** comes from kind moments: comforting it, making up, rocking it to sleep, a granted wish (more), a long catch of bubbles. It shows as a few small lights circling the creature (at most six). It is kept between visits.
+
+**The garden** grows on the water, in a few fixed spots. Seeds come as gifts; the creature plants each one in a free spot. **Hold your finger on a plant** to give it warmth: a light flies from the creature into the plant, and it grows one stage (sprout, young, grown, in bloom). The creature comes to watch.
+
+A plant in bloom opens while the creature is calm or glad nearby and closes while it is cross, startled or sad. At night the garden glows: soft fluorescent edges and veins in teal, violet and pink.
+
+| Plant | The creature uses it | You can | It helps |
+| --- | --- | --- | --- |
+| **Lily pad** | Naps on it when worn out or asleep | Tap: it bobs | Rest is faster on a pad |
+| **Lotus** | Circles it when glad | Tap: it closes and opens | Startles less |
+| **Reeds** | Hides in them when startled | Drag through: they sway and rustle | A fright fades faster |
+| **Water bell** (page 3) | Hums along when you ring it | Tap: rings a note | A cross mood fades faster |
+| **Moonbloom** (page 3) | Sleeps by it | Tap at night: it scatters glowing spores | Opens and glows only at night; more patience at night |
+
+**A full garden:** when every spot is taken, seeds stop coming. Gifts then are tunes or a new colour for a flower already there. Nothing is removed.
 
 ## When you are away
 
 It rests: after a long absence it comes back with full energy and patience, calm or asleep by the hour. Nothing else is simulated.
 
-- **A gift:** after about 3 hours away, something is floating on the water. Touch it to unpack: a drawing or a tune, picked at random.
-- **One gift only.** An unopened gift waits. An opened one is gone when you leave.
+- **A gift:** after about 3 hours away (1 hour after a granted wish), something is floating on the water. Touch it to unpack: a tune whose notes rise as motes, or, once the garden has begun, a seed (or a new colour when the garden is full). A one-time delight.
+- **One gift only.** An unopened gift waits.
 
 ## Home screen nudge
 
@@ -136,7 +208,9 @@ No intro screen. A dark room and a dim sleeping orb, and one line: something sma
 2. **Tap** close to the glad creature: a game of catch. (If it calmed down meanwhile, the line asks for more bubbles.)
 3. **Hold** your finger still near it: it leans in and purrs.
 
-A last line says that is tap, drag and hold, and that each touch does something different. An unfinished lesson picks up on the next visit.
+A last line says that is tap, drag and hold, and that each touch does something different. Then one more: it rests while you are away, and may have something for you when you come back. An unfinished lesson picks up on the next visit.
+
+Each later system is explained when it first appears, with one line: the book (with the first entry: things you find go here, and a full page opens something new), the first wish (the bubble over its head), the first warmth (kind moments leave it warm), the first seed (hold your finger on a plant to give it warmth), a new page and a bond step (the card says it).
 
 ## Messages
 
@@ -160,7 +234,7 @@ Animation and sound carry the game, so they get as much work as the mechanics.
 ## Saves and devices
 
 - Tablet first, nice on a phone. Pointer Events. Pause and silence when the page is hidden.
-- Local storage only, under `calmwell:lull`: last visit, energy, patience, feeling, discoveries, the first-visit lessons and an unopened gift. Reset progress starts over.
+- Local storage only, under `calmwell:lull`: last visit, energy, patience, feeling, discoveries, the first-visit lessons, an unopened gift, the bond, warmth, the garden and the days visited. Reset progress starts over.
 
 ## Prototype plan
 
@@ -171,9 +245,13 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 3. **Tiring.** Body states, patience, recovery, night.
 4. **Discoveries.** The book, the cards, the first entries.
 5. **Coming back.** Rest, one fixed placeholder gift, the first visit, the home screen nudge.
-6. **Refine.** Random drawings and tunes, more expression, more entries.
+6. **Refine.** Random tunes, more expression, more entries.
+7. **Pages and bond.** The book in pages, locks (sad, wishes), the bond and its steps, entries over days.
+8. **Wishes.** The thought bubble, the wishes and their rewards.
+9. **The garden.** Warmth, seeds as gifts, lily pad, lotus and reeds, growing by holding, the night glow, the creature using its plants.
+10. **Night garden.** Page 3: water bells, moonbloom, fireflies, their entries.
 
-**Debug commands** in the browser console, added along the way: set a feeling or energy, fast-forward hours, trigger a room event or a gift, unlock or clear discoveries, print the state.
+**Debug commands** in the browser console, added along the way: set a feeling or energy, fast-forward hours or days, trigger a room event, a gift or a wish, unlock or clear discoveries and pages, set the bond and warmth, plant or grow, print the state.
 
 ## Open questions
 
@@ -184,10 +262,15 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 - **A drag that is slow or fast.** Night depends on telling them apart. If that is unclear, any drag rocks it and only tapping wakes it.
 - **A tap on a calm creature.** Any tap startles it now, a far one only a little. Alternative: a far tap only makes it look, so only a near one startles.
 - **First visit with or without words.** The lessons are taught with lines of text. Alternative, closer to the first idea: no words, and the creature shows what to do (glancing at an empty spot until you touch it).
+- **A full garden.** Seeds stop coming. Alternative: a seed waits, and you choose a plant to swap out (it is pressed into the book, so nothing is lost).
+- **When a page opens the next.** Now when it is full. Alternative: all but one, so a stubborn entry never blocks.
+- **Locked feelings.** Sad opens with page 2, so the first days are simpler. More could be locked (glad's game of catch, the night's stars).
+- **Bond pace.** How much a day can add, and whether coming back on a new day should count.
 - **How much play with a glad creature costs.** Now 2.5 times as much, and being glad tires it a little by itself.
 - **Numbers to playtest:** sad after 4 minutes alone; a patience step back every 20 seconds alone; fully rested after an hour away; a fast drag over about 900 px/s; two taps within 1.2 s wake it at night; a slow drag of about 4.5 s rocks a woken creature back to sleep.
 
 ## Next step ideas (for review)
 
 - **Creatures to switch between:** a few bodies and temperaments.
+- **More pages:** what a full page 3 opens.
 - **More gestures or toys:** flick a spark to fetch, tap a rhythm for it to hum back.
