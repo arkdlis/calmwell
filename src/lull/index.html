@@ -16,8 +16,6 @@
    the book of discoveries as a sheet, and a small card under the bar when something new is found. */
 #bookB[hidden]{display:none}
 #book{touch-action:pan-y}
-#nudgeB[hidden]{display:none}
-#ask .acts{margin-top:0}
 #finds li{display:flex;flex-direction:column;gap:2px}
 #finds li.locked{color:var(--rule)}
 #finds li.locked b{color:var(--rule)}
@@ -43,12 +41,7 @@
 <section id="book" class="panel" hidden role="dialog" tabindex="-1">
   <h2 data-t="bookTitle"></h2>
   <ul id="finds"></ul>
-  <button id="nudgeB" hidden data-t="nudgeT"></button>
   <button class="close" data-t="close"></button>
-</section>
-<section id="ask" class="panel" hidden role="dialog" tabindex="-1">
-  <p data-t="askNudge"></p>
-  <div class="acts"><button id="askYes" data-t="yes"></button><button id="askNo" data-t="no"></button></div>
 </section>
 <main id="intro">
   <p class="kind" data-g="kind"></p>
@@ -66,7 +59,6 @@ const $=s=>document.querySelector(s);
 const tx=Calmwell.i18n({en:{
   how:'Tap, drag or hold, anywhere.',
   book:'Book',bookTitle:'Discoveries',newFind:'New in the book',
-  askNudge:'Show on the Calmwell home screen when it has something for you?',yes:'Yes',no:'No',nudgeT:'Gifts on the home screen',
   'find.morning':['Good morning','You woke it up.'],
   'find.tickles':['Tickles','A tap on a glad creature starts a game of catch.'],
   'find.follow':['Bubble chaser','Catching bubbles made it glad.'],
@@ -103,7 +95,6 @@ const tx=Calmwell.i18n({en:{
 },pl:{
   how:'Stuknij, przeciągnij albo przytrzymaj palec, gdziekolwiek.',
   book:'Księga',bookTitle:'Odkrycia',newFind:'Nowe w księdze',
-  askNudge:'Pokazywać na ekranie głównym Calmwell, że ma coś dla ciebie?',yes:'Tak',no:'Nie',nudgeT:'Prezenty na ekranie głównym',
   'find.morning':['Dzień dobry','Obudził się przy tobie.'],
   'find.tickles':['Łaskotki','Stuknięcie w radosnego Ukojka zaczyna zabawę w berka.'],
   'find.follow':['Łowca baniek','Łapanie baniek go rozweseliło.'],
@@ -401,7 +392,7 @@ const Hap={on:true,lab:null,
 const VER=2,FEEL_IDS=['calm','glad','startled','sad','cross'];
 let S=Calmwell.load('lull',{});
 if(S.v!==VER)S={v:VER,seed:(Math.random()*2**31)|0,feel:'calm',fi:0,last:Date.now()};
-if(!FEEL_IDS.includes(S.feel)){S.feel='calm';S.fi=0;}S.seed??=(Math.random()*2**31)|0;S.energy??=1;S.pat??=0;S.worn??=false;S.found??={};S.met??=false;S.tut??=S.met?5:0;if(S.tut===4)S.tut=5;S.gift??=null;S.nudge??=null;
+if(!FEEL_IDS.includes(S.feel)){S.feel='calm';S.fi=0;}S.seed??=(Math.random()*2**31)|0;S.energy??=1;S.pat??=0;S.worn??=false;S.found??={};S.met??=false;S.tut??=S.met?5:0;if(S.tut===4)S.tut=5;S.gift??=null;
 let saving=true;                                 // off while a debug jump in time reloads the page
 const save=()=>{if(!saving)return;S.last=Date.now();Calmwell.save('lull',S);};
 Calmwell.menu($('#cog'),{app:'lull',hap:Hap});
@@ -509,7 +500,7 @@ const openBook=Calmwell.panel(bookB,bookEl,v=>{if(v){fillBook();card.classList.r
 card.onclick=()=>{card.classList.remove('on');openBook(true);};
 tx.on(()=>{if(!bookEl.hidden)fillBook();});
 
-/* ---------- coming back: a gift on the water, and the home screen nudge ---------- */
+/* ---------- coming back: a gift on the water ---------- */
 const GIFT_AFTER=3*3600,LONG_AWAY=3600;         // seconds away
 const giftPos=t=>({x:W*.72,y:yh+(H-yh)*.14+Math.sin(t*1.3)*2});
 let opened=null;                                // the drawing opened in this visit: it stays until you leave
@@ -550,15 +541,7 @@ function openGift(){
   },at*1000)),900);
   if(!lying(bodyNow)){setFeel('glad',.8,'gift');mode={k:'come',x:g.x,y:g.y-P.r*2,until:t+4};}
   emit({type:'gift'});
-  if(S.nudge==null)setTimeout(()=>{if(bookEl.hidden)askEl.hidden=false;},6000);
 }
-const askEl=$('#ask'),nudgeB=$('#nudgeB');
-const setNudge=v=>{S.nudge=v;askEl.hidden=true;paintNudge();save();};
-$('#askYes').onclick=()=>setNudge(true);$('#askNo').onclick=()=>setNudge(false);
-Calmwell.outside(askEl,()=>setNudge(false));
-const paintNudge=()=>{nudgeB.hidden=S.nudge==null;nudgeB.setAttribute('aria-pressed',String(!!S.nudge));};
-nudgeB.onclick=()=>setNudge(!S.nudge);
-paintNudge();
 const motes=[];
 function drawGift(t,fade){
   for(let k=motes.length-1;k>=0;k--){const m=motes[k],age=t-m.t0;if(age>6){motes.splice(k,1);continue;}
@@ -1180,7 +1163,6 @@ lull.find(id) / lull.finds() / lull.clearFinds()   unlock one, list them, clear 
 lull.away(hours)                          leave and come back that many hours later (reloads)
 lull.gift('draw'|'tune'?, n?)             a gift on the water now (random without arguments)
 lull.firstVisit()                         start over from the first visit (reloads)
-lull.nudge(true|false|null)               the home screen choice (null: not asked yet)
 lull.state()                              what it is now`);},
   feel(k,i=.8){if(!FEEL[k])return FEELS;setFeel(k,i,'debug');return this.state();},
   event(k){roomEvent(k);},
@@ -1195,8 +1177,7 @@ lull.state()                              what it is now`);},
   away(h){save();saving=false;S.last-=h*3600e3;Calmwell.save('lull',S);location.reload();},
   gift(kind,i){S.gift={t:Date.now(),...(kind?{kind,i:i|0}:newGift())};save();return S.gift;},
   firstVisit(){saving=false;Calmwell.save('lull',{...S,met:false,last:Date.now()});location.reload();},
-  nudge(v=true){S.nudge=v;paintNudge();save();return v;},
-  state(){return{x:Math.round(P.x),y:Math.round(P.y),met:S.met,gift:!!S.gift,nudge:S.nudge,feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
+  state(){return{x:Math.round(P.x),y:Math.round(P.y),met:S.met,gift:!!S.gift,feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
 };
 console.info('Lull: lull.help() lists the debug commands.');
 resize();addEventListener('resize',resize);

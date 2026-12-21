@@ -13,7 +13,7 @@ A toy with a slow tamagotchi loop: you play, it gets tired, you leave it alone, 
 - **Read it, then react.** Its body says how it feels. What you do next changes how it feels.
 - **Something to do, then nothing to do.** A tired creature is the "watching paint dry" part.
 - **Nothing is lost.** It cannot die, shrink or be spoiled, and absence is never punished.
-- **No numbers.** No bars or streaks. No reminders unless you ask for one.
+- **No numbers.** No bars or streaks. No reminders beyond a soft glow on the home screen when a gift waits.
 
 ## The scene and the creature
 
@@ -126,7 +126,7 @@ It rests: after a long absence it comes back with full energy and patience, calm
 
 ## Home screen nudge
 
-Off unless you turn it on. After the first gift the game asks once; the choice can be changed later. When a gift would be waiting, the Lull card on the Calmwell home screen glows softly and says it has something for you. No browser notifications.
+Always on, since it is subtle. When a gift would be waiting, the Lull card on the Calmwell home screen glows softly and says it has something for you. No browser notifications.
 
 ## The first visit
 
@@ -160,7 +160,7 @@ Animation and sound carry the game, so they get as much work as the mechanics.
 ## Saves and devices
 
 - Tablet first, nice on a phone. Pointer Events. Pause and silence when the page is hidden.
-- Local storage only, under `calmwell:lull`: last visit, energy, patience, feeling, discoveries, an unopened gift and the nudge choice. Reset progress starts over.
+- Local storage only, under `calmwell:lull`: last visit, energy, patience, feeling, discoveries, the first-visit lessons and an unopened gift. Reset progress starts over.
 
 ## Prototype plan
 
