@@ -90,7 +90,7 @@ const tr=Calmwell.i18n({en:{
 },pl:{
   view:'Miejsce',viewTitle:'Wybierz, gdzie płonie ogień','p.stone':'Kamień','p.arch':'Łuk','p.shore':'Brzeg','p.rain':'Deszcz','p.woods':'Las',
   burn:'Spal',burnTitle:'Spal myśl','b.step':'Krok {n} z 3','b.q1':'Jaka myśl nie daje ci spokoju?','b.q2':'Spójrz na nią na chłodno. Jakie są fakty?','b.q3':'Czy rozpoznajesz tu którąś z tych pułapek?',
-  'b.h1':'Zapisz ją tak, jak ci przychodzi do głowy.','b.h2':'Co faktycznie się stało, a co jest tylko twoją interpretacją?','b.next':'Dalej','b.skip':'Pomiń','b.back':'Wstecz','b.make':'Zamień w list','b.cancel':'Zamknij',
+  'b.h1':'Zapisz ją tak, jak ci przychodzi do głowy.','b.h2':'Co faktycznie się stało, a co jest tylko twoją interpretacją?','b.next':'Dalej','b.skip':'Pomiń','b.back':'Wstecz','b.make':'Złóż list','b.cancel':'Zamknij',
   'b.drop':'Wrzuć list do ognia.','b.kind':['Zabierz ze sobą tę łagodniejszą myśl.','Co powiesz przyjacielowi, który tak myśli?','Niech będzie mniejsza, niż się wydawała.'],
   'trap.0.n':'Wszystko albo nic','trap.0.d':'Czerń i biel: ideał albo porażka, nic pomiędzy.','trap.1.n':'Nadmierne uogólnianie','trap.1.d':'Jedno zdarzenie staje się „zawsze” albo „nigdy”.','trap.2.n':'Filtr negatywny','trap.2.d':'Jeden zły szczegół przesłania całą resztę.','trap.3.n':'Pomniejszanie dobrego','trap.3.d':'Dobre rzeczy „się nie liczą”.','trap.4.n':'Czytanie w myślach','trap.4.d':'Zakładasz, że wiesz, co inni o tobie myślą.','trap.5.n':'Wróżenie','trap.5.d':'Przewidujesz, że skończy się źle.','trap.6.n':'Katastrofizowanie','trap.6.d':'Spodziewasz się najgorszego i wyolbrzymiasz.','trap.7.n':'Rozumowanie z emocji','trap.7.d':'„Czuję to, więc to prawda.”','trap.8.n':'Branie winy na siebie','trap.8.d':'Obwiniasz się za to, co nie zależało tylko od ciebie.','trap.9.n':'Zasady „powinno się”','trap.9.d':'Sztywne reguły tego, jak ty i inni macie postępować.','trap.10.n':'Przyklejanie etykiet','trap.10.d':'Zamiast „to był błąd” myślisz „jestem do niczego”.',
 }});
@@ -1086,7 +1086,8 @@ let small=1;const K1=k=>KIND[k].s*small;
 const ORDER=[3,1,0,2,4];                       // left to right on the slab
 const things=KIND.map((k,i)=>({k:i,x:0,y:0,z:.5,vx:0,vy:0,r:0,vr:0,state:'rest',burn:0,lit:0,heat:0,a:1,wait:0,sung:false}));
 function homes(){small=clamp(R.vw/2.6,.8,1);const span=Math.min(R.vw*(store.view>1?.325:.35),1.12)/1.12;
-  things.forEach((t,k)=>{const a=place().at[k]||(k===2&&hasThought()?[.62,.55,.14]:0);t.off=!a;
+  things.forEach((t,k)=>{const a=k===2?(hasThought()?place().at[2]||[.62,.55,.14]:0):place().at[k];   // the letter exists only once you have written a thought
+   t.off=!a;
     if(!a){if(t.state==='rest'||t.state==='gone'){Object.assign(t,{state:'gone',wait:1e9,a:0,lit:0,burn:0});}return;}
     t.hx=a[0]*span;t.hz=a[1];t.hy=K1(k)*place().hy[k];t.hr=a[2]+(k===3?place().hr:0);t.bob=a[3]||0;
     if(t.state==='gone'&&t.wait>1e8){t.state='rest';t.a=0;t.wait=0;}

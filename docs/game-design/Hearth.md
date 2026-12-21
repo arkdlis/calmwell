@@ -121,7 +121,7 @@ A **Burn** button in the bar opens a short form, adapted from the thought-diffus
 2. **The facts:** what happened, and what is only your reading of it (skippable).
 3. **The traps:** eleven thinking traps (all or nothing, overgeneralising, mental filter, discounting the good, mind reading, fortune telling, catastrophising, emotional reasoning, personalising, should statements, labelling), each with a one-line description; tick any that fit (skippable). Then "Make the letter".
 
-The letter is the existing letter, now yours: it appears (in Arch too, which otherwise has none) and a line says to drop it in the fire. When it catches, your words hang over the fire and dissolve as it burns, with the traps you named beneath them; as it finishes, one kind line appears (a prompt only, nothing to write). Burnt, the letter is gone, and in Arch it does not return. English and Polish.
+The letter is the existing letter, now only yours: it is not in any place until the form is done, then it appears (in Arch too) and a line says to drop it in the fire. When it catches, your words hang over the fire and dissolve as it burns, with the traps you named beneath them; as it finishes, one kind line appears (a prompt only, nothing to write). Burnt, the letter is gone until you write another thought. English and Polish.
 
 Nothing is saved: the text lives only in the page, and a burnt letter is gone.
 
