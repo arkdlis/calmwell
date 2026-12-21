@@ -1,6 +1,6 @@
 # Lull
 
-**Status: redesign, being built step by step (see Prototype plan); steps 1 to 5 are in, and from step 6 the random gifts. Steps 7 to 10 (book pages, bond, wishes, warmth and the water garden) are being built.** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do, and this design replaced it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
+**Status: redesign, being built step by step (see Prototype plan); steps 1 to 5 are in, and from step 6 the random gifts. Steps 7 to 10 are in: book pages, the bond, wishes, warmth and the water garden with its night plants. Not built yet: more expression and entries from step 6.** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do, and this design replaced it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
 
 **Kind: Experience.** *A small light with big feelings. Play with it, read how it feels, and let it rest.*
 

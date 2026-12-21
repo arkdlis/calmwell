@@ -29,7 +29,7 @@ Featured games first, in launcher order, then the rest.
 | Neumes | Music | Work out how each instrument of an unknown music writes its part (chimes, flute, pipes, drum, wood, gong) from examples, then combine the scripts in knots (prototype). |
 | Chains | Puzzles | Drag across touching orbs of one colour to clear them. |
 | Threads | Puzzles | Connect pairs of lights and cover every square. |
-| Lull | Experience | A small light creature to play with: tap, drag and hold, and it answers by how it feels; it tires, rests, sleeps at night and leaves gifts (prototype). |
+| Lull | Experience | A small light creature to play with: tap, drag and hold, and it answers by how it feels; it tires, rests, sleeps at night, makes wishes, and grows a water garden with you over days (prototype). |
 | Origami | Puzzles | Fold a two-sided sheet of paper until its outline fills a dashed shape (prototype). |
 | Breakout | Puzzles | An endless, unhurried brick breaker. |
 | Shoal | Experience | Sail a small boat between endless islets at dusk, over a mirror sea (prototype). |
@@ -174,7 +174,7 @@ Breath is a practice rather than a game and has its own layout, using only `calm
 
 `Calmwell.load(id, defaults)` and `Calmwell.save(id, data)`, stored under `calmwell:<id>`. Keep records light. The menu's Reset progress clears only `calmwell:<id>`, so a game with more keys passes its own `reset` to `Calmwell.menu`.
 
-Lull is the exception that keeps a creature between visits (its energy, feeling and discoveries). A game may save nothing at all: it leaves `app` out of `Calmwell.menu`, so there is no Reset progress, and shows no stats on its intro.
+Lull is the exception that keeps a creature between visits (its energy, feeling, discoveries, bond and garden). A game may save nothing at all: it leaves `app` out of `Calmwell.menu`, so there is no Reset progress, and shows no stats on its intro.
 
 ## Changing these conventions
 

@@ -741,7 +741,7 @@ function push(){                                // pushed while it rests: a groa
   onPush(S.pat);
 }
 function onPush(){}
-const patTop=()=>bondStep()>=3?5:4;             // it trusts you: one more step before it turns cross
+const patTop=()=>4+(bondStep()>=3?1:0)+(isNight()&&bloomed('moon')?1:0);   // it trusts you, or sleeps by a moonbloom: more steps before it turns cross
 function wake(){wokeUntil=Date.now()+30*60e3;push();emit({type:'wake'});}   // woken at night; left alone, it drops off again
 function bodyMoment(from,to){
   const t=now(),p=pan(P.x);
@@ -754,7 +754,10 @@ function bodyMoment(from,to){
     else Snd.mumble(p);
   }
 }
-const padX=()=>{const i=napSpot();return i!=null&&Math.abs(spotAt(i).x-P.x)<W*.45?spotAt(i).x:P.x;};   // it lies down on a lily pad nearby
+const padX=()=>{                                 // it lies down on a lily pad nearby, or at night by a moonbloom
+  const m=S.garden.findIndex(g=>g&&g.k==='moon'&&g.st>=3);
+  if(isNight()&&m>=0)return clamp(spotAt(m).x+(spotAt(m).x<W/2?1:-1)*P.r*1.4,P.r*2,W-P.r*2);
+  const i=napSpot();return i!=null&&Math.abs(spotAt(i).x-P.x)<W*.45?spotAt(i).x:P.x;};
 function onTired(){emit({type:'tired'});}
 let wasNight=null;
 function bodyTick(t,dt,sp){
@@ -1095,7 +1098,48 @@ function plantTap(i,x,y){                       // a tap on a plant: it answers,
   if(!lying(bodyNow)&&S.feel!=='cross')mode={k:'look',x:p.x,y:p.y-30,until:now()+1.6};
   else{oneEyeT=now()+2;seen={x:p.x,y:p.y,until:now()+2};}
 }
-let plantTapMore=()=>{};                         // page 3 plants
+const BELL_NOTES=[3,4,6,7,9,10];               // in HI: a note for each spot
+let rings=[];
+const plantTapMore=(i,g,p)=>{
+  if(g.k==='bell'){                              // it rings; the creature hums it back, and a cross mood eases
+    G[i].sw=1.5;const n=HI[BELL_NOTES[i]+(g.c%2)];
+    if(Snd.ac){const t=Snd.at();Snd.tone(n,t,.04,3.2,[[1,1],[2.76,.25],[5.4,.08]],pan(p.x));}
+    emit({type:'bell'});
+    const awake=!lying(bodyNow);
+    if(S.feel==='cross')S.fi*=.7;
+    const t=now();rings=rings.filter(r=>t-r<5);rings.push(t);
+    if(awake&&S.feel!=='cross')setTimeout(()=>{Snd.tone(n/2,Snd.ac?Snd.at():0,.025,1.6,[[1,1],[2,.15]],pan(P.x));pulseV=Math.max(pulseV,.3);},550);
+    if(awake&&rings.length>=3&&S.feel!=='cross'){rings=[];setTimeout(()=>{Snd.voice('glad',pan(P.x),true);emit({type:'belltune'});},1300);}
+  }else if(g.k==='moon'){                        // at night it scatters glowing spores
+    if(nightK>.5&&g.st>=3){const c=COLOURS.moon[g.c],h=plantH(g)*p.s;for(let k=0;k<12;k++)sparks.push({x:p.x,y:p.y-h,vx:rand(-50,50),vy:rand(-70,-20),t0:now(),life:rand(1.5,2.6),s:rand(.5,1),c});Snd.star(pan(p.x));}
+    else{G[i].sw=1;Snd.tone(HI[2],Snd.ac?Snd.at():0,.02,1.2,[[1,1]],pan(p.x));}
+  }
+};
+hasBell=()=>S.garden.some(g=>g&&g.k==='bell'&&g.st>=2);
+/* fireflies: from page 3, at night, over the water; drawn to a warm hand; a creature awake at night chases them */
+const flies=Array.from({length:7},(_,k)=>({x:0,y:0,ph:k*1.7,on:false,t0:0}));
+let mooned=false,moonSleepT=0,moonSlept=false;
+function fliesTick(t,dt){
+  const night=S.page>=3&&isNight();
+  for(const f of flies){
+    if(!night){f.on=false;continue;}
+    if(!f.on){if(Math.random()<dt*.3){f.on=true;f.t0=t;f.x=rand(.05,.95)*W;f.y=yh-rand(10,H*.25);}continue;}
+    const tx=hold.on?hold.x+Math.cos(t*1.3+f.ph)*50:f.x+Math.sin(t*.5+f.ph)*30,ty=hold.on?hold.y+Math.sin(t*1.7+f.ph)*35:f.y+Math.cos(t*.4+f.ph*1.3)*12;
+    f.x=lerp(f.x,tx,ease(dt,hold.on?1.2:.3));f.y=lerp(f.y,clamp(ty,top,yh-6),ease(dt,hold.on?1.2:.3));
+    if(!lying(bodyNow)&&(S.feel==='calm'||S.feel==='glad')&&Math.hypot(f.x-P.x,f.y-P.y)<P.r*1.1){   // caught: it glows, and the firefly goes on its way
+      f.on=false;burst(f.x,f.y,6,80,.8,[220,255,150]);Snd.pip(9,pan(P.x));pulseV=Math.min(1,pulseV+.4);emit({type:'firefly'});
+    }
+  }
+  const mi=S.garden.findIndex(g=>g&&g.k==='moon'&&g.st>=3);
+  if(mi>=0&&nightK>.8&&!mooned){mooned=true;emit({type:'moonbloom'});}
+  if(mi>=0&&isNight()&&bodyNow==='asleep'&&Math.abs(P.x-spotAt(mi).x)<W*.15){moonSleepT+=dt;if(moonSleepT>5&&!moonSlept){moonSlept=true;emit({type:'moonsleep'});}}
+}
+const nearFly=()=>{let b=null,bd=1e9;for(const f of flies)if(f.on){const d=Math.hypot(f.x-P.x,f.y-P.y);if(d<bd){bd=d;b=f;}}return b;};
+function drawFlies(t,fade){
+  for(const f of flies){if(!f.on)continue;const a=fade*Math.min(1,(t-f.t0))*(.5+.5*Math.sin(t*3+f.ph*2));
+    fctx.globalAlpha=a*.3;fctx.fillStyle='rgb(220,255,150)';fctx.beginPath();fctx.arc(f.x,f.y,6,0,TAU);fctx.fill();
+    star(f.x,f.y,2.5,a,[230,255,170]);star(f.x,2*yh-f.y,2,a*.3,[230,255,170]);}
+}
 function startTend(p,i){                         // a hold on a plant: warmth for it
   hold.plant=i;tend=0;
   if(S.warmth<=0&&S.garden[i].st<3)hint('g.noWarmth',300);
@@ -1110,7 +1154,12 @@ function reedSpot(){let best=null;S.garden.forEach((g,i)=>{if(g&&g.k==='reeds'&&
 function lotusSpot(){return S.garden.findIndex(g=>g&&g.k==='lotus'&&g.st>=3);}
 const hidden=()=>{const i=reedSpot();return i!=null&&S.feel==='startled'&&Math.abs(P.x-spotAt(i).x)<P.r*.8;};
 const jumpy=()=>TEMPER.jumpy*(bloomed('lotus')?.85:1);   // a lotus in bloom: it startles less
-onPage=n=>{if(n===2&&!S.gift){S.gift={t:Date.now(),kind:'seed',k:'lily'};save();}};
+onPage=n=>{                                     // a new page brings a seed
+  if(S.gift)return;
+  if(n===2)S.gift={t:Date.now(),kind:'seed',k:'lily'};
+  else if(n===3&&freeSpot('bell')>=0)S.gift={t:Date.now(),kind:'seed',k:Math.random()<.5?'bell':'moon'};
+  save();
+};
 function gardenTick(t,dt){
   const upset=S.feel==='cross'||S.feel==='startled'||S.feel==='sad';
   S.garden.forEach((g,i)=>{if(!g)return;const q=G[i];
@@ -1191,7 +1240,31 @@ const PLANT_DRAW={
         fctx.fillStyle=css(head);fctx.beginPath();fctx.ellipse(0,0,2.6,8,0,0,TAU);fctx.fill();fctx.restore();glowOn(NIGHT_C[0],nk);}
     }
   },
-  bell(){},moon(){},                            // page 3
+  bell(g,q,t,nk){                               // a bent stem with bells hanging from it
+    const h=[10,30,56,70][g.st],col=mixc([150,164,112],NIGHT_C[0],nk),c=mixc(COLOURS.bell[g.c],NIGHT_C[1],nk*.6),sway=Math.sin(t*.6)*2+q.sw*Math.sin(t*9)*5;
+    glowOn(NIGHT_C[0],nk);fctx.strokeStyle=css(col,.9);fctx.lineWidth=1.6;fctx.lineCap='round';
+    fctx.fillStyle=css(mixc(LEAF,[20,60,70],nk),.85);fctx.beginPath();fctx.ellipse(0,0,9,3,0,0,TAU);fctx.fill();
+    fctx.beginPath();fctx.moveTo(0,0);fctx.quadraticCurveTo(-2,-h*.7,sway+8,-h);fctx.quadraticCurveTo(sway+16,-h-4,sway+20,-h+6);fctx.stroke();
+    const n=g.st>=3?3:g.st>=2?1:0;glowOn(NIGHT_C[1],nk);fctx.fillStyle=css(c);
+    for(let k=0;k<n;k++){const bx=sway+20-k*8,by=-h+8+k*5+Math.sin(t*2+k)*q.sw*2,ring=q.sw*Math.sin(t*14+k)*.3;
+      fctx.save();fctx.translate(bx,by);fctx.rotate(ring);fctx.beginPath();fctx.moveTo(-4,7);fctx.quadraticCurveTo(-4,-1,0,-1);fctx.quadraticCurveTo(4,-1,4,7);fctx.closePath();fctx.fill();
+      fctx.beginPath();fctx.arc(0,8,1.2,0,TAU);fctx.fill();fctx.restore();}
+  },
+  moon(g,q,t,nk){                               // closed by day; at night it opens wide and glows
+    const h=[6,18,34,42][g.st],c=mixc(COLOURS.moon[g.c],[255,255,255],.2),open=g.st>=3?nk*q.open:0;
+    glowOn(NIGHT_C[0],nk);fctx.fillStyle=css(mixc(LEAF,[20,60,70],nk),.85);fctx.strokeStyle=css(mixc([200,214,170],NIGHT_C[0],nk),.9);fctx.lineWidth=1.2;
+    for(const s of [-1,1]){fctx.beginPath();fctx.ellipse(s*7,0,8,3,s*.2,0,TAU);fctx.fill();fctx.stroke();}
+    if(g.st===0)return;
+    fctx.beginPath();fctx.moveTo(0,0);fctx.quadraticCurveTo(-3,-h*.5,0,-h);fctx.stroke();
+    if(g.st<2)return;
+    fctx.save();fctx.translate(0,-h);
+    if(open>.05){const gr=fctx.createRadialGradient(0,0,0,0,0,34);gr.addColorStop(0,css(c,.45*open));gr.addColorStop(1,css(c,0));
+      fctx.shadowBlur=0;fctx.fillStyle=gr;fctx.beginPath();fctx.arc(0,0,34,0,TAU);fctx.fill();}
+    glowOn(c,nk);fctx.fillStyle=css(c,.95);
+    const n=6;for(let k=0;k<n;k++){const a=-PI/2+(k-(n-1)/2)*(.12+.5*open);fctx.save();fctx.rotate(a+PI/2);fctx.beginPath();
+      fctx.moveTo(0,0);fctx.quadraticCurveTo(-3.5,-6,0,-11-3*open);fctx.quadraticCurveTo(3.5,-6,0,0);fctx.fill();fctx.restore();}
+    fctx.restore();
+  },
 };
 function drawWarmth(t,fade){                    // the lights circling it, and the ones on their way
   const n=S.warmth,lie=lying(bodyNow);
@@ -1253,7 +1326,7 @@ function update(t,dt){
     Snd.holdGrow(hold.g);
   }else hold.a*=Math.exp(-dt*2.2);
   if(began){
-    feelings(t,dt);bodyTick(t,dt,sp);wishTick(t,dt);gardenTick(t,dt);
+    feelings(t,dt);bodyTick(t,dt,sp);wishTick(t,dt);gardenTick(t,dt);fliesTick(t,dt);
     if(t>=nextEvent&&nextEvent){if(lying(bodyNow))nextEvent=t+60;else roomEvent();}
   }
   const f=S.feel,F=FEEL[f],b=bodyNow,lie=lying(b);
@@ -1350,6 +1423,8 @@ function update(t,dt){
     tx=P.x;ty=P.y;k=1.5;look=near;turnTo=.35;
   }else if(near||drag){                         // sad: it only watches
     tx=lerp(h.x,P.x,.8);ty=yh-r*1.4;k=1;look=near||drag;
+  }else if(eats&&nearFly()){                    // awake at night, it chases the fireflies
+    const fl2=nearFly();tx=fl2.x;ty=fl2.y;k=f==='glad'?4.5:3;look=fl2;fl=Math.max(fl,10);
   }else if(sparkO.on&&eats){
     tx=sparkO.x;ty=sparkO.y;k=f==='glad'?4.5:2.6;look=sparkO;fl=Math.max(fl,10);
   }else if(mode.k==='look'&&t<mode.until){
@@ -1462,6 +1537,7 @@ function drawFx(t){
     else star(s.x,s.y,s.s*6*k,k*fade,s.c);}
   nightK=lerp(nightK,isNight()?1:0,.03);
   drawGarden(t,fade,false);
+  drawFlies(t,fade);
   drawGift(t,fade);
   if(sparkO.on){const a=.7+.3*Math.sin(t*7+sparkO.ph);star(sparkO.x,sparkO.y,7,a*fade,GLOW);star(sparkO.x,2*yh-sparkO.y,5,a*.3*fade,GLOW);}
   fctx.globalAlpha=fade;
@@ -1547,7 +1623,7 @@ function frame(){
 function start(first){
   began=true;intro.classList.add('gone');if(!first)hud.classList.add('on');
   fadeFrom=0;fadeTo=1;fadeT0=now();nextDrop=now()+3;lastTouch=now();nextEvent=now()+rand(50,110);
-  bodyNow=bodyOf();lieX=started?P.x:home().x;if(S.met&&lying(bodyNow)&&napSpot()!=null)lieX=spotAt(napSpot()).x;touchAt=home();showBook();
+  bodyNow=bodyOf();lieX=started?P.x:home().x;if(S.met&&lying(bodyNow))lieX=padX();touchAt=home();showBook();
   newDay();giftWait();emit({type:'check'});
   if(!first&&S.tut>=5&&bondStep()>=1&&bodyNow==='lively'&&!S.gift)setTimeout(()=>{   // it greets you
     if(mode.k!=='idle'||lying(bodyNow))return;mode={k:'come',x:W/2,y:H*.95,until:now()+3.5};Snd.curious(pan(P.x));},1400);
@@ -1586,6 +1662,7 @@ lull.grant()                              grant the wish
 lull.warmth(0..6)                         set its warmth
 lull.plant('lily'|'lotus'|'reeds'|'bell'|'moon'?, spot?)   plant now (a seed from a gift without a spot)
 lull.grow(spot, stages=1) / lull.garden() / lull.clearGarden()   grow a plant, list them, clear the water
+lull.ring(spot)                           tap the plant at that spot
 lull.firstVisit()                         start over from the first visit (reloads)
 lull.state()                              what it is now`);},
   feel(k,i=.8){if(!FEEL[k])return FEELS;setFeel(k,i,'debug');return this.state();},
@@ -1614,6 +1691,7 @@ lull.state()                              what it is now`);},
   grow(i,n=1){const g=S.garden[i];if(!g)return this.garden();for(let k=0;k<n;k++)grows(i);return this.garden();},
   garden(){return SPOTS.map((_,i)=>{const g=S.garden[i];return `${i}: ${g?`${g.k} stage ${g.st} colour ${g.c}`:'-'}`;}).join('\n');},
   clearGarden(){S.garden=[];save();},
+  ring(i){if(S.garden[i])plantTap(i,0,0);return this.garden();},
   firstVisit(){saving=false;Calmwell.save('lull',{...S,met:false,last:Date.now()});location.reload();},
   state(){return{x:Math.round(P.x),y:Math.round(P.y),met:S.met,gift:!!S.gift,feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,page:S.page,bond:S.bond,bondStep:bondStep(),bondToday:S.bday.n,days:S.days,wish:wish?.id,warmth:S.warmth,plants:S.garden.filter(Boolean).length,wishN:+wishN.toFixed(1),wishesToday:S.wday.n,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
 };
