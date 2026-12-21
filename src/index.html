@@ -217,7 +217,7 @@ const GLYPH={
 };
 let tiles=[];
 /* Lull's nudge: a gift waits, or would after three hours away */
-const lullNudge=(()=>{const L=Calmwell.load('lull',{});return L.v>=2&&L.met&&(!!L.gift||Date.now()-(L.last||Date.now())>=3*3600e3);})();
+const lullNudge=(()=>{const L=Calmwell.load('lull',{});return L.v>=2&&L.met&&(!!L.gift||Date.now()-(L.last||Date.now())>=(L.giftWait||3)*3600e3);})();
 function buildRow(c,step){
   row.innerHTML=CATS[c].g.map((id,k)=>{const g=GAMES[gi(id)];
     return `<button class="tile${id==='lull'&&lullNudge?' nudge':''}" style="--d:${k*step}ms" data-k="${k}" aria-label="${gname(g)}" aria-current="false"><svg viewBox="0 0 24 24">${GLYPH[g.m]}</svg></button>`}).join('');

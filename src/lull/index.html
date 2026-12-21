@@ -16,10 +16,17 @@
    the book of discoveries as a sheet, and a small card under the bar when something new is found. */
 #bookB[hidden]{display:none}
 #book{touch-action:pan-y}
+#bond{margin:0 0 6px;font-size:14px;color:var(--ink)}
+#pageNav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 10px}
+#pageNav button{all:unset;cursor:pointer;padding:6px 12px;color:var(--ink);font-size:16px}
+#pageNav button:disabled{opacity:.2;cursor:default}
+#pageNav h3{margin:0;font-weight:400;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--rule)}
+#finds ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 #finds li{display:flex;flex-direction:column;gap:2px}
 #finds li.locked{color:var(--rule)}
 #finds li.locked b{color:var(--rule)}
-#finds li span{font-size:12px}
+#finds li span,#finds p{font-size:12px}
+#finds p{margin:0;color:var(--rule)}
 #card{all:unset;position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-6px);display:flex;flex-direction:column;align-items:center;gap:4px;
   padding:10px 20px;background:var(--panel);border:1px solid var(--edge);opacity:0;pointer-events:none;transition:opacity .8s,transform .8s;z-index:2;cursor:pointer;text-align:center;font-family:var(--font)}
 #card.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
@@ -40,7 +47,9 @@
 <button id="card" type="button"><small data-t="newFind"></small><b></b></button>
 <section id="book" class="panel" hidden role="dialog" tabindex="-1">
   <h2 data-t="bookTitle"></h2>
-  <ul id="finds"></ul>
+  <p id="bond"></p>
+  <nav id="pageNav"><button id="pgPrev" type="button" aria-label="‹">‹</button><h3></h3><button id="pgNext" type="button" aria-label="›">›</button></nav>
+  <div id="finds"></div>
   <button class="close" data-t="close"></button>
 </section>
 <main id="intro">
@@ -92,6 +101,28 @@ const tx=Calmwell.i18n({en:{
   'find.shh':['Shh','Rocked back to sleep.'],
   'find.stars':['Star counter','Five stars lit in one night.'],
   'find.gift':['For me?','A gift was waiting on the water.'],
+  'find.wish':['A wish come true','You gave it what it wished for.'],
+  'find.wishes3':['Three wishes','Three wishes granted in one day.'],
+  'find.seed':['Something green','A seed was planted on the water.'],
+  'find.bloom':['First bloom','A plant flowered.'],
+  'find.nap':['Lily nap','It napped on a lily pad.'],
+  'find.hide':['Hide and seek','Frightened, it hid in the reeds.'],
+  'find.mornings3':['Three mornings','Visits on three different days.'],
+  'find.likes':['It likes you','The bond grew: it likes you.'],
+  'find.bells':['Bell ringer','A water bell rang.'],
+  'find.belltune':['A tune on the bells','It hummed along to the bells.'],
+  'find.moon':['Moonbloom','A moonbloom opened in the night.'],
+  'find.firefly':['Firefly catcher','It caught a firefly.'],
+  'find.moonsleep':['Under the moonbloom','It slept by a moonbloom.'],
+  'find.full':['A full garden','Every spot on the water grows something.'],
+  'find.week':['A week of mornings','Visits on seven different days.'],
+  'find.loves':['It loves you','The bond is as deep as it goes.'],
+  page:'Page',pages:['Hello','Getting closer','Night garden'],newPage:'New page',pageNext:'Opens when the page before is full.',
+  'p.2':'A new page in the book. It opens up to you: it can feel lonely now, and it will wish for things.',
+  'p.3':'A new page in the book: night in the garden. Fireflies come out after dark, and new seeds may come.',
+  bondT:'Bond',bonds:['It is shy of you.','It is curious about you.','It likes you.','It trusts you.','It loves you.'],
+  't.book':'What you find goes in the book, top right. A full page opens something new.',
+  't.later':"It rests while you're away, and may have something for you when you come back.",
 },pl:{
   how:'Stuknij, przeciągnij albo przytrzymaj palec, gdziekolwiek.',
   book:'Księga',bookTitle:'Odkrycia',newFind:'Nowe w księdze',
@@ -128,6 +159,28 @@ const tx=Calmwell.i18n({en:{
   'find.shh':['Ciii','Ukołysany z powrotem do snu.'],
   'find.stars':['Liczę gwiazdy','Pięć gwiazd zapalonych jednej nocy.'],
   'find.gift':['To dla mnie?','Na wodzie czekał prezent.'],
+  'find.wish':['Spełnione życzenie','Dostał to, czego sobie życzył.'],
+  'find.wishes3':['Trzy życzenia','Trzy spełnione życzenia jednego dnia.'],
+  'find.seed':['Coś zielonego','Na wodzie zasadzono nasionko.'],
+  'find.bloom':['Pierwszy kwiat','Roślina zakwitła.'],
+  'find.nap':['Drzemka na liściu','Zdrzemnął się na liściu lilii.'],
+  'find.hide':['Chowany','Przestraszony, schował się w trzcinach.'],
+  'find.mornings3':['Trzy poranki','Odwiedziny w trzy różne dni.'],
+  'find.likes':['Lubi cię','Więź urosła: lubi cię.'],
+  'find.bells':['Dzwonnik','Zadzwonił wodny dzwonek.'],
+  'find.belltune':['Melodia na dzwonkach','Zanucił do wtóru dzwonków.'],
+  'find.moon':['Kwiat księżyca','Nocą otworzył się kwiat księżyca.'],
+  'find.firefly':['Łowca świetlików','Złapał świetlika.'],
+  'find.moonsleep':['Pod kwiatem księżyca','Spał przy kwiecie księżyca.'],
+  'find.full':['Pełny ogród','Na każdym miejscu na wodzie coś rośnie.'],
+  'find.week':['Tydzień poranków','Odwiedziny w siedem różnych dni.'],
+  'find.loves':['Kocha cię','Więź nie może być już głębsza.'],
+  page:'Strona',pages:['Cześć','Coraz bliżej','Nocny ogród'],newPage:'Nowa strona',pageNext:'Otworzy się, gdy poprzednia strona się zapełni.',
+  'p.2':'Nowa strona w księdze. Ukojek otwiera się przed tobą: teraz może poczuć się samotny i będzie miał życzenia.',
+  'p.3':'Nowa strona w księdze: noc w ogrodzie. Po zmroku wylatują świetliki i mogą przyjść nowe nasiona.',
+  bondT:'Więź',bonds:['Jest przy tobie nieśmiały.','Jest ciebie ciekaw.','Lubi cię.','Ufa ci.','Kocha cię.'],
+  't.book':'To, co odkryjesz, trafia do księgi w prawym górnym rogu. Pełna strona otwiera coś nowego.',
+  't.later':'Kiedy cię nie ma, Ukojek odpoczywa, a po powrocie może mieć coś dla ciebie.',
 }});
 const cv=$('#gl'),fx=$('#fx'),fctx=fx.getContext('2d'),probe=$('#probe'),hud=$('#hud'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
@@ -399,7 +452,7 @@ const Hap={on:true,lab:null,
 const VER=2,FEEL_IDS=['calm','glad','startled','sad','cross'];
 let S=Calmwell.load('lull',{});
 if(S.v!==VER)S={v:VER,seed:(Math.random()*2**31)|0,feel:'calm',fi:0,last:Date.now()};
-if(!FEEL_IDS.includes(S.feel)){S.feel='calm';S.fi=0;}S.seed??=(Math.random()*2**31)|0;S.energy??=1;S.pat??=0;S.worn??=false;S.found??={};S.met??=false;S.tut??=S.met?5:0;if(S.tut===4)S.tut=5;S.gift??=null;
+if(!FEEL_IDS.includes(S.feel)){S.feel='calm';S.fi=0;}S.seed??=(Math.random()*2**31)|0;S.energy??=1;S.pat??=0;S.worn??=false;S.found??={};S.met??=false;S.tut??=S.met?5:0;if(S.tut===4)S.tut=5;S.gift??=null;S.page??=1;S.bond??=0;S.bday??={d:'',n:0};S.days??=0;S.day??='';
 let saving=true;                                 // off while a debug jump in time reloads the page
 const save=()=>{if(!saving)return;S.last=Date.now();Calmwell.save('lull',S);};
 Calmwell.menu($('#cog'),{app:'lull',hap:Hap});
@@ -456,7 +509,8 @@ const TUT_KEY=['t.touch','t.drag','t.tap','t.hold'];
 let tutLean=0;
 function tutTo(n,delay=0){
   S.tut=n;save();
-  setTimeout(()=>{if(S.tut!==n)return;if(n<4)say(tx(TUT_KEY[n]),{keep:true});else{say(tx('t.done'));setTimeout(()=>{S.tut=5;save();},9000);}},delay);
+  setTimeout(()=>{if(S.tut!==n)return;if(n<4)say(tx(TUT_KEY[n]),{keep:true});
+    else{say(tx('t.done'));setTimeout(()=>say(tx('t.book')),9000);setTimeout(()=>say(tx('t.later')),18000);setTimeout(()=>{S.tut=5;save();},26000);}},delay);
 }
 function tutorial(e){
   if(S.tut===1&&e.type==='feel'&&e.k==='glad')tutTo(2,900);
@@ -465,50 +519,128 @@ function tutorial(e){
 }
 const visit={sad:false};                        // what happened in this visit
 
-/* ---------- discoveries: a book of things that can happen ---------- */
-/* An entry: its id, the moment that unlocks it (a test on an event below), and 'find.<id>': [name, what happened] in the dictionary.
-   Events: feel {k, was, why}, tap {feel}, wake, tired, rocked, star {n}, gift. */
+/* ---------- discoveries: a book of things that can happen, in pages ---------- */
+/* An entry: its id, its page, the moment that unlocks it (a test on an event below), and 'find.<id>': [name, what happened] in the dictionary.
+   Only open pages can be filled; a full page opens the next. Events: feel {k, was, why}, tap {feel}, wake, tired, rocked, star {n}, gift,
+   check (on arrival and when a page opens: for entries that test a state, such as days visited). */
 const FINDS=[
-  {id:'morning', when:e=>e.type==='wake'},
-  {id:'tickles', when:e=>e.type==='tap'&&e.feel==='glad'},
-  {id:'follow',  when:e=>e.type==='feel'&&e.k==='glad'&&e.why==='bubbles'},
-  {id:'warm',    when:e=>e.type==='feel'&&e.k==='calm'&&e.was==='sad'&&e.why==='held'},
-  {id:'brave',   when:e=>e.type==='feel'&&e.k==='calm'&&e.was==='startled'&&e.why==='held'},
-  {id:'bright',  when:e=>e.type==='feel'&&e.k==='glad'&&visit.sad},
-  {id:'toomuch', when:e=>e.type==='feel'&&e.k==='cross'&&e.why!=='debug'},
-  {id:'makeup',  when:e=>e.type==='feel'&&e.was==='cross'&&e.k==='calm'&&e.why!=='debug'},
-  {id:'tuckered',when:e=>e.type==='tired'},
-  {id:'shh',     when:e=>e.type==='rocked'},
-  {id:'stars',   when:e=>e.type==='star'&&e.n>=5},
-  {id:'gift',    when:e=>e.type==='gift'},
+  {id:'morning', pg:1,when:e=>e.type==='wake'},
+  {id:'follow',  pg:1,when:e=>e.type==='feel'&&e.k==='glad'&&e.why==='bubbles'},
+  {id:'tickles', pg:1,when:e=>e.type==='tap'&&e.feel==='glad'},
+  {id:'brave',   pg:1,when:e=>e.type==='feel'&&e.k==='calm'&&e.was==='startled'&&e.why==='held'},
+  {id:'toomuch', pg:1,when:e=>e.type==='feel'&&e.k==='cross'&&e.why!=='debug'},
+  {id:'makeup',  pg:1,when:e=>e.type==='feel'&&e.was==='cross'&&e.k==='calm'&&e.why!=='debug'},
+  {id:'tuckered',pg:1,when:e=>e.type==='tired'},
+  {id:'gift',    pg:1,when:e=>e.type==='gift'},
+  {id:'warm',    pg:2,when:e=>e.type==='feel'&&e.k==='calm'&&e.was==='sad'&&e.why==='held'},
+  {id:'bright',  pg:2,when:e=>e.type==='feel'&&e.k==='glad'&&visit.sad},
+  {id:'wish',    pg:2,when:e=>e.type==='wish'},
+  {id:'wishes3', pg:2,when:e=>e.type==='wish'&&e.today>=3},
+  {id:'seed',    pg:2,when:e=>e.type==='plant'},
+  {id:'bloom',   pg:2,when:e=>e.type==='grow'&&e.stage>=3},
+  {id:'nap',     pg:2,when:e=>e.type==='nap'},
+  {id:'hide',    pg:2,when:e=>e.type==='hide'},
+  {id:'shh',     pg:2,when:e=>e.type==='rocked'},
+  {id:'stars',   pg:2,when:e=>e.type==='star'&&e.n>=5},
+  {id:'mornings3',pg:2,when:()=>S.days>=3},
+  {id:'likes',   pg:2,when:()=>bondStep()>=2},
+  {id:'bells',   pg:3,when:e=>e.type==='bell'},
+  {id:'belltune',pg:3,when:e=>e.type==='belltune'},
+  {id:'moon',    pg:3,when:e=>e.type==='moonbloom'},
+  {id:'firefly', pg:3,when:e=>e.type==='firefly'},
+  {id:'moonsleep',pg:3,when:e=>e.type==='moonsleep'},
+  {id:'full',    pg:3,when:()=>gardenFull()},
+  {id:'week',    pg:3,when:()=>S.days>=7},
+  {id:'loves',   pg:3,when:()=>bondStep()>=4},
 ];
-function emit(e){tutorial(e);for(const f of FINDS)if(!S.found[f.id]&&f.when(e))find(f.id);}
+const PAGES=3;
+let gardenFull=()=>false;                       // filled in by the garden
+/* kind moments: comforting it, making up, rocking it to sleep, a gift opened together */
+const KIND=e=>e.type==='feel'&&e.why==='held'&&(e.was==='sad'||e.was==='startled')||e.type==='feel'&&e.was==='cross'&&e.k==='calm'&&e.why!=='debug'||e.type==='rocked'||e.type==='gift';
+let onKind=()=>{};                              // warmth listens here
+function emit(e){
+  tutorial(e);
+  if(KIND(e)){addBond(1);onKind(e);}
+  for(const f of FINDS)if(f.pg<=S.page&&!S.found[f.id]&&f.when(e))find(f.id);
+  onEvent(e);
+}
+let onEvent=()=>{};                             // wishes listen here
 const bookB=$('#bookB'),bookEl=$('#book'),findsEl=$('#finds'),card=$('#card');
 let cardTimer=0;
+function showCard(small,big,ms=4500){
+  card.firstChild.textContent=small;card.lastChild.textContent=big;
+  card.classList.add('on');clearTimeout(cardTimer);cardTimer=setTimeout(()=>card.classList.remove('on'),ms);
+}
 function find(id){
   if(S.found[id])return;
   S.found[id]=Date.now();save();
   Snd.chime();
-  card.lastChild.textContent=tx.list('find.'+id)[0];
-  card.classList.add('on');clearTimeout(cardTimer);cardTimer=setTimeout(()=>card.classList.remove('on'),4500);
+  showCard(tx('newFind'),tx.list('find.'+id)[0]);
   showBook();
+  const pg=FINDS.find(f=>f.id===id).pg;
+  if(pg===S.page&&S.page<PAGES&&FINDS.every(f=>f.pg!==pg||S.found[f.id]))setTimeout(()=>openPage(pg+1),5200);
 }
+function openPage(n){                           // a full page opens the next, with what comes with it
+  if(S.page>=n)return;
+  S.page=n;save();
+  Snd.chime();setTimeout(()=>Snd.chime(),700);
+  if(!lying(bodyNow)){pulseV=1;burst(P.x,P.y,16,220,1.1,GLOW);mode={k:'loop',x:P.x,y:P.y-P.r*1.2,t0:now(),until:now()+.9,s:1};}
+  showCard(tx('newPage'),tx.list('pages')[n-1],6000);
+  say(tx('p.'+n));
+  onPage(n);
+  emit({type:'check'});
+}
+let onPage=()=>{};                              // the garden and wishes start here
 function showBook(){bookB.hidden=!Object.keys(S.found).length;}
+let bookPg=1;                                   // the page shown: the newest when the book opens
 function fillBook(){
   findsEl.textContent='';
-  for(const f of FINDS){
+  $('#bond').textContent=tx.list('bonds')[bondStep()];
+  const pg=bookPg,last=Math.min(PAGES,S.page+1);
+  $('#pageNav h3').textContent=`${tx('page')} ${pg} · ${tx.list('pages')[pg-1]}`;
+  $('#pgPrev').disabled=pg<=1;$('#pgNext').disabled=pg>=last;
+  if(pg>S.page){const p=document.createElement('p');p.textContent=tx('pageNext');findsEl.append(p);return;}
+  const ul=document.createElement('ul');findsEl.append(ul);
+  for(const f of FINDS.filter(f=>f.pg===pg)){
     const [name,line]=tx.list('find.'+f.id),got=!!S.found[f.id],li=document.createElement('li'),b=document.createElement('b');
     b.textContent=name;li.append(b);
     if(got){const s=document.createElement('span');s.textContent=line;li.append(s);}else li.className='locked';
-    findsEl.append(li);
+    ul.append(li);
   }
 }
-const openBook=Calmwell.panel(bookB,bookEl,v=>{if(v){fillBook();card.classList.remove('on');}});
+$('#pgPrev').onclick=()=>{bookPg=Math.max(1,bookPg-1);fillBook();};
+$('#pgNext').onclick=()=>{bookPg=Math.min(PAGES,S.page+1,bookPg+1);fillBook();};
+const openBook=Calmwell.panel(bookB,bookEl,v=>{if(v){bookPg=S.page;fillBook();card.classList.remove('on');}});
 card.onclick=()=>{card.classList.remove('on');openBook(true);};
 tx.on(()=>{if(!bookEl.hidden)fillBook();});
 
+/* ---------- the bond: how attached it is to you; it never falls, and grows only a little each day ---------- */
+const BOND_AT=[0,4,10,18,30],BOND_DAY=4;        // points for each step; points a day at most
+const dayStr=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const bondStep=()=>BOND_AT.filter(v=>S.bond>=v).length-1;
+function addBond(n){
+  const d=dayStr();if(S.bday.d!==d)S.bday={d,n:0};
+  n=Math.min(n,BOND_DAY-S.bday.n);if(n<=0)return;
+  const was=bondStep();S.bday.n+=n;S.bond+=n;save();
+  if(bondStep()>was)setTimeout(bondUp,1200);
+  emit({type:'check'});
+}
+function bondUp(){                              // a step up: it loops around you with a warm chime
+  const st=bondStep();
+  Snd.chime();
+  if(!lying(bodyNow)){pulseV=1;burst(P.x,P.y,12,200,1,GLOW);mode={k:'loop',x:P.x,y:P.y-P.r*1.2,t0:now(),until:now()+.9,s:-1};setTimeout(()=>Snd.voice('glad',pan(P.x),true),500);}
+  showCard(tx('bondT'),tx.list('bonds')[st],5500);
+}
+function newDay(){                              // the first visit of a day
+  const d=dayStr();if(S.day===d)return;
+  S.day=d;S.days++;save();
+  if(S.days>1)addBond(1);
+}
+
 /* ---------- coming back: a gift on the water ---------- */
-const GIFT_AFTER=3*3600,LONG_AWAY=3600;         // seconds away
+const LONG_AWAY=3600;                           // seconds away
+const giftAfter=()=>S.giftSoon?3600:bondStep()>=4?2*3600:3*3600;   // sooner after a granted wish, or when it loves you
+const giftWait=()=>{S.giftWait=giftAfter()/3600;};   // kept in the save for the home screen's nudge
 const GIFT_SIZE=1.8;
 const giftPos=t=>({x:W*.72,y:yh+(H-yh)*.14+Math.sin(t*1.3)*2});
 let opened=null;                                // the drawing opened in this visit: it stays until you leave
@@ -601,17 +733,18 @@ const lying=b=>b==='asleep'||b==='worn';
 function cost(e){if(lying(bodyNow))return;S.energy=Math.max(0,S.energy-e*(S.feel==='glad'?COST.gladMul:1));lastRest=now();}
 function push(){                                // pushed while it rests: a groan, a look away, a huff, then cross
   const t=now();lastPush=t;lastRest=t;
-  S.pat=Math.min(4,S.pat+1);
+  const top=patTop();S.pat=Math.min(top,S.pat+1);
   hint(bodyNow==='asleep'?'h.sleep':'h.worn',60);
   const p=pan(P.x);
   if(S.pat===1)Snd.mumble(p);
   else if(S.pat===2){lookAwayT=t+3.5;Snd.mumble(p);}
-  else if(S.pat===3){Snd.huff();puff(P.x,P.y,4);puffV=.4;}
+  else if(S.pat<top){Snd.huff();puff(P.x,P.y,4);puffV=.4;}
   else if(S.feel!=='cross')setFeel('cross',.85,'patience');
   else{S.fi=Math.min(1,S.fi+.2);Snd.huff();}
   onPush(S.pat);
 }
 function onPush(){}
+const patTop=()=>bondStep()>=3?5:4;             // it trusts you: one more step before it turns cross
 function wake(){wokeUntil=Date.now()+30*60e3;push();emit({type:'wake'});}   // woken at night; left alone, it drops off again
 function bodyMoment(from,to){
   const t=now(),p=pan(P.x);
@@ -746,6 +879,8 @@ function tap(x,y){
     if(near)dodge(x,y,t,tired>.9,tired);                          // a game of catch
     else{mode={k:'rush',x,y,until:t+1.2};Snd.curious(pan(P.x));}   // it races to the sparkles
     S.fi=Math.max(S.fi,.8);
+  }else if(f==='calm'&&!near&&bondStep()>=2){   // it likes you: a far tap only makes it look
+    mode={k:'look',x,y,until:t+1.6};Snd.curious(pan(P.x));
   }else if(f==='calm'){
     dodge(x,y,t,false,(near?1:.55)*tired);
     setFeel('startled',(near?.75:.45)*TEMPER.jumpy,'tap');
@@ -825,13 +960,14 @@ const shownNow=()=>{const x=clamp((now()-fadeT0)/2.2,0,1);return fadeFrom+(fadeT
 function feelings(t,dt){
   const f=S.feel,F=FEEL[f],a=alone();
   if(f==='calm'){
-    if(a>SAD_AFTER*(2-TEMPER.sulky)&&!hold.on&&!lying(bodyNow))setFeel('sad',.7,'alone');
+    if(S.page>=2&&a>SAD_AFTER*(2-TEMPER.sulky)&&!hold.on&&!lying(bodyNow))setFeel('sad',.7,'alone');   // it can feel lonely from page 2
     return;
   }
   /* a strong feeling fades by itself; some things hold it up */
   let tau=F.tau;
   if(f==='sad'||f==='cross')tau*=TEMPER.sulky;
   if(f==='startled')tau/=TEMPER.jumpy;
+  tau*=[1,1,1,.85,.75][bondStep()];              // it trusts you: strong feelings pass sooner
   if(t-feelT0>20&&alone()<3&&f!=='glad')hint('h.'+f);
   const scary=f==='startled'&&bubbles.some(d=>Math.hypot(d.x-P.x,d.y-P.y)<P.r*4);
   const fuming=f==='cross'&&a<CROSS_ALONE;
@@ -912,11 +1048,11 @@ function update(t,dt){
   let near=null,bd=1e9;
   for(const d of bubbles){if(t-d.t0<.1||d.miss||d.u)continue;const dd=Math.hypot(d.x-P.x,d.y-P.y);if(dd<bd){bd=dd;near=d;}}
   const drag=[...ptrs.values()].find(p=>p.kind==='drag');
-  const snugNow=lie&&hold.on&&Math.abs(hold.x-lieX)<W*.35?1:0;
+  const devoted=bondStep()>=4,snugNow=lie&&hold.on&&(devoted||Math.abs(hold.x-lieX)<W*.35)?1:0;
   snug=lerp(snug,snugNow,ease(dt,snugNow?1:2.5));
   if(lie){                                      // it lies on the water and breathes slowly
     let gx=lieX;
-    if(hold.on&&snugNow)gx=lerp(lieX,hold.x,.45);             // curls up to the warmth
+    if(hold.on&&snugNow)gx=lerp(lieX,hold.x,devoted?.85:.45);   // curls up to the warmth; when it loves you, wherever you hold
     if(drag&&b==='asleep'){                     // a slow drag rocks it, with a soft hum
       gx=lieX+clamp((drag.x-lieX)*.3,-r*1.6,r*1.6);
       if(dragSp>20&&t>humAt){humAt=t+1.3;Snd.hum(humN++,pan(P.x));}
@@ -1138,11 +1274,14 @@ function frame(){
   S.energy=Math.min(1,S.energy+away*REST.awake);if(S.energy>=UP_AT)S.worn=false;
   S.pat=Math.max(0,S.pat-Math.floor(away/PAT_BACK));
   if(away>=LONG_AWAY){S.energy=1;S.pat=0;S.worn=false;S.feel='calm';S.fi=0;}   // rested: full energy and patience
-  if(away>=GIFT_AFTER&&S.met&&!S.gift)S.gift={t:Date.now(),...newGift()};}
+  if(away>=giftAfter()&&S.met&&!S.gift){S.gift={t:Date.now(),...newGift()};S.giftSoon=false;}}
 function start(first){
   began=true;intro.classList.add('gone');if(!first)hud.classList.add('on');
   fadeFrom=0;fadeTo=1;fadeT0=now();nextDrop=now()+3;lastTouch=now();nextEvent=now()+rand(50,110);
   bodyNow=bodyOf();lieX=started?P.x:home().x;touchAt=home();showBook();
+  newDay();giftWait();emit({type:'check'});
+  if(!first&&S.tut>=5&&bondStep()>=1&&bodyNow==='lively'&&!S.gift)setTimeout(()=>{   // it greets you
+    if(mode.k!=='idle'||lying(bodyNow))return;mode={k:'come',x:W/2,y:H*.95,until:now()+3.5};Snd.curious(pan(P.x));},1400);
   if(first)setTimeout(()=>{if(!S.met)say(tx('t.touch'),{keep:true});},2500);
   else if(S.tut>=1&&S.tut<4)tutTo(S.tut,1500);
   else setTimeout(()=>say(tx(S.gift?'m.gift':isNight()?'m.night':S.worn?'m.dayWorn':'m.day')),1800);
@@ -1167,7 +1306,10 @@ lull.energy(0..1)                         how much play it has left (under 0.06 
 lull.rest(minutes)                        as if it had rested that long
 lull.patience(0..4)                       steps up the ladder: groan, look away, huff, cross
 lull.night(true|false|null)               force night or day; null follows the clock
-lull.find(id) / lull.finds() / lull.clearFinds()   unlock one, list them, clear the book
+lull.find(id) / lull.finds() / lull.clearFinds()   unlock one, list them, clear the book (and its pages)
+lull.page(n)                              open pages up to n (1..3)
+lull.bond(points)                         set the bond (steps at ${BOND_AT.join(', ')}; a day adds ${BOND_DAY} at most)
+lull.days(n)                              as if you had visited on n different days
 lull.away(hours)                          leave and come back that many hours later (reloads)
 lull.gift('draw'|'tune'?, n?)             a gift on the water now (random without arguments)
 lull.firstVisit()                         start over from the first visit (reloads)
@@ -1177,15 +1319,20 @@ lull.state()                              what it is now`);},
   alone(s){lastTouch-=s;return this.state();},
   energy(v){S.energy=clamp(v,0,1);if(S.energy<WORN_AT)S.worn=true;if(S.energy>=UP_AT)S.worn=false;return this.state();},
   rest(m){S.energy=Math.min(1,S.energy+m*60*(bodyNow==='asleep'?REST.asleep:REST.awake));if(S.energy>=UP_AT)S.worn=false;S.pat=Math.max(0,S.pat-Math.floor(m*60/PAT_BACK));return this.state();},
-  patience(n){S.pat=clamp(n|0,0,4);return this.state();},
+  patience(n){S.pat=clamp(n|0,0,patTop());return this.state();},
+  page(n){n=clamp(n|0,1,PAGES);if(n<S.page){S.page=n;save();}else for(let k=S.page+1;k<=n;k++)openPage(k);return S.page;},
+  bond(v){const was=bondStep();S.bond=Math.max(0,+v);save();if(bondStep()>was)bondUp();emit({type:'check'});return this.state();},
+  days(n){S.days=Math.max(0,n|0);save();emit({type:'check'});return S.days;},
   night(v=true){nightOv=v;wokeUntil=0;return this.state();},
   find(id){if(!FINDS.some(f=>f.id===id))return FINDS.map(f=>f.id);find(id);},
-  finds(){return FINDS.map(f=>(S.found[f.id]?'+ ':'  ')+f.id).join('\n');},
-  clearFinds(){S.found={};save();showBook();},
-  away(h){save();saving=false;S.last-=h*3600e3;Calmwell.save('lull',S);location.reload();},
+  finds(){return FINDS.map(f=>`${f.pg>S.page?'x':S.found[f.id]?'+':' '} ${f.pg} ${f.id}`).join('\n');},
+  clearFinds(){S.found={};S.page=1;save();showBook();},
+  away(h){save();saving=false;S.last-=h*3600e3;
+    const back=dayStr(new Date(Date.now()-h*3600e3));if(back!==dayStr()){if(S.day===dayStr())S.day=back;if(S.bday.d===dayStr())S.bday.d=back;}   // a day has passed
+    Calmwell.save('lull',S);location.reload();},
   gift(kind,i){S.gift={t:Date.now(),...(kind?{kind,i:i|0}:newGift())};save();return S.gift;},
   firstVisit(){saving=false;Calmwell.save('lull',{...S,met:false,last:Date.now()});location.reload();},
-  state(){return{x:Math.round(P.x),y:Math.round(P.y),met:S.met,gift:!!S.gift,feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
+  state(){return{x:Math.round(P.x),y:Math.round(P.y),met:S.met,gift:!!S.gift,feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,page:S.page,bond:S.bond,bondStep:bondStep(),bondToday:S.bday.n,days:S.days,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
 };
 console.info('Lull: lull.help() lists the debug commands.');
 resize();addEventListener('resize',resize);
