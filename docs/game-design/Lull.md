@@ -19,9 +19,11 @@ Over days, three things build up: the **bond** between you, a **water garden** g
 
 ## The scene and the creature
 
-Dithered mist, a mirror-dark floor of water, the creature floating above it and its reflection below. The creature is the only light, and its colour tints the room.
+Dithered mist over a mirror-dark lake, with a low far shore. By day the sky is a warm dusk with the sun low behind the mist; at night it is deep indigo with stars and a moon, whose light lies on the water as a glittering path. The creature floats above the water with its reflection below. Its light gathers in the mist around it, falls in soft shafts and lies on the water as a path. Its colour tints the room.
 
-The creature is a glowing orb with two stub wings, eyes and a mouth. It is defined by a few numbers, so the body can be changed later.
+The creature is a glowing orb: a hot core, a rim in its feeling's colour, a slow swirl inside and a soft sheen on top. It has two pairs of translucent, veined wings, eyes and a mouth. Small motes drift up off it. It is defined by a few numbers, so the body can be changed later.
+
+The sharp layer is made of soft light: sparkles are four-point stars in a glow, bubbles have rims that shift colour like a soap film, and warmth lights pass behind the orb as they circle it. The plants are drawn with shaded pads, petals and blades. Their reflections waver in the water. By day there is drifting pollen; at night spores rise off the glowing garden and its light pools on the water.
 
 ## Gestures
 
@@ -177,7 +179,7 @@ A granted wish makes it glad, gives warmth and bond, and the next gift comes soo
 
 **The garden** grows on the water, in a few fixed spots. Seeds come as gifts; the creature plants each one in a free spot. **Hold your finger on a plant** to give it warmth: a light flies from the creature into the plant, and it grows one stage (sprout, young, grown, in bloom). The creature comes to watch.
 
-A plant in bloom opens while the creature is calm or glad nearby and closes while it is cross, startled or sad. At night the garden glows: soft fluorescent edges and veins in teal, violet and pink.
+A plant in bloom opens while the creature is calm or glad nearby and closes while it is cross, startled or sad. At night the garden glows: fluorescent rims, veins and dots in teal, violet and pink, pulses of light climbing the stems, cattails and bells lit from inside, and pools of coloured light on the water.
 
 | Plant | The creature uses it | You can | It helps |
 | --- | --- | --- | --- |
