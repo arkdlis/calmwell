@@ -1,117 +1,173 @@
 # Lull
 
-**Status: prototype, built** (`src/lull/`). This doc describes the first prototype, kept small on purpose. In the game it is called Lull (Polish: Ukojek). Working titles: Lull, Tarn, Nestle. Id `lull`.
+**Status: redesign, being built step by step (see Prototype plan); step 1, the toy, is in.** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do. It stays at `src/lull/lull-legacy.html` for reference. This doc replaces it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
 
-**Kind: Experience.** *A small creature with big feelings lives in the dark and goes on feeling while you're away. Visit, keep it company, leave.*
+**Kind: Experience.** *A small light with big feelings. Play with it, read how it feels, and let it rest.*
 
-A minimal, very slow tamagotchi about feelings instead of needs. There is no hunger, no cleaning and nothing to keep alive. The creature has moods that arrive, peak and pass, and you can sit with it, name what it's feeling, and watch it settle. The world runs on the real clock, so each visit finds it somewhere new.
+A toy with a slow tamagotchi loop: you play, it gets tired, you leave it alone, it recovers, and it has a surprise for you when you come back. The same three gestures do different things depending on how it feels, and finding out what they do is the game.
 
 ## Pillars
 
-- **Feelings, not needs.** Nothing can go wrong with the creature's body. The only thing that happens to it is how it feels.
-- **You can't fix it, only be there.** A feeling passes by itself. Company and naming make it pass a little easier.
-- **Absence is never punished.** Nothing dies, shrinks or is lost.
-- **No stats, streaks or reminders.** No number, no notification.
-- **Quiet to look at.** Good as a dim screen left on a shelf.
+- **A toy first.** No goal to fail. Touch things and see what happens.
+- **It always answers.** Every touch gets a picture, a movement and a sound, even when the answer is "no".
+- **Read it, then react.** Its body says how it feels. What you do next changes how it feels.
+- **Something to do, then nothing to do.** A tired creature is the "watching paint dry" part.
+- **Nothing is lost.** It cannot die, shrink or be spoiled, and absence is never punished.
+- **No numbers.** No bars or streaks. No reminders unless you ask for one.
 
-## The scene
+## The scene and the creature
 
-A still, empty room in the spirit of Hearth's Arch place: a dark mist hanging in the back, a mirror-dark floor of water, the creature floating above it and its reflection below.
+Dithered mist, a mirror-dark floor of water, the creature floating above it and its reflection below. The creature is the only light, and its colour tints the room.
 
-- **Mist:** the slow fog of the Calmwell look, in a back layer.
-- **Water:** a flat mirror. The creature, its light and the occasional ripple appear in it, as in Arch's floor.
-- **Light:** the creature is the only light. Its colour tints the mist and the water, so the room itself shows the mood.
-- Dithered scene on the shared grid, sharp overlays for the face and the feelings dots.
+The creature is a glowing orb with two stub wings, eyes and a mouth. It is defined by a few numbers, so the body can be changed later.
 
-## The creature
+## Gestures
 
-One creature, a small light with a face, easy to draw and animate. For the first prototype: a soft glowing orb with two stub wings (after the Lums of Rayman), eyes and a mouth. The body is a dithered glow; the face and wings are sharp, small marks.
+There are no activity buttons. Three gestures work anywhere, at any time. Each leaves its own mark in the world, so you can see what you did before the creature answers.
 
-It's defined by a few numbers (body size, softness, wing size, eye spacing, mouth shape), so another body (a furry ball, an abstract shape) can replace it later without touching the behaviour. Variants and switching are in Open questions.
+| Gesture | How | What appears | Energy it costs the creature |
+| --- | --- | --- | --- |
+| **Tap** | Touch and let go quickly. Counts on release | Sparkles and a tickly sound | some |
+| **Drag** | Move the finger | A trail of light dust it can follow and catch | most |
+| **Hold** | Stay still. Grows while held, as in Mandala | Warm light spreading from the finger | none |
 
-Parts that move: it bobs on its own, squashes and stretches, the wings flutter at a speed that follows the mood, the eyes blink and look toward a finger, the mouth changes. That's all the animation needed.
+The meaning comes from the creature's answer. The first visit introduces them one at a time, and the book of discoveries hints at the rest.
 
-## Feelings
+## What drives it
 
-Five, enough to tell apart at a glance and to give different behaviour. Each has a colour from the palette, a face and a voice.
+Two layers.
 
-| Feeling | Colour | Face | Behaviour | Voice |
-| --- | --- | --- | --- | --- |
-| **Glad** | glow | wide eyes, smile | darts and loops, wings quick, bright | quick rising notes |
-| **Calm** | cream | half-closed eyes, soft line | floats near the middle, steady | one long soft note |
-| **Sad** | plum | droopy eyes, small frown | sinks low toward the water, dims, slow | slow falling pair |
-| **Scared** | rose | very wide eyes, round mouth | shrinks, darts away from the cause, flickers | high short trill |
-| **Cross** | ember | narrow eyes, flat mouth | puffs up, jitters, turns away from a finger | low hum |
+- **Feeling:** one at a time out of five. It decides how the creature answers.
+- **Body:** lively, winded, worn out or asleep, from its energy. It decides how much it can do.
 
-Asleep is not a feeling: eyes closed, dim, slow bobbing, a slow breath of light.
+### Feelings
 
-### How feelings arrive
-
-The creature has one feeling at a time and an intensity from faint to strong.
-
-- **Things happen in the room**, every few minutes at random: a ripple on the water from nowhere (startles), a far soft rumble (scares), a drifting spark (delights), a long quiet (loneliness, which saddens), a small thing going wrong (irritates). Each is visible or audible, so the player can see why.
-- **Each creature is a little different**: a seed gives it a mix of sensitivities, so one is jumpy and another sulks.
-- **Feelings pass by themselves.** Intensity falls over a few minutes. Then it's calm, or asleep when it's late.
-- **Strong feelings win.** A weak feeling is overruled by a stronger event; a feeling doesn't stack.
-
-## What you can do
-
-Two things, both optional.
-
-| Action | Gesture | What it does |
+| Feeling | Looks like | Sounds like |
 | --- | --- | --- |
-| **Be near** | Touch and hold anywhere in the room | Its light turns toward your finger and it drifts closer. Sad and scared fall faster with company. Glad and calm are unchanged. A cross creature turns away until it has passed |
-| **Name it** | A row of five small coloured dots at the bottom (each with a label); tap the one that matches | If it matches, the feeling eases a little and a soft chord rings. If it doesn't, nothing bad happens and it looks at you |
+| **Calm** (resting state) | Cream, half-closed eyes, steady float | One soft note |
+| **Glad** | Bright, wide eyes, loops, quick wings | Rising notes |
+| **Startled** | Rose, shrunk, round eyes, flickers, darts back | High trill |
+| **Sad** | Plum, low and dim, droopy eyes | Falling pair |
+| **Cross** | Ember, puffed, narrow eyes, turns away | Low grumble |
 
-The dots are the legend of the game. The right answer is always readable from the creature's colour and face, so naming is noticing, not guessing. The game never explains why this helps.
+### How a touch changes it
+
+| It feels | Tap | Drag | Hold | Left alone |
+| --- | --- | --- | --- | --- |
+| **Calm** | Startled, a small jump | Follows the dust, turns **Glad** | Leans in and purrs | Stays; after long, **Sad** |
+| **Glad** | Dodges, giggling: a game of catch | Catches the dust, loops | Settles to **Calm** | Calms slowly |
+| **Startled** | Worse; again and it is **Cross** | Hides from the dust | Creeps closer, turns **Calm** | Calms slowly |
+| **Sad** | **Cross** | Only watches | Comforted, turns **Calm** | Lingers |
+| **Cross** | Stays longer, huffs | Stays longer, swats the dust away | Turns its back | Peeks over its shoulder, then **Calm** |
+
+This makes short paths worth finding: a sad creature is held until calm, then led with a trail until glad. A strong feeling also fades by itself over a few minutes. Each creature is a little jumpier or sulkier than another.
+
+### The room
+
+Now and then something happens while you watch: a ripple or a far rumble (**Startled**), a drifting spark it chases (**Glad**). Each is seen or heard, so the cause is clear.
+
+## Getting tired
+
+Tiredness must read as the creature's own act, not as the game stopping. It never ignores a touch.
+
+| Body | What you see and hear | Answer to a touch |
+| --- | --- | --- |
+| **Lively** | Bright, quick | Full |
+| **Winded** | Puffs, floats lower, yawns, misses a catch | Slower and shorter |
+| **Worn out** | Flops onto the water with a sigh, dims, breathes slowly | Opens one eye, watches the sparkles, mumbles |
+| **Recovering** | Glow returns bit by bit, a stretch and a shake | A happy chirp: it comes to you |
+
+**Patience** is how long it puts up with being pushed while worn out or asleep. It has no number but a clear ladder, one step for each push: a groan, a look away, a huff with a small ember puff, then **Cross**, back turned. Leaving it alone walks back down the ladder.
+
+Rest brings energy back: about 30 minutes awake, 10 asleep. About five minutes of play wears it out.
+
+## Night
+
+From 22:00 to 07:00 local time it is asleep. The gestures are the same and turn quiet:
+
+- **Hold:** company. It curls up to the warmth.
+- **Slow drag:** rocking, with a soft hum.
+- **Single tap:** lights a faint star, which it watches half-asleep.
+
+Fast drags and tapping wake it, and waking costs patience.
+
+## Discoveries
+
+A small book of things that can happen, in the spirit of Yoshi and the Mysterious Book. It is a record of what you found, not a task list.
+
+- An entry unlocks the first time it happens, with a soft chime and a small card.
+- A locked entry shows only its name, which is the hint.
+- The book button appears with the first discovery.
+- A new entry should be easy to add: its name, its hint and the moment that unlocks it.
+
+First entries, names to be refined:
+
+| Name | Unlocked when |
+| --- | --- |
+| Good morning | You wake it for the first time |
+| Tickles | You tap a glad creature |
+| Follow the light | A trail makes it glad |
+| Warm hands | Holding comforts it |
+| Brave again | Holding calms a startle |
+| From blue to bright | Sad to glad in one visit |
+| Too much! | You make it cross |
+| Making up | It forgives you |
+| All tuckered out | It wears itself out |
+| Shh | You rock it back to sleep |
+| Star counter | You light five stars in a night |
+| For me? | You open a gift |
+
+## When you are away
+
+It rests: after a long absence it comes back with full energy and patience, calm or asleep by the hour. Nothing else is simulated.
+
+- **A gift:** after about 3 hours away, something is floating on the water. Touch it to unpack: a drawing or a tune, picked at random.
+- **One gift only.** An unopened gift waits. An opened one is gone when you leave.
+
+## Home screen nudge
+
+Off unless you turn it on. After the first gift the game asks once; the choice can be changed later. When a gift would be waiting, the Lull card on the Calmwell home screen glows softly and says it has something for you. No browser notifications.
 
 ## The first visit
 
-Silent. A dark room, a dim sleeping orb on the water. Touching it wakes it: it looks up, finds your finger and follows it, and then the room goes on. The dots appear when it first feels something. No text.
+Silent. A dark room and a dim sleeping orb. Touching it wakes it: it looks up, finds your finger and follows it. No text.
 
-## Why you come back
+## Sound and feedback
 
-The reason has to be soft: no streak or reward. Three things pull, to be tested in the prototype.
+Animation and sound carry the game, so they get as much work as the mechanics.
 
-1. **Curiosity: how is it now?** The mood changed while you were away. A thin strip along the bottom edge shows its feelings hour by hour over the last day, as colours: you see at a glance that it had a sad afternoon, a scared moment, then slept. The strip is the journal.
-2. **It knows you.** It has a bond that grows by a small step on each different day you visit (and never falls). The bond makes it greet you from farther away, come closer and settle faster, and its glow is slightly fuller. The change over weeks is the slow progress.
-3. **It's pleasant to be in.** The place, the sound and the face.
+- Every gesture has its own mark and sound, shaped by the feeling.
+- A change of feeling is a visible moment (a shiver, a puff, a bloom of colour), never a silent colour swap.
+- The body language reads with the sound off, and the voice reads with eyes on something else.
+- A faint bed of wind and water under it, on the shared ambient volume.
 
-## Time
+## Saves and devices
 
-- **Saved:** the seed, when it was born, the last visit, its current feeling and intensity, the bond, the visited days and the last day's feelings.
-- **Catch-up on arrival:** the elapsed time is run in coarse ticks (about 10 minutes) with the same event chances, up to a cap (24 hours; the strip shows exactly the last day). The mood is then where the chain ended. This is a few milliseconds of arithmetic, with a seeded generator so the same absence always gives the same day.
-- **Sleep follows the local hour**, roughly 23:00 to 07:00, and the creature wakes when you touch it, sleepily, and goes back.
-- **No calendar**: no seasons, no dates.
+- Tablet first, nice on a phone. Pointer Events. Pause and silence when the page is hidden.
+- Local storage only, under `calmwell:lull`: last visit, energy, patience, feeling, discoveries, an unopened gift and the nudge choice. Reset progress starts over.
 
-## Sound
+## Prototype plan
 
-- A very simple bed: faint wind in the mist and a slow water trickle, under the shared ambient volume.
-- The creature's voice: one short synthesized note or phrase per feeling, in the key, and a soft chord when you name it right. Nothing else.
+Each step is playable and tested before the next. Placeholders first. The scene, face and sounds of the first prototype are reused.
 
-## Devices and saves
+1. **The toy.** Three gestures with their marks and sounds, and a creature that follows, dodges and leans in. No feelings yet. The question: is it nice to touch?
+2. **Feelings.** The five feelings, the table of changes, transitions and room events. Debug commands.
+3. **Tiring.** Body states, patience, recovery, night.
+4. **Discoveries.** The book, the cards, the first entries.
+5. **Coming back.** Rest, one fixed placeholder gift, the first visit, the home screen nudge.
+6. **Refine.** Random drawings and tunes, more expression, more entries.
 
-- Tablet first, nice on a phone. Pointer Events, touch and hold. Pause and silence when the page is hidden.
-- **One device, local storage only**: a small record under `calmwell:lull`. No account, no sync. Reset progress hatches a new creature.
-- This is the first game that keeps a world over days, which differs from the design system's rule to save little. The design system notes it when the game is built.
+**Debug commands** in the browser console, added along the way: set a feeling or energy, fast-forward hours, trigger a room event or a gift, unlock or clear discoveries, print the state.
 
 ## Open questions
 
-- **What does the creature look like?** Chosen for now: an orb with wings and a face. Alternatives: a fur ball with a soft noisy edge, or an abstract shape that is only a body and a pair of eyes. The code keeps the body replaceable, and a prototype could offer two or three creatures to switch between, in the settings or on the intro, to feel which one is cutest and easiest to read.
-- **How many feelings?** Five now. More (an eight-part wheel) means more faces and more voices; it is a later step.
-- **How strong is naming?** It eases a feeling a little. Too weak and it has no point; too strong and it becomes a button that fixes the mood. To tune.
-- **Does the player see the cause?** Events are shown, but a quiet feeling with no visible reason may also happen, as feelings do. Open.
-- **Is the last-day strip the right thing to come back for?** If it's too faint, the alternatives are one line of text on arrival, or a few coloured motes left floating on the water.
-- **Sleep:** by the local hour (chosen) or by a stretch of no input. The first is simpler and gives a real morning; the second has no clock at all.
-- **Time cap.** 24 hours (chosen). A longer cap with a longer strip would make a holiday return a bigger catch-up, but the strip is harder to read.
-- **Tuning:** event chances, the decay time (a strong feeling halves in about five minutes) and the 100 to 240 s between live events are first guesses. `?ago=8` in the URL pretends the last visit was 8 hours ago, to see a catch-up.
-- **Decided for this prototype:** silent onboarding, no calendar, one creature, no companions, no breathing practice, one device with local storage.
+- **Hold on a cross creature.** It turns its back for now. Alternative: a patient hold wins it over, which is kinder but makes holding the answer to everything.
+- **Is Sad reached often enough?** It only comes from being left alone while playing is open. It may need another cause.
+- **A small return moment.** Should something be there besides the gift, such as a leaf on the water to play with? Not in the plan yet.
+- **Rest times.** To be playtested.
+- **A drag that is slow or fast.** Night depends on telling them apart. If that is unclear, any drag rocks it and only tapping wakes it.
 
 ## Next step ideas (for review)
 
-- **Breathing together:** a paced circle the creature settles with, borrowed from [Breath](Breath.md).
-- **Stroking and offering:** drag across it, or give it a leaf or stone. Moods respond differently.
-- **A fuller wheel:** eight feelings instead of five, and blends of two.
 - **Creatures to switch between:** a few bodies and temperaments.
-- **A place that grows:** a pond, plants and small gifts, slowly added with its bond.
-- **Visitors:** a second small creature passing through on some days.
+- **More gestures or toys:** flick a spark to fetch, tap a rhythm for it to hum back.

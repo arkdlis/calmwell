@@ -10,22 +10,9 @@
 <link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
 <style>
-/* VOICE: no messages; the creature and the room say it. IDEA: a small light with big feelings that goes on feeling while you're away.
-   PICTURE: dithered mist, mirror water and glow in one WebGL shader; sharp face, wings and motes on a canvas above. COLOUR: the creature's feeling tints the whole room.
-   TYPE: IBM Plex Sans light. LAYOUT: thin HUD top, the room full screen, the five feeling dots and the day strip at the bottom. */
-#hud.on{opacity:1;pointer-events:auto}
-#names{position:fixed;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:clamp(4px,2.4vw,18px);padding:0 8px;
-  opacity:0;pointer-events:none;transition:opacity 2.4s;z-index:1}
-#names.on{opacity:1;pointer-events:auto}
-#names button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px clamp(6px,1.6vw,14px) 4px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#names i{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #0006,0 0 12px var(--c);transition:transform .25s}
-#names button:active i{transform:scale(1.35)}
-#names button:focus-visible i{outline:1px solid var(--ink);outline-offset:4px}
-#names span{font-size:10px;letter-spacing:.2em;padding-left:.2em;text-transform:uppercase;color:var(--muted)}
-#strip{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(86vw,360px);height:5px;display:flex;gap:2px;opacity:0;transition:opacity 2.4s;pointer-events:none}
-#strip.on{opacity:1}
-#strip b{flex:1;background:#8a795c22}
-@media (max-width:420px){#names span{font-size:9px;letter-spacing:.12em}}
+/* VOICE: no messages; the creature answers every touch. IDEA: a toy. Tap, drag and hold anywhere, and a small light answers each.
+   PICTURE: dithered mist, mirror water, the creature's glow and the warm light of a hold in one WebGL shader;
+   sharp face, wings, sparkles and dust on a canvas above. TYPE: IBM Plex Sans light. LAYOUT: thin HUD top, the room full screen. */
 </style>
 </head>
 <body data-game="lull">
@@ -37,108 +24,65 @@
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Lull</b></a>
   <button id="cog" class="gear"></button>
 </header>
-<div id="names"></div>
-<div id="strip" role="img" data-t-label="strip"></div>
 <main id="intro">
   <p class="kind" data-g="kind"></p>
   <h1 data-g="name"></h1>
   <p class="desc" data-g="desc"></p>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button></div>
-  <p class="how" data-th="how"></p>
+  <p class="how" data-t="how"></p>
 </main>
 <p id="nogl" data-t="nogl"></p>
 
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
-const tx=Calmwell.i18n({en:{
-  how:'Touch and hold to keep it company. When it feels something, tap the dot that matches.',
-  feel:['Glad','Calm','Sad','Scared','Cross'],
-  strip:'Its feelings over the last day',
+Calmwell.i18n({en:{
+  how:'Tap, drag or hold, anywhere.',
 },pl:{
-  how:'Dotknij i przytrzymaj, by dotrzymać mu towarzystwa. Gdy coś poczuje, stuknij pasującą kropkę.',
-  feel:['Radość','Spokój','Smutek','Strach','Złość'],
-  strip:'Jego uczucia w ostatniej dobie',
+  how:'Stuknij, przeciągnij albo przytrzymaj palec, gdziekolwiek.',
 }});
 const cv=$('#gl'),fx=$('#fx'),fctx=fx.getContext('2d'),probe=$('#probe'),hud=$('#hud'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
 const T0=performance.now(),now=()=>(performance.now()-T0)/1000;
-const TAU=Math.PI*2,PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k;
+const TAU=Math.PI*2,PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,ease=(dt,rate)=>1-Math.exp(-dt*rate);
+const rand=(a,b)=>a+(b-a)*Math.random();
 if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();fx.remove();return;}
 
-/* ---------- the creature's world: feelings, events, saved state ---------- */
-const MIN=6e5,TICKS=144,DECAY=480;          // a tick is 10 minutes; a strong feeling halves in about 5 minutes
-const FEEL=[{c:[237,168,92]},{c:[232,220,192]},{c:[168,98,127]},{c:[201,123,107]},{c:[204,79,33]}];   // glad, calm, sad, scared, cross
-const SLEEP_C=[58,48,64];
-/* events: ripple, rumble, spark, quiet, stone: which feeling, how strong, how likely */
-const EV=[{f:3,s:.5,p:1},{f:3,s:.85,p:.6},{f:0,s:.7,p:1},{f:2,s:.6,p:.8},{f:4,s:.6,p:.7}];
-function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-const mixSeed=(a,b)=>Math.imul(a^Math.imul(b,0x9E3779B1),0x85EBCA6B)^b;
-const night=ms=>{const h=new Date(ms).getHours();return h>=23||h<7;};
-const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+/* ---------- the creature's body: a few numbers, so it can change later ---------- */
+const BODY={
+  size:.085,          // radius, as a share of the screen's short side
+  wing:.95,           // wing length, in radii
+  eyeGap:.36,eyeY:-.06,eyeW:.11,eyeH:.16,
+  mouthY:.3,
+  colour:[232,220,192],   // cream: calm
+};
+const GLOW=[237,168,92];
 
-const S=Calmwell.load('lull',{});
-if(!S.seed){Object.assign(S,{seed:(Math.random()*2**31)|0,f:1,i:.5,tick:Math.floor(Date.now()/MIN),days:[],hist:[],woke:false,dots:false});S.hist=[1];}
-{const ago=+new URLSearchParams(location.search).get('ago');if(ago>0)S.tick-=Math.round(ago*6);}   // ?ago=8: as if the last visit was 8 hours ago (testing)
-const SENS=(()=>{const r=rng(S.seed);return[0,1,2,3,4].map(()=>.55+r()*.9);})();   // each creature is a little jumpy or sulky
-function pick(r){let tot=0;const w=EV.map(e=>{const v=e.p*SENS[e.f];tot+=v;return v;});let x=r()*tot;for(let k=0;k<w.length;k++){x-=w[k];if(x<=0)return k;}return 0;}
-function stepTick(idx){                       // one coarse tick of the same chances the live room uses; seeded, so an absence always gives the same day
-  const r=rng(mixSeed(S.seed,idx)),sl=night(idx*MIN+MIN/2);
-  if(S.f!==1)S.i*=Math.exp(-MIN/1e3/DECAY);
-  if(r()<(sl?.12:.45)){
-    const e=EV[pick(r)],when=r(),st=Math.min(1,e.s*SENS[e.f]*(.8+.4*r()))*Math.exp(-MIN/1e3*(1-when)/DECAY),cur=S.f===1?0:S.i;
-    if(st>cur&&st>.15){S.f=e.f;S.i=st;}
-  }
-  if(S.f!==1&&S.i<.12){S.f=1;S.i=.5;}
-  return sl?5:S.f;
-}
-function catchUp(){
-  const nt=Math.floor(Date.now()/MIN);if(nt<=S.tick)return;
-  let from=S.tick+1;
-  if(nt-from>=TICKS){from=nt-TICKS+1;S.hist=[];}
-  for(let k=from;k<=nt;k++)S.hist.push(stepTick(k));
-  S.tick=nt;if(S.hist.length>TICKS)S.hist.splice(0,S.hist.length-TICKS);
-  strip();
-}
-const bondK=()=>1-Math.exp(-S.days.length/12);
-const save=()=>{S.last=Date.now();Calmwell.save('lull',S);};
-
-/* ---------- the strip: its feelings hour by hour over the last day ---------- */
-const stripEl=$('#strip');for(let k=0;k<24;k++)stripEl.appendChild(document.createElement('b'));
-const css=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
-function strip(){
-  const n=stripEl.children.length;
-  for(let j=0;j<n;j++){
-    const back=(n-1-j)*6,code=S.hist[S.hist.length-1-back];
-    const c=code==null?null:code===5?SLEEP_C:FEEL[code].c;
-    stripEl.children[j].style.background=c?css(c):'';
-  }
-}
-catchUp();strip();
-
-/* ---------- names: five coloured dots ---------- */
-const namesEl=$('#names');
-FEEL.forEach((F,k)=>{const b=document.createElement('button');b.style.setProperty('--c',css(F.c));b.innerHTML='<i></i><span></span>';b.onclick=()=>name(k);namesEl.appendChild(b);});
-const labels=()=>{[...namesEl.children].forEach((b,k)=>{const l=tx.list('feel')[k];b.lastChild.textContent=l;b.setAttribute('aria-label',l);});};
-tx.on(labels);labels();
-const showDots=()=>{namesEl.classList.add('on');stripEl.classList.add('on');};
-
-/* ---------- shader ---------- */
+/* ---------- shader: mist, water, the creature's glow, the warm light of a hold, tap flashes ---------- */
 const VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 const FS=`#version 300 es
 precision highp float;
 uniform vec2 res,view,cp,csq;
-uniform vec3 mood,bcol;
-uniform vec4 rip[4];
-uniform float px,D,time,shown,crad,bright,hush,yh,pulse;
+uniform vec3 mood,bcol,hold;
+uniform vec4 rip[6],fl[4];
+uniform float px,D,time,shown,crad,bright,yh,pulse,holdA;
 out vec4 o;
-const vec3 NIGHT=vec3(.105,.060,.095),BG=vec3(.085,.062,.058);
+const vec3 NIGHT=vec3(.105,.060,.095),BG=vec3(.085,.062,.058),WARM=vec3(1.,.74,.42);
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
 float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float warm(vec2 q){                              // the hold's light and the tap flashes, seen at q
+  float g=0.;
+  if(holdA>.001){vec2 d=(q-hold.xy)/hold.z;float e=dot(d,d);g+=holdA*(exp(-e)*.75+exp(-e*7.)*.5);}
+  for(int i=0;i<4;i++){
+    vec4 f=fl[i];float age=time-f.z;
+    if(age>0.&&age<1.2){vec2 d=(q-f.xy)/(12.+age*80.);g+=f.w*exp(-dot(d,d))*exp(-age*4.5);}
+  }
+  return g;
+}
 void main(){
   vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);
   vec2 cs=frag/px,dc=floor(cs/D),p=(dc+.5)*D;
@@ -149,7 +93,7 @@ void main(){
   if(wat){                                       // the mirror: the point above the horizon this one reflects
     float wob=sin(p.y*.35+time*1.1)*(1.+2.*depth)+(noise(vec2(p.x*.02,p.y*.5-time*.3))-.5)*6.*depth;
     pm=vec2(p.x+wob,2.*yh-p.y);
-    for(int i=0;i<4;i++){
+    for(int i=0;i<6;i++){
       vec4 r=rip[i];float age=time-r.z;
       if(age>0.&&age<9.){
         float L=length((p-r.xy)*vec2(1.,2.6)),ring=(L-age*55.)/9.;
@@ -171,13 +115,17 @@ void main(){
   F=mix(F,NIGHT*.55,exp(-pow(drift*3.6,2.)));
   float rr=length(q);
   vec3 col=mix(BG,F*.34+BG*.5,1.-smoothstep(.5,1.6,rr));
-  col*=(.45+.7*bright)*(1.-.55*hush);
+  col*=.45+.7*bright;
   col+=mood*.05*exp(-pow((pm.y-yh)/(view.y*.09),2.))*(.4+bright);
   if(wat){
     col*=.62-.18*depth;
     col+=mood*.04*smoothstep(.7,.92,noise(vec2(p.x*.015,p.y*.45+time*.25)))*(1.-depth*.5);
     col+=mix(mood,vec3(1.,.93,.78),.5)*rw*.22*(.4+bright);
   }
+  /* warm light from the finger, and its reflection */
+  float wl=warm(p);
+  if(wat)wl+=warm(pm)*.55*(1.-.45*depth);
+  col+=WARM*wl*.34;
   /* the creature: the only light; its reflection is the same body seen at the mirrored point */
   vec2 dd=(pm-cp)/(csq*crad);float d=length(dd);
   float refl=wat?.6*(1.-.45*depth):1.;
@@ -202,22 +150,30 @@ const U={};
     gl.attachShader(prog,s);
   }
   gl.linkProgram(prog);gl.useProgram(prog);
-  for(const n of ['res','view','cp','csq','mood','bcol','rip','px','D','time','shown','crad','bright','hush','yh','pulse'])U[n]=gl.getUniformLocation(prog,n);
+  for(const n of ['res','view','cp','csq','mood','bcol','hold','rip','fl','px','D','time','shown','crad','bright','yh','pulse','holdA'])U[n]=gl.getUniformLocation(prog,n);
 }
-let W=1,H=1,px=1,D=4,od=1,yh=1;
-const safe=()=>{const c=getComputedStyle(probe);return{t:parseFloat(c.paddingTop)||0,b:parseFloat(c.paddingBottom)||0};};
+let W=1,H=1,px=1,D=4,od=1,yh=1,R0=30,top=60;
 function resize(){
   W=innerWidth;H=innerHeight;const d=devicePixelRatio||1;
   cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;gl.viewport(0,0,cv.width,cv.height);
   od=Math.min(d,2);fx.width=Math.round(W*od);fx.height=Math.round(H*od);
   D=Calmwell.grid('fine').D;cv.style.imageRendering='pixelated';
-  yh=H*.66;
+  yh=H*.66;R0=Math.min(W,H)*BODY.size;
+  top=(parseFloat(getComputedStyle(probe).paddingTop)||0)+60;
 }
-const ripples=[[0,0,-99,0],[0,0,-99,0],[0,0,-99,0],[0,0,-99,0]];let ripN=0;
-const addRipple=(x,y,amp)=>{ripples[ripN++%4]=[x,y,now(),amp];};
+const home=()=>({x:W/2,y:yh-H*.17});
+const yMax=r=>yh-r*1.1;
+const bound=(x,y,r)=>({x:clamp(x,r*1.9,W-r*1.9),y:Math.min(Math.max(y,top+r*1.2),yMax(r))});
+const pan=x=>clamp((x/W-.5)*1.3,-.8,.8);
+const rip=Array.from({length:6},()=>[0,0,-99,0]);let ripN=0;
+const addRipple=(x,y,amp)=>{rip[ripN++%6]=[x,y,now(),amp];};
+const fls=Array.from({length:4},()=>[0,0,-99,0]);let flN=0;
+const addFlash=(x,y,amp)=>{fls[flN++%4]=[x,y,now(),amp];};
 
 /* ---------- sound ---------- */
-const Snd={ac:null,
+/* Gmaj9#11, high: the creature's small voice and the sparkle of what you do */
+const HI=[587.33,739.99,783.99,880,987.77,1108.73,1174.66,1479.98,1567.98,1760,1975.53,2217.46];
+const Snd={ac:null,hv:null,pv:null,
   init(){
     const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
     const master=this.master=Calmwell.audio.master(ac,{gain:.9,fade:2.5});
@@ -227,31 +183,81 @@ const Snd={ac:null,
     Calmwell.audio.ambience(ac,master.ambient,{hum:false});
     const nb=ac.createBuffer(1,sr*2,sr),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     this.noise=nb;
+    /* the air of a drag: one quiet band of noise whose level follows the finger's speed */
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=this.air=ac.createGain();
+    s.buffer=nb;s.loop=true;f.type='bandpass';f.frequency.value=2800;f.Q.value=.9;g.gain.value=0;
+    s.connect(f).connect(g);g.connect(this.dry);g.connect(this.send);s.start();
+  },
+  at(){return this.ac.currentTime+.01;},
+  out(level,when,dur,pan){                     // an enveloped gain, panned, into dry and reverb
+    const ac=this.ac,g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=pan||0;
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.015);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+    g.connect(p);p.connect(this.dry);p.connect(this.send);return g;
   },
   tone(f,when,level,dur=2.4,parts=[[1,1],[2,.2],[3,.05]],pan=0){
-    const ac=this.ac;if(!ac)return;
-    const g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=pan;
-    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(level,when+.02);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
-    g.connect(p);p.connect(this.dry);p.connect(this.send);
-    Calmwell.audio.partials(ac,f,parts,g,when,when+dur+.05);
+    if(!this.ac)return;
+    Calmwell.audio.partials(this.ac,f,parts,this.out(level,when,dur,pan),when,when+dur+.05);
   },
-  voice(k,soft){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.02,l=soft?.6:1;
-    if(k===0)[493.88,587.33,739.99,987.77].forEach((f,i)=>this.tone(f,t+i*.09,.04*l,1.4));
-    else if(k===1)this.tone(293.66,t,.045*l,4.5);
-    else if(k===2){this.tone(587.33,t,.04*l,2.4);this.tone(440,t+.7,.04*l,3.2);}
-    else if(k===3)for(let i=0;i<5;i++)this.tone(i%2?1108.7:987.77,t+i*.055,.028*l,.4,[[1,1]]);
-    else this.tone(98,t,.07*l,2,[[1,1],[2,.5],[3,.3]]);},
-  chord(){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.02;[392,493.88,587.33,739.99].forEach((f,i)=>this.tone(f,t+i*.06,.04,4,undefined,(i-1.5)*.15));},
-  burst(freq,level,dur,type='lowpass'){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.01;
+  chirp(f0,f1,when,level,dur,pan=0){           // one sine that slides: a question, a pip
+    if(!this.ac)return;
+    const o=this.ac.createOscillator();
+    o.frequency.setValueAtTime(f0,when);o.frequency.exponentialRampToValueAtTime(f1,when+Math.min(.16,dur*.4));
+    o.connect(this.out(level,when,dur,pan));o.start(when);o.stop(when+dur+.05);
+  },
+  burst(freq,level,dur,type='lowpass'){
+    if(!this.ac)return;const ac=this.ac,t=this.at();
     const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
     s.buffer=this.noise;f.type=type;f.frequency.value=freq;
     g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-    s.connect(f).connect(g).connect(this.dry);s.start(t,Math.random(),dur+.05);},
-  drop(big){const ac=this.ac;if(!ac)return;const t=ac.currentTime+.01,o=ac.createOscillator(),g=ac.createGain();
-    o.frequency.setValueAtTime(big?520:1500+Math.random()*700,t);o.frequency.exponentialRampToValueAtTime(big?180:700,t+.09);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(big?.05:.018,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
+    s.connect(f).connect(g).connect(this.dry);s.start(t,Math.random(),dur+.05);
+  },
+  /* marks */
+  tickle(p){if(!this.ac)return;const t=this.at();
+    for(let j=0;j<3;j++)this.tone(HI[5+(Math.random()*7|0)],t+j*.04,.026,.4,[[1,1],[3,.06]],p);
+    this.burst(7000,.014,.05,'highpass');},
+  twinkle(p){if(!this.ac)return;this.tone(HI[4+(Math.random()*7|0)],this.at(),.011,1.3,[[1,1]],p);},
+  airLevel(v){if(this.ac)this.air.gain.setTargetAtTime(v,this.ac.currentTime,.07);},
+  sustain(notes,parts,dest){                   // notes [[f, amp]] held until stopped; returns the oscillators
+    const ac=this.ac,t=ac.currentTime,os=[];
+    for(const [f,a] of notes){const g=ac.createGain();g.gain.value=a;g.connect(dest);os.push(...Calmwell.audio.partials(ac,f,parts,g,t,t+900));}
+    return os;
+  },
+  release(v,tc){                               // fade a held voice out and stop it
+    if(!v)return;const t=this.ac.currentTime;
+    v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.setTargetAtTime(0,t,tc);
+    for(const o of v.os)o.stop(t+tc*8);
+  },
+  holdOn(){                                    // warmth: a low chord that opens as the light grows
+    if(!this.ac)return;this.holdOff();
+    const ac=this.ac,g=ac.createGain(),f=ac.createBiquadFilter();
+    f.type='lowpass';f.frequency.value=260;f.Q.value=.4;g.gain.value=0;
+    f.connect(g);g.connect(this.dry);g.connect(this.send);
+    this.hv={g,f,os:this.sustain([[196,1],[293.66,.7],[493.88,.25]],[[1,1],[2,.3],[3,.1]],f)};
+  },
+  holdGrow(k){const v=this.hv;if(!v)return;const t=this.ac.currentTime;
+    v.g.gain.setTargetAtTime(.045*k,t,.2);v.f.frequency.setTargetAtTime(260+1500*k,t,.25);},
+  holdOff(){this.release(this.hv,.3);this.hv=null;},
+  purrOn(){                                    // a low buzz, trembling fast: it purrs
+    if(!this.ac||this.pv)return;
+    const ac=this.ac,t=ac.currentTime,g=ac.createGain(),am=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+    am.gain.value=.5;lfo.frequency.value=23;lg.gain.value=.5;lfo.connect(lg).connect(am.gain);lfo.start(t);
+    g.gain.value=0;am.connect(g);g.connect(this.dry);
+    const os=this.sustain([[146.83,1]],[[1,1],[2,.7],[3,.45],[4,.3],[5,.15]],am);
+    g.gain.setTargetAtTime(.035,t,.35);
+    this.pv={g,os:[...os,lfo]};
+  },
+  purrOff(){this.release(this.pv,.4);this.pv=null;},
+  /* its voice */
+  giggle(p){if(!this.ac)return;const t=this.at(),i=3+(Math.random()*3|0);
+    [0,2,1,3,2,4].forEach((s,j)=>this.tone(HI[i+s],t+j*.055,.026,.3,[[1,1],[2,.12]],p));},
+  curious(p){if(!this.ac)return;this.chirp(587.33,739.99,this.at()+.08,.035,.7,p);},
+  pip(n,p){if(!this.ac)return;const f=HI[Math.min(n,HI.length-1)];this.chirp(f*.84,f,this.at(),.022,.35,p);},
+  glad(p){if(!this.ac)return;const t=this.at();[493.88,587.33,739.99,987.77].forEach((f,i)=>this.tone(f,t+i*.09,.04,1.4,undefined,p));},
+  calm(p){if(!this.ac)return;this.tone(293.66,this.at(),.04,4.5,undefined,p);},
+  drop(){if(!this.ac)return;const ac=this.ac,t=this.at(),o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.setValueAtTime(1500+Math.random()*700,t);o.frequency.exponentialRampToValueAtTime(700,t+.09);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.018,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
     o.connect(g);g.connect(this.dry);g.connect(this.send);o.start(t);o.stop(t+.18);},
-  rumble(){this.burst(90,.35,1.8);},
 };
 const Hap={on:true,lab:null,
   ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
@@ -264,157 +270,235 @@ const Hap={on:true,lab:null,
     if(this.ios){const a=[].concat(p);let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
   }catch(e){}}
 };
-Calmwell.menu($('#cog'),{app:'lull',hap:Hap});
+Calmwell.menu($('#cog'),{hap:Hap});
 Calmwell.homeTitle($('#brand'));
 
-/* ---------- the live room ---------- */
-let began=false,awakeUntil=0,nextEv=0,nextDrop=0,hush=0,hushUntil=0,shake=0,pulseV=0,cause=0.5,hold=null,lookAway=0;
-const things=[];                              // sparks and stones: {k:'spark'|'stone', x, y, vx, vy, t0}
-const asleepNow=()=>!S.woke||(night(Date.now())&&Date.now()>awakeUntil);
-const codeNow=()=>asleepNow()?5:S.f;
+/* ---------- gestures: tap (on release), drag (any move), hold (still, grows while held) ---------- */
+const HOLD_T=.3,MOVE=10,UNHOLD=22,STEP=13;
+const ptrs=new Map();
+const hold={on:false,p:null,x:0,y:0,t0:0,g:0,R:20,a:0};   // the warm light: one at a time, the latest hold
+const dust=[],sparks=[];
+let began=false,dustN=0;
 
-function feel(f,st){                          // a stronger feeling overrules a weaker one; they don't stack
-  const cur=S.f===1?0:S.i;
-  if(st>cur&&st>.15){const was=S.f;S.f=f;S.i=st;if(was!==f){Snd.voice(f);if(!S.dots){S.dots=true;showDots();}}}
+fx.addEventListener('pointerdown',e=>{
+  if(!began)return;
+  try{fx.setPointerCapture(e.pointerId);}catch(_){}
+  const x=e.clientX,y=e.clientY;
+  ptrs.set(e.pointerId,{x,y,x0:x,y0:y,lx:x,ly:y,t0:now(),kind:'press',carry:0,moved:0});
+  seen={x,y,until:now()+.8};
+});
+fx.addEventListener('pointermove',e=>{
+  const p=ptrs.get(e.pointerId);if(!p)return;
+  const cs=e.getCoalescedEvents?.();
+  for(const c of cs&&cs.length?cs:[e])move(p,c.clientX,c.clientY);
+});
+function move(p,x,y){
+  const dx=x-p.lx,dy=y-p.ly,l=Math.hypot(dx,dy);
+  p.x=x;p.y=y;
+  if(p.kind!=='drag'&&Math.hypot(x-p.x0,y-p.y0)>(p.kind==='hold'?UNHOLD:MOVE)){
+    if(p.kind==='hold')endHold(p,false);
+    p.kind='drag';p.carry=STEP*.6;
+  }
+  if(p.kind==='drag'&&l>0){                     // dust every few pixels along the path
+    p.moved+=l;
+    for(let s=STEP-p.carry;s<=l;s+=STEP){const k=s/l;spawnDust(p.lx+dx*k,p.ly+dy*k,dx/l,dy/l);}
+    p.carry=(p.carry+l)%STEP;
+  }
+  p.lx=x;p.ly=y;
 }
-function fire(k){
-  const t=now(),e=EV[k],st=Math.min(1,e.s*SENS[e.f]*(.8+.4*Math.random()));
-  if(k===0){cause=.15+.7*Math.random();addRipple(cause*W,yh+(H-yh)*(.15+.5*Math.random()),1);Snd.drop(true);feel(e.f,st);}
-  else if(k===1){cause=Math.random()<.5?.1:.9;shake=t+1.6;for(let j=0;j<3;j++)addRipple(W*(.2+.3*j),yh+(H-yh)*(.2+.3*Math.random()),.8);Snd.rumble();Hap.go([40,60,30]);feel(e.f,st);}
-  else if(k===2){const l=Math.random()<.5;things.push({k:'spark',x:l?-10:W+10,y:H*(.18+.28*Math.random()),vx:(l?1:-1)*(W*.045+8),vy:0,t0:t,ph:Math.random()*6});Snd.tone(1108.7,Snd.ac?Snd.ac.currentTime+.02:0,.03,2.5);feel(e.f,st);}
-  else if(k===3){hushUntil=t+25;feel(e.f,st);}
-  else{things.push({k:'stone',x:W*(.25+.5*Math.random()),y:-10,vx:0,vy:0,t0:t,st});}
+function up(e){
+  const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId);
+  if(p.kind==='press'&&e.type==='pointerup')tap(p.x,p.y);
+  else if(p.kind==='hold')endHold(p,true);
 }
-function name(k){                             // naming is noticing: the right one eases the feeling a little
-  if(!began||asleepNow())return;
-  if(k===S.f){
-    Snd.chord();pulseV=1;Hap.go(12);
-    if(S.f!==1){S.i*=.6;if(S.i<.12){S.f=1;S.i=.5;}}
-  }else lookAway=-1.8;                        // it looks at you
-}
-function wake(){
-  if(!S.woke){S.woke=true;awakeUntil=Date.now()+120e3;nextEv=now()+25;pulseV=.6;Snd.voice(1,true);}
-  else if(asleepNow()){awakeUntil=Date.now()+90e3;pulseV=.4;Snd.voice(1,true);}
-}
-fx.addEventListener('pointerdown',e=>{if(!began)return;hold={x:e.clientX,y:e.clientY};try{fx.setPointerCapture(e.pointerId);}catch(_){}wake();});
-fx.addEventListener('pointermove',e=>{if(hold){hold.x=e.clientX;hold.y=e.clientY;}});
-const up=()=>{hold=null;};
 fx.addEventListener('pointerup',up);fx.addEventListener('pointercancel',up);
 
-/* ---------- body state ---------- */
-const P={x:0,y:0,vx:0,vy:0,r:30,sc:.9,br:.3,fl:3,ph:0,
-  eo:0,brow:0,mc:0,mo:0,mw:.2,lx:0,ly:0,mood:SLEEP_C.slice(),blink:0,nextBlink:2};
-const FACE=[{eo:1.15,brow:0,mc:.8,mo:0,mw:.22},{eo:.5,brow:0,mc:.25,mo:0,mw:.2},{eo:.7,brow:.5,mc:-.45,mo:0,mw:.13},{eo:1.5,brow:.35,mc:0,mo:1,mw:.1},{eo:.35,brow:-.6,mc:0,mo:0,mw:.2}];
-const BASE_BR=[1,.8,.55,.7,.8];
-let started=false,last=now(),accSave=0,shown0=0,shownT=0;
-let fadeFrom=0,fadeTo=0,fadeT0=0;
+function spawnDust(x,y,ux,uy){
+  if(dust.length>240)dust.shift();
+  dust.push({x,y,vx:-ux*14+rand(-16,16),vy:-uy*14+rand(-16,16),t0:now(),life:rand(4.5,6.5),ph:rand(0,TAU),s:rand(.7,1.35)});
+  if(++dustN%4===0)Snd.twinkle(pan(x));
+  if(y>yh&&dustN%3===0)addRipple(x,y,.25);
+}
+function burst(x,y,n,sp,life){
+  for(let j=0;j<n;j++){const a=rand(0,TAU),v=rand(.4,1)*sp;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t0:now(),life:life*rand(.7,1.1),s:rand(.7,1.3)});}
+}
+function tap(x,y){
+  burst(x,y,11,170,.8);addFlash(x,y,1);
+  if(y>yh)addRipple(x,y,.7);
+  Snd.tickle(pan(x));Hap.go(8);
+  const t=now(),dx=P.x-x,dy=P.y-y,d=Math.hypot(dx,dy);
+  if(d<P.r*2.8)dodge(x,y,dx,dy,d,t);
+  else{                                         // far: it looks, hops and asks
+    mode={k:'look',x,y,until:t+1.8};
+    P.vy-=P.r*4.5;Snd.curious(pan(P.x));
+  }
+}
+function dodge(x,y,dx,dy,d,t){                  // near: it darts away, then giggles
+  if(d<1){const a=rand(0,TAU);dx=Math.cos(a);dy=Math.sin(a);}else{dx/=d;dy/=d;}
+  const j=P.r*3.6;
+  let tg=bound(P.x+dx*j,P.y+dy*j*.8,P.r);
+  if(Math.hypot(tg.x-P.x,tg.y-P.y)<j*.5){        // a wall behind it: slip sideways instead
+    const s=x<P.x?1:-1;tg=bound(P.x+s*j,P.y-j*.3,P.r);
+    if(Math.hypot(tg.x-P.x,tg.y-P.y)<j*.5)tg=bound(P.x-s*j,P.y-j*.3,P.r);
+  }
+  mode={k:'dodge',x:tg.x,y:tg.y,fx:x,fy:y,until:t+1.1};
+  const vx=tg.x-P.x,vy=tg.y-P.y,l=Math.hypot(vx,vy)||1;
+  P.vx+=vx/l*P.r*9;P.vy+=vy/l*P.r*9;
+  surprise=1;giggleAt=t+.2;pulseV=Math.max(pulseV,.4);Hap.go(10);
+}
+function startHold(p){
+  if(hold.on&&hold.p)hold.p.kind='still';       // the newest hold takes the light
+  p.kind='hold';
+  Object.assign(hold,{on:true,p,x:p.x,y:p.y,t0:now(),g:0,R:20});
+  Snd.holdOn();Hap.go(12);
+}
+function endHold(p,released){
+  if(hold.p!==p)return;
+  hold.on=false;hold.p=null;Snd.holdOff();
+  if(released&&lean>.6)Snd.calm(pan(P.x));     // a content little note as you let go
+}
+
+/* ---------- the creature ---------- */
+const P={x:0,y:0,vx:0,vy:0,r:30,sc:1,br:.8,fl:4,ph:0,tilt:0,
+  eo:.55,brow:0,mc:.25,mo:0,mw:.2,lx:0,ly:0,blink:0,nextBlink:2,mood:BODY.colour.slice()};
+const FACE={calm:{eo:.55,mc:.25,mo:0,mw:.2},glad:{eo:1.1,mc:.8,mo:0,mw:.22},startled:{eo:1.5,mc:0,mo:1,mw:.1}};
+let mode={k:'idle',until:0},seen=null,surprise=0,giggleAt=0,joy=0,lean=0,purring=false,pulseV=0,combo=0,lastCatch=-9,dragSp=0;
+let started=false,last=now(),nextDrop=0,fadeFrom=0,fadeTo=0,fadeT0=0;
 const shownNow=()=>{const x=clamp((now()-fadeT0)/2.2,0,1);return fadeFrom+(fadeTo-fadeFrom)*x*x*(3-2*x);};
 
 function update(t,dt){
-  const asl=asleepNow(),bk=bondK();
-  // time: a new 10-minute stretch for the strip, or a long gap away
-  const nt=Math.floor(Date.now()/MIN);
-  if(nt===S.tick+1){S.tick=nt;S.hist.push(codeNow());if(S.hist.length>TICKS)S.hist.shift();strip();}
-  else if(nt>S.tick+1)catchUp();
-  // feelings pass by themselves; company makes sad and scared pass faster
-  if(S.f!==1){
-    const near=hold&&!asl&&(S.f===2||S.f===3)?1.5:0;
-    S.i*=Math.exp(-dt*(1+near)*(1+.5*bk)/DECAY);
-    if(S.i<.12){S.f=1;S.i=.5;if(!asl)Snd.voice(1,true);}
+  const r=R0;P.r=r;
+  /* gestures over time: a still press becomes a hold; a drag's speed is its sound */
+  let sp=0;
+  for(const p of ptrs.values()){
+    if(p.kind==='press'&&t-p.t0>HOLD_T)startHold(p);
+    if(p.kind==='drag'){sp=Math.max(sp,p.moved/Math.max(dt,.008));p.moved=0;}
   }
-  // things happen in the room
-  if(began&&S.woke){
-    if(asl)nextEv=Math.max(nextEv,t+60);
-    else if(t>=nextEv){fire(pick(Math.random));nextEv=t+100+140*Math.random();}
-    if(Snd.ac&&t>=nextDrop){const x=W*(.1+.8*Math.random()),y=yh+(H-yh)*(.1+.8*Math.random());addRipple(x,y,.3);Snd.drop(false);nextDrop=t+3+4*Math.random();}
+  dragSp=lerp(dragSp,sp,ease(dt,8));Snd.airLevel(Math.min(1,dragSp/1600)*.035);
+  if(hold.on){
+    hold.g=1-Math.exp(-(t-hold.t0)/1.8);
+    hold.R=lerp(22,Math.min(W,H)*.3,hold.g);hold.a=lerp(hold.a,1,ease(dt,5));
+    Snd.holdGrow(hold.g);
+  }else hold.a*=Math.exp(-dt*2.2);
+  /* the marks drift and fade */
+  for(let k=sparks.length-1;k>=0;k--){const s=sparks[k];
+    s.vx*=Math.exp(-dt*4);s.vy=s.vy*Math.exp(-dt*4)+40*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
+    if(t-s.t0>s.life)sparks.splice(k,1);}
+  const ym=yMax(r);
+  for(let k=dust.length-1;k>=0;k--){const d=dust[k];
+    d.vx*=Math.exp(-dt*1.6);d.vy=d.vy*Math.exp(-dt*1.6)+(d.y<yh?5:-3)*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;
+    if(t-d.t0>d.life){dust.splice(k,1);continue;}
+    if(Math.hypot(d.x-P.x,Math.min(d.y,ym+r*.3)-P.y)<r*1.1){   // caught: it skims what lies on the water
+      dust.splice(k,1);
+      combo=t-lastCatch<1.3?combo+1:0;lastCatch=t;
+      burst(d.x,d.y,3,60,.45);
+      if(Math.random()<.6||combo<3)Snd.pip(combo,pan(d.x));
+      pulseV=Math.min(1,pulseV+.12);joy=Math.min(1,joy+.05);
+      if(combo&&combo%10===0){Snd.glad(pan(P.x));joy=1;Hap.go(10);}
+    }
   }
-  hush+=((t<hushUntil?1:0)-hush)*(1-Math.exp(-dt*.5));
-  pulseV*=Math.exp(-dt*1.6);
-  if(lookAway<0)lookAway=Math.min(0,lookAway+dt);
-  for(let k=things.length-1;k>=0;k--){
-    const o=things[k];
-    if(o.k==='spark'){o.x+=o.vx*dt;o.y+=Math.sin((t-o.t0)*.8+o.ph)*14*dt;if(o.x<-30||o.x>W+30)things.splice(k,1);}
-    else{o.vy+=900*dt;o.y+=o.vy*dt;
-      if(o.y>yh+(H-yh)*.45){addRipple(o.x,o.y,.9);Snd.drop(true);Snd.burst(2400,.05,.05,'highpass');feel(4,o.st);things.splice(k,1);}}
+  if(giggleAt&&t>=giggleAt){giggleAt=0;Snd.giggle(pan(P.x));joy=Math.min(1,joy+.45);}
+  surprise=Math.max(0,surprise-dt*3.5);
+  pulseV*=Math.exp(-dt*1.8);
+
+  /* what it wants: dodging, then the warm light, then the dust, then a look, then floating at home */
+  const h=home();let tx=h.x,ty=h.y,k=1.6,look=null,leanNow=0,fl=4,sc=1,joyTo=0;
+  let near=null,bd=1e9;
+  for(const d of dust){if(t-d.t0<.15)continue;const dd=Math.hypot(d.x-P.x,Math.min(d.y,ym)-P.y);if(dd<bd){bd=dd;near=d;}}
+  const drag=[...ptrs.values()].find(p=>p.kind==='drag');
+  if(mode.k==='dodge'&&t<mode.until){
+    tx=mode.x;ty=mode.y;k=6;fl=16;sc=.92;look={x:mode.fx,y:mode.fy};
+  }else if(hold.on){
+    const dx=P.x-hold.x,dy=P.y-hold.y,l=Math.hypot(dx,dy)||1,gap=r*1.5;
+    const tg=bound(hold.x+dx/l*gap,hold.y+dy/l*gap,r);
+    tx=tg.x-dx/l*Math.sin(t*1.9)*r*.12*lean;ty=tg.y-dy/l*Math.sin(t*1.9)*r*.12*lean;   // nuzzles
+    k=2.3;look=hold;fl=2.5;
+    if(Math.hypot(P.x-tg.x,P.y-tg.y)<r*.9&&t-hold.t0>.25)leanNow=1;
+  }else if(near){
+    tx=near.x;ty=near.y;k=4.4;fl=11;look=near;joyTo=.55;
+  }else if(drag){
+    tx=lerp(P.x,drag.x,.5);ty=lerp(P.y,drag.y,.5);k=2.6;look=drag;fl=8;joyTo=.3;
+  }else if(mode.k==='look'&&t<mode.until){
+    tx=lerp(h.x,mode.x,.35);ty=lerp(h.y,mode.y,.25);k=2.4;look=mode;fl=6;
+  }else{
+    tx=h.x+Math.sin(t*.23)*W*.06+Math.sin(t*.61)*r*.3;ty=h.y+Math.sin(t*.31)*H*.02+Math.sin(t*.7)*5;
+    if(seen&&t<seen.until)look=seen;
   }
-  // where it wants to be
-  const r0=Math.min(W,H)*.085,hx=W/2,hy=yh-H*.17,f=S.f;
-  let tx_=hx,ty_=hy,k=2.2,sc=1,br=BASE_BR[f]*(.75+.25*S.i)+.08*bk,fl=4,sp=things.find(o=>o.k==='spark');
-  if(asl){tx_=hx;ty_=yh-r0*1.5+Math.sin(t*.5)*3;k=1.2;sc=.85;br=.3+.06*Math.sin(t*.6);fl=.8;}
-  else if(f===0){tx_=hx+Math.cos(t*.8)*W*.18;ty_=hy+Math.sin(t*1.6)*H*.08;k=6;fl=14;if(sp){tx_=sp.x;ty_=sp.y;}}
-  else if(f===1){ty_=hy+Math.sin(t*.7)*6;fl=4;if(sp){tx_=lerp(hx,sp.x,.6);ty_=lerp(hy,sp.y,.6);}}
-  else if(f===2){ty_=yh-r0*1.5+Math.sin(t*.5)*4;k=1.5;sc=.95;fl=2.5;}
-  else if(f===3){const dir=hx>=cause*W?1:-1;tx_=hx+dir*W*.26+Math.sin(t*41)*2;ty_=hy+Math.sin(t*37)*2;k=8;sc=.72;fl=18;br*=.8+.2*Math.sin(t*61)*Math.sin(t*23);}
-  else{tx_=hx+Math.sin(t*23)*3;ty_=hy+Math.cos(t*29)*3;k=5;sc=1.2;fl=9;}
-  if(hold&&!asl){
-    if(f===4){const dx=hx-hold.x;tx_=hx+Math.sign(dx||1)*W*.22;lookAway=0;}
-    else{const a=.55+.4*bk;tx_=lerp(tx_,hold.x,a);ty_=lerp(ty_,Math.min(hold.y,yh-r0*1.2),a);k=Math.max(k,3+2*bk);}
-  }
-  if(t<shake){tx_+=Math.sin(t*70)*4;ty_+=Math.cos(t*83)*3;}
-  ty_=Math.min(ty_,yh-r0*1.15*sc);
-  if(!started){P.x=tx_;P.y=ty_;started=true;}
-  // critically damped spring
-  const ax=k*k*(tx_-P.x)-2*k*P.vx,ay=k*k*(ty_-P.y)-2*k*P.vy;
+  lean=lerp(lean,leanNow,ease(dt,leanNow?1.6:3.5));
+  if(lean>.6&&!purring){purring=true;Snd.purrOn();}
+  else if(lean<.4&&purring){purring=false;Snd.purrOff();}
+  joy=joyTo>joy?lerp(joy,joyTo,ease(dt,1.5)):joy*Math.exp(-dt/3.5);
+  fl+=joy*6;
+  const b=bound(tx,ty,r);tx=b.x;ty=b.y;
+  if(!started){P.x=tx;P.y=ty;started=true;}
+  /* a critically damped spring */
+  const ax=k*k*(tx-P.x)-2*k*P.vx,ay=k*k*(ty-P.y)-2*k*P.vy;
   P.vx+=ax*dt;P.vy+=ay*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;
-  P.r=r0;P.sc=lerp(P.sc,sc*(1+.12*bk),1-Math.exp(-dt*3));P.br=lerp(P.br,br,1-Math.exp(-dt*2));P.fl=lerp(P.fl,fl,1-Math.exp(-dt*3));P.ph+=dt*P.fl;
-  // colour of the room
-  const mc=asl?SLEEP_C:FEEL[f].c;for(let j=0;j<3;j++)P.mood[j]=lerp(P.mood[j],mc[j],1-Math.exp(-dt*1.2));
-  // face
-  const fc=asl?{eo:0,brow:0,mc:.15,mo:0,mw:.14}:FACE[f],kk=1-Math.exp(-dt*5);
-  let eo=fc.eo*(night(Date.now())&&!asl?.6:1);
-  if(!asl){P.nextBlink-=dt;if(P.nextBlink<0){P.blink=.13;P.nextBlink=3+3*Math.random();}}
+  P.y=Math.min(P.y,ym+r*.15);
+  P.sc=lerp(P.sc,sc*(1+.06*lean),ease(dt,4));
+  P.br=lerp(P.br,.78+.22*joy+.3*lean+.2*hold.a*(1-lean)*.5,ease(dt,2.5));
+  P.fl=lerp(P.fl,fl,ease(dt,3));P.ph+=dt*P.fl;
+  const tiltTo=(hold.on?lean*Math.sign(hold.x-P.x||1)*.28:0)+clamp(P.vx*.0006,-.35,.35);
+  P.tilt=lerp(P.tilt,tiltTo,ease(dt,5));
+  /* colour: cream, warmed by the light it leans into and by play */
+  const wk=lean*.4+joy*.15;for(let j=0;j<3;j++)P.mood[j]=lerp(P.mood[j],lerp(BODY.colour[j],GLOW[j],wk),ease(dt,2));
+  /* face */
+  const base=FACE.calm,g=FACE.glad,s=FACE.startled,kk=ease(dt,7);
+  let eo=lerp(base.eo,g.eo,joy),mc=lerp(base.mc,g.mc,joy),mo=0,mw=lerp(base.mw,g.mw,joy);
+  if(surprise>0){eo=lerp(eo,s.eo,surprise);mc=lerp(mc,s.mc,surprise);mo=surprise;mw=lerp(mw,s.mw,surprise);}
+  mc=lerp(mc,.6,lean);
+  P.nextBlink-=dt;if(P.nextBlink<0){P.blink=.13;P.nextBlink=rand(2.5,6);}
   if(P.blink>0){P.blink-=dt;eo*=.1;}
-  P.eo=lerp(P.eo,eo,kk);P.brow=lerp(P.brow,fc.brow,kk);P.mc=lerp(P.mc,fc.mc,kk);P.mo=lerp(P.mo,fc.mo,kk);P.mw=lerp(P.mw,fc.mw,kk);
+  P.eo=lerp(P.eo,eo,kk);P.mc=lerp(P.mc,mc,kk);P.mo=lerp(P.mo,mo,kk);P.mw=lerp(P.mw,mw,kk);
   let lx=Math.sin(t*.4)*.3,ly=0;
-  if(!asl){
-    const tg=hold||(sp?{x:sp.x,y:sp.y}:null);
-    if(lookAway<0){lx=0;ly=.2;}
-    else if(tg){const dx=tg.x-P.x,dy=tg.y-P.y,l=Math.hypot(dx,dy)||1;lx=dx/l*(f===4?-1:1);ly=dy/l*(f===4?-1:1);}
-  }
-  P.lx=lerp(P.lx,lx,1-Math.exp(-dt*6));P.ly=lerp(P.ly,ly,1-Math.exp(-dt*6));
+  if(look){const dx=look.x-P.x,dy=look.y-P.y,l=Math.hypot(dx,dy)||1;lx=dx/l;ly=dy/l;}
+  P.lx=lerp(P.lx,lx,ease(dt,6));P.ly=lerp(P.ly,ly,ease(dt,6));
+  /* the room: a drop now and then */
+  if(Snd.ac&&t>=nextDrop){addRipple(W*rand(.1,.9),yh+(H-yh)*rand(.1,.9),.3);Snd.drop();nextDrop=t+rand(4,9);}
 }
 
-/* ---------- sharp overlay: wings, face, sparks, stones ---------- */
+/* ---------- sharp overlay: dust, sparkles, wings, face ---------- */
 const DARK='#2a1420';
+function star(x,y,s,a){
+  fctx.globalAlpha=a;
+  fctx.fillStyle='#ffedc7';fctx.beginPath();fctx.arc(x,y,Math.max(.8,s*.45),0,TAU);fctx.fill();
+  if(s>2){fctx.strokeStyle='#eda85c';fctx.lineWidth=1;fctx.beginPath();fctx.moveTo(x-s,y);fctx.lineTo(x+s,y);fctx.moveTo(x,y-s);fctx.lineTo(x,y+s);fctx.stroke();}
+}
 function drawFx(t){
   fctx.setTransform(od,0,0,od,0,0);fctx.clearRect(0,0,W,H);
-  const asl=asleepNow(),r=P.r*P.sc*(1+.05*Math.sin(t*1.3)+.14*pulseV),vy=P.vy,sy=clamp(1+vy*.0006,.88,1.14),sx=1/sy;
-  const m=P.mood,body=`rgb(${lerp(m[0],255,.5)|0},${lerp(m[1],237,.5)|0},${lerp(m[2],199,.5)|0})`;
   const fade=clamp(shownNow()*1.4-.2,0,1);
-  fctx.globalAlpha=fade;
-  // sparks and stones
-  for(const o of things){
-    if(o.k==='spark'){const a=.7+.3*Math.sin(t*7+o.ph);fctx.fillStyle=`rgba(255,237,199,${a})`;fctx.beginPath();fctx.arc(o.x,o.y,2.5,0,TAU);fctx.fill();
-      fctx.strokeStyle=`rgba(237,168,92,${a*.7})`;fctx.lineWidth=1;fctx.beginPath();fctx.moveTo(o.x-7,o.y);fctx.lineTo(o.x+7,o.y);fctx.moveTo(o.x,o.y-7);fctx.lineTo(o.x,o.y+7);fctx.stroke();}
-    else{fctx.fillStyle='#8a795c';fctx.beginPath();fctx.ellipse(o.x,o.y,4,3,0,0,TAU);fctx.fill();}
+  for(const d of dust){
+    const age=t-d.t0,a=Math.min(1,age*10)*Math.min(1,(d.life-age)/1.2)*(.55+.45*Math.sin(t*8+d.ph))*fade,s=d.s*(d.s>1.2?4.5:2.6);
+    star(d.x,d.y,s,a);
+    if(d.y<yh&&2*yh-d.y<H)star(d.x+Math.sin(t*1.1+d.y*.35)*2,2*yh-d.y,s*.8,a*.28);   // and in the water
   }
-  fctx.save();fctx.translate(P.x,P.y);
-  // wings: two small leaves that flutter at the speed of the mood
-  const flap=Math.sin(P.ph*(S.f===4&&!asl?2:1))*(asl?.1:.45)+(S.f===3&&!asl?(Math.random()-.5)*.5:0),wl=r*.95;
+  for(const s of sparks){const k=1-(t-s.t0)/s.life;star(s.x,s.y,s.s*6*k,k*fade);}
+  fctx.globalAlpha=fade;
+  const r=P.r*P.sc*(1+.05*Math.sin(t*1.3)+.14*pulseV),sy=clamp(1+P.vy*.0006,.88,1.14),sx=1/sy,m=P.mood;
+  fctx.save();fctx.translate(P.x,P.y);fctx.rotate(P.tilt);
+  /* wings: two small leaves that flutter faster the livelier it is */
+  const flap=Math.sin(P.ph)*(.3+.2*joy)*(1-.5*lean),wl=r*BODY.wing;
   for(const s of [-1,1]){
     const ang=.45+.55*flap,cx=s*(r*.8+wl*.5*Math.cos(ang)),cy=-wl*.5*Math.sin(ang)-r*.05;
-    fctx.fillStyle=`rgba(255,237,199,${asl?.4:.75})`;fctx.beginPath();fctx.ellipse(cx,cy,wl*.5,wl*.2,-s*ang,0,TAU);fctx.fill();
+    fctx.fillStyle='rgba(255,237,199,.75)';fctx.beginPath();fctx.ellipse(cx,cy,wl*.5,wl*.2,-s*ang,0,TAU);fctx.fill();
     fctx.strokeStyle=`rgba(${m[0]|0},${m[1]|0},${m[2]|0},.8)`;fctx.lineWidth=1;fctx.stroke();
   }
   fctx.scale(sx,sy);
-  // eyes
-  const ex=r*.36,ey=-r*.06+P.ly*r*.06,lx=P.lx*r*.07;
+  /* eyes: open by eo, or shut in a happy curve while it leans in */
+  const ex=r*BODY.eyeGap,ey=r*BODY.eyeY+P.ly*r*.06,lx=P.lx*r*.07;
   fctx.fillStyle=DARK;fctx.strokeStyle=DARK;fctx.lineCap='round';fctx.lineWidth=Math.max(1.5,r*.07);
   for(const s of [-1,1]){
     const x=s*ex+lx;
-    if(P.eo<.12){fctx.beginPath();fctx.arc(x,ey,r*.11,.15*PI,.85*PI);fctx.stroke();}
+    if(lean>.55){fctx.beginPath();fctx.arc(x,ey+r*.06,r*.11,1.15*PI,1.85*PI);fctx.stroke();}
+    else if(P.eo<.12){fctx.beginPath();fctx.arc(x,ey,r*.11,.15*PI,.85*PI);fctx.stroke();}
     else{
-      const h=r*.16*P.eo,w=r*.11*(P.eo>1.3?1.1:1);
-      fctx.beginPath();fctx.ellipse(x,ey+(P.brow>0?r*.03:0),w,h,0,0,TAU);fctx.fill();
+      const h=r*BODY.eyeH*P.eo,w=r*BODY.eyeW*(P.eo>1.3?1.1:1);
+      fctx.beginPath();fctx.ellipse(x,ey,w,h,0,0,TAU);fctx.fill();
       if(P.eo>.6){fctx.fillStyle='#fff3';fctx.beginPath();fctx.arc(x+w*.3,ey-h*.3,Math.max(1,w*.28),0,TAU);fctx.fill();fctx.fillStyle=DARK;}
     }
-    if(Math.abs(P.brow)>.05&&P.eo>.12){      // sad: inner ends up; cross: inner ends down
-      const bx=s*ex+lx,by=ey-r*.22,inY=-P.brow*r*.12,outY=P.brow*r*.04;
-      fctx.beginPath();fctx.moveTo(bx+s*r*.12,by+outY);fctx.lineTo(bx-s*r*.12,by+inY);fctx.stroke();
-    }
   }
-  // mouth
-  const my=r*.3+P.ly*r*.04,mw=r*P.mw*1.6;
+  /* mouth: a curve, or a small "o" */
+  const my=r*BODY.mouthY+P.ly*r*.04,mw=r*P.mw*1.6;
   if(P.mo>.5){fctx.beginPath();fctx.ellipse(lx*.5,my,mw*.5,mw*.62,0,0,TAU);fctx.fill();}
   else{fctx.beginPath();fctx.moveTo(-mw+lx*.5,my);fctx.quadraticCurveTo(lx*.5,my+P.mc*r*.35,mw+lx*.5,my);fctx.stroke();}
   fctx.restore();
@@ -425,32 +509,31 @@ function drawFx(t){
 function frame(){
   const t=now(),dt=Math.min(.05,t-last);last=t;
   update(t,dt);
-  const bk=bondK(),crad=P.r*P.sc*(1+.05*Math.sin(t*1.3)+.14*pulseV)*(1+.1*bk);
-  const sy=clamp(1+P.vy*.0006,.88,1.14);
-  const m=P.mood,body=[lerp(m[0],255,.5)/255,lerp(m[1],237,.5)/255,lerp(m[2],199,.5)/255];
+  const crad=P.r*P.sc*(1+.05*Math.sin(t*1.3)+.14*pulseV),sy=clamp(1+P.vy*.0006,.88,1.14);
+  const m=P.mood;
   gl.uniform2f(U.res,cv.width,cv.height);gl.uniform2f(U.view,W,H);gl.uniform1f(U.px,px);gl.uniform1f(U.D,D);
   gl.uniform1f(U.time,t);gl.uniform1f(U.shown,shownNow());gl.uniform1f(U.yh,yh);
   gl.uniform2f(U.cp,P.x,P.y);gl.uniform2f(U.csq,1/sy,sy);gl.uniform1f(U.crad,crad);
-  gl.uniform3f(U.mood,m[0]/255,m[1]/255,m[2]/255);gl.uniform3f(U.bcol,body[0],body[1],body[2]);
-  gl.uniform1f(U.bright,P.br);gl.uniform1f(U.hush,hush);gl.uniform1f(U.pulse,pulseV);
-  gl.uniform4fv(U.rip,new Float32Array(ripples.flat()));
+  gl.uniform3f(U.mood,m[0]/255,m[1]/255,m[2]/255);
+  gl.uniform3f(U.bcol,lerp(m[0],255,.5)/255,lerp(m[1],237,.5)/255,lerp(m[2],199,.5)/255);
+  gl.uniform1f(U.bright,P.br);gl.uniform1f(U.pulse,pulseV);
+  gl.uniform3f(U.hold,hold.x,hold.y,hold.R);gl.uniform1f(U.holdA,hold.a);
+  gl.uniform4fv(U.rip,new Float32Array(rip.flat()));gl.uniform4fv(U.fl,new Float32Array(fls.flat()));
   gl.drawArrays(gl.TRIANGLES,0,3);
   drawFx(t);
-  accSave+=dt;if(accSave>10){accSave=0;save();}
   requestAnimationFrame(frame);
 }
 $('#go').onclick=()=>{
   try{Snd.init();}catch(e){console.warn(e);}
   began=true;intro.classList.add('gone');hud.classList.add('on');
-  fadeFrom=0;fadeTo=1;fadeT0=now();
-  const k=dayKey();if(!S.days.includes(k)){S.days.push(k);if(S.days.length>400)S.days.shift();}
-  if(S.woke)nextEv=now()+40+60*Math.random();
-  nextDrop=now()+3;
-  if(S.dots)showDots();
-  save();
+  fadeFrom=0;fadeTo=1;fadeT0=now();nextDrop=now()+3;
 };
-addEventListener('pagehide',save);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{last=now();catchUp();}});
+/* hidden: every touch ends, and the held sounds with it (the audio itself is paused by the shared master) */
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){last=now();return;}
+  ptrs.clear();if(hold.on){hold.on=false;hold.p=null;Snd.holdOff();}
+  if(purring){purring=false;Snd.purrOff();}Snd.airLevel(0);
+});
 resize();addEventListener('resize',resize);
 requestAnimationFrame(frame);
 })();
