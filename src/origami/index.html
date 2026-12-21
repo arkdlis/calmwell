@@ -24,6 +24,7 @@
 #after p{font-size:13px;letter-spacing:.12em;color:var(--ink);text-align:center;padding:0 16px}
 #after #best{color:var(--muted);font-size:12px}
 #after .acts{margin-top:8px}
+@media (orientation:portrait){#after{bottom:calc(88px + env(safe-area-inset-bottom))}}   /* the message wraps to 3 lines on a phone */
 @media (max-height:520px){#after{left:auto;right:calc(16px + env(safe-area-inset-right));bottom:auto;top:50%;transform:translateY(-50%);width:210px}}
 </style>
 </head>
