@@ -7,7 +7,7 @@ Ideas for new games and for games that exist. Designs here are not built. Each l
 | Working title | Kind | Idea | Doc |
 | --- | --- | --- | --- |
 | Origami | Puzzles | Fold a two-sided sheet by hand, freeform, until its outline matches a target. Generated backwards, so always solvable. | [Origami.md](Origami.md) |
-| Lull | Experience | A tiny emotional creature in a world that keeps going while you're away. Very slow progress; sit with its feelings. | [Lull.md](Lull.md) |
+| Lull | Experience | A minimal tamagotchi about feelings: a small light creature whose moods carry on while you are away. Keep it company and name what it feels. | [Lull.md](Lull.md) |
 
 ## Next step ideas in existing games
 
