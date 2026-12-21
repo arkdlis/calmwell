@@ -78,7 +78,7 @@ const tx=Calmwell.i18n({en:{
   't.hold':'Now hold your finger still near it.',
   't.done':"That's tap, drag and hold. Watch how it feels: each touch does something different.",
   'm.day':"Daytime: it's awake and ready to play.",
-  'm.dayWorn':"Daytime, but it's worn out: let it rest.",
+  'm.dayWorn':"It's asleep, worn out. Let it be, and come back later.",
   'm.night':"Night: it's asleep. Hold to keep it company, drag slowly to rock it, tap to light a star.",
   'm.toNight':'Night falls, and it gets sleepy.',
   'm.toDay':"Morning: it's waking up.",
@@ -87,8 +87,15 @@ const tx=Calmwell.i18n({en:{
   'h.startled':"It's frightened. Hold your finger still near it to calm it.",
   'h.sad':"It's sad. Hold your finger still near it to comfort it.",
   'h.lonely':'Left alone, it got lonely and sad. Hold your finger still near it.',
-  'h.worn':"It's worn out. Let it rest: it gets up again on its own.",
-  'h.winded':"It's getting tired. Holding your finger near it lets it rest.",
+  'h.worn':'It fell asleep. Let it be, and come back later.',
+  'h.drowsy':"It's getting sleepy, too sleepy to play.",
+  'h.stir':'It stirs. Shh, let it sleep.',
+  'h.grumpy':"You woke it, and it's still tired. Leave it be, or hold still near it.",
+  'h.huffy':"It's getting irritated. Let it be.",
+  'h.dozed':'It dozed off again.',
+  't.startled':'Your tap startled it. Hold your finger still near it to calm it.',
+  't.cross':"Too much at once: now it's cross. Leave it be for a little while.",
+  'h.winded':"It's getting tired. Hold your finger still near it to let it rest.",
   'h.sleep':'Let it sleep: tapping and fast drags wake it. A slow drag rocks it.',
   'h.up':"It's rested and wants to play again.",
   'h.glad':"It's glad. Tap it for a game of catch.",
@@ -114,13 +121,13 @@ const tx=Calmwell.i18n({en:{
   'find.moon':['Moonbloom','A moonbloom opened in the night.'],
   'find.firefly':['Firefly catcher','It caught a firefly.'],
   'find.moonsleep':['Under the moonbloom','It slept by a moonbloom.'],
-  'find.full':['A full garden','Every spot on the water grows something.'],
+  'find.full':['A full garden','Something grows in every spot on the water.'],
   'find.week':['A week of mornings','Visits on seven different days.'],
   'find.loves':['It loves you','The bond is as deep as it goes.'],
   page:'Page',pages:['Hello','Getting closer','Night garden'],newPage:'New page',pageNext:'Opens when the page before is full.',
   'p.2':'A new page in the book. It opens up to you: it can feel lonely now, and it will wish for things. And something is floating on the water.',
-  'g.seed':'A seed, planted on the water! Hold your finger on it to give it warmth, and it grows.',
-  'g.warmth':'Kind moments leave it warm: see the little lights around it? Plants grow with them.',
+  'g.seed':'A seed, planted on the water! Hold your finger on it to warm it and help it grow.',
+  'g.warmth':'Kind moments leave it warm: see the little lights around it? Plants need that warmth to grow.',
   'g.noWarmth':'It has no warmth to give yet: kind moments bring some.',
   'p.3':'A new page in the book: night in the garden. Fireflies come out after dark, and new seeds may come.',
   bondT:'Bond',bonds:['It is shy of you.','It is curious about you.','It likes you.','It trusts you.','It loves you.'],
@@ -134,73 +141,80 @@ const tx=Calmwell.i18n({en:{
   'w.bell':'It wants to hear a bell: tap a water bell.',
   'w.done':'Wish granted! Its next gift will come sooner.',
 },pl:{
-  how:'Stuknij, przeciągnij albo przytrzymaj palec, gdziekolwiek.',
-  book:'Księga',bookTitle:'Odkrycia',newFind:'Nowe w księdze',
-  'find.morning':['Dzień dobry','Obudził się przy tobie.'],
-  'find.tickles':['Łaskotki','Stuknięcie w radosnego Ukojka zaczyna zabawę w berka.'],
-  'find.follow':['Łowca baniek','Łapanie baniek go rozweseliło.'],
-  't.touch':'Na wodzie śpi Ukojek. Dotknij go, żeby go obudzić.',
-  't.drag':'Przeciągnij palcem po ekranie, żeby puszczać dla niego bańki.',
-  't.tap':'Jest radosny. Teraz stuknij tuż obok niego.',
+  how:'Stuknij, przeciągnij albo przytrzymaj palec w dowolnym miejscu.',
+  book:'Księga',bookTitle:'Odkrycia',newFind:'Nowy wpis w księdze',
+  'find.morning':['Dzień dobry','Pierwsza pobudka przy tobie.'],
+  'find.tickles':['Łaskotki','Po stuknięciu radosny Ukojek zaczyna bawić się w berka.'],
+  'find.follow':['Łowca baniek','Łapanie baniek poprawiło mu humor.'],
+  't.touch':'Na wodzie śpi mały Ukojek. Dotknij go, żeby się obudził.',
+  't.drag':'Przeciągnij palcem po ekranie, żeby puścić mu bańki.',
+  't.tap':'Ale się cieszy! Teraz stuknij tuż obok niego.',
   't.dragAgain':'Puść więcej baniek, żeby znów się ucieszył.',
-  't.hold':'Teraz przytrzymaj palec nieruchomo obok niego.',
-  't.done':'Tak działają stuknięcie, przeciąganie i przytrzymanie. Patrz, jak się czuje: każdy dotyk działa inaczej.',
-  'm.day':'Dzień: Ukojek nie śpi i chce się bawić.',
-  'm.dayWorn':'Dzień, ale Ukojek jest wykończony: pozwól mu odpocząć.',
-  'm.night':'Noc: Ukojek śpi. Przytrzymaj palec, żeby dotrzymać mu towarzystwa, przeciągnij powoli, żeby go ukołysać, stuknij, żeby zapalić gwiazdę.',
-  'm.toNight':'Zapada noc i Ukojek robi się senny.',
-  'm.toDay':'Ranek: Ukojek się budzi.',
-  'm.gift':'Coś unosi się na wodzie. Stuknij to.',
-  'h.cross':'Jest zły. Zostaw go na chwilę w spokoju, a mu przejdzie.',
-  'h.startled':'Jest przestraszony. Przytrzymaj palec nieruchomo obok niego, żeby go uspokoić.',
-  'h.sad':'Jest smutny. Przytrzymaj palec nieruchomo obok niego, żeby go pocieszyć.',
-  'h.lonely':'Zostawiony sam, posmutniał. Przytrzymaj palec nieruchomo obok niego.',
-  'h.worn':'Jest wykończony. Pozwól mu odpocząć: sam znów wstanie.',
-  'h.winded':'Męczy się. Przytrzymany obok niego palec pozwala mu odpocząć.',
-  'h.sleep':'Pozwól mu spać: stukanie i szybkie przeciąganie go budzą. Powolne przeciąganie go kołysze.',
-  'h.up':'Odpoczął i znów chce się bawić.',
-  'h.glad':'Jest radosny. Stuknij go, a zacznie się berek.',
-  'find.warm':['Ciepłe dłonie','Przytrzymany palec pocieszył go w smutku.'],
-  'find.brave':['Znowu odważny','Przytrzymany palec uspokoił go po strachu.'],
-  'find.bright':['Z chmurki w słonko','Ze smutku do radości w jednej wizycie.'],
-  'find.toomuch':['Za dużo!','Tego było za wiele: zezłościł się.'],
-  'find.makeup':['Zgoda','Zostawiony na chwilę, wybaczył.'],
-  'find.tuckered':['Padnięty','Bawił się, aż opadł na wodę.'],
-  'find.shh':['Ciii','Ukołysany z powrotem do snu.'],
-  'find.stars':['Liczę gwiazdy','Pięć gwiazd zapalonych jednej nocy.'],
+  't.hold':'Teraz przytrzymaj palec obok niego i nim nie ruszaj.',
+  't.done':'Znasz już wszystkie gesty: stuknięcie, przeciąganie i przytrzymanie. Od nastroju Ukojka zależy, jak na nie zareaguje.',
+  'm.day':'Jest dzień: Ukojek nie śpi i ma ochotę na zabawę.',
+  'm.dayWorn':'Śpi, wykończony zabawą. Daj mu pospać i zajrzyj później.',
+  'm.night':'Noc: Ukojek śpi. Przytrzymaj palec, żeby mu potowarzyszyć, przeciągaj powoli, żeby go kołysać, stuknij, żeby zapalić gwiazdę.',
+  'm.toNight':'Zapada noc i Ukojka ogarnia senność.',
+  'm.toDay':'Nastał ranek i Ukojek się budzi.',
+  'm.gift':'Coś unosi się na wodzie. Stuknij i zobacz, co to.',
+  'h.cross':'Jest zły. Zostaw go na chwilę w spokoju, a złość przejdzie.',
+  'h.startled':'Przestraszył się. Przytrzymaj palec obok niego, żeby go uspokoić.',
+  'h.sad':'Jest mu smutno. Przytrzymaj palec obok niego, żeby go pocieszyć.',
+  'h.lonely':'Posmutniał w samotności. Przytrzymaj palec obok niego.',
+  'h.worn':'Zasnął. Daj mu pospać i zajrzyj później.',
+  'h.drowsy':'Oczy mu się kleją, nie ma już siły na zabawę.',
+  'h.stir':'Wierci się. Ciii, niech śpi.',
+  'h.grumpy':'Obudził się, ale nadal jest niewyspany. Zostaw go w spokoju albo przytrzymaj palec obok niego.',
+  'h.huffy':'Zaczyna się denerwować. Daj mu spokój.',
+  'h.dozed':'Znów przysnął.',
+  't.startled':'Przestraszył się stuknięcia. Przytrzymaj palec obok niego, żeby go uspokoić.',
+  't.cross':'Za dużo naraz i się zezłościł. Daj mu na chwilę spokój.',
+  'h.winded':'Męczy się. Przytrzymaj palec obok niego, to sobie odpocznie.',
+  'h.sleep':'Niech śpi: stukanie i szybkie przeciąganie go budzą, a powolne kołysze.',
+  'h.up':'Odpoczął i znów ma ochotę na zabawę.',
+  'h.glad':'Cieszy się. Stuknij w niego, a zacznie się berek.',
+  'find.warm':['Ciepłe dłonie','Ciepło twojego palca pocieszyło go w smutku.'],
+  'find.brave':['Znowu odważny','Ciepło twojego palca uspokoiło go po strachu.'],
+  'find.bright':['Rozchmurzenie','Od smutku do radości podczas jednych odwiedzin.'],
+  'find.toomuch':['Dość tego!','Tego było już za wiele i się zezłościł.'],
+  'find.makeup':['Na zgodę','Po chwili spokoju już się nie gniewa.'],
+  'find.tuckered':['Do upadłego','Wybawił się tak, że opadł na wodę.'],
+  'find.shh':['Ciii','Dał się ukołysać i znów śpi.'],
+  'find.stars':['Gwiazdozbiór','Pięć gwiazd zapalonych jednej nocy.'],
   'find.gift':['To dla mnie?','Na wodzie czekał prezent.'],
-  'find.wish':['Spełnione życzenie','Dostał to, czego sobie życzył.'],
+  'find.wish':['Spełnione życzenie','Dostał to, o czym marzył.'],
   'find.wishes3':['Trzy życzenia','Trzy spełnione życzenia jednego dnia.'],
-  'find.seed':['Coś zielonego','Na wodzie zasadzono nasionko.'],
-  'find.bloom':['Pierwszy kwiat','Roślina zakwitła.'],
+  'find.seed':['Coś zielonego','Ukojek posadził na wodzie nasionko.'],
+  'find.bloom':['Pierwszy kwiat','Jedna z roślin zakwitła.'],
   'find.nap':['Drzemka na liściu','Zdrzemnął się na liściu lilii.'],
-  'find.hide':['Chowany','Przestraszony, schował się w trzcinach.'],
+  'find.hide':['W chowanego','Ze strachu schował się w trzcinach.'],
   'find.mornings3':['Trzy poranki','Odwiedziny w trzy różne dni.'],
-  'find.likes':['Lubi cię','Więź urosła: lubi cię.'],
-  'find.bells':['Dzwonnik','Zadzwonił wodny dzwonek.'],
-  'find.belltune':['Melodia na dzwonkach','Zanucił do wtóru dzwonków.'],
-  'find.moon':['Kwiat księżyca','Nocą otworzył się kwiat księżyca.'],
+  'find.likes':['Lubi cię','Więź się zacieśniła: lubi cię.'],
+  'find.bells':['Dzwonnik','Odezwał się wodny dzwonek.'],
+  'find.belltune':['Koncert na dzwonki','Nucił razem z dzwonkami.'],
+  'find.moon':['Kwiat księżyca','Nocą kwiat księżyca rozchylił płatki.'],
   'find.firefly':['Łowca świetlików','Złapał świetlika.'],
-  'find.moonsleep':['Pod kwiatem księżyca','Spał przy kwiecie księżyca.'],
-  'find.full':['Pełny ogród','Na każdym miejscu na wodzie coś rośnie.'],
+  'find.moonsleep':['Pod kwiatem księżyca','Zasnął przy kwiecie księżyca.'],
+  'find.full':['Pełny ogród','Na wodzie nie ma już wolnego miejsca: wszędzie coś rośnie.'],
   'find.week':['Tydzień poranków','Odwiedziny w siedem różnych dni.'],
-  'find.loves':['Kocha cię','Więź nie może być już głębsza.'],
-  page:'Strona',pages:['Cześć','Coraz bliżej','Nocny ogród'],newPage:'Nowa strona',pageNext:'Otworzy się, gdy poprzednia strona się zapełni.',
-  'p.2':'Nowa strona w księdze. Ukojek otwiera się przed tobą: teraz może poczuć się samotny i będzie miał życzenia. A coś unosi się na wodzie.',
-  'g.seed':'Nasionko zasadzone na wodzie! Przytrzymaj na nim palec, żeby dać mu ciepło, a urośnie.',
-  'g.warmth':'Dobre chwile zostawiają w nim ciepło: widzisz światełka wokół niego? Dzięki nim rosną rośliny.',
-  'g.noWarmth':'Nie ma jeszcze ciepła do oddania: przynoszą je dobre chwile.',
-  'p.3':'Nowa strona w księdze: noc w ogrodzie. Po zmroku wylatują świetliki i mogą przyjść nowe nasiona.',
-  bondT:'Więź',bonds:['Jest przy tobie nieśmiały.','Jest ciebie ciekaw.','Lubi cię.','Ufa ci.','Kocha cię.'],
-  't.book':'To, co odkryjesz, trafia do księgi w prawym górnym rogu. Pełna strona otwiera coś nowego.',
-  't.later':'Kiedy cię nie ma, Ukojek odpoczywa, a po powrocie może mieć coś dla ciebie.',
+  'find.loves':['Kocha cię','Mocniejszej więzi już nie ma.'],
+  page:'Strona',pages:['Poznajmy się','Coraz bliżej','Nocny ogród'],newPage:'Nowa strona',pageNext:'Otworzy się, gdy zapełnisz poprzednią stronę.',
+  'p.2':'Nowa strona w księdze. Ukojek coraz bardziej się przed tobą otwiera: może teraz poczuć się samotny i miewać życzenia. A na wodzie coś się unosi.',
+  'g.seed':'Nasionko już na wodzie! Przytrzymaj na nim palec, żeby je ogrzać, a urośnie.',
+  'g.warmth':'Miłe chwile go rozgrzewają: widzisz światełka wokół niego? Rośliny potrzebują tego ciepła, żeby rosnąć.',
+  'g.noWarmth':'Nie ma jeszcze ciepła, którym mógłby się podzielić. Bierze się ono z miłych chwil.',
+  'p.3':'Nowa strona w księdze: nocny ogród. Po zmroku pojawiają się świetliki i mogą trafić się nowe nasiona.',
+  bondT:'Więź',bonds:['Trochę się ciebie wstydzi.','Ciekawisz go.','Lubi cię.','Ufa ci.','Kocha cię.'],
+  't.book':'Odkrycia trafiają do księgi w prawym górnym rogu. Zapełniona strona otwiera coś nowego.',
+  't.later':'Gdy cię nie ma, Ukojek odpoczywa, a po powrocie może na ciebie coś czekać.',
   'w.bubbles':'Marzą mu się bańki: przeciągnij palcem, żeby je puścić.',
-  'w.catch':'Chce się bawić w berka: stuknij tuż obok niego.',
-  'w.hold':'Marzy mu się twoja ciepła dłoń: przytrzymaj palec nieruchomo obok niego.',
-  'w.rest':'Jest zmęczony i chce odpocząć: zostaw go na chwilę w spokoju.',
-  'w.plant':'Chciałby, żeby roślina urosła: przytrzymaj na niej palec.',
-  'w.bell':'Chce usłyszeć dzwonek: stuknij wodny dzwonek.',
-  'w.done':'Życzenie spełnione! Następny prezent przyjdzie szybciej.',
+  'w.catch':'Ma ochotę na berka: stuknij tuż obok niego.',
+  'w.hold':'Marzy mu się ciepło twojej dłoni: przytrzymaj palec obok niego.',
+  'w.rest':'Jest zmęczony i marzy o odpoczynku: daj mu chwilę spokoju.',
+  'w.plant':'Chciałby, żeby coś urosło: przytrzymaj palec na którejś roślinie.',
+  'w.bell':'Chciałby posłuchać dzwonka: stuknij w wodny dzwonek.',
+  'w.done':'Życzenie spełnione! Następny prezent pojawi się szybciej.',
 }});
 const cv=$('#gl'),fx=$('#fx'),probe=$('#probe'),hud=$('#hud'),intro=$('#intro');
 let fctx=fx.getContext('2d');
@@ -551,6 +565,11 @@ function setFeel(k,i,why){
 function onFeel(k,was,why){
   if(k==='sad')visit.sad=true;
   if(k==='sad'&&why==='alone')hint('h.lonely');else if(k==='glad'&&why!=='debug')hint('h.glad',600);
+  if(S.tut>=1&&S.tut<4&&why!=='debug'){           // during the lessons: a fright or a temper gets its own line, then the lesson returns
+    if(k==='startled'||k==='cross')say(tx('t.'+k),{keep:true});
+    else if(k==='calm'&&(was==='startled'||was==='cross'))say(tx(S.tut===2?'t.dragAgain':TUT_KEY[S.tut]),{keep:true});
+  }else if(k==='startled'&&why==='tap')hint('h.startled',120);
+  if(was==='cross'&&bodyNow==='worn'){S.pat=2;lastPush=now();}   // the temper passes: still grumpy, then it dozes off
   emit({type:'feel',k,was,why});
 }
 
@@ -764,39 +783,53 @@ function firstWake(x,y){
 /* ---------- the body: energy, patience, night ---------- */
 /* Energy: play costs it (a tap a little, dragging most, holding nothing); rest brings it back, about 30 min awake or 10 asleep.
    Patience: a ladder, one step for each push while it is worn out or asleep; being left alone walks back down. */
-const COST={tap:.008,drag:1/200,glad:1/500,gladMul:2.5};   // tap: each; drag and glad: per second; play with a glad creature costs gladMul times more
+const COST={tap:.012,drag:1/140,glad:1/350,gladMul:2.5};   // tap: each; drag and glad: per second; play with a glad creature costs gladMul times more
 const REST={awake:1/1800,asleep:1/600};         // per second of rest
 const WINDED_AT=.45,WORN_AT=.06,UP_AT=.5,FAST=900,PAT_BACK=20;
+const TIRED_AT=.65;                             // energy under which tiredness starts to show
+const DROWSY=8,GRACE=3,SETTLE=9,PUSH_GAP=1.2;   // seconds: falling asleep; just asleep, pushes don't count; a step back down once worn; between steps up
+let drowsyUntil=0,dozeY=0,graceUntil=0,stepT=-99,soothed=0,crossPush=0,nextFume=0;
 let nightOv=null,wokeUntil=0,lastPush=-99,lastRest=-99,bodyNow='lively',oneEyeT=0,lookAwayT=0,yawnT=-9,nextYawn=0,nextBreath=0;
 let stretchT=-9,flopAt=0,lieX=0,snug=0,humAt=0,humN=0,touchAt={x:0,y:0},rockT=0;
 const stars=[],tapTimes=[];
 const isNight=()=>{if(nightOv!=null)return nightOv;const h=new Date().getHours();return h>=22||h<7;};
-const bodyOf=()=>!S.met||isNight()&&Date.now()>wokeUntil?'asleep':S.worn?'worn':S.energy<WINDED_AT?'winded':'lively';
-const lying=b=>b==='asleep'||b==='worn';
+const bodyOf=()=>!S.met||isNight()&&Date.now()>wokeUntil?'asleep':S.worn?(now()<drowsyUntil?'drowsy':'worn'):S.energy<WINDED_AT?'winded':'lively';
+const lying=b=>b==='asleep'||b==='worn'||b==='drowsy';   // no play: asleep, worn out, or falling asleep
+const tiredness=()=>clamp((TIRED_AT-S.energy)/(TIRED_AT-.1),0,1);
+/* worn out and woken: 0 asleep, 1 stirring, 2 grumpy, 3 irritated, 4 cross */
+const wakeLv=()=>bodyNow!=='worn'?0:S.feel==='cross'?4:Math.min(3,S.pat);
 function cost(e){if(lying(bodyNow))return;S.energy=Math.max(0,S.energy-e*(S.feel==='glad'?COST.gladMul:1));lastRest=now();}
-function push(){                                // pushed while it rests: a groan, a look away, a huff, then cross
-  const t=now();lastPush=t;lastRest=t;
-  const top=patTop();S.pat=Math.min(top,S.pat+1);
-  hint(bodyNow==='asleep'?'h.sleep':'h.worn',60);
-  const p=pan(P.x);
-  if(S.pat===1)Snd.mumble(p);
-  else if(S.pat===2){lookAwayT=t+3.5;Snd.mumble(p);}
+function push(){                                // pushed while it rests: a stir, grumpy, a huff, then cross
+  const t=now(),worn=bodyNow==='worn';
+  if(worn&&t<graceUntil)return;                  // it has only just dropped off
+  lastPush=t;lastRest=t;
+  const top=patTop(),p=pan(P.x);
+  if(t-stepT<PUSH_GAP){if(S.pat<2)Snd.mumble(p);return;}   // each step has time to show
+  stepT=t;S.pat=Math.min(top,S.pat+1);
+  if(bodyNow==='asleep')hint('h.sleep',60);
+  else if(S.pat<top)hint(['h.stir','h.grumpy','h.huffy'][Math.min(3,S.pat)-1],8);
+  if(S.pat===1){Snd.mumble(p);if(worn)shiverT=t+.35;}
+  else if(S.pat===2){if(worn){Snd.grumble(p,.5);shiverT=t+.35;}else{lookAwayT=t+3.5;Snd.mumble(p);}}
   else if(S.pat<top){Snd.huff();puff(P.x,P.y,4);puffV=.4;}
-  else if(S.feel!=='cross')setFeel('cross',.85,'patience');
-  else{S.fi=Math.min(1,S.fi+.2);Snd.huff();}
+  else if(S.feel!=='cross'){crossPush=0;setFeel('cross',.85,'patience');hint('h.cross',8);}
+  else{S.fi=Math.min(1,S.fi+.2);Snd.huff();puff(P.x,P.y,5);puffV=.6;
+    if(worn&&++crossPush>=3){crossPush=0;lieX=touchAt.x<W/2?W*.76:W*.24;Snd.grumble(p,.8);}}   // still pestered: it moves off across the water
   onPush(S.pat);
 }
+function dozeOff(){yawnT=now();Snd.yawn(pan(P.x));hint('h.dozed',8);}
 function onPush(){}
 const patTop=()=>4+(bondStep()>=3?1:0)+(isNight()&&bloomed('moon')?1:0);   // it trusts you, or sleeps by a moonbloom: more steps before it turns cross
 function wake(){wokeUntil=Date.now()+30*60e3;push();emit({type:'wake'});}   // woken at night; left alone, it drops off again
 function bodyMoment(from,to){
   const t=now(),p=pan(P.x);
   if(to==='winded'&&from==='lively'){yawnT=t;Snd.yawn(p);nextYawn=t+rand(18,30);hint('h.winded',600);}
-  else if(to==='worn'){hint('h.worn',30);Snd.sigh(p);flopAt=t+.8;lieX=padX();mode={k:'idle',until:0};onTired();}   // it flops onto the water
+  else if(to==='drowsy'){                                   // sleepy: play no longer reaches it, and it sinks to the water
+    yawnT=t;Snd.yawn(p);dozeY=P.y;lieX=padX();mode={k:'idle',until:0};S.pat=0;S.feel='calm';S.fi=0;hint('h.drowsy',10);}
+  else if(to==='worn'){hint('h.worn',10);Snd.sigh(p);flopAt=t+.2;if(from!=='drowsy')lieX=padX();graceUntil=t+GRACE;mode={k:'idle',until:0};onTired();}
   else if(to==='asleep'){yawnT=t;Snd.yawn(p);flopAt=t+1.4;lieX=padX();}
   else if(from==='worn'||from==='asleep'){                  // up again: a stretch and a shake
     stretchT=t;shiverT=t+1.2;
-    if(from==='worn'){hint('h.up',30);setTimeout(()=>Snd.voice('glad',pan(P.x),true),800);mode={k:'come',x:touchAt.x,y:touchAt.y,until:t+4};}
+    if(from==='worn'){S.pat=0;hint('h.up',30);setTimeout(()=>Snd.voice('glad',pan(P.x),true),800);mode={k:'come',x:touchAt.x,y:touchAt.y,until:t+4};}
     else Snd.mumble(p);
   }
 }
@@ -814,15 +847,27 @@ function bodyTick(t,dt,sp){
   if(sp>30)cost(dt*COST.drag);
   if(S.feel==='glad'&&!lying(b))S.energy=Math.max(0,S.energy-dt*COST.glad);
   if(t-lastRest>4)S.energy=Math.min(1,S.energy+dt*(b==='asleep'?REST.asleep:REST.awake)*(onPad()?1.5:1));   // faster on a lily pad
-  if(!S.worn&&S.energy<WORN_AT&&b!=='asleep')S.worn=true;
-  if(S.worn&&S.energy>=UP_AT)S.worn=false;
-  if(S.pat>0&&t-lastPush>PAT_BACK){S.pat--;lastPush=t;}
+  if(!S.worn&&S.energy<WORN_AT&&b!=='asleep'){S.worn=true;drowsyUntil=t+DROWSY;}
+  if(S.worn&&S.energy>=UP_AT){S.worn=false;drowsyUntil=0;}
+  if(b==='drowsy'&&t>drowsyUntil-3.5&&yawnT<drowsyUntil-DROWSY+1){yawnT=t;Snd.yawn(pan(P.x));}
+  const lv=wakeLv();
+  if(lv>=2)lastRest=t;                           // awake and annoyed, it doesn't rest
+  if(b==='worn'&&hold.on&&soothed!==hold.t0){    // a hand held still: it settles a grumble, and eases irritation by one step
+    const held=t-Math.max(hold.t0,stepT);
+    if(lv===2&&held>2.5){soothed=hold.t0;S.pat=0;Snd.voice('calm',pan(P.x),true);dozeOff();}
+    else if(lv===3&&held>3){soothed=hold.t0;S.pat=2;lastPush=t;exhaleV=1;Snd.sigh(pan(P.x));}
+  }
+  if(lv===3&&t>nextFume){nextFume=t+rand(2.5,4);puff(P.x,P.y,3);Snd.huff();}
+  if(S.pat>0&&t-lastPush>(b==='worn'?SETTLE:PAT_BACK)&&lv<4){
+    S.pat--;lastPush=t;
+    if(b==='worn'&&S.pat===1)dozeOff();
+  }
   if(wokeUntil>Date.now()&&isNight()&&alone()>60)wokeUntil=0;
   if(!isNight()&&stars.length)stars.length=0;
   if(flopAt&&t>=flopAt){flopAt=0;addRipple(P.x,yh+5,1);Snd.drop(true);}
   if(b==='winded'){                             // puffs and yawns
     if(t>nextBreath){nextBreath=t+rand(3,5);for(let j=0;j<3;j++)sparks.push({x:P.x+P.r*.5*(P.lx>0?1:-1),y:P.y+P.r*.3,vx:rand(-15,15),vy:rand(-25,-10),t0:t,life:rand(.6,1),s:rand(.6,1),puff:2});Snd.breath();}
-    if(t>nextYawn){nextYawn=t+rand(18,30);yawnT=t;Snd.yawn(pan(P.x));}
+    if(t>nextYawn){nextYawn=t+rand(18,30)*(1-.6*tiredness());yawnT=t;Snd.yawn(pan(P.x));}
   }
   if(b==='asleep'&&dragSp>FAST&&S.met)wake();   // a fast drag wakes it
   if(isNight()&&wokeUntil>Date.now()){          // woken: a slow drag rocks it back to sleep
@@ -919,13 +964,14 @@ function tap(x,y){
   if(y>yh)addRipple(x,y,.7);
   Snd.tickle(pan(x));Hap.go(8);
   const t=now();
+  if(b==='drowsy'){Snd.mumble(pan(P.x));return;}                       // too sleepy to care
   if(b==='worn'){oneEyeT=t+2.5;seen={x,y,until:t+2.5};push();return;}   // it opens one eye, watches the sparkles, mumbles
   cost(COST.tap);
-  const dx=P.x-x,dy=P.y-y,d=Math.hypot(dx,dy),near=d<P.r*2.8,f=S.feel,tired=b==='winded'?.6:1;
+  const dx=P.x-x,dy=P.y-y,d=Math.hypot(dx,dy),near=d<P.r*2.8,f=S.feel,tired=1-.5*tiredness();
   emit({type:'tap',feel:f});
   if(f==='cross'||f==='startled'||f==='sad')hint('h.'+f);
   if(f==='glad'){
-    if(near){dodge(x,y,t,tired>.9,tired);if(wish?.id==='catch')wishStep(1);}   // a game of catch
+    if(near){dodge(x,y,t,tired>.8,tired);if(wish?.id==='catch')wishStep(1);}   // a game of catch
     else{mode={k:'rush',x,y,until:t+1.2};Snd.curious(pan(P.x));}   // it races to the sparkles
     S.fi=Math.max(S.fi,.8);
   }else if(f==='calm'&&!near&&bondStep()>=2){   // it likes you: a far tap only makes it look
@@ -1202,7 +1248,7 @@ function napSpot(){                             // a lily pad by the horizon, gr
   S.garden.forEach((g,i)=>{if(!g||g.k!=='lily'||g.st<2||SPOTS[i].d>.15)return;const x=spotAt(i).x,d=Math.abs(x-P.x);if(d<bd){bd=d;best=i;}});
   return best;
 }
-const onPad=()=>{const i=napSpot();return i!=null&&lying(bodyNow)&&Math.abs(P.x-spotAt(i).x)<P.r*.6;};
+const onPad=()=>{const i=napSpot();return i!=null&&lying(bodyNow)&&bodyNow!=='drowsy'&&Math.abs(P.x-spotAt(i).x)<P.r*.6;};
 function reedSpot(){let best=null;S.garden.forEach((g,i)=>{if(g&&g.k==='reeds'&&g.st>=2&&(best==null||Math.abs(spotAt(i).x-P.x)<Math.abs(spotAt(best).x-P.x)))best=i;});return best;}
 function lotusSpot(){return S.garden.findIndex(g=>g&&g.k==='lotus'&&g.st>=3);}
 const hidden=()=>{const i=reedSpot();return i!=null&&S.feel==='startled'&&Math.abs(P.x-spotAt(i).x)<P.r*.8;};
@@ -1459,8 +1505,8 @@ function feelings(t,dt){
   if(hidden())tau/=2;                            // hidden in the reeds, a fright passes sooner              // it trusts you: strong feelings pass sooner
   if(t-feelT0>20&&alone()<3&&f!=='glad')hint('h.'+f);
   const scary=f==='startled'&&bubbles.some(d=>Math.hypot(d.x-P.x,d.y-P.y)<P.r*4);
-  const fuming=f==='cross'&&a<CROSS_ALONE;
-  if(!scary&&!fuming)S.fi*=Math.exp(-dt*Math.LN2/tau);
+  const fuming=f==='cross'&&a<CROSS_ALONE&&!hold.on;
+  if(!scary&&!fuming)S.fi*=Math.exp(-dt*Math.LN2/(f==='cross'&&hold.on?tau*1.2:tau));   // a hand held near a temper: about as long as being left alone
   if(S.fi<.12)setFeel('calm',0,'faded');
   /* comfort: held long enough, it settles */
   if(lean>.6)leanT+=dt;else leanT=Math.max(0,leanT-dt*.5);
@@ -1503,6 +1549,12 @@ function update(t,dt){
     d.x+=d.vx*dt+Math.sin(age*2.3+d.ph)*12*dt;d.y+=d.vy*dt;
     if(d.u&&d.y<=yh){addRipple(d.x,yh+3,.35);popBubble(d,false);bubbles.splice(k,1);continue;}
     d.u=d.y>yh;
+    if(!d.u){                                   // the edges turn them back, so it can reach every one
+      const x0=r,x1=W-r,y0=top+r*.5,q=ease(dt,3);
+      if(d.x<x0){d.x=lerp(d.x,x0,q);d.vx=Math.abs(d.vx)*.8;}
+      else if(d.x>x1){d.x=lerp(d.x,x1,q);d.vx=-Math.abs(d.vx)*.8;}
+      if(d.y<y0){d.y=lerp(d.y,y0,q);d.vy=Math.abs(d.vy)*.5;}
+    }
     if(age>d.life||d.x<-40||d.x>W+40||d.y<-40){popBubble(d,false);bubbles.splice(k,1);continue;}
     const dd=Math.hypot(d.x-P.x,d.y-P.y);
     if(eats&&!d.miss&&!d.u&&dd<r*1.05+d.r){       // caught: it pops with a pluck
@@ -1532,12 +1584,14 @@ function update(t,dt){
   pulseV*=Math.exp(-dt*1.8);sinkV*=Math.exp(-dt*1.2);puffV*=Math.exp(-dt*2.5);exhaleV*=Math.exp(-dt*.8);
 
   /* where it wants to be: a quick move first, then the warm light, the bubbles, a look, and its feeling's own float */
-  const h=home();if(b==='winded')h.y=Math.min(h.y+r*.9,ym);   // winded, it floats lower
+  const tire=lie?0:tiredness(),lv=wakeLv();
+  const h=home();h.y=Math.min(h.y+r*1.2*tire,ym);   // tired, it floats lower
   let tx=h.x,ty=h.y,k=1.6,look=null,leanNow=0,fl=F.fl,sc=F.sc,joyTo=f==='glad'&&!lie?.7:0,turnTo=0;
   let near=null,bd=1e9;
-  for(const d of bubbles){if(t-d.t0<.1||d.miss||d.u)continue;const dd=Math.hypot(d.x-P.x,d.y-P.y);if(dd<bd){bd=dd;near=d;}}
+  const reach=o=>{const g=bound(o.x,o.y,r);return Math.hypot(o.x-g.x,o.y-g.y)<r;};   // close enough to the room it can fly in
+  for(const d of bubbles){if(t-d.t0<.1||d.miss||d.u||!reach(d))continue;const dd=Math.hypot(d.x-P.x,d.y-P.y);if(dd<bd){bd=dd;near=d;}}
   const drag=[...ptrs.values()].find(p=>p.kind==='drag');
-  const devoted=bondStep()>=4,snugNow=lie&&hold.on&&(devoted||Math.abs(hold.x-lieX)<W*.35)?1:0;
+  const devoted=bondStep()>=4,snugNow=lie&&lv<3&&hold.on&&(devoted||Math.abs(hold.x-lieX)<W*.35)?1:0;
   snug=lerp(snug,snugNow,ease(dt,snugNow?1:2.5));
   if(lie){                                      // it lies on the water and breathes slowly
     let gx=lieX;
@@ -1546,9 +1600,15 @@ function update(t,dt){
       gx=lieX+clamp((drag.x-lieX)*.3,-r*1.6,r*1.6);
       if(dragSp>20&&t>humAt){humAt=t+1.3;Snd.hum(humN++,pan(P.x));}
     }
-    tx=gx;ty=yh-r*.6+Math.sin(t*1.1)*1.5;k=b==='asleep'?.9:1.3;fl=.5;sc*=.95;
+    tx=gx;ty=yh-r*[.6,.6,1.1,1.3,1.5][lv]+Math.sin(t*1.1)*1.5;k=b==='asleep'?.9:1.3;fl=[.5,.5,2,4,7][lv];sc*=.95;
     if(t<oneEyeT)look=seen;
-    turnTo=f==='cross'?1:0;
+    turnTo=[0,0,0,.55,1][lv]||(f==='cross'?1:0);
+    if(lv===2||lv===3)look=hold.on?hold:touchAt;
+    if(lv===4&&hold.on&&t-hold.t0>2){turnTo=.5;look=hold;}   // a hand held near: it peeks, still cross
+    if(b==='drowsy'){                           // slowly down to the water
+      const dp=clamp(1-(drowsyUntil-t)/DROWSY,0,1);
+      ty=lerp(Math.min(dozeY,ym),yh-r*.6,dp*dp)+Math.sin(t*1.1)*3;k=1.2;fl=lerp(3,.5,dp);
+    }
   }else if(mode.k==='follow'&&t<mode.until&&!near){    // first wake: it finds your finger and follows it
     const p=[...ptrs.values()][0]||touchAt,dx=P.x-p.x,dy=P.y-p.y,l=Math.hypot(dx,dy)||1;
     tx=p.x+dx/l*r*1.5;ty=p.y+dy/l*r*1.5;k=2.4;look=p;fl=8;
@@ -1565,8 +1625,9 @@ function update(t,dt){
   }else if(hold.on&&hold.plant!=null&&S.garden[hold.plant]){   // tending: it comes to watch the plant grow
     const sp=spotAt(hold.plant),side=P.x<sp.x?-1:1;
     tx=sp.x+side*r*1.7;ty=Math.min(yh-r*1.3,sp.y-plantH(S.garden[hold.plant])*sp.s-r*.6);k=2.4;look={x:sp.x,y:sp.y-plantH(S.garden[hold.plant])*sp.s*.6};fl=6;
-  }else if(hold.on&&f==='cross'){               // it turns its back on the light
+  }else if(hold.on&&f==='cross'){               // it turns its back on the light, then peeks at it
     tx=P.x;ty=P.y;k=1.2;turnTo=1;
+    if(t-hold.t0>2.5){turnTo=.5;look=hold;}
   }else if(hold.on){
     const dx=P.x-hold.x,dy=P.y-hold.y,l=Math.hypot(dx,dy)||1,gap=r*(f==='startled'&&leanT<1?1.9:1.5);
     const tg=bound(hold.x+dx/l*gap,hold.y+dy/l*gap,r);
@@ -1582,9 +1643,9 @@ function update(t,dt){
     tx=P.x;ty=P.y;k=1.5;look=near;turnTo=.35;
   }else if(near||drag){                         // sad: it only watches
     tx=lerp(h.x,P.x,.8);ty=yh-r*1.4;k=1;look=near||drag;
-  }else if(eats&&nearFly()){                    // awake at night, it chases the fireflies
+  }else if(eats&&nearFly()&&reach(nearFly())){  // awake at night, it chases the fireflies
     const fl2=nearFly();tx=fl2.x;ty=fl2.y;k=f==='glad'?4.5:3;look=fl2;fl=Math.max(fl,10);
-  }else if(sparkO.on&&eats){
+  }else if(sparkO.on&&eats&&reach(sparkO)){
     tx=sparkO.x;ty=sparkO.y;k=f==='glad'?4.5:2.6;look=sparkO;fl=Math.max(fl,10);
   }else if(mode.k==='look'&&t<mode.until){
     tx=lerp(h.x,mode.x,.35);ty=lerp(h.y,mode.y,.25);k=2.4;look=mode;
@@ -1612,7 +1673,7 @@ function update(t,dt){
   if(t<shiverT){tx+=Math.sin(t*70)*4;ty+=Math.cos(t*83)*3;}
   if(t<shakeT){tx+=Math.sin(t*60)*5;ty+=Math.cos(t*71)*3;}
   ty+=sinkV*r*.8;
-  if(b==='winded')k*=.6;                        // slower answers
+  k*=1-.55*tire;fl*=1-.5*tire;                  // tired, it answers slowly
   if(t<lookAwayT)turnTo=Math.max(turnTo,.5);
   lean=lerp(lean,leanNow,ease(dt,leanNow?1.6:3.5));
   if(S.tut===3){tutLean=lean>.6?tutLean+dt:0;if(tutLean>1.5)tutTo(4);}
@@ -1631,25 +1692,32 @@ function update(t,dt){
   P.sc=lerp(P.sc,sc*(1+.06*lean+.3*puffV-.1*exhaleV),ease(dt,4));
   let br=F.br*(.85+.15*Math.min(1,S.fi+.3))+.2*joy+.3*lean-.25*sinkV+.3*exhaleV;
   if(f==='startled'&&!lie)br*=.8+.2*Math.sin(t*61)*Math.sin(t*23);   // flickers
-  if(lie)br=(b==='worn'?.22+.55*S.energy:.3)+.3*snug;           // dims; the glow returns as it rests
-  else if(b==='winded')br*=.85;
+  if(b==='drowsy')br*=.6;
+  else if(lie)br=(b==='worn'?.22+.55*S.energy+.07*lv:.3)+.3*snug;   // dims; the glow returns as it rests
+  else br*=1-.25*tire;
   P.br=lerp(P.br,br,ease(dt,2.5));
   P.fl=lerp(P.fl,fl,ease(dt,3));P.ph+=dt*P.fl;
   const tiltTo=(hold.on&&f!=='cross'?lean*Math.sign(hold.x-P.x||1)*.28:0)+clamp(P.vx*(lie?.005:.0006),-.4,.4)+(f==='sad'?.12*Math.sin(t*.4):0);
   P.tilt=lerp(P.tilt,tiltTo,ease(dt,5));
   /* colour: its feeling, warmed by the light it leans into */
   const wk=lean*.4+snug*.3,NIGHTC=[120,105,140],c=b==='asleep'?F.c.map((v,j)=>lerp(v,NIGHTC[j],.55)):F.c;
-  for(let j=0;j<3;j++)P.mood[j]=lerp(P.mood[j],lerp(c[j],GLOW[j],wk),ease(dt,1.4));
+  const ember=lv===2?.3:lv===3?.6:0;
+  for(let j=0;j<3;j++)P.mood[j]=lerp(P.mood[j],lerp(lerp(c[j],FEEL.cross.c[j],ember),GLOW[j],wk),ease(dt,1.4));
   /* face */
   const fc=F.face,kk=ease(dt,7);
   let eo=fc.eo,brow=fc.brow,mc=lerp(fc.mc,FEEL.glad.face.mc,f==='calm'?joy*.6:0),mo=fc.mo,mw=fc.mw;
   if(f==='calm')eo=lerp(eo,1,joy*.6);
   if(surprise>0&&f!=='cross'){const s=STARTLED_FACE;eo=lerp(eo,s.eo,surprise);mo=Math.max(mo,surprise);mw=lerp(mw,s.mw,surprise);}
   mc=lerp(mc,.6,lean);brow*=1-lean;
-  if(lie){eo=0;mo=0;mc=.1+.3*snug;mw=.14;brow*=.3;}
+  if(b==='drowsy'){                             // lids heavy, closing
+    const dp=clamp(1-(drowsyUntil-t)/DROWSY,0,1);
+    eo=.45*(1-dp)*(Math.sin(t*2.2)>.6?.2:1);mo=0;mc=.05;mw=.14;brow=.25*(1-dp);
+  }else if(lie&&lv>=2){if(lv<4){eo=lv===2?.38:.3;brow=lv===2?-.4:-.6;mc=lv===2?-.25:-.35;mo=0;mw=.15;}}
+  else if(lie){eo=0;mo=0;mc=lv?-.05:.1+.3*snug;mw=.14;brow*=.3;}
+  else if(tire>0){eo*=1-.6*tire;brow+=.3*tire;mc=lerp(mc,0,tire*.7);}   // drooping
   if(t-yawnT<1.4){const y=Math.sin(PI*(t-yawnT)/1.4);eo*=1-y;mo=Math.max(mo,y);mw=lerp(mw,.24,y);}
   P.oneEye=lerp(P.oneEye||0,t<oneEyeT?1:0,ease(dt,4));
-  if(!lie)P.nextBlink-=dt;if(P.nextBlink<0){P.blink=.13;P.nextBlink=rand(2.5,6);}
+  if(!lie)P.nextBlink-=dt;if(P.nextBlink<0){P.blink=.13+.45*tire;P.nextBlink=rand(2.5,6)*(1-.4*tire);}   // tired: long, slow blinks
   if(P.blink>0){P.blink-=dt;eo*=.1;}
   P.eo=lerp(P.eo,eo,kk);P.brow=lerp(P.brow,brow,kk);P.mc=lerp(P.mc,mc,kk);P.mo=lerp(P.mo,mo,kk);P.mw=lerp(P.mw,mw,kk);
   let lx=Math.sin(t*.4)*.3,ly=f==='sad'?.5:0;
@@ -1882,7 +1950,7 @@ lull.event('ripple'|'rumble'|'spark')   something happens in the room
 lull.alone(seconds)                       as if nobody had touched it for that long
 lull.energy(0..1)                         how much play it has left (under 0.06 it flops, worn out)
 lull.rest(minutes)                        as if it had rested that long
-lull.patience(0..4)                       steps up the ladder: groan, look away, huff, cross
+lull.patience(0..4)                       steps up the ladder: stir, grumpy, huff, cross
 lull.night(true|false|null)               force night or day; null follows the clock
 lull.find(id) / lull.finds() / lull.clearFinds()   unlock one, list them, clear the book (and its pages)
 lull.page(n)                              open pages up to n (1..3)
@@ -1901,7 +1969,7 @@ lull.state()                              what it is now`);},
   feel(k,i=.8){if(!FEEL[k])return FEELS;setFeel(k,i,'debug');return this.state();},
   event(k){roomEvent(k);},
   alone(s){lastTouch-=s;return this.state();},
-  energy(v){S.energy=clamp(v,0,1);if(S.energy<WORN_AT)S.worn=true;if(S.energy>=UP_AT)S.worn=false;return this.state();},
+  energy(v){S.energy=clamp(v,0,1);if(S.energy>=UP_AT)S.worn=false;return this.state();},
   rest(m){S.energy=Math.min(1,S.energy+m*60*(bodyNow==='asleep'?REST.asleep:REST.awake));if(S.energy>=UP_AT)S.worn=false;S.pat=Math.max(0,S.pat-Math.floor(m*60/PAT_BACK));return this.state();},
   patience(n){S.pat=clamp(n|0,0,patTop());return this.state();},
   page(n){n=clamp(n|0,1,PAGES);if(n<S.page){S.page=n;save();}else for(let k=S.page+1;k<=n;k++)openPage(k);return S.page;},
@@ -1926,7 +1994,7 @@ lull.state()                              what it is now`);},
   clearGarden(){S.garden=[];save();},
   ring(i){if(S.garden[i])plantTap(i,0,0);return this.garden();},
   firstVisit(){saving=false;Calmwell.save('lull',{...S,met:false,last:Date.now()});location.reload();},
-  state(){return{x:Math.round(P.x),y:Math.round(P.y),met:S.met,gift:!!S.gift,feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,page:S.page,bond:S.bond,bondStep:bondStep(),bondToday:S.bday.n,days:S.days,wish:wish?.id,warmth:S.warmth,plants:S.garden.filter(Boolean).length,wishN:+wishN.toFixed(1),wishesToday:S.wday.n,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
+  state(){return{wakeLv:wakeLv(),tired:+tiredness().toFixed(2),x:Math.round(P.x),y:Math.round(P.y),met:S.met,gift:!!S.gift,feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,page:S.page,bond:S.bond,bondStep:bondStep(),bondToday:S.bday.n,days:S.days,wish:wish?.id,warmth:S.warmth,plants:S.garden.filter(Boolean).length,wishN:+wishN.toFixed(1),wishesToday:S.wday.n,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
 };
 console.info('Lull: lull.help() lists the debug commands.');
 resize();addEventListener('resize',resize);

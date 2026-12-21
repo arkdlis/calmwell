@@ -32,7 +32,7 @@ There are no activity buttons. Three gestures work anywhere, at any time. Each l
 | Gesture | How | What appears | Energy it costs the creature |
 | --- | --- | --- | --- |
 | **Tap** | Touch and let go quickly. Counts on release | Sparkles and a tickly sound | some |
-| **Drag** | Move the finger | A few bubbles, scattered off the path and drifting away; it darts after them and pops them with a pluck | most |
+| **Drag** | Move the finger | A few bubbles, scattered off the path and drifting away (the screen's edges turn them back, so it can reach every one); it darts after them and pops them with a pluck | most |
 | **Hold** | Stay still. Grows while held, as in Mandala | Warm light spreading from the finger | none |
 
 The meaning comes from the creature's answer. The first visit teaches them one at a time, and the book of discoveries hints at the rest. While it sleeps, a drag leaves a pale fading trail instead of bubbles.
@@ -42,7 +42,7 @@ The meaning comes from the creature's answer. The first visit teaches them one a
 Two layers.
 
 - **Feeling:** one at a time out of five. It decides how the creature answers.
-- **Body:** lively, winded, worn out or asleep, from its energy. It decides how much it can do.
+- **Body:** lively, winded, drowsy, worn out or asleep, from its energy. It decides how much it can do.
 
 ### Feelings
 
@@ -62,7 +62,7 @@ Two layers.
 | **Glad** | Dodges, giggling: a game of catch | Pops the bubbles, loops | Settles to **Calm** | Calms slowly |
 | **Startled** | Worse; again and it is **Cross** | Hides from the bubbles | Creeps closer, turns **Calm** | Calms slowly |
 | **Sad** | **Cross** | Only watches | Comforted, turns **Calm** | Lingers |
-| **Cross** | Stays longer, huffs | Stays longer, swats the bubbles away | Turns its back | Peeks over its shoulder, then **Calm** |
+| **Cross** | Stays longer, huffs | Stays longer, swats the bubbles away | Turns its back, then peeks; calms no faster | Peeks over its shoulder, then **Calm** |
 
 This makes short paths worth finding: a sad creature is held until calm, then given bubbles until glad. A strong feeling also fades by itself over a few minutes. Each creature is a little jumpier or sulkier than another.
 
@@ -72,18 +72,33 @@ Now and then something happens while you watch: a ripple or a far rumble (**Star
 
 ## Getting tired
 
-Tiredness must read as the creature's own act, not as the game stopping. It never ignores a touch.
+Tiredness must read as the creature's own act, not as the game stopping. It comes on in sight: the more tired, the heavier its eyelids, the slower its blinks, wings and answers, the lower and dimmer it floats.
 
 | Body | What you see and hear | Answer to a touch |
 | --- | --- | --- |
-| **Lively** | Bright, quick | Full |
-| **Winded** | Puffs, floats lower, yawns, misses a catch | Slower and shorter |
-| **Worn out** | Flops onto the water with a sigh, dims, breathes slowly | Opens one eye, watches the sparkles, mumbles |
+| **Lively** | Bright, quick; drooping bit by bit as energy runs low | Full, getting slower |
+| **Winded** | Puffs, yawns, misses a catch | Slow and short |
+| **Drowsy** (a few seconds) | Lids closing, yawns, sinks to the water | None to play: sparkles fade, bubbles drift past, a mumble |
+| **Worn out** | Asleep on the water, dim, breathing slowly | See below |
 | **Recovering** | Glow returns bit by bit, a stretch and a shake | A happy chirp: it comes to you |
 
-**Patience** is how long it puts up with being pushed while worn out or asleep. It has no number but a clear ladder, one step for each push: a groan, a look away, a huff with a small ember puff, then **Cross**, back turned. Leaving it alone walks back down the ladder.
+### Waking it before it has rested
 
-Rest brings energy back: about 30 minutes awake, 10 asleep. About five minutes of play wears it out, and play with a glad creature tires it faster: it gives everything.
+A worn-out creature has a ladder of its own, one step for each push (a tap, or a drag every few seconds). Pushes just after it drops off do not count, and each step has time to show.
+
+| Step | What you see | Left alone | Hold | Pushed again |
+| --- | --- | --- | --- | --- |
+| **Asleep** | Eyes shut | Rests | It curls to the warmth | Stirs |
+| **Stirring** | A twitch and a mumble, eyes still shut | Settles | It curls to the warmth | Grumpy |
+| **Grumpy** | Lifts off the water, half-open frowning eyes, ember tint | Dozes off again | Settles it at once: it dozes off | Irritated |
+| **Irritated** | Half turned away, huffs small puffs | Back to grumpy | Eases one step, once per hold | Cross |
+| **Cross** | Puffed, back turned | The temper passes, grumpy, then asleep | Peeks over its shoulder, no shortcut | Huffs; pestered more, it moves off across the water |
+
+It does not rest while it is grumpy or worse. The hold helps, but cannot undo a temper.
+
+**Patience** is the same ladder at night: pushes wake a sleeping creature and add up to **Cross**, and being left alone walks back down.
+
+Rest brings energy back: about 30 minutes awake, 10 asleep. A few minutes of play wears it out (to be playtested), and play with a glad creature tires it faster: it gives everything.
 
 ## Night
 
@@ -210,7 +225,7 @@ No intro screen. A dark room and a dim sleeping orb, and one line: something sma
 2. **Tap** close to the glad creature: a game of catch. (If it calmed down meanwhile, the line asks for more bubbles.)
 3. **Hold** your finger still near it: it leans in and purrs.
 
-A last line says that is tap, drag and hold, and that each touch does something different. Then one more: it rests while you are away, and may have something for you when you come back. An unfinished lesson picks up on the next visit.
+A last line says that is tap, drag and hold, and that each touch does something different. Then one more: it rests while you are away, and may have something for you when you come back. An unfinished lesson picks up on the next visit. If a tap during the lessons startles it, or too many make it cross, a line says how to calm it, and the lesson's line returns once it is calm.
 
 Each later system is explained when it first appears, with one line: the book (with the first entry: things you find go here, and a full page opens something new), the first wish (the bubble over its head), the first warmth (kind moments leave it warm), the first seed (hold your finger on a plant to give it warmth), a new page and a bond step (the card says it).
 
@@ -219,8 +234,8 @@ Each later system is explained when it first appears, with one line: the book (w
 One line at the bottom (the shared message line), with plain words for what the body says:
 
 - **On arrival:** day or night and what that means (awake and ready to play; asleep, with the three quiet gestures), or that it is worn out, or that something is floating on the water. Night falling and morning are told as they happen.
-- **Changes you might miss:** getting tired, worn out (let it rest, it gets up on its own), rested again, sad from being left alone, glad (tap it for a game of catch).
-- **When it seems stuck:** a cross, startled or sad creature that you keep touching, or that stays so for a while as you play, gets a hint of what helps: leave it alone, or hold still near it. Pushing a worn-out or sleeping creature says to let it rest or sleep.
+- **Changes you might miss:** getting tired, getting sleepy, asleep (let it be and come back later), each step of being woken, dozing off again, rested again, sad from being left alone, glad (tap it for a game of catch).
+- **When it seems stuck:** a cross, startled or sad creature that you keep touching, or that stays so for a while as you play, gets a hint of what helps: leave it alone, or hold still near it. Pushing a sleeping creature says to let it sleep.
 
 Each hint shows at most once in a while, and none during the first visit's lessons.
 
@@ -257,7 +272,9 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 
 ## Open questions
 
-- **Hold on a cross creature.** It turns its back for now. Alternative: a patient hold wins it over, which is kinder but makes holding the answer to everything.
+- **Hold on a cross creature.** It peeks at the warm light but stays cross as long. Alternative: a patient hold wins it over, which is kinder but makes holding the answer to everything.
+- **Waking it at night.** It only climbs the same patience ladder; it could also wake visibly grumpy, as a worn-out one does.
+- **Sleeping it off.** A worn-out creature gets up after about 13 minutes left alone (the awake rate). Alternative: the faster asleep rate, about 4.
 - **Is Sad reached often enough?** It only comes from being left alone while playing is open. It may need another cause.
 - **A small return moment.** Should something be there besides the gift, such as a leaf on the water to play with? Not in the plan yet.
 - **Rest times.** To be playtested.
@@ -269,7 +286,7 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 - **Locked feelings.** Sad opens with page 2, so the first days are simpler. More could be locked (glad's game of catch, the night's stars).
 - **Bond pace.** How much a day can add, and whether coming back on a new day should count.
 - **How much play with a glad creature costs.** Now 2.5 times as much, and being glad tires it a little by itself.
-- **Numbers to playtest:** sad after 4 minutes alone; a patience step back every 20 seconds alone; fully rested after an hour away; a fast drag over about 900 px/s; two taps within 1.2 s wake it at night; a slow drag of about 4.5 s rocks a woken creature back to sleep.
+- **Numbers to playtest:** sad after 4 minutes alone; a patience step back every 20 seconds alone (9 when worn out); 8 seconds drowsy; fully rested after an hour away; a fast drag over about 900 px/s; two taps within 1.2 s wake it at night; a slow drag of about 4.5 s rocks a woken creature back to sleep.
 
 ## Next step ideas (for review)
 

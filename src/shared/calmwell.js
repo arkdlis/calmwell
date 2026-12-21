@@ -208,7 +208,7 @@ const COMMON_PL = {
   'game.shire.name': 'Głusza', 'game.shire.kind': 'Doświadczenie',
   'game.shire.desc': 'Opowieść o najdłuższej nocy zimy. Zapal kapliczki za wsią, żeby zmarli trafili do domu.',
   'game.lull.name': 'Ukojek', 'game.lull.kind': 'Doświadczenie',
-  'game.lull.desc': 'Małe światełko z wielkimi uczuciami. Baw się z nim, odczytuj, co czuje, i pozwól mu odpocząć.',
+  'game.lull.desc': 'Małe światełko, wielkie emocje. Baw się z nim, odgaduj, co czuje, i daj mu odpocząć.',
   'game.hearth.name': 'Palenisko', 'game.hearth.kind': 'Doświadczenie',
   'game.hearth.desc': 'Ogień, który płonie, dopóki tu jesteś.',
   'game.grove.name': 'Zagajnik', 'game.grove.kind': 'Łamigłówki',
