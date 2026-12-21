@@ -168,7 +168,7 @@ float noise(vec2 p){ivec2 i=ivec2(floor(p));vec2 f=fract(p);f=f*f*(3.-2.*f);
 float warm(vec2 q){                              // the hold's light and the tap flashes, seen at q
   float g=0.;
   if(holdA>.001){vec2 d=(q-hold.xy)/hold.z;float e=dot(d,d);g+=holdA*(exp(-e)*.75+exp(-e*7.)*.5);}
-  if(gift.z>.001){vec2 d=(q-gift.xy)/vec2(34.,14.);g+=gift.z*.7*exp(-dot(d,d));}
+  if(gift.z>.001){vec2 d=(q-gift.xy)/vec2(60.,25.);g+=gift.z*.7*exp(-dot(d,d));}
   for(int i=0;i<4;i++){
     vec4 f=fl[i];float age=time-f.z;
     if(age>0.&&age<1.2){vec2 d=(q-f.xy)/(12.+age*80.);g+=f.w*exp(-dot(d,d))*exp(-age*4.5);}
@@ -504,6 +504,7 @@ tx.on(()=>{if(!bookEl.hidden)fillBook();});
 
 /* ---------- coming back: a gift on the water ---------- */
 const GIFT_AFTER=3*3600,LONG_AWAY=3600;         // seconds away
+const GIFT_SIZE=1.8;
 const giftPos=t=>({x:W*.72,y:yh+(H-yh)*.14+Math.sin(t*1.3)*2});
 let opened=null;                                // the drawing opened in this visit: it stays until you leave
 /* gifts: a drawing in light, or a tune that rises off the water as motes; one is picked when the gift appears */
@@ -550,8 +551,8 @@ function drawGift(t,fade){
     star(m.x+Math.sin(age*1.4+m.ph)*8,m.y-age*38,4,fade*Math.min(1,(6-age)/2)*(.7+.3*Math.sin(t*6+m.ph)),[255,237,199]);}
   if(S.gift){                                   // a small bundle bobbing on the water, and its reflection
     const g=giftPos(t),a=Math.sin(t*.9)*.08;
-    for(const [y,al,sy] of [[g.y-6,1,1],[g.y+8,.25,-.7]]){
-      fctx.save();fctx.translate(g.x,y);fctx.rotate(a);fctx.scale(1,sy);fctx.globalAlpha=al*fade;
+    for(const [y,al,sy] of [[g.y-6*GIFT_SIZE,1,1],[g.y+8*GIFT_SIZE,.25,-.7]]){
+      fctx.save();fctx.translate(g.x,y);fctx.rotate(a);fctx.scale(GIFT_SIZE,sy*GIFT_SIZE);fctx.globalAlpha=al*fade;
       fctx.fillStyle='#ffedc7';fctx.beginPath();fctx.moveTo(-13,0);fctx.quadraticCurveTo(0,-14,13,0);fctx.quadraticCurveTo(0,7,-13,0);fctx.fill();
       fctx.strokeStyle=css(FEEL.cross.c);fctx.lineWidth=1.4;fctx.beginPath();fctx.moveTo(0,-7);fctx.lineTo(0,3);fctx.moveTo(-3,-10);fctx.lineTo(0,-7);fctx.lineTo(3,-10);fctx.stroke();
       fctx.restore();
@@ -724,7 +725,7 @@ function puff(x,y,n){                           // ember smoke from a cross crea
 }
 function tap(x,y){
   const b=bodyNow;
-  if(S.gift){const g=giftPos(now());if(Math.hypot(x-g.x,y-(g.y-5))<Math.max(36,P.r*.9))return openGift();}
+  if(S.gift){const g=giftPos(now());if(Math.hypot(x-g.x,y-(g.y-5*GIFT_SIZE))<Math.max(48,P.r*.9))return openGift();}
   if(!S.met){addFlash(x,y,.4);if(y>yh)addRipple(x,y,.5);Snd.twinkle(pan(x));oneEyeT=now()+1.5;seen={x,y,until:now()+1.5};return;}
   if(b==='asleep')return nightTap(x,y);
   burst(x,y,11,170,.8);addFlash(x,y,1);
