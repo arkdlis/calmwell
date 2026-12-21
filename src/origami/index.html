@@ -314,7 +314,7 @@ function solve(acc,exactAcc){
 /* the guide: the next of the shape's own folds, shown in the guided puzzle and when hints are on */
 let gCache=null;
 function guide(){
-  if(solved||!target||!(onboard||hintsOn)||!(st.k>=0)||st.k>=target.steps.length)return null;
+  if(solved||!target||!(target.tutor||hintsOn)||!(st.k>=0)||st.k>=target.steps.length)return null;
   if(gCache&&gCache.st===st&&gCache.t===target)return gCache.g;
   const [nx,ny,c]=target.steps[st.k],{held}=splitStack(st,nx,ny,c);
   let sx=0,sy=0,sw=0;for(const q of held){const a=area(q.p);let vx=0,vy=0;for(const v of q.p){vx+=v[0];vy+=v[1];}sx+=vx/q.p.length*a;sy+=vy/q.p.length*a;sw+=a;}
@@ -331,7 +331,7 @@ function nextUnfold(){const s=unwind.shift();if(!s){fd=null;dirty=true;return;}
   fd={anim:true,n:s.fold.n,c:s.fold.c,held:s.fold.held,stay:s.fold.stay,phi:PI,phiT:0,t0:now(),snap:-1};Snd.rustleBurst();dirty=true;}
 function undo(){if(!ready()||!hist.length)return;endAnim();
   if(fd&&fd.releasing)fd=null;
-  if(solved){solved=false;solvedT=-99;hide();}
+  if(solved){solved=false;solvedT=-99;hide();if(target.tutor)say(tx('guide'));}
   const cur=st;st=hist.pop();lastHeld=0;
   if(cur.from===st&&cur.fold)unfold([cur],.4);else Snd.rustleBurst();
   updateMatch();tools();Hap.go(6);}
@@ -421,8 +421,9 @@ function drawFx(list){
     const [nx,ny]=gd.n,tx_=-ny,ty=nx;let lo=1e9,hi=-1e9;
     for(const q of st)for(const v of q.p){const t=tx_*v[0]+ty*v[1];lo=Math.min(lo,t);hi=Math.max(hi,t);}
     lo-=.12;hi+=.12;const a=toS([nx*gd.c+tx_*lo,ny*gd.c+ty*lo]),b=toS([nx*gd.c+tx_*hi,ny*gd.c+ty*hi]);
-    const ln=(w,col,d)=>{fctx.setLineDash(d);fctx.lineWidth=w;fctx.strokeStyle=col;fctx.beginPath();fctx.moveTo(a[0],a[1]);fctx.lineTo(b[0],b[1]);fctx.stroke();};
-    ln(4,'rgba(23,18,14,.5)',[]);ln(2,'#ffedc7',[9,6]);fctx.setLineDash([]);
+    // round bright dots with a soft halo, unlike the target's orange dashes
+    const ln=(w,col,d)=>{fctx.setLineDash(d);fctx.lineCap='round';fctx.lineWidth=w;fctx.strokeStyle=col;fctx.beginPath();fctx.moveTo(a[0],a[1]);fctx.lineTo(b[0],b[1]);fctx.stroke();};
+    ln(9,'rgba(255,237,199,.10)',[]);ln(6,'rgba(23,18,14,.55)',[.1,9]);ln(3.6,'#fff6e0',[.1,9]);fctx.setLineDash([]);fctx.lineCap='butt';
     if(!fd){
       const f=toS(gd.from),g=toS(gd.to),ang=Math.atan2(g[1]-f[1],g[0]-f[0]),h=10;
       const arrow=(w,col)=>{fctx.lineWidth=w;fctx.strokeStyle=col;fctx.beginPath();fctx.moveTo(f[0],f[1]);fctx.lineTo(g[0],g[1]);

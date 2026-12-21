@@ -38,7 +38,7 @@ Undo, flatten (start the sheet over, itself undoable), Hint and a new sheet are 
 - A fold works on **the whole stack at once**: every piece on the held side of the crease is mirrored across it, turned over, and laid on top. There are no partial folds of a few layers and no pocket or reverse folds. This keeps every state a simple stack of polygons and keeps the puzzle about where the line goes.
 - **The crease is the perpendicular bisector** of the touched point and the finger. It can lie anywhere, at any angle, as long as it splits the sheet into two non-empty sides.
 - **No magnets in a free fold.** The crease goes exactly where the finger puts it; only the touched point snaps to a nearby corner or edge midpoint, so a fold can start from an exact spot. Lines that snap would pull a fold where the player didn't mean it.
-- **A guide line snaps.** In the guided puzzle and with Hint on, the crease snaps to the shown line (drawn solid with ticks) when the held side matches it.
+- **A guide line snaps.** In the guided puzzle and with Hint on, the guide is a row of bright round dots (unlike the orange dashes of the target), and the crease snaps to it (drawn solid with ticks) when the held side matches it.
 - Folding is live: the flap follows the finger by squashing toward the crease and widening on the other side, its colour switching at the midpoint, with a shadow that shortens as it comes down. On release it settles.
 
 ### Judging
