@@ -123,6 +123,13 @@ const tx=Calmwell.i18n({en:{
   bondT:'Bond',bonds:['It is shy of you.','It is curious about you.','It likes you.','It trusts you.','It loves you.'],
   't.book':'What you find goes in the book, top right. A full page opens something new.',
   't.later':"It rests while you're away, and may have something for you when you come back.",
+  'w.bubbles':'It wishes for bubbles: drag to blow some.',
+  'w.catch':'It wants to play catch: tap close to it.',
+  'w.hold':'It wishes for your warm hand: hold your finger still near it.',
+  'w.rest':"It's tired and wishes for a rest: leave it be for a while.",
+  'w.plant':'It wishes a plant would grow: hold your finger on one.',
+  'w.bell':'It wants to hear a bell: tap a water bell.',
+  'w.done':'Wish granted! Its next gift will come sooner.',
 },pl:{
   how:'Stuknij, przeciągnij albo przytrzymaj palec, gdziekolwiek.',
   book:'Księga',bookTitle:'Odkrycia',newFind:'Nowe w księdze',
@@ -181,6 +188,13 @@ const tx=Calmwell.i18n({en:{
   bondT:'Więź',bonds:['Jest przy tobie nieśmiały.','Jest ciebie ciekaw.','Lubi cię.','Ufa ci.','Kocha cię.'],
   't.book':'To, co odkryjesz, trafia do księgi w prawym górnym rogu. Pełna strona otwiera coś nowego.',
   't.later':'Kiedy cię nie ma, Ukojek odpoczywa, a po powrocie może mieć coś dla ciebie.',
+  'w.bubbles':'Marzą mu się bańki: przeciągnij palcem, żeby je puścić.',
+  'w.catch':'Chce się bawić w berka: stuknij tuż obok niego.',
+  'w.hold':'Marzy mu się twoja ciepła dłoń: przytrzymaj palec nieruchomo obok niego.',
+  'w.rest':'Jest zmęczony i chce odpocząć: zostaw go na chwilę w spokoju.',
+  'w.plant':'Chciałby, żeby roślina urosła: przytrzymaj na niej palec.',
+  'w.bell':'Chce usłyszeć dzwonek: stuknij wodny dzwonek.',
+  'w.done':'Życzenie spełnione! Następny prezent przyjdzie szybciej.',
 }});
 const cv=$('#gl'),fx=$('#fx'),fctx=fx.getContext('2d'),probe=$('#probe'),hud=$('#hud'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
@@ -452,7 +466,7 @@ const Hap={on:true,lab:null,
 const VER=2,FEEL_IDS=['calm','glad','startled','sad','cross'];
 let S=Calmwell.load('lull',{});
 if(S.v!==VER)S={v:VER,seed:(Math.random()*2**31)|0,feel:'calm',fi:0,last:Date.now()};
-if(!FEEL_IDS.includes(S.feel)){S.feel='calm';S.fi=0;}S.seed??=(Math.random()*2**31)|0;S.energy??=1;S.pat??=0;S.worn??=false;S.found??={};S.met??=false;S.tut??=S.met?5:0;if(S.tut===4)S.tut=5;S.gift??=null;S.page??=1;S.bond??=0;S.bday??={d:'',n:0};S.days??=0;S.day??='';
+if(!FEEL_IDS.includes(S.feel)){S.feel='calm';S.fi=0;}S.seed??=(Math.random()*2**31)|0;S.energy??=1;S.pat??=0;S.worn??=false;S.found??={};S.met??=false;S.tut??=S.met?5:0;if(S.tut===4)S.tut=5;S.gift??=null;S.page??=1;S.bond??=0;S.bday??={d:'',n:0};S.days??=0;S.day??='';S.wday??={d:'',n:0};S.wseen??={};
 let saving=true;                                 // off while a debug jump in time reloads the page
 const save=()=>{if(!saving)return;S.last=Date.now();Calmwell.save('lull',S);};
 Calmwell.menu($('#cog'),{app:'lull',hap:Hap});
@@ -876,7 +890,7 @@ function tap(x,y){
   emit({type:'tap',feel:f});
   if(f==='cross'||f==='startled'||f==='sad')hint('h.'+f);
   if(f==='glad'){
-    if(near)dodge(x,y,t,tired>.9,tired);                          // a game of catch
+    if(near){dodge(x,y,t,tired>.9,tired);if(wish?.id==='catch')wishStep(1);}   // a game of catch
     else{mode={k:'rush',x,y,until:t+1.2};Snd.curious(pan(P.x));}   // it races to the sparkles
     S.fi=Math.max(S.fi,.8);
   }else if(f==='calm'&&!near&&bondStep()>=2){   // it likes you: a far tap only makes it look
@@ -948,6 +962,75 @@ function roomEvent(k){
   nextEvent=t+rand(80,170);
 }
 
+/* ---------- wishes: now and then (from page 2) it wishes for something, shown as a picture in a thought bubble ---------- */
+/* can: whether it may wish for it now. Granted by: wishStep (counted in the code that sees it happen) or an event. */
+const WISH_FOR=60;                              // seconds to grant it
+const WISHES=[
+  {id:'bubbles',can:()=>true},                  // it catches five
+  {id:'catch',  can:()=>S.feel==='glad'},        // three dodges
+  {id:'hold',   can:()=>true},                  // it leans in for a few seconds
+  {id:'rest',   can:()=>bodyNow==='winded'},     // left alone a while
+  {id:'plant',  can:()=>canGrow(),ev:'grow'},     // a plant given warmth
+  {id:'bell',   can:()=>hasBell(),ev:'bell'},     // a water bell rung
+];
+let canGrow=()=>false,hasBell=()=>false;        // filled in by the garden
+let wish=null,nextWish=0,wishN=0,wishShown=0;
+const NEED={bubbles:5,catch:3,hold:2.5,rest:15};
+function wishTick(t,dt){
+  if(wish){
+    if(wish.id==='hold')wishStep(lean>.6?dt:-wishN);              // a lean held, in seconds
+    if(wish?.id==='rest')wishStep(alone()>2||lean>.6?dt:-wishN);   // left alone, or resting by your warm hand
+    if(wish&&(t>wish.until||lying(bodyNow)||S.feel==='cross'||S.feel==='startled'))endWish(false);
+    return;
+  }
+  if(!nextWish){nextWish=t+rand(40,70);return;}  // the first one soon after you arrive
+  if(t<nextWish||S.page<2||S.tut<5||lying(bodyNow)||!(S.feel==='calm'||S.feel==='glad'))return;
+  const ok=WISHES.filter(w=>w.can()),w=bodyNow==='winded'&&ok.some(w=>w.id==='rest')?WISHES[3]:ok[Math.random()*ok.length|0];
+  if(!w)return;
+  wish={id:w.id,t0:t,until:t+WISH_FOR+(w.id==='rest'?NEED.rest:0)};wishN=0;
+  Snd.curious(pan(P.x));pulseV=Math.max(pulseV,.4);
+  if((S.wseen[w.id]||0)<2){S.wseen[w.id]=(S.wseen[w.id]||0)+1;say(tx('w.'+w.id));}
+}
+function wishStep(n){                           // progress on the wish; granted at its need
+  if(!wish)return;wishN=Math.max(0,wishN+n);
+  if(wishN>=(NEED[wish.id]||1))endWish(true);
+}
+function endWish(granted){
+  const w=wish;wish=null;wishShown=now();nextWish=now()+rand(100,200);
+  if(!granted){if(!lying(bodyNow))Snd.sigh(pan(P.x));return;}
+  const d=dayStr();if(S.wday.d!==d)S.wday={d,n:0};S.wday.n++;
+  S.giftSoon=true;giftWait();
+  Snd.chime();burst(P.x,P.y-P.r*1.8,10,120,.9,GLOW);
+  if(w.id==='rest')Snd.voice('calm',pan(P.x),true);
+  else if(S.feel!=='glad')setFeel('glad',.9,'wish');else{S.fi=Math.max(S.fi,.9);Snd.voice('glad',pan(P.x),true);}
+  if(!S.wseen.done){S.wseen.done=1;setTimeout(()=>say(tx('w.done')),1500);}
+  addBond(2);gainWarmth(2);save();
+  emit({type:'wish',id:w.id,today:S.wday.n});
+}
+let gainWarmth=()=>{};                          // filled in by the garden
+onEvent=e=>{if(wish&&WISHES.find(w=>w.id===wish.id).ev===e.type)wishStep(1);};
+function drawWish(t,fade){                      // a thought bubble over its head, with a picture
+  const shown=wish?Math.min(1,(t-wish.t0)*2.5):Math.max(0,1-(t-wishShown)*3);
+  if(shown<=0)return;
+  const w=wish?.id||drawWish.last;drawWish.last=w;
+  const r=P.r,bx=P.x+r*1.35,by=P.y-r*1.75+Math.sin(t*1.6)*3,a=fade*shown,R=r*.62;
+  const end=wish&&wish.until-t<10?.55+.45*Math.sin(t*6):1;   // it flickers as it runs out
+  fctx.globalAlpha=a*.9*end;fctx.fillStyle='rgba(255,237,199,.16)';fctx.strokeStyle='#ffedc7';fctx.lineWidth=1.2;
+  for(const [k,s] of [[.3,.08],[.55,.14]]){fctx.beginPath();fctx.arc(lerp(P.x+r*.6,bx,k),lerp(P.y-r*.7,by,k)+R*.6,r*s,0,TAU);fctx.fill();fctx.stroke();}
+  fctx.beginPath();fctx.ellipse(bx,by,R*1.15,R,0,0,TAU);fctx.fill();fctx.stroke();
+  fctx.globalAlpha=a*end;const u=R*.5,c='#ffedc7';fctx.strokeStyle=c;fctx.fillStyle=c;fctx.lineCap='round';fctx.lineWidth=1.5;
+  if(w==='bubbles'){bubble(bx-u*.45,by+u*.2,u*.6,u*.6,a*end);bubble(bx+u*.6,by-u*.35,u*.4,u*.4,a*end);}
+  else if(w==='catch'){star(bx,by,u*1.3,a*end,GLOW);star(bx+u*.9,by-u*.7,u*.5,a*end*.8);}
+  else if(w==='hold'){fctx.fillStyle=css(GLOW);fctx.beginPath();fctx.arc(bx,by,u*.55,0,TAU);fctx.fill();
+    fctx.strokeStyle=css(GLOW);for(let i=0;i<8;i++){const q=i*TAU/8+t*.5;fctx.beginPath();fctx.moveTo(bx+Math.cos(q)*u*.8,by+Math.sin(q)*u*.8);fctx.lineTo(bx+Math.cos(q)*u*1.1,by+Math.sin(q)*u*1.1);fctx.stroke();}}
+  else if(w==='rest'){fctx.save();fctx.beginPath();fctx.arc(bx,by,u*.9,0,TAU);fctx.clip();   // a crescent moon
+    fctx.beginPath();fctx.rect(bx-u*2,by-u*2,u*4,u*4);fctx.arc(bx+u*.5,by-u*.25,u*.8,0,TAU);fctx.fill('evenodd');fctx.restore();}
+  else if(w==='plant'){fctx.beginPath();fctx.moveTo(bx,by+u);fctx.quadraticCurveTo(bx+u*.1,by,bx,by-u*.3);fctx.stroke();
+    fctx.beginPath();fctx.ellipse(bx-u*.45,by-u*.35,u*.45,u*.22,-.5,0,TAU);fctx.fill();fctx.beginPath();fctx.ellipse(bx+u*.45,by-u*.15,u*.45,u*.22,.5,0,TAU);fctx.fill();}
+  else if(w==='bell'){fctx.beginPath();fctx.moveTo(bx-u*.7,by+u*.5);fctx.quadraticCurveTo(bx-u*.6,by-u*.9,bx,by-u*.9);fctx.quadraticCurveTo(bx+u*.6,by-u*.9,bx+u*.7,by+u*.5);fctx.closePath();fctx.fill();
+    fctx.beginPath();fctx.arc(bx,by+u*.7,u*.18,0,TAU);fctx.fill();}
+}
+
 /* ---------- the creature ---------- */
 const P={x:0,y:0,vx:0,vy:0,r:30,sc:1,br:.8,fl:4,ph:0,tilt:0,turn:0,
   eo:.5,brow:0,mc:.25,mo:0,mw:.2,lx:0,ly:0,blink:0,nextBlink:2,mood:FEEL[S.feel].c.slice()};
@@ -996,7 +1079,7 @@ function update(t,dt){
     Snd.holdGrow(hold.g);
   }else hold.a*=Math.exp(-dt*2.2);
   if(began){
-    feelings(t,dt);bodyTick(t,dt,sp);
+    feelings(t,dt);bodyTick(t,dt,sp);wishTick(t,dt);
     if(t>=nextEvent&&nextEvent){if(lying(bodyNow))nextEvent=t+60;else roomEvent();}
   }
   const f=S.feel,F=FEEL[f],b=bodyNow,lie=lying(b);
@@ -1020,7 +1103,7 @@ function update(t,dt){
       if(b==='winded'&&Math.random()<.35){d.miss=1;d.vx+=rand(-70,70);d.vy-=50;Snd.breath();continue;}   // too slow: it misses
       bubbles.splice(k,1);
       combo=t-lastCatch<1.6?combo+1:0;lastCatch=t;caught++;
-      popBubble(d,true);Snd.pluck(combo,pan(d.x));
+      popBubble(d,true);Snd.pluck(combo,pan(d.x));if(wish?.id==='bubbles')wishStep(1);
       pulseV=Math.min(1,pulseV+.12);joy=Math.min(1,joy+.05);
       if(f==='calm'&&caught>=3)setFeel('glad',.8,'bubbles');
       else if(f==='glad'){S.fi=Math.max(S.fi,.85);if(combo&&combo%4===0&&mode.k!=='loop')mode={k:'loop',x:P.x,y:P.y-r*1.2,t0:t,until:t+.9,s:Math.random()<.5?1:-1};}
@@ -1220,6 +1303,7 @@ function drawFx(t){
     fctx.restore();
   }
   fctx.restore();
+  drawWish(t,fade);
   fctx.globalAlpha=1;
 }
 function drawFace(r){
@@ -1312,6 +1396,8 @@ lull.bond(points)                         set the bond (steps at ${BOND_AT.join(
 lull.days(n)                              as if you had visited on n different days
 lull.away(hours)                          leave and come back that many hours later (reloads)
 lull.gift('draw'|'tune'?, n?)             a gift on the water now (random without arguments)
+lull.wish('bubbles'|'catch'|'hold'|'rest'|'plant'|'bell'?)   it wishes for that now (any it can without an argument)
+lull.grant()                              grant the wish
 lull.firstVisit()                         start over from the first visit (reloads)
 lull.state()                              what it is now`);},
   feel(k,i=.8){if(!FEEL[k])return FEELS;setFeel(k,i,'debug');return this.state();},
@@ -1331,8 +1417,12 @@ lull.state()                              what it is now`);},
     const back=dayStr(new Date(Date.now()-h*3600e3));if(back!==dayStr()){if(S.day===dayStr())S.day=back;if(S.bday.d===dayStr())S.bday.d=back;}   // a day has passed
     Calmwell.save('lull',S);location.reload();},
   gift(kind,i){S.gift={t:Date.now(),...(kind?{kind,i:i|0}:newGift())};save();return S.gift;},
+  wish(id){if(wish)endWish(false);if(S.page<2)openPage(2);nextWish=now()-1;
+    if(id){const w=WISHES.find(w=>w.id===id);if(!w)return WISHES.map(w=>w.id);wish={id,t0:now(),until:now()+WISH_FOR+(id==='rest'?NEED.rest:0)};wishN=0;Snd.curious(pan(P.x));}
+    return this.state();},
+  grant(){if(wish)endWish(true);return this.state();},
   firstVisit(){saving=false;Calmwell.save('lull',{...S,met:false,last:Date.now()});location.reload();},
-  state(){return{x:Math.round(P.x),y:Math.round(P.y),met:S.met,gift:!!S.gift,feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,page:S.page,bond:S.bond,bondStep:bondStep(),bondToday:S.bday.n,days:S.days,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
+  state(){return{x:Math.round(P.x),y:Math.round(P.y),met:S.met,gift:!!S.gift,feel:S.feel,strength:+S.fi.toFixed(2),body:bodyNow,energy:+S.energy.toFixed(3),patience:S.pat,page:S.page,bond:S.bond,bondStep:bondStep(),bondToday:S.bday.n,days:S.days,wish:wish?.id,wishN:+wishN.toFixed(1),wishesToday:S.wday.n,night:isNight(),alone:Math.round(alone()),temper:TEMPER,nextEvent:Math.round(nextEvent-now())};},
 };
 console.info('Lull: lull.help() lists the debug commands.');
 resize();addEventListener('resize',resize);
