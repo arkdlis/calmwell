@@ -1,6 +1,6 @@
 # Lull
 
-**Status: redesign, being built step by step (see Prototype plan); steps 1 to 5 are in, and from step 6 the random gifts (six drawings, five tunes). Not built yet: the first visit introducing the gestures one at a time, and more expression and entries.** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do. It stays at `src/lull/lull-legacy.html` for reference. This doc replaces it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
+**Status: redesign, being built step by step (see Prototype plan); steps 1 to 5 are in, and from step 6 the random gifts (six drawings, five tunes). Not built yet: more expression and entries.** The first prototype was a feelings viewer: hold, and tap the dot that names the mood. It was quiet but had nothing to do, and this design replaced it. In the game it is called Lull (Polish: Ukojek). Id `lull`.
 
 **Kind: Experience.** *A small light with big feelings. Play with it, read how it feels, and let it rest.*
 
@@ -28,10 +28,10 @@ There are no activity buttons. Three gestures work anywhere, at any time. Each l
 | Gesture | How | What appears | Energy it costs the creature |
 | --- | --- | --- | --- |
 | **Tap** | Touch and let go quickly. Counts on release | Sparkles and a tickly sound | some |
-| **Drag** | Move the finger | A trail of light dust it can follow and catch | most |
+| **Drag** | Move the finger | A few bubbles, scattered off the path and drifting away; it darts after them and pops them with a pluck | most |
 | **Hold** | Stay still. Grows while held, as in Mandala | Warm light spreading from the finger | none |
 
-The meaning comes from the creature's answer. The first visit introduces them one at a time, and the book of discoveries hints at the rest.
+The meaning comes from the creature's answer. The first visit teaches them one at a time, and the book of discoveries hints at the rest. While it sleeps, a drag leaves a pale fading trail instead of bubbles.
 
 ## What drives it
 
@@ -54,13 +54,13 @@ Two layers.
 
 | It feels | Tap | Drag | Hold | Left alone |
 | --- | --- | --- | --- | --- |
-| **Calm** | Startled, a small jump | Follows the dust, turns **Glad** | Leans in and purrs | Stays; after long, **Sad** |
-| **Glad** | Dodges, giggling: a game of catch | Catches the dust, loops | Settles to **Calm** | Calms slowly |
-| **Startled** | Worse; again and it is **Cross** | Hides from the dust | Creeps closer, turns **Calm** | Calms slowly |
+| **Calm** | Startled, a small jump | Chases the bubbles; after a few, **Glad** | Leans in and purrs | Stays; after long, **Sad** |
+| **Glad** | Dodges, giggling: a game of catch | Pops the bubbles, loops | Settles to **Calm** | Calms slowly |
+| **Startled** | Worse; again and it is **Cross** | Hides from the bubbles | Creeps closer, turns **Calm** | Calms slowly |
 | **Sad** | **Cross** | Only watches | Comforted, turns **Calm** | Lingers |
-| **Cross** | Stays longer, huffs | Stays longer, swats the dust away | Turns its back | Peeks over its shoulder, then **Calm** |
+| **Cross** | Stays longer, huffs | Stays longer, swats the bubbles away | Turns its back | Peeks over its shoulder, then **Calm** |
 
-This makes short paths worth finding: a sad creature is held until calm, then led with a trail until glad. A strong feeling also fades by itself over a few minutes. Each creature is a little jumpier or sulkier than another.
+This makes short paths worth finding: a sad creature is held until calm, then given bubbles until glad. A strong feeling also fades by itself over a few minutes. Each creature is a little jumpier or sulkier than another.
 
 ### The room
 
@@ -79,14 +79,14 @@ Tiredness must read as the creature's own act, not as the game stopping. It neve
 
 **Patience** is how long it puts up with being pushed while worn out or asleep. It has no number but a clear ladder, one step for each push: a groan, a look away, a huff with a small ember puff, then **Cross**, back turned. Leaving it alone walks back down the ladder.
 
-Rest brings energy back: about 30 minutes awake, 10 asleep. About five minutes of play wears it out.
+Rest brings energy back: about 30 minutes awake, 10 asleep. About five minutes of play wears it out, and play with a glad creature tires it faster: it gives everything.
 
 ## Night
 
 From 22:00 to 07:00 local time it is asleep. The gestures are the same and turn quiet:
 
 - **Hold:** company. It curls up to the warmth.
-- **Slow drag:** rocking, with a soft hum.
+- **Slow drag:** rocking, with a soft hum, and a pale trail.
 - **Single tap:** lights a faint star, which it watches half-asleep.
 
 Fast drags and tapping wake it, and waking costs patience.
@@ -106,7 +106,7 @@ First entries, names to be refined:
 | --- | --- |
 | Good morning | You wake it for the first time |
 | Tickles | You tap a glad creature |
-| Follow the light | A trail makes it glad |
+| Bubble chaser | Catching bubbles makes it glad |
 | Warm hands | Holding comforts it |
 | Brave again | Holding calms a startle |
 | From blue to bright | Sad to glad in one visit |
@@ -130,7 +130,23 @@ Off unless you turn it on. After the first gift the game asks once; the choice c
 
 ## The first visit
 
-Silent. A dark room and a dim sleeping orb. Touching it wakes it: it looks up, finds your finger and follows it. No text.
+No intro screen. A dark room and a dim sleeping orb, and one line: something small is asleep on the water, touch it. Touching it wakes it: it looks up, finds your finger and follows it. Then three short lessons, each line staying until it is done:
+
+1. **Drag** to blow bubbles; it catches a few and turns glad.
+2. **Tap** close to the glad creature: a game of catch. (If it calmed down meanwhile, the line asks for more bubbles.)
+3. **Hold** your finger still near it: it leans in and purrs.
+
+A last line says that is tap, drag and hold, and that each touch does something different. An unfinished lesson picks up on the next visit.
+
+## Messages
+
+One line at the bottom (the shared message line), with plain words for what the body says:
+
+- **On arrival:** day or night and what that means (awake and ready to play; asleep, with the three quiet gestures), or that it is worn out, or that something is floating on the water. Night falling and morning are told as they happen.
+- **Changes you might miss:** getting tired, worn out (let it rest, it gets up on its own), rested again, sad from being left alone, glad (tap it for a game of catch).
+- **When it seems stuck:** a cross, startled or sad creature that you keep touching, or that stays so for a while as you play, gets a hint of what helps: leave it alone, or hold still near it. Pushing a worn-out or sleeping creature says to let it rest or sleep.
+
+Each hint shows at most once in a while, and none during the first visit's lessons.
 
 ## Sound and feedback
 
@@ -167,8 +183,8 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 - **Rest times.** To be playtested.
 - **A drag that is slow or fast.** Night depends on telling them apart. If that is unclear, any drag rocks it and only tapping wakes it.
 - **A tap on a calm creature.** Any tap startles it now, a far one only a little. Alternative: a far tap only makes it look, so only a near one startles.
-- **First visit and text.** The "Good morning" card appears a few seconds after the first wake, so the silent first visit ends with one line of text. Alternative: hold the card back until the second visit.
-- **Gestures introduced on the first visit.** Not built: how to show tap, drag and hold one at a time with no words is open (the creature could, for example, glance at an empty spot until you touch it).
+- **First visit with or without words.** The lessons are taught with lines of text. Alternative, closer to the first idea: no words, and the creature shows what to do (glancing at an empty spot until you touch it).
+- **How much play with a glad creature costs.** Now 2.5 times as much, and being glad tires it a little by itself.
 - **Numbers to playtest:** sad after 4 minutes alone; a patience step back every 20 seconds alone; fully rested after an hour away; a fast drag over about 900 px/s; two taps within 1.2 s wake it at night; a slow drag of about 4.5 s rocks a woken creature back to sleep.
 
 ## Next step ideas (for review)
