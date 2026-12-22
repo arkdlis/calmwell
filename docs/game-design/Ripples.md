@@ -120,4 +120,4 @@ Everything sits in one bright, open G major colour, so any answer sounds musical
 
 ## Next step ideas (for review)
 
-- Phases with gradual phasing: the drum drifts slowly ahead instead of jumping a pulse, as in Piano Phase.
+- Phases with gradual phasing: the drum drifts slowly ahead instead of jumping a pulse, as in Piano Phase. A version was built and removed in Mandala (Drift: the loop frozen onto a clock 0.75% slower, a cooler inner ring on the clock with its own playhead falling behind, a glow when the two line up on a beat). It worked, but over Mandala's long, dense loops it only added chaos; it needs a short pattern with a clear rhythm, which is what Ripples has.
