@@ -11,7 +11,7 @@ Press **Begin** (or Enter / Space), then touch anywhere. Playing is by touch or 
 | Tap | Steel tongue drum | Centre is low, edge is high (9 notes, G2 to D5) |
 | Slide | Chimes, a stream of them while you keep moving | Centre is low, edge is high (8 notes, G4 to F#6) |
 | Hold | A chanting voice, for as long as you hold | The vowel comes from where it starts: "u" at the centre, then "o", "a", "e" outward. Moving the held finger out steps the chant up the chord, moving it in steps it down |
-| Flick | A brush: a pitchless sweep, as of a jazz brush on a snare, with a soft tap where it lands; faster flicks sweep longer | Flicked outward it brightens, inward it darkens; it pans along the stroke |
+| Flick | A brush: a pitchless sweep, as of a jazz brush on a snare, one smooth swell; faster flicks sweep longer | Flicked outward it brightens, inward it darkens; it pans along the stroke |
 
 A touch keeps what it became. A hold that moves is still the chant: its halo follows the finger, and each step of about 15% of the radius in or out moves both voices by one chord note in parallel fifths (from D–A two steps down to G–D an octave up), with a quick shake of vibrato as it moves. A slide that stops goes quiet until it moves again; its speed doesn't matter. A flick is a stroke shorter than 0.45 s let go faster than 850 px/s (as in Lull); a slower one is just a slide.
 
@@ -84,7 +84,7 @@ Phones give a short buzz on each touch and another when the voice starts. The sh
 - **Tongue drum:** soft strike, long round bloom.
 - **Chimes:** quiet and bell-like, softer still toward the high edge so they sit behind the drum, with more reverb than it.
 - **Voice:** a low two-part chant (G with the D above) with slow vibrato, gliding between vowels. Moved, it glides between chord notes and shakes with a faster vibrato while it moves.
-- **Brush:** filtered noise with a bristly flutter, swelling and fading over 0.6 to 1.1 s, then a soft tap. It sounds at once, and its returns land on the grid like a drum's.
+- **Brush:** one smooth breath of filtered noise, swelling and fading over 0.6 to 1.1 s. It sounds at once, and its returns land on the grid like a drum's.
 - A long reverb and a bass lift give the low chant and drums body.
 - A quiet wind sits underneath, with no drone, leaving room for what you play.
 - Beginning rolls a soft chord upward as the mandala fades in.

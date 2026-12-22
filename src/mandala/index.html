@@ -317,19 +317,18 @@ const Snd={muted:false,ac:null,baked:new Map(),
       end:at=>{for(const vg of envs)vg.gain.setTargetAtTime(0,at,.45);
         if(own){for(const x of own)x.o.stop(at+3);own.l.stop(at+3);}
         setTimeout(()=>{for(const [o,g] of nodes){o.disconnect(g);g.disconnect();}for(const vg of envs)vg.disconnect();},(at-ac.currentTime+4)*1000);}};},
-  /* a jazz brush: a pitchless sweep of filtered noise with a bristly flutter, brightening if flicked outward and darkening
-     inward, panned along the stroke, and landing with a soft tap */
+  /* a jazz brush swept across a snare: one smooth breath of filtered noise that swells and fades, brightening if
+     flicked outward and darkening inward, panned along the stroke */
   brush(when,dur,lvl,pan,dpan,dir){if(!this.ac)return;const ac=this.ac,src=ac.createBufferSource();src.buffer=this.nb;src.loop=true;
     const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;
     const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=.6;const [f0,f1]=dir>0?[1000,3200]:[3200,1000];
     bp.frequency.setValueAtTime(f0,when);bp.frequency.exponentialRampToValueAtTime(f1,when+dur);
-    const g=ac.createGain();g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+dur*.45);g.gain.setTargetAtTime(0,when+dur*.6,dur*.2);
-    const fl=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();fl.gain.value=.75;lfo.frequency.value=17+Math.random()*7;lg.gain.value=.15;lfo.connect(lg).connect(fl.gain);
+    const g=ac.createGain(),env=new Float32Array(32);for(let i=0;i<32;i++)env[i]=lvl*Math.pow(Math.sin(Math.PI*i/31),1.5);   // a smooth swell, no edges
+    g.gain.value=0;g.gain.setValueCurveAtTime(env,when,dur);
     const p=ac.createStereoPanner(),snd=ac.createGain();snd.gain.value=.8;
     p.pan.setValueAtTime(clamp(pan,-1,1),when);p.pan.linearRampToValueAtTime(clamp(pan+dpan,-1,1),when+dur);
-    src.connect(hp).connect(bp).connect(g).connect(fl).connect(p);p.connect(this.dry);p.connect(snd).connect(this.send);
-    src.start(when,Math.random()*1.5);src.stop(when+dur*1.8);lfo.start(when);lfo.stop(when+dur*1.8);
-    this.noise(when+dur*.8,lvl*.3,1800,1,.05,this.out(pan+dpan,.6));},
+    src.connect(hp).connect(bp).connect(g).connect(p);p.connect(this.dry);p.connect(snd).connect(this.send);
+    src.start(when,Math.random()*1.5);src.stop(when+dur+.05);},
   noise(when,lvl,freq,Q,dur,dest,type='bandpass',att=.002){const ac=this.ac,src=ac.createBufferSource();src.buffer=this.nb;
     const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=Q;const g=ac.createGain();
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+att);g.gain.exponentialRampToValueAtTime(.0001,when+att+dur);
