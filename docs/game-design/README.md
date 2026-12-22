@@ -12,6 +12,7 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Shire | Experience | [Shire.md](Shire.md) (prototype) |
 | Hearth | Experience | [Hearth.md](Hearth.md) (prototype) |
 | Lull | Experience | [Lull.md](Lull.md) (prototype) |
+| Tide | Experience | [Tide.md](Tide.md) (prototype, not in the launcher) |
 | Mandala | Music | [Mandala.md](Mandala.md) |
 | Ripples | Music | [Ripples.md](Ripples.md) |
 | Duets | Music | [Duets.md](Duets.md) |

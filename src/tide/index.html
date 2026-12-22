@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tide · Calmwell</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<style>
+/* IDEA: draw on a dusk shore with generative brushes; every minute and a half a tide takes some marks, changes others and leaves
+   new things at its edge, made from the colour it took. Nothing is kept.
+   PICTURE: one pigment buffer at the dither grid (five pigments and a relief channel), dithered through each pigment's ramp in a
+   WebGL shader, with the sea, the tide front and the wet shine drawn there too. Only the tray, the bar and the message line are sharp.
+   SOUND: surf, and a bed read from the picture once a second; the tide plays what it crosses. LAYOUT: HUD top, tray at the left, sea
+   along the bottom with the message line over it. */
+#tray{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;
+  gap:10px;align-items:center;opacity:0;pointer-events:none;transition:opacity 1.2s}
+#tray.on{opacity:1;pointer-events:auto}
+#tray .bs,#tray .ps{display:grid;gap:4px;grid-template-columns:44px}
+#tray button{width:44px;height:44px;padding:0;background:var(--panel)}
+#tray button[aria-pressed=true]{background:var(--ink)}
+#tray svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+#tray svg .f{fill:currentColor;stroke:none}
+#tray .ps button{height:30px}
+#tray .ps i{display:block;width:16px;height:16px}
+#tray .ps button[aria-pressed=true]{background:var(--panel);border-color:var(--ink)}
+#tray .ps button[aria-pressed=true] i{outline:1px solid var(--ink);outline-offset:3px}
+#cap{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);white-space:nowrap;text-align:center;min-height:1em}
+@media (max-height:780px){#tray .bs,#tray .ps{grid-template-columns:repeat(2,40px)}#tray button{width:40px;height:40px}#tray .ps button{height:28px}}
+@media (max-height:470px){#tray{flex-direction:row;align-items:flex-start;gap:8px}#tray .bs{grid-template-columns:repeat(2,36px)}#tray .ps{grid-template-columns:36px}
+  #tray button{width:36px;height:36px}#tray .ps button{height:26px}#cap{display:none}}
+</style>
+</head>
+<body data-game="tide">
+<canvas id="gl"></canvas>
+<div id="probe"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Tide</b></a>
+  <button id="undo" data-t="undo" data-t-title="undoTitle" disabled></button>
+  <button id="call" data-t="call" data-t-title="callTitle"></button>
+  <button id="cog" class="gear"></button>
+</header>
+<nav id="tray"><div class="bs"></div><div class="ps"></div><p id="cap"></p></nav>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  'game.tide.name':'Tide','game.tide.kind':'Experience',
+  'game.tide.desc':'Draw on the shore with brushes that grow. Every so often, the tide comes in.',
+  'how.1':'Pick a <b>brush</b> and a <b>pigment</b> from the tray, then draw anywhere on the shore. Some brushes keep growing after you lift.',
+  'how.2':'Every minute and a half the <b>tide</b> comes in. It takes some marks, changes others, and leaves something new at its edge.',
+  'how.3':'<b>Undo</b> takes back your last stroke until a tide reaches it. <b>Tide</b> calls a high tide now, which clears the shore.',
+  undo:'Undo',undoTitle:'Take back your last stroke',call:'Tide',callTitle:'Call a high tide now',
+  'b.sand':'Sand','b.current':'Current','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.patch':'Patchwork','b.rake':'Rake',
+  'p.0':'Cream','p.1':'Glow','p.2':'Ember','p.3':'Rose','p.4':'Olive',
+  'say.empty':'Draw anywhere.','say.grow':'Brushes keep growing after you lift.',
+  'say.warn':'The tide is coming in.','say.left':'The tide leaves what it took at its edge.'
+},pl:{
+  'game.tide.name':'Przypływ','game.tide.kind':'Doświadczenie',
+  'game.tide.desc':'Rysuj na brzegu pędzlami, które rosną same. Co jakiś czas przychodzi przypływ.',
+  'how.1':'Wybierz z boku <b>pędzel</b> i <b>barwnik</b>, a potem rysuj w dowolnym miejscu brzegu. Niektóre pędzle rosną jeszcze chwilę po tym, jak skończysz.',
+  'how.2':'Co półtorej minuty przychodzi <b>przypływ</b>. Jedne ślady zabiera, inne zmienia, a na swoim skraju zostawia coś nowego.',
+  'how.3':'<b>Cofnij</b> zabiera ostatni ślad, dopóki nie dosięgnie go woda. <b>Fala</b> od razu wzywa wysoki przypływ, który czyści brzeg.',
+  undo:'Cofnij',undoTitle:'Cofnij ostatni ślad',call:'Fala',callTitle:'Wezwij teraz wysoki przypływ',
+  'b.sand':'Piasek','b.current':'Nurt','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.patch':'Patchwork','b.rake':'Grabie',
+  'p.0':'Kremowy','p.1':'Złocisty','p.2':'Ognisty','p.3':'Różany','p.4':'Oliwkowy',
+  'say.empty':'Rysuj, gdzie chcesz.','say.grow':'Pędzle rosną jeszcze chwilę po tym, jak skończysz.',
+  'say.warn':'Nadchodzi przypływ.','say.left':'Przypływ zostawia na swoim skraju to, co zabrał.'
+}});
+const cv=$('#gl'),probe=$('#probe'),hud=$('#hud'),intro=$('#intro'),tray=$('#tray'),lineEl=$('#line');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
+const TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,rand=Math.random;
+const QS=new URLSearchParams(location.search);
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const gauss=r=>(r()+r()+r()+r()-2)*1.73;                       // about a standard normal
+function hash2(x,y){let h=(x*374761393+y*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;}
+function vnoise(x,y){const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);
+  const a=hash2(i,j),b=hash2(i+1,j),c=hash2(i,j+1),d=hash2(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+
+/* ---------- the tray: brushes and pigments ---------- */
+const BRUSHES=['sand','current','wash','echo','coral','swarm','patch','rake'];
+const ICON={
+  sand:'<circle class="f" cx="3" cy="13" r=".9"/><circle class="f" cx="6" cy="10.6" r=".9"/><circle class="f" cx="9.5" cy="9.3" r=".9"/><circle class="f" cx="13" cy="9.2" r=".9"/><circle class="f" cx="16.6" cy="10" r=".9"/><circle class="f" cx="5" cy="14.6" r=".6"/><circle class="f" cx="9" cy="12.8" r=".6"/><circle class="f" cx="12.8" cy="12.9" r=".6"/><circle class="f" cx="16" cy="14" r=".6"/><circle class="f" cx="7.5" cy="16.6" r=".45"/><circle class="f" cx="13.5" cy="16.4" r=".45"/>',
+  current:'<path d="M2 6c4-2.5 7 1.5 11-.5s4-1 5-1M2 10c4-2.5 7 1.5 11-.5s4-1 5-1M2 14c4-2.5 7 1.5 11-.5s4-1 5-1"/>',
+  wash:'<path d="M4 11.5c-.6-4 3.4-7.6 7.6-6.8s5.8 4.2 4.6 7.2-5 5.2-8.4 4.2S4.4 14 4 11.5z"/><path d="M7 11.5c0-2 2-3.6 4-3.2" opacity=".6"/>',
+  echo:'<circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="10" r="4.6"/><circle cx="10" cy="10" r="7.6" opacity=".6"/>',
+  coral:'<path d="M10 3.2c1.6-.4 2 1.6 3.4 1.4s2.4 1.8 2 3 1.6 2.2.6 3.4-.2 2.8-1.6 3.2-1.6 2.2-3 1.6-2.6.8-3.4-.4-2.6-.8-2.4-2.2-1.6-2.2-.6-3.2-.2-2.8 1.2-3.4 2.2-2.2 3.8-3.4z"/>',
+  swarm:'<circle cx="7" cy="8" r="4"/><circle cx="13" cy="11.5" r="4.2"/><circle cx="6.4" cy="15" r="2.4"/><path d="M7 8l6 3.5M6.4 15 7 8" opacity=".6"/>',
+  patch:'<path d="M3 3h14v14H3zM10 3v14M3 9.5h7M10 12h7M6.5 9.5V17"/><path d="M12 4.8v5.4M14.2 4.8v5.4" opacity=".6"/>',
+  rake:'<path d="M3 7.5h14M4.5 7.5v7M8 7.5v7M11.5 7.5v7M15 7.5v7M10 7.5V2.5"/>'
+};
+const PIG=[[.91,.863,.753],[.929,.659,.361],[.8,.31,.129],[.788,.482,.42],[.62,.6,.33]];
+const PIGHEX=['#e8dcc0','#eda85c','#cc4f21','#c97b6b','#9e9952'];
+let brush='sand',pig=1;
+const bBtns=BRUSHES.map(b=>{const e=document.createElement('button');e.type='button';e.dataset.b=b;
+  e.innerHTML=`<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[b]}</svg>`;e.onclick=()=>{brush=b;paintTray();};tray.querySelector('.bs').append(e);return e;});
+const pBtns=PIG.map((_,i)=>{const e=document.createElement('button');e.type='button';e.innerHTML=`<i style="background:${PIGHEX[i]}"></i>`;
+  e.onclick=()=>{pig=i;paintTray();};tray.querySelector('.ps').append(e);return e;});
+function paintTray(){
+  for(const e of bBtns){e.setAttribute('aria-pressed',String(e.dataset.b===brush));e.title=tr('b.'+e.dataset.b);e.setAttribute('aria-label',e.title);}
+  pBtns.forEach((e,i)=>{e.setAttribute('aria-pressed',String(i===pig));e.title=tr('p.'+i);e.setAttribute('aria-label',e.title);});
+  $('#cap').textContent=tr('b.'+brush);
+}
+paintTray();tr.on(paintTray);
+
+/* ---------- the shore: a pigment buffer at the dither grid ----------
+   Channels 0..4 are the pigments (cream, glow, ember, rose, olive), 5 is relief (raked ridges in bare sand). The buffer is a
+   square as long as the screen's long side, so turning the screen keeps every mark. Every mark keeps a log of what it laid
+   (cell -> amount), so it can be taken back, scaled or redrawn after the tide changes it: the buffer is the sum of the logs. */
+let D=3,W=0,H=0,px=1,vc=0,vr=0,top=0,seaY=0;
+let S=0,N=0,P=null,PS=null,occ=null,rowD=null,preD=null,UA,UB,QA,QB;
+const CH=6;
+const LUT=new Uint8Array(4096);for(let i=0;i<4096;i++)LUT[i]=Math.round(255*(1-Math.exp(-1.5*i/256)));
+let cur=null,tideEdit=false;
+/* raw change: the buffer, and the picture from before the tide while one is crossing (unless it is the tide's own change) */
+function raw(k,a){P[k]+=a;const y=((k%N)/S)|0;rowD[y]=1;if(PS&&!tideEdit){PS[k]+=a;preD[y]=1;}}
+function put(k,a){
+  raw(k,a);
+  if(cur){const L=cur.log;L.set(k,(L.get(k)||0)+a);if(k<5*N){const i=k%N;cur.tot+=a;cur.sx+=(i%S)*a;cur.sy+=((i/S)|0)*a;}}
+}
+const cell=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y);return xi<0||yi<0||xi>=S||yi>=S?-1:yi*S+xi;};
+const dot=(x,y,c,a)=>{const i=cell(x,y);if(i>=0)put(c*N+i,a);};
+function disc(x,y,r,c,a){if(r<=.7){dot(x,y,c,a);return;}
+  for(let j=Math.floor(y-r);j<=Math.ceil(y+r);j++)for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++){const dx=i+.5-x,dy=j+.5-y;if(dx*dx+dy*dy<=r*r)dot(i+.5,j+.5,c,a);}}
+function ring(x,y,R,c,a){for(let j=Math.floor(y-R-1);j<=Math.ceil(y+R+1);j++)for(let i=Math.floor(x-R-1);i<=Math.ceil(x+R+1);i++){
+  const d=Math.hypot(i+.5-x,j+.5-y);if(Math.abs(d-R)<.5)dot(i+.5,j+.5,c,a);}}
+/* a line of stamps; a is about what one pass lays in a cell, whatever the width */
+function seg(x0,y0,x1,y1,r,c,a,sp=.6){const l=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(l/sp)),s=l/n,aa=r<=.7?a*Math.min(1,s):a*Math.min(1,s/(2*r));
+  for(let i=1;i<=n;i++)disc(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,r,c,aa);}
+let MASK=new Uint8Array(4096);
+/* fills a polygon (flat [x,y,...], even-odd) with a, and its edge cells with a+ea: watercolour pools at its edges */
+function fillPoly(pts,dx,dy,c,a,ea){const n=pts.length/2;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(let i=0;i<n;i++){const x=pts[2*i]+dx,y=pts[2*i+1]+dy;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(S-1,Math.ceil(x1));y1=Math.min(S-1,Math.ceil(y1));
+  const bw=x1-x0+1,bh=y1-y0+1;if(bw<=0||bh<=0)return;
+  if(MASK.length<bw*bh)MASK=new Uint8Array(bw*bh*2);MASK.fill(0,0,bw*bh);
+  const xs=[];
+  for(let j=0;j<bh;j++){const yc=y0+j+.5-dy;xs.length=0;
+    for(let i=0;i<n;i++){const k=(i+1)%n,ay=pts[2*i+1],by=pts[2*k+1];if((ay<=yc)!==(by<=yc)){const ax=pts[2*i],bx=pts[2*k];xs.push(ax+(yc-ay)*(bx-ax)/(by-ay)+dx);}}
+    xs.sort((p,q)=>p-q);
+    for(let q=0;q+1<xs.length;q+=2){const xa=Math.max(x0,Math.ceil(xs[q]-.5)),xb=Math.min(x1,Math.floor(xs[q+1]-.5));for(let x=xa;x<=xb;x++)MASK[j*bw+x-x0]=1;}}
+  for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const o=j*bw+i;if(!MASK[o])continue;
+    const e=i===0||j===0||i===bw-1||j===bh-1||!MASK[o-1]||!MASK[o+1]||!MASK[o-bw]||!MASK[o+bw];
+    put(c*N+(y0+j)*S+x0+i,a+(e?ea:0));}}
+
+/* ---------- marks ---------- */
+let marks=[],undoStack=[],nextId=1,lineId=0;
+function mk(kind,pg,o){const m=Object.assign({id:nextId++,kind,pig:pg,log:new Map(),tot:0,sx:0,sy:0,born:clock,tides:0,user:true,done:false},o);marks.push(m);return m;}
+function grow(m,fn){const c=cur;cur=m;try{fn();}finally{cur=c;}}
+function undraw(m){for(const [k,a] of m.log)raw(k,-a);m.log.clear();m.tot=m.sx=m.sy=0;}
+function redraw(m){undraw(m);grow(m,()=>K[m.kind].draw(m));}
+function scaleMark(m,f){for(const [k,a] of m.log){raw(k,a*(f-1));m.log.set(k,a*f);}m.tot*=f;m.sx*=f;m.sy*=f;}
+function removeMark(m,undo){undraw(m);const i=marks.indexOf(m);if(i>=0)marks.splice(i,1);unUndo(m);K[m.kind].remove?.(m,undo);}
+function unUndo(m){const i=undoStack.indexOf(m);if(i>=0)undoStack.splice(i,1);}
+const cen=m=>m.tot>.01?[m.sx/m.tot,m.sy/m.tot]:[m.x0||m.x||0,m.y0||m.y||0];
+
+/* ---------- the hidden flow (Current bends it; weed follows it) ---------- */
+const FS=8;let FW=0,FX,FY;
+function initField(){FW=Math.ceil(S/FS)+2;FX=new Float32Array(FW*FW);FY=new Float32Array(FW*FW);
+  for(let j=0;j<FW;j++)for(let i=0;i<FW;i++){const x=i*FS,y=j*FS,a=-.12+(vnoise(x*.011,y*.011)-.5)*2.4+(vnoise(x*.035+31,y*.035)-.5)*.6;
+    FX[j*FW+i]=Math.cos(a);FY[j*FW+i]=Math.sin(a);}}
+function flow(x,y){const fx=clamp(x/FS,0,FW-1.001),fy=clamp(y/FS,0,FW-1.001),i=Math.floor(fx),j=Math.floor(fy),u=fx-i,v=fy-j,k=j*FW+i;
+  const vx=(FX[k]*(1-u)+FX[k+1]*u)*(1-v)+(FX[k+FW]*(1-u)+FX[k+FW+1]*u)*v,vy=(FY[k]*(1-u)+FY[k+1]*u)*(1-v)+(FY[k+FW]*(1-u)+FY[k+FW+1]*u)*v,l=Math.hypot(vx,vy)||1;
+  return[vx/l,vy/l];}
+function bendField(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy);if(l<.5)return;const ux=dx/l,uy=dy/l,RB=38,sg=RB*.45;
+  for(let j=Math.max(0,Math.floor((y1-RB)/FS));j<=Math.min(FW-1,Math.ceil((y1+RB)/FS));j++)for(let i=Math.max(0,Math.floor((x1-RB)/FS));i<=Math.min(FW-1,Math.ceil((x1+RB)/FS));i++){
+    const d=Math.hypot(i*FS-x1,j*FS-y1);if(d>RB)continue;const w=.85*Math.exp(-d*d/(2*sg*sg)),k=j*FW+i;
+    const vx=FX[k]*(1-w)+ux*w,vy=FY[k]*(1-w)+uy*w,n=Math.hypot(vx,vy)||1;FX[k]=vx/n;FY[k]=vy/n;}}
+
+/* ---------- geometry helpers ---------- */
+function resample(path,sp){if(path.length<2)return path.map(p=>[p[0],p[1]]);const out=[[path[0][0],path[0][1]]];let acc=0;
+  for(let i=1;i<path.length;i++){let [ax,ay]=path[i-1];const [bx,by]=path[i];let l=Math.hypot(bx-ax,by-ay);
+    while(acc+l>=sp){const t=(sp-acc)/l;ax+=(bx-ax)*t;ay+=(by-ay)*t;out.push([ax,ay]);l=Math.hypot(bx-ax,by-ay);acc=0;}acc+=l;}
+  const e=path[path.length-1];if(Math.hypot(e[0]-out[out.length-1][0],e[1]-out[out.length-1][1])>sp*.3)out.push([e[0],e[1]]);return out;}
+function spline(cp,t){const n=cp.length,i=Math.min(n-2,Math.floor(t)),u=t-i,p0=cp[Math.max(0,i-1)],p1=cp[i],p2=cp[i+1],p3=cp[Math.min(n-1,i+2)],u2=u*u,u3=u2*u;
+  const f=(a,b,c,d)=>.5*(2*b+(-a+c)*u+(2*a-5*b+4*c-d)*u2+(-a+3*b-3*c+d)*u3);return[f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])];}
+const pathLen=p=>{let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return l;};
+/* one round of polygon deformation (Tyler Hobbs's watercolour): a displaced midpoint on every edge */
+function deform(pts,vs,r,sc){const n=pts.length/2,o=[],ov=[];
+  for(let i=0;i<n;i++){const j=(i+1)%n,ax=pts[2*i],ay=pts[2*i+1],bx=pts[2*j],by=pts[2*j+1],l=Math.hypot(bx-ax,by-ay),v=(vs[i]+vs[j])/2,an=r()*TAU,mg=gauss(r)*l*sc*v;
+    o.push(ax,ay,(ax+bx)/2+Math.cos(an)*mg,(ay+by)/2+Math.sin(an)*mg);ov.push(vs[i],v);}
+  return[o,ov];}
+/* nearest-source distance over a box (two passes, carrying the nearest source): Echo's offset rings */
+function edt(bx,by,bw,bh,src){const n=bw*bh,site=new Int32Array(n).fill(-1),d2=new Float32Array(n).fill(1e18);
+  const test=(i,x,y,j)=>{const s=site[j];if(s<0)return;const dx=bx+x+.5-src[s][0],dy=by+y+.5-src[s][1],d=dx*dx+dy*dy;if(d<d2[i]){d2[i]=d;site[i]=s;}};
+  src.forEach((p,s)=>{const x=Math.floor(p[0])-bx,y=Math.floor(p[1])-by;if(x<0||y<0||x>=bw||y>=bh)return;const i=y*bw+x,dx=x+.5+bx-p[0],dy=y+.5+by-p[1],d=dx*dx+dy*dy;if(d<d2[i]){d2[i]=d;site[i]=s;}});
+  for(let y=0;y<bh;y++){for(let x=0;x<bw;x++){const i=y*bw+x;if(x>0)test(i,x,y,i-1);if(y>0){test(i,x,y,i-bw);if(x>0)test(i,x,y,i-bw-1);if(x<bw-1)test(i,x,y,i-bw+1);}}
+    for(let x=bw-2;x>=0;x--)test(y*bw+x,x,y,y*bw+x+1);}
+  for(let y=bh-1;y>=0;y--){for(let x=bw-1;x>=0;x--){const i=y*bw+x;if(x<bw-1)test(i,x,y,i+1);if(y<bh-1){test(i,x,y,i+bw);if(x<bw-1)test(i,x,y,i+bw+1);if(x>0)test(i,x,y,i+bw-1);}}
+    for(let x=1;x<bw;x++)test(y*bw+x,x,y,y*bw+x-1);}
+  return{site,d2};}
+
+/* ---------- the brushes ----------
+   Each kind: start(stroke), move(stroke,x,y), end(stroke,tap,grow), step(mark,dt) while it grows, draw(mark) from its
+   elements, finish(mark) to complete its growth at once, tide(mark,T) -> true (changed: redraw), 'kept' (changed its own log),
+   false (untouched); it sets mark.dead to be taken. Coordinates are in cells. */
+const K={};
+
+/* Sand: the stroke as fine grains, then fainter copies that drift to one side and fray (sand spline, Inconvergent) */
+function sandSeg(m,x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*2.6);
+  for(let i=0;i<n;i++){const t=rand(),x=x0+(x1-x0)*t+gauss(rand)*.45,y=y0+(y1-y0)*t+gauss(rand)*.45;m.grains.push([x,y,.36]);dot(x,y,m.pig,.36);}}
+function sandCopy(m){const k=++m.copies,Kc=m.nC,f=.35+k*.07;
+  for(const p of m.cp){p[0]+=m.wx+gauss(rand)*f*.5;p[1]+=m.wy+gauss(rand)*f*.5;}
+  const n=Math.round(m.len*1.5*(1-.55*k/Kc)),a=.27*(1-.6*k/Kc);
+  for(let i=0;i<n;i++){const [x,y]=spline(m.cp,rand()*(m.cp.length-1)),gx=x+gauss(rand)*.3,gy=y+gauss(rand)*.3;m.grains.push([gx,gy,a]);dot(gx,gy,m.pig,a);}}
+K.sand={
+  start(st){st.m=mk('sand',st.pig,{path:[[st.x,st.y]],grains:[],copies:0,nC:0,cp:null,next:0,x0:st.x,y0:st.y});},
+  move(st,x,y){const m=st.m,p=m.path,l=p[p.length-1];if(Math.hypot(x-l[0],y-l[1])<1.5)return;p.push([x,y]);grow(m,()=>sandSeg(m,l[0],l[1],x,y));},
+  end(st,tap,g){const m=st.m;
+    if(tap||m.path.length<3){m.path=[];const a0=rand()*TAU;for(let i=0;i<=12;i++){const a=a0+i/12*TAU*.85,r=2.5+i*.4;m.path.push([st.x0+Math.cos(a)*r,st.y0+Math.sin(a)*r]);}
+      grow(m,()=>{for(let i=1;i<m.path.length;i++)sandSeg(m,m.path[i-1][0],m.path[i-1][1],m.path[i][0],m.path[i][1]);});}
+    m.cp=resample(m.path,3);if(m.cp.length<2){m.done=true;return;}
+    const a=m.cp[0],b=m.cp[m.cp.length-1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),s=rand()<.5?1:-1;
+    if(l<6){m.wx=.75;m.wy=-.7;}else{m.wx=-dy/l*s*1.05;m.wy=dx/l*s*1.05;}
+    m.nC=Math.round(14*g);m.next=clock+.05;m.len=pathLen(m.cp);},
+  step(m){if(!m.cp)return;while(m.copies<m.nC&&clock>=m.next){m.next+=.07;grow(m,()=>sandCopy(m));}if(m.copies>=m.nC)m.done=true;},
+  finish(m){if(!m.cp){m.done=true;return;}while(m.copies<m.nC)grow(m,()=>sandCopy(m));m.done=true;},
+  draw(m){for(const g of m.grains)dot(g[0],g[1],m.pig,g[2]);},
+  /* washes most grains away and rolls the rest into ripple marks along the wave */
+  tide(m,T){let hit=false;const take=m.tides?.6:.8,keep=[];
+    for(const g of m.grains){if(!T.in(g[0],g[1])){keep.push(g);continue;}hit=true;if(rand()<take)continue;
+      g[0]+=gauss(rand)*.6;const off=1.6*Math.sin(g[0]*.11+T.ph*3);g[1]=Math.round((g[1]-off)/5)*5+off+gauss(rand)*.3;keep.push(g);}
+    m.grains=keep;if(!keep.length)m.dead=true;return hit;}
+};
+
+/* Current: the stroke bends the shore's hidden flow; from where it started, lines of varying width stream along the flow
+   and never cross, until they thin out (flow fields, Tyler Hobbs) */
+function occMark(x,y,r,id){for(let j=Math.floor(y-r);j<=Math.ceil(y+r);j++)for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++){
+  if(i<0||j<0||i>=S||j>=S)continue;const dx=i+.5-x,dy=j+.5-y;if(dx*dx+dy*dy<=r*r)occ[j*S+i]=id;}}
+function rebuildOcc(){occ.fill(0);for(const m of marks)if(m.kind==='current')for(const L of m.lines)for(const p of L.pts)if(!p[3])occMark(p[0],p[1],p[2]/2+.8,L.id);}
+function spawnLines(m,x,y,scale){m.spawned=true;const [fx,fy]=flow(x,y),nx=-fy,ny=fx,n=14+(rand()*7|0);
+  for(let t=0;t<90&&m.lines.length<n;t++){const u=(rand()-.5)*34,v=(rand()-.5)*6,sx=x+nx*u+fx*v,sy=y+ny*u+fy*v,r=rand();
+    const w=r<.55?.7+rand()*.6:r<.88?1.5+rand()*1.2:2.8+rand()*1.8;
+    if(sy<2||sy>=seaY-1||sx<1||sx>=vc-1||occ[(sy|0)*S+(sx|0)])continue;
+    if(m.lines.some(L=>Math.hypot(L.pts[0][0]-sx,L.pts[0][1]-sy)<(L.w+w)/2+1.6))continue;
+    m.lines.push({id:++lineId,w,pts:[[sx,sy,w,0]],max:Math.round((150+rand()*200)*scale),alive:true,acc:0});}
+  for(const L of m.lines)occMark(L.pts[0][0],L.pts[0][1],L.w/2+.8,L.id);}
+function advance(m,L){const p=L.pts[L.pts.length-1],[vx,vy]=flow(p[0],p[1]),x=p[0]+vx,y=p[1]+vy,i=L.pts.length;
+  if(i>=L.max||x<1||x>=vc-1||y<1||y>=seaY){L.alive=false;return;}
+  const look=L.w/2+1.2,hx=x+vx*look,hy=y+vy*look,hw=L.w*.5;
+  for(const [ax,ay] of [[hx,hy],[hx-vy*hw,hy+vx*hw],[hx+vy*hw,hy-vx*hw]]){const c=cell(ax,ay);if(c<0)continue;const o=occ[c];if(o&&o!==L.id){L.alive=false;return;}}
+  const w=Math.max(.5,L.w*Math.min(1,(L.max-i)/(L.max*.35)));L.pts.push([x,y,w,0]);seg(p[0],p[1],x,y,w/2,m.pig,.62,.5);occMark(x,y,w/2+.8,L.id);}
+K.current={
+  start(st){st.m=mk('current',st.pig,{lines:[],snap:[FX.slice(),FY.slice()],spawned:false,x0:st.x,y0:st.y});st.lx=st.x;st.ly=st.y;},
+  move(st,x,y){const m=st.m;if(Math.hypot(x-st.lx,y-st.ly)<2)return;bendField(st.lx,st.ly,x,y);st.lx=x;st.ly=y;
+    if(!m.spawned&&Math.hypot(x-st.x0,y-st.y0)>5)spawnLines(m,st.x0,st.y0,1);},
+  end(st,tap,g){const m=st.m;m.lifted=true;if(!m.spawned)spawnLines(m,st.x0,st.y0,g*(tap?.45:1));else for(const L of m.lines)L.max=Math.round(L.max*g);},
+  step(m,dt){if(!m.spawned)return;let any=false;
+    grow(m,()=>{for(const L of m.lines){if(!L.alive)continue;any=true;L.acc+=dt*55;while(L.acc>=1&&L.alive){L.acc--;advance(m,L);}}});
+    if(!any&&m.lifted)m.done=true;},
+  finish(m){for(const L of m.lines)L.alive=false;m.done=true;},
+  draw(m){for(const L of m.lines){const p=L.pts;if(!p[0][3])dot(p[0][0],p[0][1],m.pig,.62);for(let i=1;i<p.length;i++)if(!p[i][3])seg(p[i-1][0],p[i-1][1],p[i][0],p[i][1],p[i][2]/2,m.pig,.62,.5);}},
+  /* bends the lines further up the shore, and breaks thin ones into dashes (a second tide takes the dashes) */
+  tide(m,T){let hit=false;
+    for(const L of m.lines){let h=false;
+      L.pts.forEach((p,i)=>{if(!T.in(p[0],p[1]))return;h=true;const d=T.depth(p[0],p[1]);
+        p[1]-=(1.5+4*d)*(.6+.4*Math.sin(p[0]*.045+T.ph));p[0]+=1.2*d*Math.sin(p[1]*.05+T.ph);
+        if(L.w<1.7&&(L.dashed||(i/5|0)%2))p[3]=1;});
+      if(h){hit=true;if(L.w<1.7)L.dashed=true;}}
+    m.lines=m.lines.filter(L=>L.pts.some(p=>!p[3]));if(!m.lines.length)m.dead=true;return hit;},
+  remove(m,undo){if(undo){FX.set(m.snap[0]);FY.set(m.snap[1]);}rebuildOcc();}
+};
+
+/* Wash: a soft blot of many faint, slightly different layers, darker where it pools at the edges (Tyler Hobbs's watercolour) */
+function addBlob(m,x,y){const seed=rand()*1e9|0,r=mulberry(seed),R=10+r()*6;let pts=[],vs=[];
+  for(let i=0;i<10;i++){const a=i/10*TAU;pts.push(x+Math.cos(a)*R,y+Math.sin(a)*R);vs.push(.6+r()*.8);}
+  for(let k=0;k<2;k++)[pts,vs]=deform(pts,vs,r,.4);
+  m.blobs.push({x,y,seed,pts,vs,L:22,done:0,bleed:0,frill:0});}
+function washLayer(m,b,j){const r=mulberry(b.seed+j*7919+1);let pts=b.pts,vs=b.vs;const sc=.3*(1+.35*b.frill);
+  for(let k=0;k<2;k++)[pts,vs]=deform(pts,vs,r,sc);
+  fillPoly(pts,(r()-.5)*b.bleed*.3,b.bleed*r(),m.pig,.02,.03+.014*b.frill);}
+K.wash={
+  start(st){st.m=mk('wash',st.pig,{blobs:[],x0:st.x,y0:st.y});addBlob(st.m,st.x,st.y);st.bx=st.x;st.by=st.y;},
+  move(st,x,y){if(Math.hypot(x-st.bx,y-st.by)<8||st.m.blobs.length>=70)return;st.bx=x;st.by=y;addBlob(st.m,x,y);},
+  end(st){st.m.lifted=true;},
+  step(m){let n=7;grow(m,()=>{for(const b of m.blobs){while(b.done<b.L&&n>0){washLayer(m,b,b.done);b.done++;n--;}if(!n)break;}});if(n>0&&m.lifted)m.done=true;},
+  finish(m){for(const b of m.blobs)b.done=b.L;m.done=true;},
+  draw(m){for(const b of m.blobs)for(let j=0;j<b.done;j++)washLayer(m,b,j);},
+  /* bleeds toward the sea and pales, with frilled edges where it dries */
+  tide(m,T){let hit=false;m.blobs=m.blobs.filter(b=>{if(!T.in(b.x,b.y))return true;hit=true;
+      b.bleed+=4+rand()*5;b.L=Math.floor(b.L*.55);b.done=Math.min(b.done,b.L);b.frill++;return b.L>=4;});
+    if(!m.blobs.length)m.dead=true;return hit;}
+};
+
+/* Echo: the stroke repeats outward as rings, each traced at the pace of your gesture (Zach Lieberman) */
+const SP=5,ringA=k=>.5*Math.pow(.84,k);
+function echoRings(m){const pts=m.pts,src=[];
+  if(pts.length===1)src.push(pts[0]);
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])));
+    for(let k=i===1?0:1;k<=n;k++){const t=k/n;src.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);}}
+  const dur=pts[pts.length-1][2],sc=dur>0?Math.min(1,3.5/dur):1;for(const s of src)s[2]*=sc;
+  const M=m.K*SP+2;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of src){x0=Math.min(x0,s[0]);y0=Math.min(y0,s[1]);x1=Math.max(x1,s[0]);y1=Math.max(y1,s[1]);}
+  x0=Math.max(0,Math.floor(x0-M));y0=Math.max(0,Math.floor(y0-M));x1=Math.min(vc-1,Math.ceil(x1+M));y1=Math.min(Math.floor(seaY),Math.ceil(y1+M));
+  // what the sea left nearby sends out rings too
+  for(const t of marks)if(t.kind==='thing'&&t.x>=x0&&t.x<=x1&&t.y>=y0&&t.y<=y1)src.push([t.x,t.y,dur*sc*.5]);
+  const bw=x1-x0+1,bh=y1-y0+1;if(bw<=0||bh<=0){m.rings=[];m.ready=true;return;}
+  const {site,d2}=edt(x0,y0,bw,bh,src),rings=[];
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=y*bw+x;if(site[i]<0)continue;const d=Math.sqrt(d2[i]),k=Math.round(d/SP);
+    if(k<1||k>m.K||Math.abs(d-k*SP)>.55)continue;rings.push([x0+x+.5,y0+y+.5,k,src[site[i]][2]+k*.3]);}
+  rings.sort((a,b)=>a[3]-b[3]);m.rings=rings;m.ready=true;}
+K.echo={
+  start(st){st.m=mk('echo',st.pig,{pts:[[st.x,st.y,0]],t0:clock,rings:[],ri:0,K:7,keep:99,ox:0,oy:0,tp:0,x0:st.x,y0:st.y});grow(st.m,()=>dot(st.x,st.y,st.pig,.45));},
+  move(st,x,y){const m=st.m,l=m.pts[m.pts.length-1];if(Math.hypot(x-l[0],y-l[1])<1)return;m.pts.push([x,y,clock-m.t0]);grow(m,()=>seg(l[0],l[1],x,y,.5,m.pig,.45,.7));},
+  end(st,tap,g){const m=st.m;m.K=Math.round(7*g);echoRings(m);m.tp=clock+.15;},
+  step(m){if(!m.ready)return;const t=clock-m.tp;
+    grow(m,()=>{while(m.ri<m.rings.length&&m.rings[m.ri][3]<=t){const e=m.rings[m.ri++];dot(e[0]+m.ox,e[1]+m.oy,m.pig,ringA(e[2]));}});
+    if(m.ri>=m.rings.length)m.done=true;},
+  finish(m){if(m.ready)m.ri=m.rings.length;m.done=true;},
+  draw(m){const p=m.pts;dot(p[0][0]+m.ox,p[0][1]+m.oy,m.pig,.45);for(let i=1;i<p.length;i++)seg(p[i-1][0]+m.ox,p[i-1][1]+m.oy,p[i][0]+m.ox,p[i][1]+m.oy,.5,m.pig,.45,.7);
+    for(let i=0;i<m.ri;i++){const e=m.rings[i];if(e[2]<=m.keep)dot(e[0]+m.ox,e[1]+m.oy,m.pig,ringA(e[2]));}},
+  /* takes the outer rings and leaves the inner ones, slightly moved */
+  tide(m,T){const [x,y]=cen(m);if(!T.in(x,y))return false;
+    if(Math.min(m.keep,m.K)<1){m.dead=true;return true;}
+    m.keep=Math.min(m.keep,m.K)-3;m.ox+=Math.round(gauss(rand)*.8);m.oy-=2;return true;}
+};
+
+/* Coral: a small ring that grows and folds into a crowded frill while you hold, never crossing itself (differential growth) */
+function coralStep(m,fed){const ns=m.nodes,n=ns.length,R=2.4,R2=R*R,grid=new Map();
+  for(let i=0;i<n;i++){const k=Math.floor(ns[i][0]/R)+Math.floor(ns[i][1]/R)*8192;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(i);}
+  let area=0,cx=0,cy=0;for(let i=0;i<n;i++){const a=ns[i],b=ns[(i+1)%n];area+=a[0]*b[1]-b[0]*a[1];cx+=a[0];cy+=a[1];}
+  cx/=n;cy/=n;const sg=area>0?1:-1,steer=!fed&&Math.hypot(m.fx-cx,m.fy-cy)>4;
+  const F=new Float32Array(n*2);
+  for(let i=0;i<n;i++){const p=ns[i],a=ns[(i-1+n)%n],b=ns[(i+1)%n];
+    let fx=((a[0]+b[0])/2-p[0])*.3,fy=((a[1]+b[1])/2-p[1])*.3;
+    const tx=b[0]-a[0],ty=b[1]-a[1],tl=Math.hypot(tx,ty)||1,nx=ty/tl*sg,ny=-tx/tl*sg;
+    let gr=.03;if(steer){const ex=m.fx-p[0],ey=m.fy-p[1],el=Math.hypot(ex,ey)||1,d=(nx*ex+ny*ey)/el;if(d>0)gr+=.09*d;}
+    fx+=nx*gr;fy+=ny*gr;
+    const gx=Math.floor(p[0]/R),gy=Math.floor(p[1]/R);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const c=grid.get(gx+dx+(gy+dy)*8192);if(!c)continue;
+      for(const j of c){if(j===i)continue;const q=ns[j],ddx=p[0]-q[0],ddy=p[1]-q[1],dd=ddx*ddx+ddy*ddy;if(dd>R2||dd<1e-6)continue;
+        const d=Math.sqrt(dd),f=(R-d)/R*.45;fx+=ddx/d*f;fy+=ddy/d*f;}}
+    F[2*i]=fx;F[2*i+1]=fy;}
+  for(let i=0;i<n;i++){let fx=F[2*i],fy=F[2*i+1];const l=Math.hypot(fx,fy);if(l>.6){fx*=.6/l;fy*=.6/l;}
+    ns[i][0]=clamp(ns[i][0]+fx,1,vc-1);ns[i][1]=clamp(ns[i][1]+fy,1,seaY-1);}
+  if(n>=900)return;
+  const out=[];for(let i=0;i<n;i++){const p=ns[i],b=ns[(i+1)%n],l=Math.hypot(b[0]-p[0],b[1]-p[1]);out.push(p);
+    if(l>1.25||(l>.7&&rand()<.012))out.push([(p[0]+b[0])/2+(rand()-.5)*.1,(p[1]+b[1])/2+(rand()-.5)*.1]);}
+  m.nodes=out;}
+K.coral={
+  start(st){const nodes=[];for(let i=0;i<12;i++){const a=i/12*TAU;nodes.push([st.x+Math.cos(a)*2.2,st.y+Math.sin(a)*2.2]);}
+    st.m=mk('coral',st.pig,{nodes,held:true,until:1e9,fx:st.x,fy:st.y,fade:1,x0:st.x,y0:st.y});},
+  move(st,x,y){st.m.fx=x;st.m.fy=y;},
+  end(st,tap){const m=st.m;m.held=false;m.until=clock+(tap?.9:1.4);},
+  step(m){if(!m.held&&clock>m.until){m.done=true;return;}coralStep(m);coralStep(m);redraw(m);},
+  finish(m){m.done=true;},
+  draw(m){const ns=m.nodes,pts=[];for(const p of ns)pts.push(p[0],p[1]);fillPoly(pts,0,0,m.pig,.07*m.fade,0);
+    for(let i=0;i<ns.length;i++){const a=ns[i],b=ns[(i+1)%ns.length];seg(a[0],a[1],b[0],b[1],.5,m.pig,.32*m.fade,.8);}},
+  /* holds best: loses some colour and grows one more step, as if fed */
+  tide(m,T){const [x,y]=cen(m);if(!T.in(x,y))return false;m.fade*=.7;for(let k=0;k<25;k++)coralStep(m,true);if(m.fade<.2)m.dead=true;return true;}
+};
+
+/* Swarm: slow drifting circles; where two overlap a faint line joins their centres, building a web (Casey Reas, Process) */
+const CIRC=[],OV=new Set();let circId=0,webAcc=0;
+function release(m,x,y,n){for(let i=0;i<n;i++){const a=rand()*TAU,s=1.6+rand()*2.6;
+  CIRC.push({id:++circId,m,x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:5+rand()*9,life:60,fade:0});m.n++;}}
+K.swarm={
+  start(st){st.m=mk('swarm',st.pig,{n:0,x0:st.x,y0:st.y});release(st.m,st.x,st.y,5);st.rx=st.x;st.ry=st.y;},
+  move(st,x,y){if(Math.hypot(x-st.rx,y-st.ry)<16||st.m.n>=16)return;st.rx=x;st.ry=y;release(st.m,x,y,2);},
+  end(st){st.m.lifted=true;},
+  step(m){if(m.lifted&&!CIRC.some(c=>c.m===m&&c.life>0))m.done=true;},
+  finish(){},draw(){},
+  /* carries the circles to new places; the web fades and the circles start a new one */
+  tide(m,T){let hit=false;for(const c of CIRC)if(c.m===m&&T.in(c.x,c.y)){hit=true;c.x=clamp(c.x+gauss(rand)*14,3,vc-3);c.y=Math.max(top+4,c.y-8-rand()*22);c.life=60;}
+    const [x,y]=cen(m);if(m.tot>0&&T.in(x,y)){scaleMark(m,.35);hit=true;if(m.tides>=2)m.dead=true;}
+    if(hit){m.done=false;m.lifted=true;}return hit?'kept':false;},
+  remove(m){for(let i=CIRC.length-1;i>=0;i--)if(CIRC[i].m===m)CIRC.splice(i,1);}
+};
+function swarmTick(dt){
+  const things=marks.filter(t=>t.kind==='thing');
+  for(const c of CIRC){
+    if(c.life<=0){c.fade=Math.max(0,c.fade-dt*.5);continue;}
+    c.life-=dt;c.fade=Math.min(1,c.fade+dt*2);
+    let best=null,bd=60;for(const t of things){const d=Math.hypot(t.x-c.x,t.y-c.y);if(d<bd&&d>c.r*.6){bd=d;best=t;}}   // they collect around what the sea left
+    if(best){c.vx+=(best.x-c.x)/bd*.7*dt;c.vy+=(best.y-c.y)/bd*.7*dt;}
+    const sp=Math.hypot(c.vx,c.vy),k=clamp(sp,1.5,6)/(sp||1);c.vx*=k;c.vy*=k;
+    c.x+=c.vx*dt;c.y+=c.vy*dt;
+    if(c.x<2){c.x=2;c.vx=Math.abs(c.vx);}if(c.x>vc-2){c.x=vc-2;c.vx=-Math.abs(c.vx);}
+    if(c.y<top+2){c.y=top+2;c.vy=Math.abs(c.vy);}if(c.y>seaY-3){c.y=seaY-3;c.vy=-Math.abs(c.vy);}
+  }
+  webAcc+=dt;if(webAcc<.2)return;webAcc=0;
+  const act=CIRC.filter(c=>c.life>0);
+  for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const a=act[i],b=act[j],key=a.id*65536+b.id;
+    if(Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r){if(!OV.has(key)){OV.add(key);Snd.ping((a.x+b.x)/2,(a.y+b.y)/2);}
+      grow(a.m,()=>seg(a.x,a.y,b.x,b.y,.5,a.m.pig,.022,1));}
+    else OV.delete(key);}
+}
+
+/* Patchwork: the rectangle splits into cells and the cells into smaller cells, each filled with a pattern (Manolo Gamboa Naon) */
+const FILLS=['stripes','stripes','dots','rings','halftone','solid'];
+function subdivide(m,x0,y0,x1,y1,d,maxD){const w=x1-x0,h=y1-y0,p=d===0?1:.92-d*.12;
+  if(d<maxD&&Math.max(w,h)>=10&&rand()<p){const v=w>h*1.15?true:h>w*1.15?false:rand()<.5,L=v?w:h,cut=Math.round(L*(.3+rand()*.4));
+    if(cut>=4&&L-cut>=4){if(v){subdivide(m,x0,y0,x0+cut,y1,d+1,maxD);subdivide(m,x0+cut,y0,x1,y1,d+1,maxD);}
+      else{subdivide(m,x0,y0,x1,y0+cut,d+1,maxD);subdivide(m,x0,y0+cut,x1,y1,d+1,maxD);}return;}}
+  const pg=m.pig,pi=[pg,pg,(pg+4)%5,(pg+1)%5][rand()*4|0];
+  m.cells.push({x0,y0,x1,y1,type:FILLS[rand()*FILLS.length|0],pig:pi,per:2+(rand()*3|0),dir:rand()*4|0,g:rand()<.5,t:d*.1+rand()*.08});}
+function patchCell(c){const cw=c.x1-c.x0-1,ch=c.y1-c.y0-1;if(cw<1||ch<1)return;
+  for(let ly=0;ly<ch;ly++)for(let lx=0;lx<cw;lx++){let a=0;
+    switch(c.type){
+      case'stripes':{const q=c.dir===0?ly:c.dir===1?lx:c.dir===2?lx+ly:lx-ly+999;a=q%c.per===0?.62:0;break;}
+      case'dots':{const p=c.per+1;a=lx%p===1&&ly%p===1?.95:0;break;}
+      case'rings':{const e=Math.min(lx,ly,cw-1-lx,ch-1-ly);a=e%c.per===0?.55:0;break;}
+      case'halftone':{const gx=lx%4-1.5,gy=ly%4-1.5,f=c.g?lx/cw:ly/ch,r=.3+1.9*f;a=gx*gx+gy*gy<=r*r?.6:0;break;}
+      case'solid':a=.3;break;
+      case'outline':a=lx===0||ly===0||lx===cw-1||ly===ch-1?.45:0;}
+    if(a)dot(c.x0+lx+.5,c.y0+ly+.5,c.pig,a);}}
+let PREV=null;
+K.patch={
+  start(st){st.m=mk('patch',st.pig,{cells:[],shown:0,x0:st.x,y0:st.y});PREV=st.prev={x0:st.x,y0:st.y,x1:st.x,y1:st.y};},
+  move(st,x,y){st.prev.x1=x;st.prev.y1=y;},
+  end(st,tap,g){const m=st.m,pv=st.prev;if(PREV===pv)PREV=null;
+    let x0=Math.min(pv.x0,pv.x1),x1=Math.max(pv.x0,pv.x1),y0=Math.min(pv.y0,pv.y1),y1=Math.max(pv.y0,pv.y1);
+    if(tap||x1-x0<6||y1-y0<6){x0=st.x0-12;x1=st.x0+12;y0=st.y0-9;y1=st.y0+9;}
+    x0=Math.round(Math.max(1,x0));x1=Math.round(Math.min(vc-1,x1));y0=Math.round(Math.max(1,y0));y1=Math.round(Math.min(seaY-1,y1));
+    if(x1-x0>=4&&y1-y0>=4)subdivide(m,x0,y0,x1,y1,0,g>1.2?6:5);
+    m.cells.sort((a,b)=>a.t-b.t);m.t0=clock;m.ready=true;if(!m.cells.length)m.dead=true;},
+  step(m){if(!m.ready)return;const t=clock-m.t0;let n=0;
+    grow(m,()=>{while(m.shown<m.cells.length&&m.cells[m.shown].t<=t){patchCell(m.cells[m.shown++]);n++;}});
+    if(n)Snd.tick2?.(n);if(m.shown>=m.cells.length)m.done=true;},
+  finish(m){if(m.ready)m.shown=m.cells.length;m.done=true;},
+  draw(m){for(let i=0;i<m.shown;i++)patchCell(m.cells[i]);},
+  /* empties some cells to their outline and swaps the fills of others */
+  tide(m,T){const hit=m.cells.slice(0,m.shown).filter(c=>T.in((c.x0+c.x1)/2,(c.y0+c.y1)/2));if(!hit.length)return false;
+    for(const c of hit){const r=rand();if(m.tides>=1&&r<.3){c.gone=true;continue;}
+      if(r<.38)c.type='outline';else if(r<.7){const o=hit[rand()*hit.length|0];[c.type,o.type]=[o.type,c.type];[c.per,o.per]=[o.per,c.per];}}
+    m.cells=m.cells.filter(c=>!c.gone);m.shown=m.cells.length;if(!m.cells.length)m.dead=true;return true;}
+};
+
+/* Rake: combs what is there into parallel grooves, and smooths bare sand into ridges. Its log is the change it made */
+function comb(m,x,y,dx,dy){const nx=-dy,ny=dx,w=22,s=w/5;
+  for(let u=-w/2;u<=w/2;u+=.7){const i=cell(x+nx*u,y+ny*u);if(i<0)continue;const ph=(u+w/2)%s;
+    if(ph<1.9){if(m.seen.has(i))continue;m.seen.add(i);const u2=u-ph+s/2+(rand()-.5),j=cell(x+nx*u2,y+ny*u2);if(j<0)continue;
+      for(let c=0;c<5;c++){const a=P[c*N+i];if(a>.01){put(c*N+i,-a*.85);put(c*N+j,a*.85);}}}
+    else if(Math.abs(ph-s/2)<.75&&P[5*N+i]<.9)put(5*N+i,.06);}}
+K.rake={
+  start(st){st.m=mk('rake',-1,{path:[[st.x,st.y]],seen:new Set(),x0:st.x,y0:st.y});st.lx=st.x;st.ly=st.y;},
+  move(st,x,y){const m=st.m;let dx=x-st.lx,dy=y-st.ly;const d=Math.hypot(dx,dy);if(d<1.2)return;dx/=d;dy/=d;const n=Math.ceil(d/1.2);
+    grow(m,()=>{for(let i=1;i<=n;i++)comb(m,st.lx+dx*d*i/n,st.ly+dy*d*i/n,dx,dy);});st.lx=x;st.ly=y;m.path.push([x,y]);},
+  end(st){st.m.done=true;st.m.seen=null;if(st.m.path.length<2)removeMark(st.m);},
+  draw(){},
+  /* fills the grooves in */
+  tide(m,T){if(m.path.some(p=>T.in(p[0],p[1]))){m.dead=true;return true;}return false;}
+};
+
+/* What the tide leaves: foam lace along its reach, and things made from what it took */
+K.thing={
+  draw(m){const r=mulberry(m.seed),x=m.x,y=m.y,p=m.pig;
+    switch(m.sub){
+      case'shell':{const R=2.2+r()*2.2;disc(x,y,R,p,.18);ring(x,y,R,p,.55);ring(x,y,R*.55,p,.45);break;}
+      case'pebble':{const cs=[];for(let t=0;t<60&&cs.length<9;t++){const a=r()*TAU,d=r()*4.5,rr=.9+r()*1.4,cx=x+Math.cos(a)*d,cy=y+Math.sin(a)*d*.7;
+          if(cs.every(c=>Math.hypot(c[0]-cx,c[1]-cy)>c[2]+rr+.25))cs.push([cx,cy,rr]);}
+        for(const c of cs)disc(c[0],c[1],c[2],p,.5);break;}
+      case'weed':{const k=2+(r()*2|0);for(let s=0;s<k;s++){let px=x,py=y,ang=r()*TAU;const n=18+(r()*24|0);
+          for(let i=0;i<n;i++){const [fx,fy]=flow(px,py);ang+=(r()-.5)*.6;const vx=fx*.7+Math.cos(ang)*.5,vy=fy*.7+Math.sin(ang)*.5,l=Math.hypot(vx,vy)||1;
+            const qx=px+vx/l,qy=py+vy/l;seg(px,py,qx,qy,.5,p,.42,1);px=qx;py=qy;}}break;}
+      case'glass':{dot(x,y,0,1.6);dot(x+1,y,0,.9);if(r()<.6)dot(x,y+1,0,.7);break;}}},
+  /* the next tide takes it, or carries it to its own edge */
+  tide(m,T){if(!T.in(m.x,m.y))return false;if(rand()<.45){m.dead=true;return true;}m.x=clamp(m.x+gauss(rand)*5,3,vc-3);m.y=T.line(m.x)+1+rand()*3;return true;}
+};
+K.foam={
+  draw(m){for(const b of m.b){if(b[2]>1)ring(b[0],b[1],b[2],b[3],.38);else dot(b[0],b[1],b[3],.45);}},
+  tide(m,T){if(m.b.some(b=>T.in(b[0],b[1]))){m.dead=true;return true;}return false;}
+};
+
+/* ---------- the tide ---------- */
+const INTERVAL=+QS.get('tidegap')||90,WARN=Math.min(10,INTERVAL/3),CROSS=10,CYCLE=[.3,.55,.3,'high'];
+const TD={phase:'calm',clock:0,t:0,n:0,warnDur:WARN,called:false,e:0,emax:0,back:0,R:{b:-1e4,a1:0,a2:0,ph:0},wetR:{b:1e4,a1:0,a2:0,ph:0},wetEnd:-99,wet:0,notes:[],first:true,firstWarn:true};
+const reachOf=R=>x=>R.b+R.a1*Math.sin(x*.021+R.ph)+R.a2*Math.sin(x*.057+R.ph*2.3);
+function tideTick(dt){
+  const hasUser=marks.some(m=>m.user);
+  if(TD.phase==='calm'){
+    if(!hasUser){TD.clock=0;return;}
+    TD.clock+=dt;
+    if(TD.clock>=INTERVAL-WARN){TD.phase='warn';TD.t=0;TD.warnDur=WARN;
+      if(TD.firstWarn){TD.firstWarn=false;say(tr('say.warn'));}}
+    return;
+  }
+  if(TD.phase==='warn'){
+    if(!hasUser&&!TD.called){TD.phase='calm';TD.clock=0;TD.back=0;return;}
+    TD.t+=dt;TD.back=Math.min(1,TD.t/TD.warnDur)**.7*vr*.05;
+    if(TD.t>=TD.warnDur)startCross();
+    return;
+  }
+  // crossing: up from the sea's edge and back
+  TD.t+=dt;const u=TD.t/CROSS;
+  TD.e=u<.45?1-(1-u/.45)**2:u<.55?1:1-((u-.55)/.45)**2;TD.emax=u<.45?TD.e:1;
+  TD.back=vr*.05*Math.max(0,1-u*3);
+  if(u>=.55&&TD.wetEnd<clock)TD.wet=1;
+  // the front plays what it meets
+  if(u<.45){const R=reachOf(TD.R);for(const n of TD.notes)if(!n.done&&n.y>=seaY+(R(n.x)-seaY)*TD.e){n.done=true;Snd.tideNote(n);}}
+  if(TD.t>=CROSS)endCross();
+}
+function callTide(){if(!began||TD.phase!=='calm')return;TD.called=true;TD.phase='warn';TD.t=0;TD.warnDur=2.5;}
+function startCross(){
+  TD.phase='cross';TD.t=0;TD.e=TD.emax=0;
+  const high=TD.called||CYCLE[TD.n%4]==='high',span=seaY-top;
+  const R=TD.R={b:high?top-60:seaY-CYCLE[TD.n%4]*span,a1:2.5+rand()*4,a2:1+rand()*2,ph:rand()*TAU,high};
+  const reach=reachOf(R);
+  const lineY=high?(x=>top+10+1.5*Math.sin(x*.05+R.ph)):(x=>reach(x)+1.5);
+  const T={in:(x,y)=>y>=reach(x),depth:(x,y)=>clamp((y-reach(x))/Math.max(4,seaY-reach(x)),0,1),line:lineY,ph:R.ph,high};
+  TD.notes=marks.filter(m=>m.tot>1&&m.kind!=='rake').map(m=>{const [x,y]=cen(m);return{x,y,kind:m.kind,amt:m.tot,done:false};}).filter(n=>T.in(n.x,n.y));
+  // the picture from before stays above the front; what the tide makes of it shows behind it
+  PS=P.slice();preD.fill(1);
+  tideEdit=true;
+  const took=new Float32Array(5),kinds={};
+  const take=(m,before)=>{const d=Math.max(0,before-Math.max(0,m.tot));if(m.pig>=0)took[m.pig]+=d;kinds[m.kind]=(kinds[m.kind]||0)+d;};
+  for(const m of marks.slice())if(m.kind==='rake'&&(high||K.rake.tide(m,T)))removeMark(m);   // grooves first, before what they combed changes
+  for(const m of marks.slice()){
+    const before=m.tot;
+    if(high){removeMark(m);take(m,before);continue;}
+    if(!m.done)K[m.kind].finish?.(m);
+    const res=K[m.kind].tide(m,T);if(!res)continue;
+    m.tides++;unUndo(m);
+    if(m.dead){removeMark(m);take(m,before);continue;}
+    if(res===true)redraw(m);
+    take(m,before);
+  }
+  if(high)CIRC.length=0;
+  leave(T,took,kinds);
+  tideEdit=false;
+  rebuildOcc();
+  Hap.go(Array.from({length:40},(_,i)=>i%2?150:14));
+}
+function leave(T,took,kinds){
+  const tot=took.reduce((a,b)=>a+b,0);
+  const pick=()=>{if(tot<1)return 0;let u=rand()*tot;for(let i=0;i<5;i++){u-=took[i];if(u<=0)return i;}return 0;};
+  const b=[];for(let x=2;x<vc-2;x+=1.1+rand()*.8){const r=rand();b.push([x,T.line(x)+1+gauss(rand)*1.3,r<.3?1.2+rand()*1.4:0,rand()<.45?0:pick()]);}
+  const fm=mk('foam',0,{b,user:false});grow(fm,()=>K.foam.draw(fm));
+  const cnt=v=>Math.min(5,Math.floor(Math.sqrt((v||0)/35)));
+  const subs=[['shell',cnt((kinds.echo||0)+(kinds.patch||0))],['pebble',cnt(kinds.sand)],['weed',cnt((kinds.current||0)+(kinds.coral||0))],['glass',tot>0&&rand()<.35?1:0]];
+  for(const [sub,n] of subs)for(let i=0;i<n;i++){const x=8+rand()*(vc-16);
+    const m=mk('thing',sub==='glass'?0:pick(),{sub,x,y:T.line(x)+1+rand()*3,seed:rand()*1e9|0,user:false});grow(m,()=>K.thing.draw(m));}
+}
+function endCross(){
+  PS=null;TD.phase='calm';TD.clock=0;TD.back=0;TD.e=TD.emax=0;
+  TD.n=TD.R.high?0:TD.n+1;TD.called=false;TD.wetR=TD.R;TD.wetEnd=clock;TD.wet=1;
+  Snd.drips();
+  if(TD.first){TD.first=false;setTimeout(()=>say(tr('say.left')),1500);}
+}
+
+/* ---------- budgets: the oldest growth settles first ---------- */
+function budgets(){
+  let lines=0;for(const m of marks)if(m.kind==='current'&&!m.done)for(const L of m.lines)if(L.alive)lines++;
+  if(lines>80){const m=marks.find(m=>m.kind==='current'&&!m.done&&m.lines.some(L=>L.alive));if(m)for(const L of m.lines)L.alive=false;}
+  let nodes=0;for(const m of marks)if(m.kind==='coral'&&!m.done)nodes+=m.nodes.length;
+  if(nodes>2200){const m=marks.find(m=>m.kind==='coral'&&!m.done);if(m)m.done=true;}
+  const act=CIRC.filter(c=>c.life>0);if(act.length>40)act[0].life=0;
+}
+
+/* ---------- sound ---------- */
+const PENTA=[98,110,123.47,146.83,164.81];                          // G major pentatonic from G2
+const pent=i=>PENTA[((i%5)+5)%5]*Math.pow(2,Math.floor(i/5));
+const WARM=[196,246.94,369.99,554.37],COOL=[164.81,196,246.94,293.66];   // Gmaj9#11 colour, and close to E minor
+const TB={grain:[[[1,1],[2,.35],[3,.2]],.003,.5],flute:[[[1,1],[2,.12],[3,.05]],.06,1.4],pad:[[[1,1],[2,.2],[3,.07]],.3,2.2],
+  bell:[[[1,1],[2.76,.28],[5.4,.07]],.003,2.4],wood:[[[1,1],[2,.3],[4,.08]],.003,.4],glass:[[[1,1],[4,.15]],.002,.7],box:[[[1,1],[3,.16],[6,.05]],.002,1.2]};
+const KT={sand:'grain',current:'flute',wash:'pad',echo:'bell',coral:'wood',swarm:'glass',patch:'box',thing:'glass',foam:'glass'};
+/* the brush sounds while drawing: [filter, frequency, Q, level] */
+const DV={sand:['bandpass',4800,1.2,.05],current:['lowpass',800,.7,.06],wash:['bandpass',650,.8,.06],echo:['bandpass',1800,4,.03],
+  patch:['bandpass',2600,1.5,.03],rake:['bandpass',1300,.9,.06]};
+const lv=v=>1-Math.exp(-(v||0)/600);
+const Snd={ac:null,muted:false,nextSum:0,warm:true,next:{bell:0,bub:0,box:0,ping:0,note:0},boxI:0,fig:[],q:[],
+  init(){
+    const ac=this.ac=Calmwell.audio.context(),sr=ac.sampleRate;
+    const M=this.M=Calmwell.audio.master(ac,{gain:.9,fade:2.5,compressor:{threshold:-18,knee:12,ratio:3,attack:.01,release:.3}});
+    const verb=this.verb=Calmwell.audio.reverb(ac,3.6,2.6),wet=ac.createGain();wet.gain.value=.55;verb.connect(wet).connect(M.effects);
+    this.dry=ac.createGain();this.dry.gain.value=.8;this.dry.connect(M.effects);
+    const nb=this.nb=ac.createBuffer(2,sr*6,sr);for(let c=0;c<2;c++){const d=nb.getChannelData(c);for(let j=0;j<d.length;j++)d[j]=Math.random()*2-1;}
+    // the sea: low surf and a foam hiss
+    const src=ac.createBufferSource();src.buffer=nb;src.loop=true;src.start();
+    const lp=this.surfF=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=650;lp.Q.value=.3;
+    const sg=this.surfG=ac.createGain();sg.gain.value=0;src.connect(lp).connect(sg).connect(M.ambient);
+    const hp=ac.createBiquadFilter();hp.type='bandpass';hp.frequency.value=2800;hp.Q.value=.4;const hg=this.hissG=ac.createGain();hg.gain.value=0;src.connect(hp).connect(hg).connect(M.ambient);
+    // the bed: voices whose levels the picture sets
+    const bed=this.bed=ac.createGain();bed.connect(M.ambient);const bs=this.bs=ac.createGain();bs.gain.value=.5;bs.connect(verb);
+    const dlp=this.droneF=ac.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=260;dlp.Q.value=.5;
+    const dg=this.droneG=ac.createGain();dg.gain.value=0;dlp.connect(dg).connect(bed);
+    const dw=Calmwell.audio.wave(ac,[0,1,.5,.32,.22,.15,.1,.07,.05,.035,.025]);
+    for(const f of [98,196.3]){const o=ac.createOscillator();o.setPeriodicWave(dw);o.frequency.value=f;o.connect(dlp);o.start();}
+    const plp=ac.createBiquadFilter();plp.type='lowpass';plp.frequency.value=1100;const pg=this.padG=ac.createGain();pg.gain.value=0;plp.connect(pg).connect(bed);pg.connect(bs);
+    const pw=Calmwell.audio.wave(ac,[0,1,.25,.1,.04]);
+    this.pad=WARM.map(f=>{const o=ac.createOscillator();o.setPeriodicWave(pw);o.frequency.value=f;o.detune.value=(Math.random()-.5)*8;o.connect(plp);o.start();return o;});
+    const gb=ac.createBuffer(2,sr*3,sr);for(let c=0;c<2;c++){const d=gb.getChannelData(c);
+      for(let k=0;k<1800;k++){const at=Math.random()*(d.length-200)|0,amp=Math.random()**2,len=20+(Math.random()*80|0);for(let j=0;j<len;j++)d[at+j]+=(Math.random()*2-1)*amp*(1-j/len);}}
+    const gs=ac.createBufferSource();gs.buffer=gb;gs.loop=true;const ghp=ac.createBiquadFilter();ghp.type='highpass';ghp.frequency.value=2200;
+    const gg=this.sandG=ac.createGain();gg.gain.value=0;const gp=this.sandP=ac.createStereoPanner();gs.connect(ghp).connect(gg).connect(gp).connect(bed);gs.start();
+    const cw=Calmwell.audio.wave(ac,[0,1,.1,.05]),cg=this.curG=ac.createGain();cg.gain.value=0;const cp=this.curP=ac.createStereoPanner();cg.connect(cp).connect(bed);cp.connect(bs);
+    this.cur=[0,1].map(()=>{const o=ac.createOscillator();o.setPeriodicWave(cw);o.frequency.value=196;o.connect(cg);o.start();return o;});
+  },
+  pluck(f,when,lvl,pan,tb,send=.5,dest){if(!this.ac)return;const ac=this.ac,[h,a,d]=TB[tb],g=ac.createGain();
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+a);g.gain.exponentialRampToValueAtTime(.0001,when+a+d);
+    Calmwell.audio.partials(ac,f,h,g,when,when+a+d+.05,5);
+    const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(dest||this.dry);
+    if(send){const s=ac.createGain();s.gain.value=send;p.connect(s).connect(this.verb);}},
+  bubble(when,lvl,pan){const ac=this.ac,o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner(),f=110+Math.random()*120;
+    o.frequency.setValueAtTime(f,when);o.frequency.exponentialRampToValueAtTime(f*.7,when+.12);
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+.008);g.gain.exponentialRampToValueAtTime(.0001,when+.2);
+    p.pan.value=clamp(pan,-1,1);o.connect(g).connect(p).connect(this.bed);o.start(when);o.stop(when+.25);},
+  drip(when){const ac=this.ac,o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner(),f=1300+Math.random()*1300;
+    o.frequency.setValueAtTime(f,when);o.frequency.exponentialRampToValueAtTime(f*1.6,when+.05);
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(.016,when+.002);g.gain.exponentialRampToValueAtTime(.0001,when+.12);
+    p.pan.value=Math.random()*1.4-.7;o.connect(g).connect(p);p.connect(this.dry);p.connect(this.verb);o.start(when);o.stop(when+.15);},
+  drips(){if(!this.ac)return;const t=this.ac.currentTime;let w=t+.3;while(w<t+7){this.drip(w);w+=.15+Math.random()*(w-t)*.35;}},
+  ping(x,y){if(!this.ac)return;const t=this.ac.currentTime;if(t<this.next.ping)return;this.next.ping=t+.16;
+    this.pluck(pent(15+(Math.random()*5|0)+Math.round((1-y/seaY)*4)),t+.01,.012,x/vc*1.4-.7,'glass',.7,this.bed);},
+  tick2(n){if(!this.ac)return;const t=this.ac.currentTime;for(let i=0;i<Math.min(n,3);i++)this.pluck(2400+Math.random()*1200,t+i*.03,.006,Math.random()-.5,'wood',.2);},
+  tideNote(n){this.q.push(n);if(this.q.length>6)this.q.shift();},
+  /* a voice for a stroke being drawn */
+  voice(b){if(!this.ac||!DV[b])return null;const ac=this.ac,cfg=DV[b],s=ac.createBufferSource();s.buffer=this.nb;s.loop=true;
+    const f=ac.createBiquadFilter();f.type=cfg[0];f.frequency.value=cfg[1];f.Q.value=cfg[2];const g=ac.createGain();g.gain.value=0;
+    const p=ac.createStereoPanner(),sn=ac.createGain();sn.gain.value=.25;s.connect(f).connect(g).connect(p);p.connect(this.dry);p.connect(sn).connect(this.verb);s.start(0,Math.random()*5);
+    return{set:(speed,x)=>{const t=ac.currentTime;g.gain.setTargetAtTime(cfg[3]*clamp(speed/500,0,1)*(b==='rake'?.7+.6*Math.random():1),t,.05);p.pan.setTargetAtTime(clamp(x/vc*2-1,-1,1)*.7,t,.1);},
+      stop:()=>{const t=ac.currentTime;g.gain.setTargetAtTime(0,t,.08);s.stop(t+.6);}};},
+  tick(){
+    const ac=this.ac,t=ac.currentTime;
+    // the sea, swelling with the tide clock; it draws back before a tide
+    let sl=.055*(.75+.25*Math.sin(clock*TAU/9)),fq=650,bed=1;
+    if(TD.phase==='warn'){const u=clamp(TD.t/TD.warnDur,0,1);sl*=1-.7*u;fq=650-250*u;bed=1-.55*u;}
+    if(TD.phase==='cross'){sl*=.3+1.6*TD.e;fq=650+1400*TD.e;bed=.45+.35*Math.min(1,TD.t/CROSS*2);}
+    this.surfG.gain.setTargetAtTime(sl,t,.25);this.surfF.frequency.setTargetAtTime(fq,t,.3);this.hissG.gain.setTargetAtTime(sl*.22*(TD.phase==='cross'?1+2*TD.e:1),t,.25);
+    this.bed.gain.setTargetAtTime(bed,t,.6);
+    // the tide plays the picture: a few notes a second at most
+    if(this.q.length&&t>=this.next.note){const n=this.q.shift(),h=clamp(1-n.y/seaY,0,1);this.next.note=t+.26;
+      this.pluck(pent(5+Math.round(h*11)),t+.01,.045*clamp(Math.sqrt(n.amt/400),.35,1),n.x/vc*1.6-.8,KT[n.kind]||'glass',.6);}
+    if(clock>=this.nextSum){this.nextSum=clock+1;this.summary();}
+    const s=this.sum;if(!s)return;
+    // one-shot voices of the bed
+    if(s.echo>.02&&t>=this.next.bell){this.next.bell=t+1.3+Math.random()*.6;this.pluck(pent(s.bellI),t+.02,.03*s.echo,s.pan.echo,'bell',.6,this.bed);}
+    const br=s.coralGrowing?6:s.coral>.03?.5:0;
+    if(br&&t>=this.next.bub){this.next.bub=t+(.4+Math.random()*1.2)/br;this.bubble(t+.01,s.coralGrowing?.03:.02*s.coral,s.pan.coral);}
+    if(s.patch>.02&&this.fig.length&&t>=this.next.box){this.next.box=t+.45;const i=this.boxI++%this.fig.length;
+      this.pluck(pent(this.fig[i]),t+.01,.018*s.patch,s.pan.patch+(i%2?.1:-.1),'box',.5,this.bed);}
+  },
+  /* about once a second: a coarse reading of the shore sets the bed */
+  summary(){
+    const k={},kx={},ky={},pg=new Float32Array(5);let fx=0,fy=0,rings=0,echoN=0,coralGrowing=false,patchM=null;
+    for(const m of marks){if(m.kind==='rake'||m.tot<=0)continue;k[m.kind]=(k[m.kind]||0)+m.tot;kx[m.kind]=(kx[m.kind]||0)+m.sx;ky[m.kind]=(ky[m.kind]||0)+m.sy;
+      if(m.pig>=0)pg[m.pig]+=m.tot;
+      if(m.kind==='current')for(const L of m.lines){const a=L.pts[0],b=L.pts[L.pts.length-1];fx+=b[0]-a[0];fy+=b[1]-a[1];}
+      if(m.kind==='echo'){rings+=Math.sqrt(m.rings.length);echoN++;}
+      if(m.kind==='coral'&&!m.done)coralGrowing=true;
+      if(m.kind==='patch')patchM=m;}
+    const pan={},hi={};for(const q in k){pan[q]=clamp(kx[q]/k[q]/vc*1.6-.8,-.8,.8);hi[q]=clamp(1-ky[q]/k[q]/seaY,0,1);}
+    const ac=this.ac,t=ac.currentTime,light=lv((pg[0]+pg[1])*.8);
+    this.droneG.gain.setTargetAtTime(.024*light,t,1.5);this.droneF.frequency.setTargetAtTime(240+2400*light,t,2);
+    // warm against cool sets the voicing
+    const warm=pg[2]+pg[3],cool=pg[4];if(this.warm&&cool>warm*1.3)this.warm=false;else if(!this.warm&&warm>cool*1.3)this.warm=true;
+    const V=this.warm?WARM:COOL;this.pad.forEach((o,i)=>o.frequency.setTargetAtTime(V[i],t,2.5));
+    this.padG.gain.setTargetAtTime(.02*lv(k.wash),t,1.5);
+    this.sandG.gain.setTargetAtTime(.035*lv(k.sand),t,1.2);this.sandP.pan.setTargetAtTime(pan.sand||0,t,1);
+    const cl=lv(k.current);this.curG.gain.setTargetAtTime(.014*cl,t,1.5);this.curP.pan.setTargetAtTime(pan.current||0,t,1);
+    if(cl>.01){const idx=Math.round(((Math.atan2(fy,fx)/TAU)+1)%1*8),reg=hi.current>.55?5:0;
+      this.cur[0].frequency.setTargetAtTime(pent(5+idx+reg),t,1.2);this.cur[1].frequency.setTargetAtTime(pent(7+idx+reg),t,1.2);}
+    if(patchM){const T={stripes:0,dots:2,rings:4,halftone:1,solid:3,outline:5},n=Math.min(8,2+Math.floor(patchM.cells.length/5)),reg=Math.round((hi.patch||0)*5);
+      this.fig=patchM.cells.slice(0,n).map((c,i)=>10+reg+(T[c.type]+i*2)%8);}else this.fig=[];
+    this.sum={echo:lv(k.echo),coral:lv(k.coral),patch:lv(k.patch),coralGrowing,pan:Object.assign({echo:0,coral:0,patch:0},pan),
+      bellI:echoN?Math.round(18-Math.min(10,rings/echoN/6)):15};
+  }
+};
+
+/* ---------- haptics ---------- */
+const Hap={on:true,lab:null,last:0,busy:0,
+  ios:(()=>{try{const i=document.createElement('input');i.type='checkbox';return !('vibrate' in navigator)&&'switch' in i;}catch(e){return false;}})(),
+  okv:null,ok(){if(this.okv===null)this.okv=matchMedia('(pointer:coarse)').matches&&('vibrate' in navigator||this.ios);return this.okv;},
+  tap(){if(!this.lab){const l=document.createElement('label'),i=document.createElement('input');
+      i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.style.display='none';document.body.appendChild(l);this.lab=l;}
+    this.lab.click();},
+  go(p){if(!this.on||!this.ok())return;const t=performance.now(),a=[].concat(p);
+    if(t<this.busy)return;if(a.length===1&&t-this.last<80)return;
+    this.last=t;this.busy=a.length>1?t+a.reduce((s,v)=>s+v,0)+40:0;
+    try{
+      if('vibrate' in navigator){navigator.vibrate(p);return;}
+      if(this.ios){let at=0;for(let k=0;k<a.length;k+=2){k?setTimeout(()=>this.tap(),at):this.tap();at+=a[k]+(a[k+1]||0);}}
+    }catch(e){}}
+};
+Calmwell.menu($('#cog'),{hap:Hap,onMute:m=>Snd.muted=m});
+Calmwell.homeTitle($('#brand'));
+Calmwell.panel($('#howB'),$('#how'));
+const say=Calmwell.line(lineEl);
+
+/* ---------- input: every finger draws its own stroke ---------- */
+let began=false,paused=false,clock=0;
+const strokes=new Map(),told={};
+const GROWS=new Set(['current','coral','echo']);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+  if(!began)return;
+  const x=e.clientX/D,y=e.clientY/D;if(y>=seaY-1)return;
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  const st={brush,pig,x,y,x0:x,y0:y,t0:clock,lastMove:clock,dist:0,px:e.clientX,py:e.clientY,pt:performance.now(),voice:Snd.voice(brush)};
+  K[brush].start(st);strokes.set(e.pointerId,st);Hap.go(6);
+});
+cv.addEventListener('pointermove',e=>{
+  const st=strokes.get(e.pointerId);if(!st)return;
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
+  for(const ev of (evs.length?evs:[e])){
+    const x=clamp(ev.clientX/D,0,vc-.01),y=clamp(ev.clientY/D,0,seaY-1),d=Math.hypot(x-st.x,y-st.y);
+    if(d<.3)continue;st.dist+=d;st.x=x;st.y=y;st.lastMove=clock;K[st.brush].move(st,x,y);
+  }
+  const now=performance.now(),dt=Math.max(16,now-st.pt),sp=Math.hypot(e.clientX-st.px,e.clientY-st.py)/dt*1000;st.px=e.clientX;st.py=e.clientY;st.pt=now;
+  st.voice?.set(sp,st.x);
+});
+function lift(e){
+  const st=strokes.get(e.pointerId);if(!st)return;strokes.delete(e.pointerId);
+  st.voice?.stop();
+  const tap=st.dist<3&&clock-st.t0<.4,g=1+Math.min(1.5,Math.max(0,clock-st.lastMove-.15))*.45;
+  K[st.brush].end(st,tap,g);
+  const m=st.m;if(m&&marks.includes(m)&&!m.dead){undoStack.push(m);if(undoStack.length>40)undoStack.shift();}
+  else if(m&&m.dead)removeMark(m);
+  if(GROWS.has(st.brush)&&!told.grow){told.grow=1;setTimeout(()=>say(tr('say.grow')),600);}
+}
+cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
+function strokesTick(){for(const st of strokes.values())if(clock-st.lastMove>.08)st.voice?.set(0,st.x);}
+$('#undo').onclick=()=>{const m=undoStack.pop();if(!m)return;for(const [id,st] of strokes)if(st.m===m){st.voice?.stop();strokes.delete(id);}removeMark(m,true);};
+$('#call').onclick=callTide;
+addEventListener('keydown',e=>{if(!began&&(e.key==='Enter'||e.key===' ')&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();$('#go').click();}
+  if(began&&(e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('#undo').click();}});
+document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
+
+$('#go').onclick=()=>{
+  try{Snd.init();}catch(e){console.warn(e);}
+  began=true;intro.classList.add('gone');hud.classList.add('on');tray.classList.add('on');
+  say(tr('say.empty'));
+};
+
+/* ---------- picture ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const SCENE=`#version 300 es
+precision highp float;
+uniform vec2 sres;
+uniform float time,seaY,seaBack,tE,tEmax,tOn,wetA;
+uniform vec4 rch,wrch,prect;
+uniform vec3 pc[5];
+uniform vec4 circ[48];
+uniform int nc;
+uniform highp sampler2D pA,pB,qA,qB;
+out vec4 o;
+const vec3 BG=vec3(.088,.068,.054),NIGHT=vec3(.105,.060,.095),PLUM=vec3(.54,.31,.43),CREAM=vec3(.91,.86,.75),GLOW=vec3(.93,.66,.36),ROSE=vec3(.79,.48,.42),WW=vec3(1.,.93,.78);
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float reach(vec4 r,float x){return r.x+r.y*sin(x*.021+r.w)+r.z*sin(x*.057+r.w*2.3);}
+float seaEdge(float x){return seaY+seaBack+1.1*sin(x*.09+time*.8)+.7*sin(x*.031-time*.5)+1.4*sin(time*.42);}
+void main(){
+  vec2 c=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y));
+  float bay=bayer4(c);
+  /* dark wet sand at dusk, with a fine grain */
+  vec3 col=BG*(.84+.3*noise(c*.045))+(hash(c*1.37)-.5)*.016;
+  float sea=seaEdge(c.x);
+  /* the tide: the water runs up to fr; below pl the picture is already what the tide made of it */
+  float fr=1e9,pl=-1e9;
+  if(tOn>0.){float R=reach(rch,c.x);fr=mix(sea,R,tE)+1.3*sin(c.x*.13+time*2.1)*tE*(1.-tE)*4.;pl=mix(seaY,R,tEmax);}
+  bool water=c.y>fr&&c.y<sea;
+  ivec2 tc=ivec2(c);
+  if(water)tc.x+=int(floor(sin(c.y*.35+time*2.3)*1.2+.5));
+  bool post=tOn<=0.||c.y>=pl;
+  vec4 a=post?texelFetch(pA,tc,0):texelFetch(qA,tc,0);
+  vec4 b=post?texelFetch(pB,tc,0):texelFetch(qB,tc,0);
+  col+=vec3(.05,.042,.032)*b.g;                           /* raked ridges */
+  /* after a tide the wet sand shines with the dusk sky, then dries */
+  float wet=0.;float wr=reach(wrch,c.x);
+  if(wetA>0.&&c.y>wr)wet=wetA*(.6+.4*smoothstep(0.,30.,c.y-wr));
+  if(wet>0.){col*=1.-.18*wet;float s=noise(vec2(c.x*.012,c.y*.09+time*.03));col+=mix(ROSE*.55,GLOW*.7,s)*.1*wet*step(bay,.35+.65*s);}
+  /* pigment: how much was laid sets the lightness, dithered through the pigment's own ramp; mixed pigments sit side by side */
+  float L0=a.r,L1=a.g,L2=a.b,L3=a.a,L4=b.r;
+  float tot=1.-(1.-L0)*(1.-L1)*(1.-L2)*(1.-L3)*(1.-L4);
+  if(tot>.003){
+    float sum=L0+L1+L2+L3+L4,u=hash(c+vec2(17.3,4.1))*sum;int p=4;
+    if(u<L0)p=0;else if(u<L0+L1)p=1;else if(u<L0+L1+L2)p=2;else if(u<L0+L1+L2+L3)p=3;
+    vec3 pg=pc[p];float lv=tot*5.,st=floor(lv)+step(bay,fract(lv));
+    vec3 q=st<.5?col:st<1.5?mix(col,pg,.4):st<2.5?mix(col,pg,.7):st<3.5?pg:st<4.5?mix(pg,WW,.28):mix(pg,WW,.5);
+    col=q*(1.+.15*wet);
+  }
+  /* swarm circles while they drift */
+  for(int i=0;i<48;i++){if(i>=nc)break;vec4 k=circ[i];float d=abs(length(c+.5-k.xy)-k.z),v=(1.-smoothstep(.3,1.1,d))*k.w;
+    if(v>bay*.9+.05)col=mix(col,CREAM*.8,.5*v);}
+  /* the rectangle a patchwork is dragged out to */
+  if(prect.z>prect.x){vec2 lo=floor(prect.xy),hi=floor(prect.zw);
+    bool edge=(c.x==lo.x||c.x==hi.x)&&c.y>=lo.y&&c.y<=hi.y||(c.y==lo.y||c.y==hi.y)&&c.x>=lo.x&&c.x<=hi.x;
+    if(edge&&mod(c.x+c.y,4.)<2.)col=mix(col,CREAM,.45);}
+  /* the water of a tide, with foam at its front */
+  if(water){float dep=clamp((c.y-fr)/max(8.,sea-fr),0.,1.);
+    col=mix(col,mix(PLUM*.42,NIGHT*1.1,dep),.35+.4*dep);
+    col+=CREAM*.1*step(.72+bay*.2,noise(vec2(c.x*.05,c.y*.22-time*1.4)))*(1.-dep);
+    float f=c.y-fr;if(f<3.5){float fv=(1.-f/3.5)*(.55+.6*noise(vec2(c.x*.25,c.y*.4+time*.6)));if(fv>bay)col=mix(col,CREAM,.75);}}
+  /* the sea along the bottom, its foam edge breathing */
+  if(c.y>=sea){float dep=clamp((c.y-sea)/(sres.y-sea+1.),0.,1.);
+    vec3 sc=mix(PLUM*.36,NIGHT*.9,smoothstep(0.,.9,dep));
+    sc+=GLOW*.05*step(.7,noise(vec2(c.x*.03,c.y*.25+time*.5)))*(1.-dep);
+    sc+=ROSE*.06*step(.8+bay*.15,noise(vec2(c.x*.07+time*.1,c.y*.5)));
+    col=sc;float f=c.y-sea;if(f<2.5){float fv=(1.-f/2.5)*(.6+.5*noise(vec2(c.x*.3,time*.7)));if(fv>bay)col=mix(col,CREAM,.7);}}
+  else if(c.y>sea-4.)col*=.9;
+  col=floor(col*28.+bay)/28.;
+  col+=(hash(c+fract(time*.7))-.5)*.012;
+  vec2 q=c/sres-.5;col*=1.-.4*dot(q,q);
+  o=vec4(col,1);
+}`;
+const COMP=`#version 300 es
+precision highp float;
+uniform highp sampler2D scene;
+uniform vec2 res;uniform ivec2 sres;uniform float px,D;
+out vec4 o;
+void main(){
+  vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),css=frag/px;
+  ivec2 ci=ivec2(floor(css/D));ci.y=sres.y-1-ci.y;ci=clamp(ci,ivec2(0),sres-1);
+  o=vec4(texelFetch(scene,ci,0).rgb,1);
+}`;
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
+function program(fs,names){
+  const p=gl.createProgram();
+  for(const [t,s] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){
+    const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(p,sh);
+  }
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const U={};for(const n of names)U[n]=gl.getUniformLocation(p,n);return{p,U};
+}
+const PSn=program(SCENE,['sres','time','seaY','seaBack','tE','tEmax','tOn','wetA','rch','wrch','prect','pc','circ','nc','pA','pB','qA','qB']);
+const PC=program(COMP,['scene','res','sres','px','D']);
+gl.useProgram(PSn.p);[['pA',1],['pB',2],['qA',3],['qB',4]].forEach(([n,u])=>gl.uniform1i(PSn.U[n],u));
+gl.uniform3fv(PSn.U.pc,new Float32Array(PIG.flat()));
+gl.useProgram(PC.p);gl.uniform1i(PC.U.scene,0);
+function mkTex(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);return t;}
+let tA,tB,tQA,tQB,scn=null;
+function target(w,h){const t=mkTex(w,h),f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return{t,f,w,h};}
+
+/* converts changed rows (in view) to bytes and uploads them */
+function conv(src,ua,ub,y){const r=y*S;
+  for(let x=0;x<vc;x++){const i=r+x,o=i*4;
+    for(let c=0;c<4;c++){const v=src[c*N+i];ua[o+c]=v<=0?0:LUT[v>=16?4095:(v*256)|0];}
+    let v=src[4*N+i];ub[o]=v<=0?0:LUT[v>=16?4095:(v*256)|0];v=src[5*N+i];ub[o+1]=v<=0?0:LUT[v>=16?4095:(v*256)|0];}}
+function upload(flags,src,ua,ub,ta,tb){
+  let y=0;const lim=Math.min(vr,S);
+  while(y<lim){if(!flags[y]){y++;continue;}let e=y;while(e<lim&&flags[e]){conv(src,ua,ub,e);flags[e]=0;e++;}
+    for(const [t,arr] of [[ta,ua],[tb,ub]]){gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,S,e-y,gl.RGBA,gl.UNSIGNED_BYTE,arr.subarray(y*S*4,e*S*4));}
+    y=e;}
+  flags.fill(0,lim);}
+
+/* ---------- layout ---------- */
+function safe(){const s=getComputedStyle(probe);return{t:parseFloat(s.paddingTop)||0,b:parseFloat(s.paddingBottom)||0};}
+function resize(){
+  W=innerWidth;H=innerHeight;const d=devicePixelRatio||1;
+  cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;cv.style.imageRendering='pixelated';
+  D=Calmwell.grid('fine').D;
+  if(!S){S=Math.ceil(Math.max(screen.width,screen.height,W,H)/D)+4;N=S*S;
+    P=new Float32Array(N*CH);occ=new Int32Array(N);rowD=new Uint8Array(S);preD=new Uint8Array(S);
+    UA=new Uint8Array(N*4);UB=new Uint8Array(N*4);QA=new Uint8Array(N*4);QB=new Uint8Array(N*4);
+    tA=mkTex(S,S);tB=mkTex(S,S);tQA=mkTex(S,S);tQB=mkTex(S,S);initField();}
+  vc=Math.min(S,Math.ceil(W/D));vr=Math.min(S,Math.ceil(H/D));
+  const s=safe();top=(s.t+60)/D;seaY=Math.max(top+20,(H-s.b-54)/D);
+  if(scn){gl.deleteTexture(scn.t);gl.deleteFramebuffer(scn.f);}
+  scn=target(vc,vr);rowD.fill(1);preD.fill(1);
+}
+
+/* ---------- frame ---------- */
+const CU=new Float32Array(192);
+let last=performance.now()/1000;
+function frame(){
+  const tn=performance.now()/1000,dt=Math.min(tn-last,.05);last=tn;
+  if(began&&!paused){
+    clock+=dt;tideTick(dt);
+    for(const m of marks.slice())if(!m.done&&K[m.kind].step&&marks.includes(m))K[m.kind].step(m,dt);
+    swarmTick(dt);budgets();strokesTick();
+    if(Snd.ac)Snd.tick();
+    if(TD.phase==='calm'&&TD.wet>0)TD.wet=Math.max(0,1-(clock-TD.wetEnd)/20);
+  }
+  $('#undo').disabled=!undoStack.length;$('#call').disabled=!began||TD.phase!=='calm';
+  upload(rowD,P,UA,UB,tA,tB);
+  if(PS)upload(preD,PS,QA,QB,tQA,tQB);
+  render(tn);
+  requestAnimationFrame(frame);
+}
+function render(tn){
+  const U=PSn.U;gl.useProgram(PSn.p);gl.bindFramebuffer(gl.FRAMEBUFFER,scn.f);gl.viewport(0,0,scn.w,scn.h);
+  [[1,tA],[2,tB],[3,tQA],[4,tQB]].forEach(([u,t])=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);});
+  gl.uniform2f(U.sres,vc,vr);gl.uniform1f(U.time,tn%1000);gl.uniform1f(U.seaY,seaY);gl.uniform1f(U.seaBack,TD.back);
+  const cross=TD.phase==='cross';
+  gl.uniform1f(U.tE,TD.e);gl.uniform1f(U.tEmax,TD.emax);gl.uniform1f(U.tOn,cross&&PS?1:0);gl.uniform1f(U.wetA,TD.wet);
+  const r=TD.R,w=TD.phase==='cross'&&TD.wet>0?TD.R:TD.wetR;
+  gl.uniform4f(U.rch,r.b,r.a1,r.a2,r.ph);gl.uniform4f(U.wrch,w.b,w.a1,w.a2,w.ph);
+  if(PREV)gl.uniform4f(U.prect,Math.min(PREV.x0,PREV.x1),Math.min(PREV.y0,PREV.y1),Math.max(PREV.x0,PREV.x1),Math.max(PREV.y0,PREV.y1));
+  else gl.uniform4f(U.prect,-1,-1,-1,-1);
+  let n=0;for(const c of CIRC){if(c.fade<=0||n>=48)continue;CU.set([c.x,c.y,c.r,c.fade*.8],n*4);n++;}
+  gl.uniform4fv(U.circ,CU);gl.uniform1i(U.nc,n);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.useProgram(PC.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scn.t);
+  gl.uniform2f(PC.U.res,cv.width,cv.height);gl.uniform2i(PC.U.sres,vc,vr);gl.uniform1f(PC.U.px,px);gl.uniform1f(PC.U.D,D);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+}
+
+resize();
+addEventListener('resize',resize);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
