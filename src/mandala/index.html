@@ -35,16 +35,25 @@
   <p class="kind" data-g="kind"></p>
   <h1 data-g="name"></h1>
   <p class="desc" data-g="desc"></p>
-  <div class="acts"><button id="go" class="primary" data-t="begin"></button></div>
-  <p class="how" data-th="how"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+  <p class="hint" data-t="phones"></p>
 </main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li><li data-th="how.4"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
 <p id="nogl" data-t="nogl"></p>
 
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
-  how:'Tap for a drum, hold to sing.<br>Slide slowly to hum, quickly for chimes, flick for a cascade.<br>The centre is low, the edge is high.<br>Hold stops the fading, Clear fades everything out.<br>Drift freezes what you played and lets it slowly slip out of time while you play over it.<br>Best with headphones.',
+  'how.1':'<b>Tap</b> for a drum, <b>hold</b> to sing. The centre is low, the edge is high.',
+  'how.2':'<b>Slide</b> slowly to hum, quickly for chimes. <b>Flick</b> for a cascade.',
+  'how.3':'What you play comes back around and slowly fades. <b>Hold</b> stops the fading, <b>Clear</b> fades everything out.',
+  'how.4':'<b>Drift</b> freezes what you played and lets it slowly slip out of time while you play over it.',
+  phones:'Best with headphones.',
   clear:'Clear', clearTitle:'Fade out everything you played',
   hold:'Hold', holdTitle:'Keep the loop from fading',
   drift:'Drift', driftTitle:'Freeze the loop and let it slowly slip out of time',
@@ -53,7 +62,11 @@ const tr=Calmwell.i18n({en:{
   'say.back':'It comes back around.', 'say.chime':'Hold to sing. Slide slowly to hum, quickly for chimes.', 'say.start':'Touch anywhere. What you play loops.'
 },
  pl:{
-  how:'Stuknij, by zagrać na bębnie, przytrzymaj, by śpiewać.<br>Przesuń powoli, by nucić, szybko – dzwonki, machnij – kaskada.<br>Środek to niskie dźwięki, brzeg to wysokie.<br>Utrwal zatrzymuje zanikanie, Wyczyść wszystko wycisza.<br>Dryf zamraża to, co zagrano, i pozwala mu powoli rozjechać się w czasie, a ty grasz dalej.<br>Najlepiej na słuchawkach.',
+  'how.1':'<b>Stuknij</b>, by zagrać na bębnie, <b>przytrzymaj</b>, by śpiewać. Środek to niskie dźwięki, brzeg to wysokie.',
+  'how.2':'<b>Przesuń</b> powoli, by nucić, szybko – dzwonki. <b>Machnij</b>, by puścić kaskadę.',
+  'how.3':'To, co zagrasz, wraca w pętli i powoli zanika. <b>Utrwal</b> zatrzymuje zanikanie, <b>Wyczyść</b> wszystko wycisza.',
+  'how.4':'<b>Dryf</b> zamraża to, co zagrano, i pozwala mu powoli rozjechać się w czasie, a ty grasz dalej.',
+  phones:'Najlepiej na słuchawkach.',
   clear:'Wyczyść', clearTitle:'Wycisz wszystko, co zagrano',
   hold:'Utrwal', holdTitle:'Zatrzymaj zanikanie pętli',
   drift:'Dryf', driftTitle:'Zamroź pętlę i pozwól jej powoli rozjechać się w czasie',
@@ -365,6 +378,7 @@ const Hap={on:true,lab:null,last:0,busy:0,
 };
 Calmwell.menu($('#cog'),{hap:Hap,onMute:m=>Snd.muted=m});
 Calmwell.homeTitle($('#brand'));
+Calmwell.panel($('#howB'),$('#how'));
 
 const say=Calmwell.line(lineEl);
 

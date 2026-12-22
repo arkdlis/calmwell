@@ -68,7 +68,7 @@ While something drifts, a second, cooler ring inside shows the drifting loop wit
 
 ## Guidance
 
-The intro explains the gestures. In play, a single line at the bottom says a few short things: to touch anywhere, then (after the first touch) that holding and sliding slowly or quickly do something else (the flick is left to the intro), and "It comes back around" on the first return. While Hold is on, a line that stays says to turn it off to play.
+The intro has Begin and a How to play sheet, which explains the gestures, the loop and Drift in four lines. In play, a single line at the bottom says a few short things: to touch anywhere, then (after the first touch) that holding and sliding slowly or quickly do something else (the flick is left to the sheet), and "It comes back around" on the first return. While Hold is on, a line that stays says to turn it off to play.
 
 Phones give a short buzz on each touch and another when the voice starts. The shared gear menu has haptics, mute, effects and ambient volume, and language (English / Polish).
 
