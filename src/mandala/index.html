@@ -49,8 +49,8 @@
 (()=>{
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
-  'how.1':'<b>Tap</b> for a drum, <b>hold</b> to sing. The centre is low, the edge is high.',
-  'how.2':'<b>Slide</b> slowly to hum, quickly for chimes. <b>Flick</b> for a cascade.',
+  'how.1':'<b>Tap</b> for a drum, <b>slide</b> for chimes. The centre is low, the edge is high.',
+  'how.2':'<b>Hold</b> to sing; move the held finger in or out to change the note. <b>Flick</b> for a brush.',
   'how.3':'What you play comes back around and slowly fades. <b>Hold</b> stops the fading, <b>Clear</b> fades everything out.',
   'how.4':'<b>Drift</b> freezes what you played and lets it slowly slip out of time while you play over it.',
   phones:'Best with headphones.',
@@ -59,11 +59,11 @@ const tr=Calmwell.i18n({en:{
   drift:'Drift', driftTitle:'Freeze the loop and let it slowly slip out of time',
   'say.drift':'It drifts slowly out of time. Play over it.',
   'say.held':'Held. Turn Hold off to play.',
-  'say.back':'It comes back around.', 'say.chime':'Hold to sing. Slide slowly to hum, quickly for chimes.', 'say.start':'Touch anywhere. What you play loops.'
+  'say.back':'It comes back around.', 'say.chime':'Slide for chimes. Hold to sing.', 'say.start':'Touch anywhere. What you play loops.'
 },
  pl:{
-  'how.1':'<b>Stuknij</b>, by zagrać na bębnie, <b>przytrzymaj</b>, by śpiewać. Środek to niskie dźwięki, brzeg to wysokie.',
-  'how.2':'<b>Przesuń</b> powoli, by nucić, szybko – dzwonki. <b>Machnij</b>, by puścić kaskadę.',
+  'how.1':'<b>Stuknij</b>, by zagrać na bębnie, <b>przesuń</b>, by wywołać dzwonki. Środek to niskie dźwięki, brzeg to wysokie.',
+  'how.2':'<b>Przytrzymaj</b>, by śpiewać; przesuń przytrzymany palec do środka lub na zewnątrz, by zmienić dźwięk. <b>Machnij</b>, by zagrać miotełką.',
   'how.3':'To, co zagrasz, wraca w pętli i powoli zanika. <b>Utrwal</b> zatrzymuje zanikanie, <b>Wyczyść</b> wszystko wycisza.',
   'how.4':'<b>Dryf</b> zamraża to, co zagrano, i pozwala mu powoli rozjechać się w czasie, a ty grasz dalej.',
   phones:'Najlepiej na słuchawkach.',
@@ -72,7 +72,7 @@ const tr=Calmwell.i18n({en:{
   drift:'Dryf', driftTitle:'Zamroź pętlę i pozwól jej powoli rozjechać się w czasie',
   'say.drift':'Powoli rozjeżdża się w czasie. Graj dalej.',
   'say.held':'Utrwalone. Wyłącz „Utrwal”, by grać.',
-  'say.back':'Wraca w pętli.', 'say.chime':'Przytrzymaj: śpiew. Przesuń powoli: nucenie, szybko: dzwonki.', 'say.start':'Dotknij gdziekolwiek. To, co zagrasz, będzie się powtarzać.'
+  'say.back':'Wraca w pętli.', 'say.chime':'Przesuń: dzwonki. Przytrzymaj: śpiew.', 'say.start':'Dotknij gdziekolwiek. To, co zagrasz, będzie się powtarzać.'
 }});
 const cv=$('#gl'),clk=$('#clock'),g2=clk.getContext('2d'),probe=$('#probe'),hud=$('#hud'),lineEl=$('#line'),intro=$('#intro');
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'});
@@ -86,10 +86,10 @@ const TAU=Math.PI*2;
 const BPM=72,STEPS=32,SD=60/BPM/4,LOOP=STEPS*SD;
 const TONG=[98,146.83,196,246.94,293.66,369.99,440,554.37,587.33];          // tongue drum: G2 .. D5
 const CHIM=[392,493.88,587.33,739.99,880,1108.73,1174.66,1479.98];          // chimes: G4 .. F#6
-const HUM=[196,246.94,293.66,369.99,440,554.37,587.33,739.99];               // hum: G3 .. F#5
-const HUMW=[0,.6,.24,.09,.04,.02];                                          // a closed-mouth hum: mostly the fundamental
+// a moved chant steps through the chord in parallel fifths: D-A, F#-C#, G-D (where it starts), B-F#, D-A, F#-C#, G-D an octave up
+const DEG=[.749,.944,1,1.26,1.498,1.888,2],DEG0=2,DEG_R=.15;                // a step for every 15% of the radius moved
 const VOWELS=['u','o','a','e'];
-const SLOW_V=200,FAST_V=260,FLICK_V=850,FLICK_T=.45;                        // px/s: slower is a hum, faster chimes (with a gap so it doesn't flutter); a flick is a short stroke let go faster than FLICK_V
+const FLICK_V=850,FLICK_T=.45;                                              // a flick: a stroke shorter than FLICK_T s, let go faster than FLICK_V px/s (as in Lull)
 const SECT=6,SEC=TAU/SECT;                                                  // six rotated copies (no mirror: mirrored pairs read as eyes)
 const LIFE=8,FADE=.8;                                                        // a gesture comes back 8 times, softer each time
 const RATE=.9925,SD2=SD/RATE;                                               // a drifting loop runs 0.75% slow: a sixteenth behind every ~21 s, back in line after ~11 min
@@ -153,22 +153,22 @@ void main(){
   vec4 tr=texture(trail,vec2(fp.x/Rmax,fp.y/SEC));
   col+=(GLOW*tr.r*.85+EMBER*tr.g*1.05+WGOLD*tr.b*.7)*on;
 
-  /* blooms: tongue drum = ember ring, chime = white-gold spark (kind 2: a cascade's last, bigger); +4: from the drifting loop */
+  /* blooms: tongue drum = ember ring, chime = white-gold spark; +4: from the drifting loop */
   for(int i=0;i<32;i++){vec4 q=bl[i];float age=time-q.z;if(age<0.||age>2.2)continue;
     float kind=floor(q.w),lv=fract(q.w)*1.2+.2;float dd=sdist(fq,q.xy),cl=step(3.5,kind);kind-=4.*cl;vec3 c;
     if(kind<.5){float rad=Rm*.035+Rm*.16*(1.-exp(-age*3.2));
       float ring=exp(-pow((dd-rad)/(D*1.1+Rm*.006),2.))*exp(-age*2.)*lv;
       float core=exp(-pow(dd/(Rm*.03),2.))*exp(-age*5.)*lv;
       c=(EMBER*.9+GLOW*.5)*step(bay+.001,ring*1.3)+GLOW*1.1*core;}
-    else{float big=step(1.5,kind);float rad=Rm*.012+Rm*(.07+.09*big)*(1.-exp(-age*(5.-2.*big)));
+    else{float rad=Rm*.012+Rm*.07*(1.-exp(-age*5.));
       float ring=exp(-pow((dd-rad)/(D*.8),2.))*exp(-age*3.)*lv;
       float core=exp(-pow(dd/(D*1.3),2.))*exp(-age*2.2)*lv;
       c=WGOLD*(.8*step(bay+.001,ring*1.4)+1.2*core);}
     col+=cool(c,cl)*on;}
 
-  /* held voices: a breathing halo; a hum (z = 1) is a smaller, paler one that travels; z + 2: from the drifting loop */
-  for(int i=0;i<4;i++){vec4 h=hd[i];if(h.w<=0.)continue;float dd=sdist(fq,h.xy),br=.75+.25*sin(time*2.4+float(i)),cl=step(1.5,h.z),hk=h.z-2.*cl;
-    col+=cool((mix(GLOW*.55,WGOLD*.5,hk)*exp(-pow(dd/(Rm*mix(.11,.065,hk)),2.))+EMBER*.35*exp(-pow(dd/(Rm*mix(.26,.15,hk)),2.)))*h.w*br,cl)*on;}
+  /* held voices: a breathing halo; z = 1: from the drifting loop */
+  for(int i=0;i<4;i++){vec4 h=hd[i];if(h.w<=0.)continue;float dd=sdist(fq,h.xy),br=.75+.25*sin(time*2.4+float(i));
+    col+=cool((GLOW*.55*exp(-pow(dd/(Rm*.11),2.))+EMBER*.35*exp(-pow(dd/(Rm*.26),2.)))*h.w*br,h.z)*on;}
 
   col=floor(col*28.+bay)/28.;
   col+=(hash(dc+fract(time))-.5)*.025;
@@ -288,32 +288,48 @@ const Snd={muted:false,ac:null,baked:new Map(),
     this.ch=[[98,26,1,-.25],[146.83,16,.55,.25]].map(([f0,nh,lv,pn])=>{
       const p=ac.createStereoPanner();p.pan.value=pn;p.connect(this.dry);p.connect(verb);
       const vib=ac.createOscillator(),vb=ac.createGain();vib.frequency.value=4.4+Math.random()*.7;vb.gain.value=7;vib.connect(vb);vib.start();
-      const os={};for(const v in VOW){const o=ac.createOscillator();o.setPeriodicWave(Calmwell.audio.wave(ac,formant(f0,nh,v)));
+      const os={},w={};for(const v in VOW){const o=ac.createOscillator();o.setPeriodicWave(w[v]=Calmwell.audio.wave(ac,formant(f0,nh,v)));
         o.frequency.value=f0;Calmwell.audio.krate(o.detune);vb.connect(o.detune);o.start();os[v]=o;}
-      return{p,os,lv};});
+      return{p,os,lv,w,f0,vb};});
     TONG.forEach(f=>this.bake('t',f));CHIM.forEach(f=>this.bake('c',f));   // every pitch ready before the loop fills
     addEventListener('pointerup',()=>{if(ac.state!=='running'&&!document.hidden)ac.resume();});
   },
-  /* one sung note, gliding from the last vowel sung to v. Returns release(when), so overlapping notes don't cut each other off */
+  /* one sung note, gliding from the last vowel sung to v. Returns end(when), so overlapping notes don't cut each other off,
+     and pitch(ratio, when): a moved note leaves the shared oscillators for its own pair on the vowel it arrived at, which
+     glides to the new note and shakes with a quick vibrato as it moves */
   lastVowel:'u',
-  sing(v,when,lvl){if(!this.ac)return()=>{};const ac=this.ac,from=this.lastVowel,nodes=[];this.lastVowel=v;
+  sing(v,when,lvl){if(!this.ac)return null;const ac=this.ac,from=this.lastVowel,nodes=[];this.lastVowel=v;
     const envs=this.ch.map(c=>{const vg=ac.createGain();vg.gain.value=0;vg.gain.setTargetAtTime(lvl*c.lv,when,.12);vg.connect(c.p);
       for(const k in c.os){const g=ac.createGain();g.gain.value=k===from?1:0;g.gain.setTargetAtTime(k===v?1:0,when,.15);
         c.os[k].connect(g).connect(vg);nodes.push([c.os[k],g]);}
       return vg;});
-    return end=>{for(const vg of envs)vg.gain.setTargetAtTime(0,end,.45);
-      setTimeout(()=>{for(const [o,g] of nodes){o.disconnect(g);g.disconnect();}for(const vg of envs)vg.disconnect();},(end-ac.currentTime+4)*1000);};},
-  /* a hum: one voice on a closed-mouth wavetable that glides between chord notes. Returns glide(f, at) and end(at, tc) */
-  hum(f,when,lvl,pan=0){if(!this.ac)return null;const ac=this.ac,o=ac.createOscillator(),lp=ac.createBiquadFilter(),env=ac.createGain(),vib=ac.createOscillator(),vb=ac.createGain();
-    o.setPeriodicWave(Calmwell.audio.wave(ac,HUMW));o.frequency.setValueAtTime(f,when);
-    vib.frequency.value=4.4+Math.random()*.7;vb.gain.value=7;vib.connect(vb).connect(o.detune);
-    lp.type='lowpass';lp.frequency.value=1700;lp.Q.value=.5;
-    env.gain.setValueAtTime(0,when);env.gain.setTargetAtTime(lvl,when,.1);
-    o.connect(lp).connect(env).connect(this.out(pan,1));o.start(when);vib.start(when);
-    return{glide(g,at){o.frequency.setTargetAtTime(g,at,.06);},
-      end(at,tc=.35){env.gain.cancelScheduledValues(at);env.gain.setTargetAtTime(0,at,tc);o.stop(at+tc*8);vib.stop(at+tc*8);}};},
-  /* the end of a cascade: a high glint */
-  glint(when,lvl,pan=0){if(!this.ac)return;this.noise(when,lvl,7400,2.5,.45,this.out(pan,1.6),'bandpass',.015);},
+    let own=null,shake=null;
+    return{
+      pitch:(ratio,at)=>{
+        if(!own){own=this.ch.map((c,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.setPeriodicWave(c.w[v]);o.frequency.value=c.f0;
+            c.vb.connect(o.detune);o.onended=()=>{try{c.vb.disconnect(o.detune);}catch(_){}};
+            g.gain.value=0;g.gain.setTargetAtTime(1,at,.04);o.connect(g).connect(envs[i]);o.start(at);return{o,f0:c.f0};});
+          for(const [,g] of nodes)g.gain.setTargetAtTime(0,at,.04);
+          const l=ac.createOscillator();shake=ac.createGain();shake.gain.value=0;l.frequency.value=5.8;l.connect(shake);
+          for(const x of own)shake.connect(x.o.detune);l.start(at);own.l=l;}
+        for(const x of own)x.o.frequency.setTargetAtTime(x.f0*ratio,at,.07);
+        shake.gain.setTargetAtTime(24,at,.06);shake.gain.setTargetAtTime(0,at+.3,.25);},
+      end:at=>{for(const vg of envs)vg.gain.setTargetAtTime(0,at,.45);
+        if(own){for(const x of own)x.o.stop(at+3);own.l.stop(at+3);}
+        setTimeout(()=>{for(const [o,g] of nodes){o.disconnect(g);g.disconnect();}for(const vg of envs)vg.disconnect();},(at-ac.currentTime+4)*1000);}};},
+  /* a jazz brush: a pitchless sweep of filtered noise with a bristly flutter, brightening if flicked outward and darkening
+     inward, panned along the stroke, and landing with a soft tap */
+  brush(when,dur,lvl,pan,dpan,dir){if(!this.ac)return;const ac=this.ac,src=ac.createBufferSource();src.buffer=this.nb;src.loop=true;
+    const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=700;
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=.9;const [f0,f1]=dir>0?[1500,5200]:[5200,1500];
+    bp.frequency.setValueAtTime(f0,when);bp.frequency.exponentialRampToValueAtTime(f1,when+dur);
+    const g=ac.createGain();g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+dur*.35);g.gain.setTargetAtTime(0,when+dur*.6,dur*.15);
+    const fl=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();fl.gain.value=.75;lfo.frequency.value=17+Math.random()*7;lg.gain.value=.25;lfo.connect(lg).connect(fl.gain);
+    const p=ac.createStereoPanner(),snd=ac.createGain();snd.gain.value=.8;
+    p.pan.setValueAtTime(clamp(pan,-1,1),when);p.pan.linearRampToValueAtTime(clamp(pan+dpan,-1,1),when+dur);
+    src.connect(hp).connect(bp).connect(g).connect(fl).connect(p);p.connect(this.dry);p.connect(snd).connect(this.send);
+    src.start(when,Math.random()*1.5);src.stop(when+dur*1.8);lfo.start(when);lfo.stop(when+dur*1.8);
+    this.noise(when+dur*.8,lvl*.5,2600,1.2,.05,this.out(pan+dpan,.6));},
   noise(when,lvl,freq,Q,dur,dest,type='bandpass',att=.002){const ac=this.ac,src=ac.createBufferSource();src.buffer=this.nb;
     const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=Q;const g=ac.createGain();
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+att);g.gain.exponentialRampToValueAtTime(.0001,when+att+dur);
@@ -394,8 +410,6 @@ const stepAt=w=>(w-LT0)/SD;
 function place(x,y){const r=Math.hypot(x-cx,y-cy)/Rm;return clamp(r,0,1);}
 const pickT=r=>TONG[clamp(Math.floor(r*TONG.length*.999),0,TONG.length-1)];
 const pickC=r=>CHIM[clamp(Math.floor(r*CHIM.length*.999),0,CHIM.length-1)];
-const pickH=r=>HUM[clamp(Math.floor(r*HUM.length*.999),0,HUM.length-1)];
-const humLvl=r=>.045*(1-.35*r);
 const panX=x=>clamp((x-cx)/(Rm*1.4),-.8,.8);
 function bloom(kind,x,y,lvl,tperf){const [fx,fy]=fold(x,y);blooms[bi]=[fx,fy,tperf,kind+4*tint+clamp(lvl,0,.99)];bi=(bi+1)%32;
   deposits.push({t:tperf,x:fx,y:fy,kind,lvl,cool:tint});}
@@ -403,22 +417,19 @@ const deposits=[];      // light waiting for its note to be heard
 function voice(e,w,lvl){
   if(e.type==='t'){Snd.tongue(pickT(e.r),w,.11*lvl,e.pan);bloom(0,e.x,e.y,lvl,toPerf(w));}
   else if(e.type==='c'){Snd.chime(pickC(e.r),w,.028*(1-.4*e.r)*lvl,e.pan);bloom(1,e.x,e.y,lvl,toPerf(w));}
-  else if(e.type==='h'){Snd.sing(VOWELS[clamp(Math.floor(e.r*4),0,3)],w,.05*lvl)(w+e.len*SD);
-    holds.push({x:e.x,y:e.y,t0:toPerf(w),t1:toPerf(w+e.len*SD),lvl,kind:0,cool:tint});}
-  else if(e.type==='m'){let f=pickH(e.r);const h=Snd.hum(f,w,humLvl(e.r)*lvl,e.pan);
-    if(h){for(const [o,u,v] of e.path){const g=pickH(clamp(Math.hypot(u,v),0,1));if(g!==f){f=g;h.glide(g,w+o*SD);}}h.end(w+e.len*SD);}
-    holds.push({path:e.path,t0:toPerf(w),t1:toPerf(w+e.len*SD),lvl,kind:1,cool:tint});}
-  else if(e.type==='f')cascade(e,w,lvl);
+  else if(e.type==='h'){const s=Snd.sing(VOWELS[clamp(Math.floor(e.r*4),0,3)],w,.05*lvl);
+    if(s){if(e.path){let d=DEG0;for(const p of e.path)if(p[3]!==d){d=p[3];s.pitch(DEG[d],w+p[0]*SD);}}s.end(w+e.len*SD);}
+    holds.push({x:e.x,y:e.y,path:e.path,t0:toPerf(w),t1:toPerf(w+e.len*SD),lvl,cool:tint});}
+  else if(e.type==='f')brushStroke(e,w,lvl);
 }
-// a flick: a run of chimes in 32nds, up the chord if flicked outward and down if inward, flying on as a comet that bursts
-function cascade(e,w,lvl){
-  const N=CHIM.length,n=e.n;let i=clamp(Math.floor(e.r*N*.999),0,N-1);i=e.dir>0?Math.min(i,N-n):Math.max(i,n-1);
-  const L=Rm*.075;let [px0,py0]=fold(e.x,e.y);
-  for(let k=0;k<n;k++){const wk=w+k*SD/2,j=i+k*e.dir,last=k===n-1,x=e.x+e.dx*L*(k+1),y=e.y+e.dy*L*(k+1),tp=toPerf(wk);
-    Snd.chime(CHIM[j],wk,.026*(1-.4*j/N)*lvl*(last?1.2:.8),e.pan);
-    if(last){Snd.chime(CHIM[j]*2,wk+.02,.008*lvl,e.pan);Snd.glint(wk+.01,.02*lvl,e.pan);}
-    bloom(last?2:1,x,y,lvl*(last?1:.7),tp);
-    const [fx,fy]=fold(x,y);if(Math.hypot(fx-px0,fy-py0)<Rm*.3)deposits.push({t:tp,x:px0,y:py0,x2:fx,y2:fy,kind:1,lvl,cool:tint});px0=fx;py0=fy;}
+// a flick: a brush swept along the flick's direction; its light is a soft bristly streak
+function brushStroke(e,w,lvl){
+  Snd.brush(w,e.dur,.09*lvl,e.pan,e.dx*.5,e.dir);
+  const L=Rm*.6,nx=-e.dy,ny=e.dx;
+  for(let k=0;k<8;k++){const tp=toPerf(w+e.dur*k/8);
+    for(const off of [-1,0,1]){const ox=nx*off*Rm*.025,oy=ny*off*Rm*.025;
+      const [a,b]=fold(e.x+ox+e.dx*L*k/8,e.y+oy+e.dy*L*k/8),[c,d]=fold(e.x+ox+e.dx*L*(k+1)/8,e.y+oy+e.dy*L*(k+1)/8);
+      if(Math.hypot(c-a,d-b)<Rm*.3)deposits.push({t:tp,x:a,y:b,x2:c,y2:d,kind:1,lvl:lvl*(1-k/10)*.5,cool:tint});}}
 }
 function record(e,w){
   const s=Math.round(stepAt(w));e.step=((s%STEPS)+STEPS)%STEPS;e.next=s+STEPS;e.rep=0;e.layer=layerId;e.u=(e.x-cx)/Rm;e.v=(e.y-cy)/Rm;events.push(e);
@@ -471,10 +482,9 @@ function groove(s,w){
   if(tick)Snd.tek(w,tick,k===4?-.3:k===12?.3:0);
 }
 
-/* ---------- input: the speed of a touch picks the instrument ----------
-   still: a drum if lifted, the chant if held; slow: a hum that follows the finger; quick: chimes on the grid;
-   let go fast: a cascade. Which one a touch is shows only as it goes on, so the drum waits for the finger to lift.
-   Neighbours share something: a hold that drifts turns into a hum (the same voice), a botched flick is still chimes. */
+/* ---------- input: tap = drum, slide = chimes on the grid, hold = chant, flick = brush ----------
+   Which one a touch is shows only as it goes on, so the drum waits for the finger to lift. A touch keeps what it
+   became: a hold that moves still sings, stepping through the chord as it goes in or out; a slide that stops goes quiet. */
 const ptrs=new Map();
 const moved=P=>Math.hypot(P.x-P.x0,P.y-P.y0)>24;          // further than a shaky tap drifts
 const hint=k=>{if(!held)say(tr(k));};                      // the held line stays put
@@ -489,8 +499,7 @@ cv.addEventListener('pointerdown',e=>{
   if(!ptrs.size)layerId++;
   const [fx,fy]=fold(x,y);deposits.push({t:now(),x:fx,y:fy,kind:0,lvl:.3});   // silent light: the touch is felt at once
   Hap.go(6);
-  ptrs.set(e.pointerId,{x0:x,y0:y,x,y,t0:now(),mode:'tap',played:false,lastStep:Math.round(stepAt(audioNow()+.006)),lx:x,ly:y,sx:x,sy:y,
-    v:0,lt:now(),hist:[{x,y,t:now()}],slowT:0});
+  ptrs.set(e.pointerId,{x0:x,y0:y,x,y,t0:now(),mode:'tap',played:false,lastStep:Math.round(stepAt(audioNow()+.006)),lx:x,ly:y,sx:x,sy:y,hist:[{x,y,t:now()}]});
   if(!began.played){began.played=1;setTimeout(()=>hint('say.chime'),1800);}
 });
 cv.addEventListener('pointermove',e=>{
@@ -500,38 +509,33 @@ cv.addEventListener('pointermove',e=>{
 });
 function move(P,x,y,ts){
   P.hist.push({x,y,t:ts});while(P.hist.length>2&&ts-P.hist[0].t>.1)P.hist.shift();
-  const a=P.hist[0];P.v=Math.hypot(x-a.x,y-a.y)/Math.max(.03,ts-a.t);P.lt=ts;
   P.x=x;P.y=y;
-  if((P.mode==='tap'||P.mode==='hold')&&Math.hypot(x-P.x0,y-P.y0)>12){
-    if(P.mode==='hold')endHold(P);
-    if(P.v<SLOW_V)startHum(P);else toSlide(P);
-  }
-  else if(P.mode==='hum'&&P.v>FAST_V){endHum(P,now()-P.ht<.3);toSlide(P);}
-  if(P.mode==='hum')humMove(P);
+  if(P.mode==='tap'&&Math.hypot(x-P.x0,y-P.y0)>12)P.mode='slide';
+  if(P.mode==='hold')holdMove(P);
   if(P.mode==='slide'){const [a,b]=fold(P.lx,P.ly),[c,d]=fold(x,y);
     if(Math.hypot(c-a,d-b)<Rm*.3)liveSegs.push([a,b,c,d]);}
   P.lx=x;P.ly=y;
 }
-function toSlide(P){P.mode='slide';P.slowT=0;P.sx=P.x;P.sy=P.y;}
-function endHold(P){const w=audioNow();const len=clamp(Math.round((w-P.hw)/SD),2,16);
-  P.release(w);const h=P.hold;h.t1=now();
-  const ev=note('h',P.x0,P.y0);ev.len=len;record(ev,P.hw);}
-// a hum starts where the finger is and follows it; it records its path, a point every half step and at each new note
-function startHum(P){const w=audioNow(),r=place(P.x,P.y);
-  P.mode='hum';P.played=true;P.mw=w;P.ht=now();P.hx=P.x;P.hy=P.y;P.mf=pickH(r);P.lastO=0;
-  P.voice=Snd.hum(P.mf,w,humLvl(r),panX(P.x));P.path=[[0,(P.x-cx)/Rm,(P.y-cy)/Rm]];
-  P.hold={x:P.x,y:P.y,t0:now(),t1:1e9,lvl:1,kind:1};holds.push(P.hold);Hap.go(6);}
-function humMove(P){const w=audioNow(),f=pickH(place(P.x,P.y)),o=(w-P.mw)/SD,turn=f!==P.mf;
-  if(turn){P.mf=f;if(P.voice)P.voice.glide(f,w);}
+function startHold(P){const t=now();P.mode='hold';P.played=true;P.hw=audioNow();P.deg=DEG0;P.lastO=0;P.path=null;
+  P.voice=Snd.sing(VOWELS[clamp(Math.floor(place(P.x0,P.y0)*4),0,3)],P.hw,.05);
+  P.hold={x:P.x0,y:P.y0,t0:t,t1:1e9,lvl:1};holds.push(P.hold);Hap.go(8);}
+// a held finger that moves carries its halo along, and the chant steps up the chord going out, down going in
+function holdMove(P){const w=audioNow(),o=(w-P.hw)/SD,x=(P.x-cx)/Rm,y=(P.y-cy)/Rm;
   P.hold.x=P.x;P.hold.y=P.y;
-  if(o<16&&(turn||o-P.lastO>=.5)){P.path.push([o,(P.x-cx)/Rm,(P.y-cy)/Rm]);P.lastO=o;}}
-// drop: too short to keep (a quick drag that started slowly): it fades fast and isn't looped
-function endHum(P,drop){const w=audioNow();if(P.voice)P.voice.end(w,drop?.05:.35);P.hold.t1=now();if(drop){P.hold.lvl=0;return;}
-  const ev=note('m',P.hx,P.hy);ev.len=clamp(Math.round((w-P.mw)/SD),2,16);ev.path=P.path.filter(p=>p[0]<ev.len);record(ev,P.mw);}
+  const k=(place(P.x,P.y)-place(P.x0,P.y0))/DEG_R+DEG0;let d=P.deg;
+  if(Math.abs(k-d)>.65)d=clamp(Math.round(k),0,DEG.length-1);   // a little give at each boundary, so it doesn't flutter
+  if(!P.path){if(!moved(P))return;P.path=[[0,(P.x0-cx)/Rm,(P.y0-cy)/Rm,DEG0]];}
+  const turn=d!==P.deg;
+  if(turn){P.deg=d;if(P.voice)P.voice.pitch(DEG[d],w);Hap.go(4);}
+  if(o<16&&(turn||o-P.lastO>=.5)){P.path.push([o,x,y,d]);P.lastO=o;}}
+function endHold(P){const w=audioNow();const len=clamp(Math.round((w-P.hw)/SD),2,16);
+  if(P.voice)P.voice.end(w);const h=P.hold;h.t1=now();
+  const ev=note('h',P.x0,P.y0);ev.len=len;if(P.path)ev.path=P.path.filter(p=>p[0]<len);record(ev,P.hw);}
+// a brush sounds at once (its returns land on the grid); faster flicks sweep longer
 function flick(P,vx,vy){const sp=Math.hypot(vx,vy),ev=note('f',P.x,P.y);
-  ev.dir=((P.x-cx)*vx+(P.y-cy)*vy)>=0?1:-1;ev.n=clamp(Math.round(4+(sp-FLICK_V)/700),4,7);ev.dx=vx/sp;ev.dy=vy/sp;
-  const w=LT0+Math.ceil(stepAt(audioNow()+.02))*SD;voice(ev,w,1);record(ev,w);Hap.go(10);}
-// lifted: a short stroke let go fast is a cascade; a slide that didn't chime yet chimes once; a tap is a drum
+  ev.dir=((P.x-cx)*vx+(P.y-cy)*vy)>=0?1:-1;ev.dur=clamp(.6+(sp-FLICK_V)/2500,.6,1.1);ev.dx=vx/sp;ev.dy=vy/sp;
+  const w=audioNow()+.006;voice(ev,w,1);record(ev,w);Hap.go(10);}
+// lifted: a short stroke let go fast is a brush; a slide that didn't chime yet chimes once; a tap is a drum
 function lift(P,e){const t=(e.timeStamp-T0)/1000,h=P.hist,a=h[0],b=h[h.length-1];
   if(P.mode==='slide'&&moved(P)&&h.length>=2&&t-P.t0<FLICK_T&&t-b.t<.06){const dt=Math.max(.016,b.t-a.t),vx=(b.x-a.x)/dt,vy=(b.y-a.y)/dt;
     if(Math.hypot(vx,vy)>FLICK_V){flick(P,vx,vy);return;}}
@@ -540,20 +544,13 @@ function lift(P,e){const t=(e.timeStamp-T0)/1000,h=P.hist,a=h[0],b=h[h.length-1]
   else strike('t',P.x0,P.y0,audioNow()+.006);
 }
 function release(e){const P=ptrs.get(e.pointerId);if(!P)return;ptrs.delete(e.pointerId);const up=e.type==='pointerup';
-  if(P.mode==='hold')endHold(P);
-  else if(P.mode==='hum'){const shaky=now()-P.ht<.3&&!moved(P);endHum(P,shaky&&up);if(shaky&&up){P.played=false;P.mode='tap';lift(P,e);}}   // a shaky tap is still a drum
-  else if(up)lift(P,e);}
+  if(P.mode==='hold')endHold(P);else if(up)lift(P,e);}
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
 function inputTick(){
   const t=now();
   for(const P of ptrs.values()){
-    if(P.mode==='tap'&&t-P.t0>.36){P.mode='hold';P.played=true;P.hw=audioNow();
-      P.release=Snd.sing(VOWELS[clamp(Math.floor(place(P.x0,P.y0)*4),0,3)],P.hw,.05);
-      P.hold={x:P.x0,y:P.y0,t0:t,t1:1e9,lvl:1,kind:0};holds.push(P.hold);Hap.go(8);}
+    if(P.mode==='tap'&&t-P.t0>.36)startHold(P);
     if(P.mode==='slide'){
-      // slowing down (or stopping) for a moment turns chimes back into a hum
-      const v=t-P.lt>.1?0:P.v;
-      if(v<SLOW_V-40){if(!P.slowT)P.slowT=t;else if(t-P.slowT>.25){startHum(P);continue;}}else P.slowT=0;
       if(!Snd.ac)continue;
       // one chime per sixteenth while sliding, held back to the next grid step so it lands on the beat
       const s=Math.ceil(stepAt(audioNow()+.02));
@@ -566,7 +563,7 @@ addEventListener('keydown',e=>{if(!began&&(e.key==='Enter'||e.key===' ')&&!(docu
 /* ---------- hold and clear ---------- */
 const holdB=$('#hold');
 function setHeld(on){
-  if(on){for(const P of ptrs.values()){if(P.mode==='hold')endHold(P);if(P.mode==='hum')endHum(P,false);}ptrs.clear();}
+  if(on){for(const P of ptrs.values())if(P.mode==='hold')endHold(P);ptrs.clear();}
   held=on;holdB.setAttribute('aria-pressed',String(on));
   if(on)say(tr('say.held'),{keep:true});else say.release();
 }
@@ -575,7 +572,7 @@ holdB.onclick=()=>setHeld(!held);
    Released, the frozen notes fade out at their drifted time. Freezing again replaces a frozen loop that is still fading */
 const driftB=$('#drift');
 function setDrift(on){
-  if(on){setHeld(false);for(const P of ptrs.values()){if(P.mode==='hold')endHold(P);if(P.mode==='hum')endHum(P,false);}ptrs.clear();
+  if(on){setHeld(false);for(const P of ptrs.values())if(P.mode==='hold')endHold(P);ptrs.clear();
     const w=audioNow();for(const e of frozen)e.dead=1;frozen=events;events=[];
     FT0=w-stepAt(w)*SD2;fNext=nextStep;alignK=0;say(tr('say.drift'));}
   drift=on;driftB.setAttribute('aria-pressed',String(on));
@@ -613,9 +610,7 @@ function drawClock(step,shown){
     if(e.type==='t')drums[e.step]=Math.max(drums[e.step],life);
     else if(e.type==='c')sparks[e.step]=Math.max(sparks[e.step],life);
     else if(e.type==='h')arc(Rc-8,angle(e.step),angle(e.step+e.len-.4),3,`rgba(237,168,92,${.3+.6*life})`);
-    else if(e.type==='m')arc(Rc-15,angle(e.step),angle(e.step+e.len-.4),2,`rgba(255,237,199,${.25+.55*life})`);
-    else{const end=e.step+(e.n-1)/2;arc(Rc+10,angle(e.step),angle(end),2,`rgba(255,237,199,${.25+.5*life})`);   // a cascade: a line out to its last spark
-      const k=Math.round(end)%STEPS;sparks[k]=Math.max(sparks[k],life);}}
+    else{g2.setLineDash([2,4]);arc(Rc+10,angle(e.step),angle(e.step+e.dur/SD),2,`rgba(255,237,199,${.25+.5*life})`);g2.setLineDash([]);}}   // a brush: a dotted line outside, its length
   for(let k=0;k<STEPS;k++){const a=angle(k),f=hit(k),c=Math.cos(a),n=Math.sin(a);
     if(k%4===0){const bar=k%16===0,len=(bar?10:6)+3*f;
       spoke(a,Rc-len,Rc+len,bar?3:2,`rgba(${k===0?'255,237,199':'217,204,176'},${(bar?.85:.6)+.15*f})`);}
@@ -644,8 +639,8 @@ function drawDrift(step){
     if(e.type==='t'){g2.beginPath();g2.arc(x,y,3.5+2*f,0,TAU);g2.fillStyle=f>.4?'#e8e4ff':'rgba(23,12,18,.85)';g2.fill();g2.lineWidth=2;g2.strokeStyle=c(.35+.6*life);g2.stroke();}
     else if(e.type==='c'){const r=2.5+2*f,X=cx+Math.cos(a)*(R+7),Y=cy+Math.sin(a)*(R+7);g2.beginPath();
       g2.moveTo(X,Y-r);g2.lineTo(X+r,Y);g2.lineTo(X,Y+r);g2.lineTo(X-r,Y);g2.closePath();g2.fillStyle=c(.35+.6*life);g2.fill();}
-    else if(e.type==='f')arc(R+7,a,angle(e.step+(e.n-1)/2),2,c(.25+.5*life));
-    else arc(R-6,a,angle(e.step+e.len-.4),e.type==='h'?3:2,c(.25+.55*life));}
+    else if(e.type==='f'){g2.setLineDash([2,4]);arc(R+7,a,angle(e.step+e.dur/SD),2,c(.25+.5*life));g2.setLineDash([]);}
+    else arc(R-6,a,angle(e.step+e.len-.4),3,c(.25+.55*life));}
   const a=angle(step);spoke(a,R-9,R+9,2,c(.95));
   g2.globalAlpha=ga;
 }
@@ -677,11 +672,10 @@ function render(tn,dt){
   for(let i=holds.length-1;i>=0;i--){const h=holds[i];if(tn>h.t1+1.2){holds.splice(i,1);continue;}
     if(tn<h.t0)continue;const a=Math.min(1,(tn-h.t0)/.4)*(tn>h.t1?Math.max(0,1-(tn-h.t1)/1.2):1)*h.lvl;
     let hx=h.x,hy=h.y;
-    if(h.path){const o=(tn-h.t0)/SD,p=h.path;let i=0;while(i+1<p.length&&p[i+1][0]<=o)i++;   // a looped hum travels its path again
+    if(h.path){const o=(tn-h.t0)/SD,p=h.path;let i=0;while(i+1<p.length&&p[i+1][0]<=o)i++;   // a looped moving chant travels its path again
       const q=p[i],n=p[i+1];let u=q[1],v=q[2];if(n){const k=clamp((o-q[0])/(n[0]-q[0]),0,1);u+=(n[1]-u)*k;v+=(n[2]-v)*k;}hx=cx+u*Rm;hy=cy+v*Rm;}
-    const [fx,fy]=fold(hx,hy),c=h.cool?.3:1;if(nh<4){A.hd.set([fx,fy,(h.kind||0)+(h.cool?2:0),a],nh*4);nh++;}
-    if(h.kind){if(a>.05&&h.pf&&Math.hypot(fx-h.pf[0],fy-h.pf[1])<Rm*.3)seg(h.pf[0],h.pf[1],fx,fy,Rm*.03,.32*a*c,.12*a*c,h.cool?.3*a:0);h.pf=[fx,fy];}   // a hum leaves a soft ribbon
-    else if(a>.05&&Math.random()<.6)seg(fx,fy,fx,fy,Rm*.04,.35*a*c,.15*a*c,h.cool?.3*a:0);}
+    const [fx,fy]=fold(hx,hy),c=h.cool?.3:1;if(nh<4){A.hd.set([fx,fy,h.cool?1:0,a],nh*4);nh++;}
+    if(a>.05&&Math.random()<.6)seg(fx,fy,fx,fy,Rm*.04,.35*a*c,.15*a*c,h.cool?.3*a:0);}
   for(let i=0;i<32;i++){const b=blooms[i];if(b)A.bl.set(b,i*4);else A.bl.set([0,0,-99,0],i*4);}
   const heard=Snd.ac&&began?audioNow()-(Snd.ac.outputLatency||0):0;
   const stepF=heard?((stepAt(heard)%STEPS)+STEPS)%STEPS:-9;
