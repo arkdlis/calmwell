@@ -4,18 +4,12 @@ Ideas for new games and for games that exist. Designs here are not built. Each l
 
 ## New games (design docs)
 
-| Working title | Kind | Idea | Doc |
-| --- | --- | --- | --- |
-| Origami | Puzzles | Fold a two-sided sheet by hand, freeform, until its outline matches a target. Generated backwards, so always solvable. | [Origami.md](Origami.md) |
-| Lull | Experience | A minimal tamagotchi about feelings: a small light creature whose moods carry on while you are away. Keep it company and name what it feels. | [Lull.md](Lull.md) |
+None at the moment. Origami and Lull are built as prototypes (see the [index](README.md)).
 
 ## Next step ideas in existing games
 
 | Game | Ideas |
 | --- | --- |
-| Hearth | Embers that cool while away ([Hearth](Hearth.md#next-step-ideas-for-review)). |
-| Shoal | [Lanterns](Shoal.md#next-step-ideas-for-review) as a fourth event: drift on the water, then rise into the sky. |
-| Breath | [Next step ideas](Breath.md#next-step-ideas-for-review): sparse voice guidance, a body scan. |
 | Ripples | [Next step ideas](Ripples.md#next-step-ideas-for-review): gradual phasing. |
 
 ## Considered, not pursued
