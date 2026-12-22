@@ -137,7 +137,7 @@ IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and control
 - **Top bar:** back to the launcher, game title (returns to the game's intro), counters, a few game buttons, settings. Back and settings show on the intro too.
 - **Settings menu** (shared): fullscreen (where the browser allows it; not on iPhone), haptics, sound, effects and ambient volume, language, pixel size (3D games), reset progress. Don't duplicate these in the bar.
 - **Play area** centred and fitted between the bar and a short message line at the bottom. Fit, don't scroll.
-- **Message line** (`Calmwell.line`): full for 4 s, dimmed for 4 s, then gone. Only a goal or turn state stays until it no longer applies (the game passes `keep`).
+- **Message line** (`Calmwell.line`): full for 4 s, dimmed for 4 s, then gone. Only a goal or turn state stays until it no longer applies (the game passes `keep`). A game played with the hands over the lower screen (Lull) moves the line to the top, under the bar.
 - **Popups and menus:** a tap outside closes one, and so does pressing the button that opened it, where the popup leaves it uncovered.
 
 Breath is a practice rather than a game and has its own layout, using only `calmwell.css`.
