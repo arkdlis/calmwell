@@ -9,10 +9,14 @@ Press **Begin** (or Enter / Space), then touch anywhere. Playing is by touch or 
 | Gesture | Instrument | Where you touch |
 | --- | --- | --- |
 | Tap | Steel tongue drum | Centre is low, edge is high (9 notes, G2 to D5) |
-| Slide | Chimes, a stream of them while you keep moving | Centre is low, edge is high (8 notes, G4 to F#6) |
 | Hold still | A chanting voice, for as long as you hold | Changes the vowel, not the pitch: "u" at the centre, then "o", "a", "e" outward |
+| Slow slide | A hum that follows the finger, gliding between notes | Centre is low, edge is high (8 notes, G3 to F#5) |
+| Quick slide | Chimes, a stream of them while you keep moving | Centre is low, edge is high (8 notes, G4 to F#6) |
+| Flick | A cascade: a quick run of four to seven chimes ending in a glint, faster flicks run longer | Starts at the chime where you let go; flicked outward it rises, inward it falls |
 
-Each touch makes one kind of sound. The drum waits for the finger to lift, because until then a touch could still become a slide or a voice; a small silent light answers the finger as it lands. A touch that ends without having chimed or sung is a drum (or a chime, for a very quick flick). Left and right place the sound in stereo. Several fingers can play at once.
+The speed of a touch picks the instrument, and neighbours share something so a gesture that comes out a little wrong still sounds close to what was meant. A hold that starts to drift turns into a hum, the same voice closing its mouth and starting to move. Within one slide, speeding up turns the hum into chimes and slowing down or stopping for a moment turns it back. A flick that isn't quite fast enough is a quick slide, still chimes. The thresholds match Lull's: under 200 px/s is slow, and a flick is a stroke shorter than 0.45 s let go faster than 850 px/s.
+
+The drum waits for the finger to lift, because until then a touch could still become a slide or a voice; a small silent light answers the finger as it lands. A touch that ends without having chimed or sung is a drum (or a single chime, for a quick stroke that didn't reach the grid). A tap that shakes a little is still a drum, not a hum. Left and right place the sound in stereo. Several fingers can play at once.
 
 **Hold** keeps the loop as it is: nothing fades, the groove carries on, and touching plays nothing until Hold is off again, when fading resumes where it stopped. It is available once something is looping. It is for listening to a moment you like.
 
@@ -23,7 +27,8 @@ Each touch makes one kind of sound. The drum waits for the finger to lift, becau
 - The loop is **two bars at 72 BPM**, about 5 seconds, and runs from the moment you begin.
 - Everything you play is recorded into it and **returns 8 times, each time softer**, so a gesture lasts a little over 40 seconds. The piece stays alive only as long as you keep adding to it, unless you Hold it.
 - Your touch sounds at once; its returns snap to the nearest sixteenth. Sliding chimes are snapped even while you play them, at most one per sixteenth, so they always land in time.
-- A held voice returns at the length you sang it, up to half the loop.
+- A held voice returns at the length you sang it, up to half the loop. A hum returns with its melody and its path, also up to half the loop.
+- A cascade starts on the next sixteenth and runs in thirty-seconds.
 - A very dense loop drops its oldest notes (it keeps 120).
 - All pitches come from one bright chord (G major 9, sharp 11), so any combination sounds consonant.
 
@@ -43,12 +48,14 @@ A ring around the mandala shows the two bars as 32 steps, starting at the top, w
 - **Drum:** a circle on the ring.
 - **Chime:** a small diamond just outside.
 - **Voice:** an arc just inside, spanning its length.
+- **Hum:** a thinner, paler arc further inside.
+- **Cascade:** a line just outside, from where it starts to a diamond where it ends.
 
 Marks dim as their notes fade and flash as the playhead crosses them.
 
 ## Guidance
 
-The intro explains the three gestures. In play, a single line at the bottom says a few short things: to touch anywhere, then (after the first touch) that sliding and holding do something else, and "It comes back around" on the first return. While Hold is on, a line that stays says to turn it off to play.
+The intro explains the gestures. In play, a single line at the bottom says a few short things: to touch anywhere, then (after the first touch) that holding and sliding slowly or quickly do something else (the flick is left to the intro), and "It comes back around" on the first return. While Hold is on, a line that stays says to turn it off to play.
 
 Phones give a short buzz on each touch and another when the voice starts. The shared gear menu has haptics, mute, effects and ambient volume, and language (English / Polish).
 
@@ -56,7 +63,7 @@ Phones give a short buzz on each touch and another when the voice starts. The sh
 
 - A full-screen warm fog in night, ember, amber and cream, drawn with the Calmwell ordered dither.
 - The screen is **folded into six rotated copies**, so any gesture becomes a symmetrical figure. The copies are rotated, not mirrored, because mirrored pairs read as eyes.
-- Instruments are told apart by shape: a drum is an expanding ember **ring**, a chime a white-gold **spark**, a voice a breathing **halo**.
+- Instruments are told apart by shape: a drum is an expanding ember **ring**, a chime a white-gold **spark**, a voice a breathing **halo**, a hum a smaller, paler halo that travels and leaves a soft ribbon, and a cascade a **comet** of sparks flying on in the flick's direction and bursting at the end.
 - Light from every note, and the trail of a sliding finger, drifts outward from the centre and cools, like a slow tunnel.
 - The loop clock is the one crisp, undithered element, so it stays readable over bright light.
 - With reduced motion, the fog holds still and trails fade quickly without flowing outward.
@@ -66,8 +73,17 @@ Phones give a short buzz on each touch and another when the voice starts. The sh
 - **Tongue drum:** soft strike, long round bloom.
 - **Chimes:** quiet and bell-like, softer still toward the high edge so they sit behind the drum, with more reverb than it.
 - **Voice:** a low two-part chant (G with the D above) with slow vibrato, gliding between vowels.
+- **Hum:** one closed-mouth voice an octave above the chant, with the same vibrato, sliding between chord notes.
+- **Cascade:** the chimes in a quick run, the last one a little louder with a faint octave and a high glint.
 - A long reverb and a bass lift give the low chant and drums body.
 - A quiet wind sits underneath, with no drone, leaving room for what you play.
 - Beginning rolls a soft chord upward as the mandala fades in.
 
 The wind follows the Ambient volume; everything else, groove included, follows Effects.
+
+## Open questions
+
+- **Hum or still a hold.** A hold that drifts turns into a hum. Alternative, as in Lull: a slowly drifting hold stays a chant and its light follows, and only a slide that starts moving is a hum.
+- **Speed thresholds.** Taken from Lull (200 px/s slow, 850 px/s flick) and not scaled to the screen; a large screen may want faster.
+- **Cascade direction.** Rises when flicked away from the centre and falls toward it. Alternative: the run spans the radii between where the stroke started and where it was let go.
+- **Cascade timing.** Starts on the next sixteenth and runs in thirty-seconds. Alternative: starts at once and runs free, faster, like a harp glissando.
