@@ -4,7 +4,7 @@
 
 **Kind: Experience.** *A small light with big feelings. Play with it, read how it feels, and let it rest.*
 
-A toy with a slow tamagotchi loop: you play, it gets tired, you leave it alone, it recovers, and it has a surprise for you when you come back. The same three gestures do different things depending on how it feels, and finding out what they do is the game.
+A toy with a slow tamagotchi loop: you play, it gets tired, you leave it alone, it recovers, and it has a surprise for you when you come back. The same few gestures do different things depending on how it feels, and finding out what they do is the game.
 
 Over days, three things build up: the **bond** between you, a **water garden** grown with the warmth of kind moments, and the **book**, whose pages open new things as they fill. What brings you back is variety: something different from last time.
 
@@ -27,15 +27,21 @@ The sharp layer is made of soft light: sparkles are four-point stars in a glow, 
 
 ## Gestures
 
-There are no activity buttons. Three gestures work anywhere, at any time. Each leaves its own mark in the world, so you can see what you did before the creature answers.
+There are no activity buttons. The gestures work anywhere, at any time. Each leaves its own mark in the world, so you can see what you did before the creature answers. A tap means something different close to it (within about three of its widths) and away from it.
 
 | Gesture | How | What appears | Energy it costs the creature |
 | --- | --- | --- | --- |
-| **Tap** | Touch and let go quickly. Counts on release | Sparkles and a tickly sound | some |
+| **Tap close to it** | Touch and let go quickly. Counts on release | Sparkles and a tickly sound | some |
+| **Tap away from it** | The same, further off | A short dry note, higher the higher you tap, and a small mark that waits; a run of them is a rhythm | a little, when it sings |
 | **Drag** | Move the finger | A few bubbles, scattered off the path and drifting away (the screen's edges turn them back, so it can reach every one); it darts after them and pops them with a pluck | most |
+| **Flick** | A short stroke let go while still moving fast | An ember: a ball of fire that flies, falls, bounces off the sides and the top, pops bubbles it meets and goes out with a hiss and steam when it touches the water | some, when it fetches |
 | **Hold** | Stay still. Grows while held, as in Mandala | Warm light spreading from the finger | none |
 
-The meaning comes from the creature's answer. The first visit teaches them one at a time, and the book of discoveries hints at the rest. While it sleeps, a drag leaves a pale fading trail instead of bubbles.
+The meaning comes from the creature's answer. The first visit teaches tap, drag and hold one at a time; the rhythm and the flick are left to find, and the book of discoveries hints at them. While it sleeps, a drag leaves a pale fading trail instead of bubbles, and a flick is only a drag.
+
+**A rhythm.** After about a second without a beat (or eight beats), it sings the rhythm back with the same timing and pitches, and each mark lights up as it sings it. It stops to listen while you tap. How it sings depends on how it feels: calm, in a soft low voice (a second song in a row makes it glad); glad, bright, ending with a giggle and a loop; sad, low and slower; cross, grumbled back with puffs. A song is no pestering, so the temper keeps cooling while you play, and each song thaws it a little more: it turns round bit by bit to watch the marks, its frown softens, from the second song it chirps, curious, and more of each song's end is sung in its own voice. It comes round slowly, never at once as with a bell. Startled, it only watches. Tired, it sings slower. Worn out or asleep, it does not sing.
+
+**The ember.** Calm or glad, it races after the ember, catches it and carries it back to where your finger let go; a calm creature is glad after a fetch, a glad one loops. Startled, it shies away from the fire; sad, it only watches it fall; cross, it swats it away. Winded, it sometimes misses and the ember bounces off its nose. One ember at a time: a new flick puts out the last.
 
 ## What drives it
 
@@ -58,11 +64,11 @@ Two layers.
 
 | It feels | Tap | Drag | Hold | Left alone |
 | --- | --- | --- | --- | --- |
-| **Calm** | Startled, a small jump | Chases the bubbles; after a few, **Glad** | Leans in and purrs | Stays; after long, **Sad** |
+| **Calm** | Startled, a small jump (a tap away from it is a beat, see above) | Chases the bubbles; after a few, **Glad** | Leans in and purrs | Stays; after long, **Sad** |
 | **Glad** | Dodges, giggling: a game of catch | Pops the bubbles, loops | Settles to **Calm** | Calms slowly |
 | **Startled** | Worse; again and it is **Cross** | Hides from the bubbles | Creeps closer, turns **Calm** | Calms slowly |
 | **Sad** | **Cross** | Only watches | Comforted, turns **Calm** | Lingers |
-| **Cross** | Stays longer, huffs | Stays longer, swats the bubbles away | Turns its back, then peeks; calms no faster | Peeks over its shoulder, then **Calm** |
+| **Cross** | Stays longer, huffs | Stays longer, swats the bubbles away | Turns its back, then peeks; calms no faster | Peeks over its shoulder, then **Calm**; tired, it may sulk itself into a nap first |
 
 This makes short paths worth finding: a sad creature is held until calm, then given bubbles until glad. A strong feeling also fades by itself over a few minutes. Each creature is a little jumpier or sulkier than another.
 
@@ -77,19 +83,19 @@ Tiredness must read as the creature's own act, not as the game stopping. It come
 | Body | What you see and hear | Answer to a touch |
 | --- | --- | --- |
 | **Lively** | Bright, quick; drooping bit by bit as energy runs low | Full, getting slower |
-| **Winded** | Puffs, yawns, misses a catch | Slow and short |
-| **Drowsy** (about 12 seconds) | Spent, even mid-play: it glides to a stop and hangs there, wings slowing, lids heavy; a big yawn; it drifts down to its nap spot as its eyes close and settles on the water with a sigh | None to play: sparkles fade, bubbles drift past, a mumble |
-| **Worn out** | Asleep on the water, dim, breathing slowly | See below |
+| **Winded** | Puffs, yawns, misses a catch. It wants a nap: a warm hand held still near it for a few seconds lulls it into one, or it takes one by itself after about 20 seconds left alone (cross too: it sulks itself to sleep, and wakes calm) | Slow and short |
+| **Drowsy** (about 12 seconds) | Spent, even mid-play, or settling into a nap: it glides to a stop and hangs there, wings slowing, lids heavy; a big yawn; it drifts down to its nap spot as its eyes close and settles on the water with a sigh | None to play: sparkles fade, bubbles drift past, a mumble |
+| **Worn out** or **napping** | Asleep on the water, dim, breathing slowly. A slow drag rocks it, with a soft hum and a pale trail | See below |
 | **Recovering** | Glow returns bit by bit, a stretch and a shake | A happy chirp: it comes to you |
 
 ### Waking it before it has rested
 
-A worn-out creature has a ladder of its own, one step for each push (a tap, or a drag every few seconds). Pushes just after it drops off do not count, and each step has time to show.
+A worn-out or napping creature has a ladder of its own, one step for each push (a tap close to it, or a fast drag close to it). A tap away from it only makes it open one eye, and a slow drag rocks it. Pushes just after it drops off do not count, and each step has time to show.
 
 | Step | What you see | Left alone | Hold | Pushed again |
 | --- | --- | --- | --- | --- |
 | **Asleep** | Eyes shut | Rests | It curls to the warmth | Stirs |
-| **Stirring** | A twitch and a mumble, eyes still shut | Settles | It curls to the warmth | Grumpy |
+| **Stirring** | A twitch and a mumble, eyes still shut | Settles; rocked for a few seconds, it settles at once | It curls to the warmth | Grumpy |
 | **Grumpy** | Lifts off the water, half-open frowning eyes, ember tint | Dozes off again | Settles it at once: it dozes off | Irritated |
 | **Irritated** | Half turned away, huffs small puffs | Back to grumpy | Eases one step, once per hold | Cross |
 | **Cross** | Puffed, back turned | The temper passes, grumpy, then asleep | Peeks over its shoulder, no shortcut | Huffs; pestered more, it moves off across the water |
@@ -98,17 +104,17 @@ It does not rest while it is grumpy or worse. The hold helps, but cannot undo a 
 
 **Patience** is the same ladder at night: pushes wake a sleeping creature and add up to **Cross**, and being left alone walks back down.
 
-Rest brings energy back: about 30 minutes awake, 10 asleep (worn out, at night, or while you are away). Two or three minutes of play wear it out, and play with a glad creature tires it faster: it gives everything. Worn out, it naps about 7 minutes (5 on a lily pad) and wakes well rested, with most of its energy back.
+Energy comes back only while it sleeps: worn out, napping, at night or while you are away, full in about 10 minutes. Awake, it never rests, so a rest is always something you can see. Two or three minutes of play wear it out, and play with a glad creature tires it faster: it gives everything. A temper is tiring too: being cross costs about as much as being glad, and each huff and swat a little more. Worn out, it sleeps about 7 minutes (5 on a lily pad); a nap from winded is about 3 minutes (2 on a pad). Either way it gets up at 80%, well rested. A nap is not a flop: it does not count as All tuckered out.
 
 ## Night
 
 From 22:00 to 07:00 local time it is asleep. The gestures are the same and turn quiet:
 
 - **Hold:** company. It curls up to the warmth.
-- **Slow drag:** rocking, with a soft hum, and a pale trail.
-- **Single tap:** lights a faint star, which it watches half-asleep.
+- **Drag:** rocking, with a soft hum, and a pale trail. A flick is only a drag.
+- **Tap away from it:** in the sky it lights a faint star, which it watches half-asleep; on the water, a ripple. As many as you like: these never wake it.
 
-Fast drags and tapping wake it, and waking costs patience.
+Only a touch close to it wakes it: a tap, or a fast drag. The first only stirs it (a twitch, a mumble, one eye opening for a moment, and a line that another touch will wake it); a second within a few seconds wakes it, and waking costs patience. Woken, it is awake as by day until it is left alone for a minute, or a warm hand held still near it for a few seconds lulls it back to sleep. Rocking is only for a sleeper: a slow drag after the first stir settles it back down (**Shh**).
 
 ## Discoveries
 
@@ -126,7 +132,7 @@ The book has pages. Only the open pages can be filled, and the next page opens w
 | Page | Opens with it | Entries |
 | --- | --- | --- |
 | **1. Hello** | The start | Good morning, Bubble chaser, Tickles, Brave again, Too much!, Making up, All tuckered out, For me? |
-| **2. Getting closer** | It can feel lonely, it starts to wish for things, and the first seed: the garden begins | Warm hands, From blue to bright, A wish come true, Three wishes, Something green, First bloom, Lily nap, Hide and seek, Three mornings, It likes you |
+| **2. Getting closer** | It can feel lonely, it starts to wish for things, and the first seed: the garden begins | Warm hands, From blue to bright, A wish come true, Three wishes, Something green, First bloom, Lily nap, Hide and seek, Three mornings, It likes you, Fetch!, Echo |
 | **3. Night garden** | A line asking you to come after dark, fireflies at night, and new seeds: water bells and the moonbloom | Shh, Star counter, Bell ringer, A tune on the bells, Moonbloom, Firefly catcher, Under the moonbloom, A full garden, A week of mornings, It loves you |
 
 Entries in short (names to be refined):
@@ -149,10 +155,12 @@ Entries in short (names to be refined):
 | First bloom | A plant flowers |
 | Lily nap | It naps on a lily pad |
 | Hide and seek | Startled, it hides in the reeds |
-| Shh | You rock it back to sleep |
+| Shh | You rock a stirring creature back to sleep |
 | Star counter | You light five stars in a night |
 | Three mornings | You visit on three different days |
 | It likes you | The bond reaches its third step |
+| Fetch! | It brings back an ember you threw |
+| Echo | It sings back a rhythm of three beats or more |
 | Bell ringer | You ring a water bell |
 | A tune on the bells | It hums along to the bells |
 | Moonbloom | A moonbloom opens at night |
@@ -169,7 +177,7 @@ How attached it is to you. It has no number on screen: the book's first line say
 - **Grows from:** a granted wish (most), kind moments (comforting it, making up, rocking it to sleep, a gift opened together) and coming back on a new day. Comforting counts only when the fright was not your own tap, and each kind of moment counts once a visit, so upsetting it to make up again earns nothing. It grows at most a little each day, so it takes over a week to reach the top. It never falls.
 - **Changes how it acts:**
   1. **Curious:** it greets you when you arrive, coming close with a chirp.
-  2. **Likes you:** a far tap only makes it look; only a near one startles it.
+  2. **Likes you:** when it sings your rhythm back, it adds a note of its own at the end.
   3. **Trusts you:** one more step of patience, and strong feelings fade faster.
   4. **Loves you:** asleep, it drifts to your warm hand wherever you hold, and gifts come a third sooner.
 
@@ -183,7 +191,7 @@ From page 2, now and then while it is awake and well, it wishes for something: a
 | Sparkle | A game of catch | Three dodges in a row |
 | Warm hand | Your warm hand | It leans in for a few seconds |
 | Sprout | A plant to grow | You give a plant warmth |
-| Moon | A rest, when winded | You leave it alone, or hold still near it, for a while |
+| Moon | A nap, when winded | It takes its nap (you hold still near it, or leave it alone) |
 | Bell | A bell to hear (from page 3) | You ring a water bell |
 
 A granted wish makes it glad, gives warmth and bond, and the next gift comes sooner (after one hour instead of three). An ungranted wish fades with a small sigh, and nothing is lost.
@@ -234,7 +242,7 @@ Each later system is explained when it first appears, with one line: the book (w
 One line at the bottom (the shared message line), with plain words for what the body says. Lines said close together wait their turn, each shown a few seconds, and one kept waiting too long is dropped:
 
 - **On arrival:** what is new: something floating on the water, night (asleep, with the three quiet gestures), or that it is worn out. "Awake and ready to play" only in the first days. Night falling and morning are told as they happen.
-- **Changes you might miss:** getting tired (leave it be or hold still near it: either way it rests), getting sleepy, asleep (let it be and come back in a few minutes), each step of being woken, dozing off again, rested again, sad from being left alone (counted only while it is awake), glad (tap it for a game of catch; the first few times only).
+- **Changes you might miss:** getting tired (hold still near it or leave it be: it will take a nap), taking a nap, getting sleepy, asleep (let it be and come back in a few minutes), each step of being woken, dozing off again, rested again, sad from being left alone (counted only while it is awake), glad (tap it for a game of catch; the first few times only).
 - **When it seems stuck:** a cross, startled or sad creature that you keep touching, or that stays so for a while as you play, gets a hint of what helps: leave it alone, or hold still near it. Pushing a sleeping creature says to let it sleep.
 
 Each hint shows at most once in a while, and none during the first visit's lessons.
@@ -273,8 +281,11 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 ## Open questions
 
 - **Hold on a cross creature.** It peeks at the warm light but stays cross as long. Alternative: a patient hold wins it over, which is kinder but makes holding the answer to everything.
-- **Waking it at night.** It only climbs the same patience ladder; it could also wake visibly grumpy, as a worn-out one does.
+- **Waking it at night.** Only a touch close to it counts, and the first only stirs it; woken, it plays as by day. Alternative: it wakes visibly grumpy, as a worn-out one does, and gestures keep their night form.
 - **Sleeping it off.** A worn-out creature rests at the asleep rate and gets up rested after about 7 minutes. Alternative: the awake rate (it was 13 minutes, getting up at half energy and soon tired again).
+- **No rest while awake.** Energy comes back only in sleep, so a tired creature has to nap. Alternative: a slow rest while awake too (it was about 30 minutes), which is less clear to see.
+- **When it naps by itself.** After about 20 seconds left alone while winded. Alternative: only with your warm hand, or only when worn out, so a nap is always your choice.
+- **Shh.** Rocking a stir back to sleep (after one touch close to it at night, or a worn-out creature's first stir). Alternative: any few seconds of rocking a sleeper counts.
 - **The night's entries.** Shh and Star counter are on page 3, so the first two pages can be filled by day. Alternative: keep them on page 2 and say that some things only happen at night.
 - **Room for the night garden.** Two spots are kept for the bell and moonbloom. Alternative: page 3 opens two new spots on the water.
 - **Kind moments once a visit.** So that frightening it and comforting it is no way to farm warmth. Alternative: only moments it did not owe to you, with no cap.
@@ -283,17 +294,20 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 - **A small return moment.** Should something be there besides the gift, such as a leaf on the water to play with? Not in the plan yet.
 - **Rest times.** To be playtested.
 - **A drag that is slow or fast.** Night depends on telling them apart. If that is unclear, any drag rocks it and only tapping wakes it.
-- **A tap on a calm creature.** Any tap startles it now, a far one only a little. Alternative: a far tap only makes it look, so only a near one startles.
+- **Close or away.** A tap within about three of its widths is a tickle, further off a beat. On a phone that is about 100 px; it may need to scale with the screen, or be a little wider for a glad creature that swoops around.
+- **Teaching the rhythm and the flick.** Left to find, with the book's locked names (Fetch!, Echo) as the hints. Alternative: one line the first time on a later visit, or the creature shows it (it taps out a rhythm, or nudges an ember).
+- **Fetch and Echo on page 2.** They hold up page 3 until found. Alternative: page 1, or a page of their own.
+- **Rhythms at night.** Taps away from it light stars and it does not sing. It could hum the rhythm of your stars in its sleep.
+- **A rhythm as comfort.** Songs slowly thaw a temper (each echoed song cools it by a fifth) but do nothing for sadness, so holding stays the comfort there. Alternative: a song cheers a sad creature a little too.
 - **First visit with or without words.** The lessons are taught with lines of text. Alternative, closer to the first idea: no words, and the creature shows what to do (glancing at an empty spot until you touch it).
 - **A full garden.** Seeds stop coming. Alternative: a seed waits, and you choose a plant to swap out (it is pressed into the book, so nothing is lost).
 - **When a page opens the next.** Now when it is full. Alternative: all but one, so a stubborn entry never blocks.
 - **Locked feelings.** Sad opens with page 2, so the first days are simpler. More could be locked (glad's game of catch, the night's stars).
 - **Bond pace.** How much a day can add, and whether coming back on a new day should count.
 - **How much play with a glad creature costs.** Now 1.5 times as much, and being glad tires it a little by itself.
-- **Numbers to playtest:** play costs (dragging empties it in about 5 minutes calm, 2 glad); it gets up at 80% energy; the first wish 15 to 30 seconds after arriving, then one every 70 to 130 seconds; sad after 4 minutes alone; a patience step back every 20 seconds alone (9 when worn out); 12 seconds drowsy (landing at 10); full patience after an hour away; a fast drag over about 900 px/s; two taps within 1.2 s wake it at night; a slow drag of about 4.5 s rocks a woken creature back to sleep.
+- **Numbers to playtest:** play costs (dragging empties it in about 5 minutes calm, 2 glad); it gets up at 80% energy; the first wish 15 to 30 seconds after arriving, then one every 70 to 130 seconds; sad after 4 minutes alone; a patience step back every 20 seconds alone (9 when worn out); 12 seconds drowsy (landing at 10); full patience after an hour away; a fast drag (one close to it pushes it) over about 900 px/s; two touches close to it within 8 s wake it at night (at least 1.2 s apart); a flick is a stroke under 0.45 s let go faster than about 850 px/s; a rhythm ends after 1.1 s without a beat; a nap after 4 s of a warm hand or about 20 s alone when winded; 3 s of rocking settles a stir; 4 s of a warm hand puts a creature woken at night back to sleep.
 
 ## Next step ideas (for review)
 
 - **Creatures to switch between:** a few bodies and temperaments.
 - **More pages:** what a full page 3 opens.
-- **More gestures or toys:** flick a spark to fetch, tap a rhythm for it to hum back.
