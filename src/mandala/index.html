@@ -320,16 +320,16 @@ const Snd={muted:false,ac:null,baked:new Map(),
   /* a jazz brush: a pitchless sweep of filtered noise with a bristly flutter, brightening if flicked outward and darkening
      inward, panned along the stroke, and landing with a soft tap */
   brush(when,dur,lvl,pan,dpan,dir){if(!this.ac)return;const ac=this.ac,src=ac.createBufferSource();src.buffer=this.nb;src.loop=true;
-    const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=700;
-    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=.9;const [f0,f1]=dir>0?[1500,5200]:[5200,1500];
+    const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=.6;const [f0,f1]=dir>0?[1000,3200]:[3200,1000];
     bp.frequency.setValueAtTime(f0,when);bp.frequency.exponentialRampToValueAtTime(f1,when+dur);
-    const g=ac.createGain();g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+dur*.35);g.gain.setTargetAtTime(0,when+dur*.6,dur*.15);
-    const fl=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();fl.gain.value=.75;lfo.frequency.value=17+Math.random()*7;lg.gain.value=.25;lfo.connect(lg).connect(fl.gain);
+    const g=ac.createGain();g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+dur*.45);g.gain.setTargetAtTime(0,when+dur*.6,dur*.2);
+    const fl=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();fl.gain.value=.75;lfo.frequency.value=17+Math.random()*7;lg.gain.value=.15;lfo.connect(lg).connect(fl.gain);
     const p=ac.createStereoPanner(),snd=ac.createGain();snd.gain.value=.8;
     p.pan.setValueAtTime(clamp(pan,-1,1),when);p.pan.linearRampToValueAtTime(clamp(pan+dpan,-1,1),when+dur);
     src.connect(hp).connect(bp).connect(g).connect(fl).connect(p);p.connect(this.dry);p.connect(snd).connect(this.send);
     src.start(when,Math.random()*1.5);src.stop(when+dur*1.8);lfo.start(when);lfo.stop(when+dur*1.8);
-    this.noise(when+dur*.8,lvl*.5,2600,1.2,.05,this.out(pan+dpan,.6));},
+    this.noise(when+dur*.8,lvl*.3,1800,1,.05,this.out(pan+dpan,.6));},
   noise(when,lvl,freq,Q,dur,dest,type='bandpass',att=.002){const ac=this.ac,src=ac.createBufferSource();src.buffer=this.nb;
     const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=Q;const g=ac.createGain();
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(lvl,when+att);g.gain.exponentialRampToValueAtTime(.0001,when+att+dur);
@@ -424,7 +424,7 @@ function voice(e,w,lvl){
 }
 // a flick: a brush swept along the flick's direction; its light is a soft bristly streak
 function brushStroke(e,w,lvl){
-  Snd.brush(w,e.dur,.09*lvl,e.pan,e.dx*.5,e.dir);
+  Snd.brush(w,e.dur,.045*lvl,e.pan,e.dx*.5,e.dir);
   const L=Rm*.6,nx=-e.dy,ny=e.dx;
   for(let k=0;k<8;k++){const tp=toPerf(w+e.dur*k/8);
     for(const off of [-1,0,1]){const ox=nx*off*Rm*.025,oy=ny*off*Rm*.025;
