@@ -28,7 +28,7 @@ The drum waits for the finger to lift, because until then a touch could still be
 - The loop is **two bars at 72 BPM**, about 5 seconds, and runs from the moment you begin.
 - Everything you play is recorded into it and **returns 8 times, each time softer**, so a gesture lasts a little over 40 seconds. The piece stays alive only as long as you keep adding to it, unless you Hold it.
 - Your touch sounds at once; its returns snap to the nearest sixteenth. A note counts from when the finger landed (a tap sounds on lift, a hold after a moment, but neither is recorded late), less the delay before the device's sound is heard, since we play along with what we hear. Sliding chimes are snapped even while you play them, at most one per sixteenth, so they always land in time.
-- A held voice returns at the length you sang it, up to half the loop, with its steps and its path if it moved.
+- A held voice returns at the length you sang it, up to the whole loop (about 6.7 s; a longer one would overlap its own return), with its steps and its path if it moved.
 - A very dense loop drops its oldest notes (it keeps 120).
 - The base, drum and chant, is G major pentatonic (G A B D E): no semitones or tritone, so any combination is consonant. The chimes above are freer, from G major 9 sharp 11 (G A B C♯ D F♯): high, quiet and short, their rubs read as sparkle rather than mud.
 

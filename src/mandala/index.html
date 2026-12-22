@@ -535,8 +535,8 @@ function holdMove(P){const w=audioNow(),o=(w-P.a0)/SD,x=(P.x-cx)/Rm,y=(P.y-cy)/R
   if(!P.path){if(!moved(P))return;P.path=[[0,(P.x0-cx)/Rm,(P.y0-cy)/Rm,DEG0]];}
   const turn=d!==P.deg;
   if(turn){P.deg=d;if(P.voice)P.voice.pitch(DEG[d],w);Hap.go(4);}
-  if(o<16&&(turn||o-P.lastO>=.5)){P.path.push([o,x,y,d]);P.lastO=o;}}
-function endHold(P){const w=audioNow();const len=clamp(Math.round((w-P.a0)/SD),2,16);
+  if(o<STEPS&&(turn||o-P.lastO>=.5)){P.path.push([o,x,y,d]);P.lastO=o;}}
+function endHold(P){const w=audioNow();const len=clamp(Math.round((w-P.a0)/SD),2,STEPS);   // up to the whole loop: a longer one would overlap its own return
   if(P.voice)P.voice.end(w);const h=P.hold;h.t1=now();
   const ev=note('h',P.x0,P.y0);ev.len=len;if(P.path)ev.path=P.path.filter(p=>p[0]<len);record(ev,P.a0);}
 // a brush sounds at once (its returns land on the grid); faster flicks sweep longer
