@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Arc · Calmwell</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<script src="../loom/theory.js"></script>
+<script src="../loom/sound.js"></script>
+<style>
+/* IDEA: compose a song by walking it. Places on a map are chords around home; a tap picks the next step, the music never stops.
+   PICTURE: dithered fog with the places as dithered glows (WebGL at the grid); paths, rims, labels, the walker and the song's
+   elevation profile drawn sharp on a 2D canvas over it. SOUND: Loom's instruments and pattern generators (../loom), Arc's own
+   harmony and arrangement. LAYOUT: HUD top, the map in the middle, crossing choices and the profile at the bottom, voice line under. */
+#ov{z-index:0}
+#walks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:2.6vh;max-width:680px}
+#walks button{font-size:11px;letter-spacing:.18em;padding:0 12px 0 calc(12px + .18em)}
+#walks button.done{border-color:var(--rule);color:var(--glow)}
+#cross{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 128px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;
+  padding:0 12px;z-index:1;transition:opacity .6s}
+#cross.off{opacity:0;pointer-events:none}
+#cross .lab{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--rule);margin:0 2px 0 8px}
+#cross button{background:var(--panel);font-size:11px;letter-spacing:.18em;padding:0 11px 0 calc(11px + .18em)}
+#cross button[aria-pressed=true]{background:var(--ink)}
+#end .acts{margin-top:6px}
+#names[aria-pressed=true]{background:var(--ink)}
+@media (max-width:480px){#cross{gap:6px}#cross .lab{display:none}#cross button{padding:0 8px 0 calc(8px + .12em);letter-spacing:.12em}}
+</style>
+</head>
+<body data-game="arc">
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
+<div id="probe"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Arc</b></a>
+  <span class="count" id="count"></span>
+  <button id="names" data-t="names" data-t-title="namesTitle" aria-pressed="false"></button>
+  <button id="cog" class="gear"></button>
+</header>
+<div id="cross" class="off"></div>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+  <div id="walks"></div>
+  <p class="hint" data-t="headphones"></p>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<section class="panel" id="end" hidden>
+  <h2 data-t="end.title"></h2>
+  <p id="endTxt"></p>
+  <div class="acts"><button id="again" data-t="again"></button><button id="next" class="primary" data-t="next"></button><button id="toWalks" data-t="walks"></button></div>
+</section>
+<p id="nogl" data-t="nogl"></p>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const tr=Calmwell.i18n({en:{
+  'game.arc.name':'Arc','game.arc.kind':'Music',
+  'game.arc.desc':'Compose a song by walking it. Every place is a chord: choose where to go, and hear where it leads.',
+  'how.1':'<b>Tap a lit place</b> to walk there on the next bar. Each place is a chord; home is where the song rests. Not choosing stays, and the chord holds.',
+  'how.2':'Every fourth step is a <b>waymark</b>: a phrase that ends at home rests, one that ends away stays open.',
+  'how.3':'Longer walks come in <b>stretches</b>. Near the end of each, choose new ground (higher, level or lower) or go back to one you know.',
+  names:'Names',namesTitle:'Show chord names',
+  'walk.w1':'First steps','walk.w2':'Shade and stream','walk.w3':'New ground','walk.w4':'Far ground','walk.free':'Free walk',
+  'pl.home':'Home','pl.meadow':'Meadow','pl.shade':'Shade','pl.stream':'Stream','pl.ridge':'Ridge','pl.farwood':'Far wood','pl.oldroad':'Old road','pl.hollow':'Hollow',
+  'say.w1':"You're home. Tap a lit place to walk there.",
+  'say.ridge':'The ridge leans toward home. Step down and listen.',
+  'say.stay':'Tap a lit place. Staying holds the chord.',
+  'say.w2':'Two new places: the shade and the stream.',
+  'say.way':'A waymark: every fourth step ends a phrase. At home it rests; away, it stays open.',
+  'say.last':'Last phrase. Ending at home sounds finished.',
+  'say.w3':'This walk has three stretches. Near the end of each, choose what comes next.',
+  'say.w4':'Far ground opens: the far wood, the old road and the hollow.',
+  'say.free':'Walk as long as you like. Choose End at a crossing.',
+  'say.cross':'This stretch is ending. Choose what comes next.',
+  'say.return':'Your earlier way glows. Follow it, or step off.',
+  'say.lastStretch':'Last stretch.',
+  'say.nopath':'No path from here.',
+  'say.replay':'Your walk, again.',
+  'cross.title':'Next','cross.new':'New ground','cross.up':'Higher','cross.level':'Level','cross.down':'Lower','cross.back':'Back to {l}','cross.end':'End',
+  'end.title':'Walk finished.','end.home':'It ended at home, so it sounds finished.','end.away':'It ended away from home, so it hangs open.','end.form':'Stretches: {f}',
+  again:'Hear it again',next:'Next walk',walks:'Walks'
+},pl:{
+  'game.arc.name':'Łuk','game.arc.kind':'Muzyka',
+  'game.arc.desc':'Skomponuj utwór, idąc przez niego. Każde miejsce to akord: wybierz, dokąd iść, i posłuchaj, dokąd to prowadzi.',
+  'how.1':'<b>Stuknij jasne miejsce</b>, by pójść tam w następnym takcie. Każde miejsce to akord; w domu utwór odpoczywa. Bez wyboru stoisz, a akord trwa.',
+  'how.2':'Co czwarty krok to <b>drogowskaz</b>: fraza zakończona w domu odpoczywa, zakończona z dala od niego zostaje otwarta.',
+  'how.3':'Dłuższe spacery dzielą się na <b>odcinki</b>. Pod koniec każdego wybierz nowy teren (wyżej, równo albo niżej) lub powrót do znanego.',
+  names:'Nazwy',namesTitle:'Pokaż nazwy akordów',
+  'walk.w1':'Pierwsze kroki','walk.w2':'Cień i strumień','walk.w3':'Nowy teren','walk.w4':'Daleki teren','walk.free':'Wolny spacer',
+  'pl.home':'Dom','pl.meadow':'Łąka','pl.shade':'Cień','pl.stream':'Strumień','pl.ridge':'Grań','pl.farwood':'Daleki las','pl.oldroad':'Stara droga','pl.hollow':'Dolinka',
+  'say.w1':'Jesteś w domu. Stuknij jasne miejsce, by tam pójść.',
+  'say.ridge':'Grań ciąży ku domowi. Zejdź i posłuchaj.',
+  'say.stay':'Stuknij jasne miejsce. Gdy stoisz, akord trwa.',
+  'say.w2':'Dwa nowe miejsca: cień i strumień.',
+  'say.way':'Drogowskaz: co czwarty krok kończy frazę. W domu fraza odpoczywa, z dala od niego zostaje otwarta.',
+  'say.last':'Ostatnia fraza. Koniec w domu brzmi jak zakończenie.',
+  'say.w3':'Ten spacer ma trzy odcinki. Pod koniec każdego wybierz, co dalej.',
+  'say.w4':'Otwiera się daleki teren: daleki las, stara droga i dolinka.',
+  'say.free':'Idź, jak długo chcesz. Na rozstaju wybierz Koniec.',
+  'say.cross':'Ten odcinek się kończy. Wybierz, co dalej.',
+  'say.return':'Twoja wcześniejsza droga świeci. Idź nią albo z niej zejdź.',
+  'say.lastStretch':'Ostatni odcinek.',
+  'say.nopath':'Stąd nie ma tam drogi.',
+  'say.replay':'Twój spacer jeszcze raz.',
+  'cross.title':'Dalej','cross.new':'Nowy teren','cross.up':'Wyżej','cross.level':'Równo','cross.down':'Niżej','cross.back':'Powrót do {l}','cross.end':'Koniec',
+  'end.title':'Spacer zakończony.','end.home':'Skończył się w domu, więc brzmi jak zakończenie.','end.away':'Skończył się z dala od domu, więc zostaje otwarty.','end.form':'Odcinki: {f}',
+  again:'Posłuchaj jeszcze raz',next:'Następny spacer',walks:'Spacery'
+}});
+const cv=$('#gl'),ov=$('#ov'),g2=ov.getContext('2d'),probe=$('#probe'),hud=$('#hud'),intro=$('#intro'),crossEl=$('#cross'),endEl=$('#end');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false,premultipliedAlpha:false});
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,TAU=Math.PI*2;
+const T0p=performance.now(),now=()=>(performance.now()-T0p)/1000;
+const S=Loom.sound,TH=Loom.theory;
+const say=Calmwell.line($('#line'));
+const save=Calmwell.load('arc',{done:[]});
+Calmwell.menu($('#cog'),{app:'arc'});
+Calmwell.homeTitle($('#brand'));
+Calmwell.panel($('#howB'),$('#how'));
+
+/* ---------- the land: places are chords of G major (pitch classes in semitones above G), paths are the moves that exist ---------- */
+const MAJ=[0,2,4,5,7,9,11],MIX=[0,2,4,5,7,9,10],MIN=[0,2,3,5,7,8,10];
+const PL={
+  home:{x:0,y:.78,c:[0,4,7,2],sc:MAJ,ten:0,lab:'I · Gadd9'},
+  meadow:{x:-.52,y:.3,c:[5,9,0,4],sc:MAJ,ten:.3,lab:'IV · Cmaj7'},
+  shade:{x:.5,y:.4,c:[9,0,4,7],sc:MAJ,ten:.25,lab:'vi · Em7'},
+  stream:{x:-.42,y:-.3,c:[2,5,9,0],sc:MAJ,ten:.5,lab:'ii · Am7'},
+  ridge:{x:.1,y:-.62,c:[7,0,2],c2:[7,11,2,5],sc:MAJ,ten:1,lab:'V · Dsus4 → D7'},       // a lean that tightens through the bar
+  farwood:{x:.86,y:-.28,c:[4,7,11,2],sc:MAJ,ten:.6,lab:'iii · Bm7'},
+  oldroad:{x:-.94,y:.74,c:[10,2,5,0],sc:MIX,ten:.4,lab:'♭VII · Fadd9'},
+  hollow:{x:-.3,y:.62,c:[5,8,0,7],sc:MIN,ten:.7,lab:'iv · Cm(add9)'}
+};
+const IDS=Object.keys(PL);
+const PATHS={home:['meadow','shade','ridge','oldroad'],meadow:['home','shade','stream','ridge','hollow','oldroad'],shade:['meadow','stream','ridge','farwood'],
+  stream:['ridge','meadow'],ridge:['home','shade','meadow'],farwood:['shade','meadow'],oldroad:['meadow','home'],hollow:['home']};
+const FIVE=['home','meadow','ridge','shade','stream'];
+/* walks: open places, bars a stretch, stretches (Infinity: until End), first height, crossings */
+const WALKS=[
+  {id:'w1',open:['home','meadow','ridge'],len:16,n:1,h0:1},
+  {id:'w2',open:FIVE,len:16,n:1,h0:1},
+  {id:'w3',open:FIVE,len:8,n:3,h0:1,cross:1},
+  {id:'w4',open:IDS,len:8,n:4,h0:1,cross:1},
+  {id:'free',open:IDS,len:8,n:Infinity,h0:0,cross:1}
+];
+const SCOL=['#eda85c','#c97b6b','#9a9350','#a8627f','#e8dcc0','#cc4f21'];
+
+/* ---------- music helpers ---------- */
+const BPM=76,BAR=60/BPM*4,SX=BAR/16;
+const pcOf=m=>((m-7)%12+12)%12;
+/* close voicing nearest the previous chord, pulled to the middle (Loom's voicing, on given tones) */
+function voice(t,prev){let best=null,bc=1e9;
+  for(let b=55;b<=72;b++){if(!t.includes(pcOf(b)))continue;
+    const v=t.map(p=>b+((p-pcOf(b))%12+12)%12).sort((x,y)=>x-y);if(v[v.length-1]>74)continue;
+    const mean=v.reduce((a,x)=>a+x,0)/v.length;let c=.35*Math.abs(mean-63);
+    if(prev&&prev.length)c+=v.reduce((a,x)=>a+Math.min(...prev.map(p=>Math.abs(p-x))),0)+prev.reduce((a,p)=>a+Math.min(...v.map(x=>Math.abs(p-x))),0);
+    if(c<bc){bc=c;best=v;}}
+  return best;}
+const lad=t=>{const r=t[0],iv=[...new Set(t.map(p=>{const i=(p-r+12)%12;return i&&i<3?i+12:i;}))],o=[];
+  for(let k=0;k<3;k++)iv.forEach(i=>o.push(i+12*k));return o.sort((a,b)=>a-b).slice(0,8);};
+const arpM=(t,n)=>{let m=67+t[0]+lad(t)[clamp(n|0,0,7)];while(m>91)m-=12;return m;};
+const rootM=t=>36+(t[0]+7)%12;                                   // bass roots in C2..B2
+const near=(m,pcs)=>{for(const k of[0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6])if(pcs.includes(pcOf(m+k)))return m+k;return m;};
+const stepIn=(m,sc,d)=>{let x=m;const dir=Math.sign(d);for(let k=0;k<Math.abs(d);k++){do x+=dir;while(!sc.includes(pcOf(x)));}return x;};
+const RH=[[0,4,6,10],[0,6,8,12],[2,4,8,12],[0,2,4,8,11],[0,8,10,12],[0,3,6,12],[0,4,8,10,12]];
+function newTpl(h,len){const seed=1+(Math.random()*99999|0),r=TH.rng(seed);
+  return{seed,h,len,way:[],letter:'ABCDEFGHIJKLMNOP'[tpls.length]||'·',col:SCOL[tpls.length%SCOL.length],
+    rh:RH[r()*RH.length|0],D:[...Array(8)].map(()=>[-2,-1,-1,1,1,2,-1,1][r()*8|0]),start:[67,71,74,72][r()*4|0],lift:2+(r()*2|0),pat:{}};}
+function pats(tp,h){return tp.pat[h]||(tp.pat[h]={
+  dr:TH.grow('drums',tp.seed,{metre:4,density:[0,.32,.72][h]}),
+  arp:TH.grow('arp',tp.seed,{metre:4,density:[.18,.42,.8][h]})});}
+/* the lead for one bar: the stretch's motif (A), an answer that stops on a long chord tone (A'), the motif lifted (B), and a
+   closing answer that lands (on the root at home). Strong beats sit on chord tones. */
+function leadBar(tp,h,ph,P,home){
+  if(h<1)return[];
+  const sc=P.sc,ans=ph%2==1;let rh=tp.rh;
+  if(ans)rh=rh.filter(s=>s<8);
+  if(h==1)rh=rh.filter((s,i)=>i%2==0||(ans&&i==rh.length-1));
+  let m=near(stepIn(tp.start,sc,ph==2?tp.lift:0),sc);const N=[];
+  rh.forEach((s,i)=>{if(i)m=stepIn(m,sc,tp.D[(i-1)%8]);m=clamp(m,62,84);const t=(P.c2&&s>=8)?P.c2:P.c;
+    N.push([s,s%8==0?near(m,t):m,0,h==2&&i==0]);});
+  if(ans){const t=P.c2||P.c;let e=near(stepIn(m,sc,ph==3?-1:1),t);if(ph==3&&home)e=near(e,[t[0]]);N.push([8,clamp(e,62,84),0,0]);}
+  for(let i=0;i<N.length;i++)N[i][2]=i<N.length-1?Math.min(6,N[i+1][0]-N[i][0]):(ans?8:Math.min(6,16-N[i][0]));
+  return N;}
+
+/* ---------- song state ---------- */
+let W0=null,segs=[],tpls=[],bars=[],cs=0,pending=null,crossSel=null,endBar=null,T0=0,nextX=0,playing=false,replay=null,prevV=null,idle=0,said={},run=0,noiseBuf=null,ready=null;
+const open=id=>W0&&W0.open.includes(id);
+const schedP=()=>bars.length?bars[bars.length-1].p:'home';
+const optionsOf=p=>PATHS[p].filter(open);
+
+function begin(walk){
+  intro.classList.add('gone');hud.classList.add('on');endEl.hidden=true;
+  ready=ready||S.init().then(async()=>{
+    S.setTempo(BPM);S.setRoom(.45);S.setKnob('chords',.55);S.setKnob('lead',.55);S.setKnob('arp',.35);S.setKnob('bass',.6);
+    S.setLevel('lead',.68);S.setLevel('arp',.72);S.setLevel('drums',.7);
+    await S.setSound('chords',1);
+    const ac=S.ac,sr=ac.sampleRate;noiseBuf=ac.createBuffer(1,sr*2,sr);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  });
+  ready.then(()=>start(walk));
+}
+function start(walk,rec){
+  S.stop();run++;W0=walk;replay=rec||null;bars=[];cs=0;pending=null;crossSel=null;prevV=null;idle=0;said={};
+  if(rec){segs=rec.segs;tpls=rec.tpls;endBar=rec.endBar;}
+  else{tpls=[];tpls.push(newTpl(walk.h0,walk.len));segs=[{tpl:0,start:0,len:walk.len,h:walk.h0,ret:false}];endBar=null;}
+  S.setSound('chords',segs[0].h?1:0);
+  T0=S.ac.currentTime+.5;nextX=0;playing=true;endEl.hidden=true;hideCross();
+  $('#count').textContent=tr('walk.'+walk.id);
+  fade(1,2);
+  if(rec)say(tr('say.replay'));
+}
+
+/* ---------- scheduler: sixteenths, a little ahead of the clock ---------- */
+function schedule(){
+  if(!playing||!S.ac)return;
+  const hz=S.ac.currentTime+.15;
+  while(playing&&T0+nextX*SX<hz){const x=nextX++,b=x>>4,s=x&15,w=T0+x*SX;
+    if(s==0&&!beginBar(b,w))break;
+    playStep(b,s,w);}
+}
+function beginBar(b,when){
+  if(endBar!=null&&b>=endBar){finale(when);playing=false;return false;}
+  let seg=segs[cs];
+  if(b>0&&b==seg.start+seg.len){
+    if(replay)cs++;else cs=openNext(seg,b);
+    seg=segs[cs];S.setSound('chords',seg.h?1:0);
+    if(!replay){if(seg.ret&&!said.ret){said.ret=1;say(tr('say.return'));}
+      if(W0.n!==Infinity&&segs.length==W0.n&&W0.n>1)say(tr('say.lastStretch'));}
+  }
+  const i=b-seg.start,tp=tpls[seg.tpl];let p;
+  if(replay)p=replay.bars[b].p;
+  else if(b==0)p='home';
+  else{const cur=bars[b-1].p,def=seg.ret?(tp.way[i]||cur):cur;
+    if(pending==null&&!seg.ret)idle++;else idle=0;
+    p=pending||def;pending=null;if(!seg.ret)tp.way[i]=p;}
+  if(!replay&&i==seg.len-1)lockCross(seg,b);
+  if(!replay&&W0.cross&&i==seg.len-4&&!lastStretch())showCross();
+  const P=PL[p];
+  S.setRoot(rootM(P.c));
+  bars[b]={p,seg:cs,t:when,lead:leadBar(tp,seg.h,i%4,P,p=='home')};
+  teach(b,p,i);
+  return true;
+}
+const lastStretch=()=>W0.n!==Infinity&&segs.length>=W0.n;
+function playStep(b,s,when){
+  const B=bars[b],seg=segs[B.seg],tp=tpls[seg.tpl],h=seg.h,i=b-seg.start,last=i==seg.len-1,dir=last?seg.dir:null;
+  const P=PL[B.p],t=(P.c2&&s>=8)?P.c2:P.c,pt=pats(tp,h);
+  // chords: struck each bar (again mid-bar on the ridge, and on high ground)
+  if(s==0||(s==8&&(P.c2||h==2))){const v=voice(t,prevV);prevV=v;
+    S.play('chords',v,when,{dur:((s==0&&!P.c2&&h<2)?16:8)*SX+.05,accent:s==0&&i%4==0&&h>0});}
+  const drop=last&&dir<0&&s>=12;                                  // lower ground: a beat of near silence before it lands
+  if(drop)return;
+  // bass
+  const r=rootM(P.c);
+  if(h==0){if(s==0)S.play('bass',r,when,{dur:BAR*.95});}
+  else if(h==1){if(s==0)S.play('bass',r,when,{dur:7*SX});if(s==8)S.play('bass',r+7,when,{dur:5*SX});}
+  else{if(s==0)S.play('bass',r,when,{dur:5*SX,accent:true});if(s==6)S.play('bass',r,when,{dur:2*SX});if(s==8)S.play('bass',r+7,when,{dur:3*SX});if(s==11)S.play('bass',r+12,when,{dur:2*SX});}
+  if(s==14&&h>0&&!(last&&dir=='end')){const nx=nextPlace(b);
+    if(nx&&nx!==B.p){const tg=rootM(PL[nx].c);let a=tg-2;if(!P.sc.includes(pcOf(a)))a=tg+2;if(!P.sc.includes(pcOf(a)))a=tg-1;S.play('bass',a,when,{dur:2*SX});}}
+  // drums: the stretch's groove; the last bar carries the crossing (a build, a fill)
+  if(last&&dir>0&&s>=8){S.play('drums',s%2?4:3,when,{accent:s>=13});if(s%2==0)S.play('drums',5,when);if(s==8)riser(when,8*SX);}
+  else if(last&&dir===0&&h>0&&s>=13)S.play('drums',[4,4,3][s-13],when,{accent:s==15});
+  else if(h>0){const L=pt.dr.bars*16,k=(i*16+s)%L;for(const n of pt.dr.notes)if(n[0]==k)S.play('drums',n[1],when,{accent:!!n[2]});}
+  // arp
+  {const L=pt.arp.bars*16,k=(i*16+s)%L;for(const n of pt.arp.notes)if(n[0]==k)S.play('arp',arpM(t,n[1]),when,{accent:!!n[2]});}
+  // lead
+  for(const n of B.lead)if(n[0]==s)S.play('lead',n[1],when,{dur:n[2]*SX,accent:n[3]});
+}
+function nextPlace(b){
+  if(replay)return replay.bars[b+1]?.p;
+  const seg=segs[bars[b].seg],i=b-seg.start+1;
+  if(pending)return pending;
+  if(i<seg.len)return seg.ret?(tpls[seg.tpl].way[i]||bars[b].p):bars[b].p;
+  return bars[b].p;
+}
+function riser(when,dur){const ac=S.ac,src=ac.createBufferSource();src.buffer=noiseBuf;src.loop=true;
+  const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.4;bp.frequency.setValueAtTime(400,when);bp.frequency.exponentialRampToValueAtTime(4200,when+dur);
+  const g=ac.createGain();g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(.022,when+dur*.96);g.gain.linearRampToValueAtTime(0,when+dur+.04);
+  src.connect(bp).connect(g).connect(S._master.effects);src.start(when,Math.random());src.stop(when+dur+.1);}
+function finale(when){
+  const lb=bars[bars.length-1],seg=segs[lb.seg],P=PL[lb.p],t=P.c2||P.c,home=lb.p=='home';
+  S.play('chords',voice(t,prevV),when,{dur:BAR*1.6,accent:true});
+  S.play('bass',rootM(P.c),when,{dur:BAR*1.2});
+  [0,1,2,3].forEach(k=>S.play('arp',arpM(t,k),when+k*.13,{}));
+  if(seg.h>0){S.play('drums',0,when,{accent:true});S.play('lead',near(home?79:76,home?[t[0]]:t),when,{dur:BAR*1.1});}
+  const my=run;setTimeout(()=>{if(my==run)finish();},(when-S.ac.currentTime+BAR*1.3)*1000);
+}
+
+/* ---------- crossings ---------- */
+function defaultCross(){
+  const seg=segs[cs];
+  if(tpls.length<2)return{k:'new',h:seg.h<2?seg.h+1:1};
+  if(!seg.ret)return{k:'back',tpl:tpls.findIndex((t,k)=>k!==seg.tpl)};
+  return{k:'new',h:seg.h<2?seg.h+1:seg.h-1};
+}
+const same=(a,b)=>a&&b&&a.k==b.k&&a.h==b.h&&a.tpl==b.tpl;
+function showCross(){
+  crossSel=defaultCross();
+  const seg=segs[cs],el=crossEl;el.innerHTML='';
+  const lab=k=>{const s=document.createElement('span');s.className='lab';s.textContent=tr(k);el.append(s);};
+  const btn=(text,opt,dis)=>{const b=document.createElement('button');b.textContent=text;b.disabled=!!dis;b.opt=opt;
+    b.onclick=()=>{crossSel=opt;paintCross();};el.append(b);};
+  lab('cross.new');
+  [['cross.up',1],['cross.level',0],['cross.down',-1]].forEach(([k,d])=>{const h=seg.h+d;btn(tr(k),{k:'new',h},h<0||h>2);});
+  const backs=tpls.map((t,k)=>k).filter(k=>k!==seg.tpl);
+  if(backs.length){lab('cross.title');backs.forEach(k=>btn(tr('cross.back',{l:tpls[k].letter}),{k:'back',tpl:k}));}
+  if(W0.n===Infinity)btn(tr('cross.end'),{k:'end'});
+  paintCross();el.classList.remove('off');
+  if(!said.cross&&W0.id=='w3'){said.cross=1;say(tr('say.cross'));}
+}
+function paintCross(){for(const b of crossEl.querySelectorAll('button'))b.setAttribute('aria-pressed',String(same(b.opt,crossSel)));}
+function hideCross(){crossEl.classList.add('off');}
+function lockCross(seg,b){
+  hideCross();
+  if(!W0.cross||lastStretch()){seg.dir='end';endBar=b+1;return;}
+  const ch=crossSel||defaultCross();crossSel=null;
+  if(ch.k=='end'){seg.dir='end';endBar=b+1;return;}
+  const nh=ch.k=='new'?ch.h:tpls[ch.tpl].h;seg.dir=Math.sign(nh-seg.h);seg.next=ch;
+}
+function openNext(seg,b){
+  const ch=seg.next;let ti;
+  if(ch.k=='new'){tpls.push(newTpl(ch.h,W0.len));ti=tpls.length-1;}else ti=ch.tpl;
+  segs.push({tpl:ti,start:b,len:tpls[ti].len,h:tpls[ti].h,ret:ch.k!=='new'});
+  return segs.length-1;
+}
+
+/* ---------- teaching lines ---------- */
+function teach(b,p,i){
+  if(replay)return;const w=W0.id;
+  if(b==0){say(tr('say.'+w),{keep:w=='w1'});return;}
+  if(w=='w1'&&p!=='home'&&!said.moved){said.moved=1;say.release();}
+  if(p=='ridge'&&!said.ridge&&(w=='w1'||w=='w2')&&!save.done.includes('w1')){said.ridge=1;say(tr('say.ridge'));}
+  else if(w=='w2'&&b==3&&!said.way){said.way=1;say(tr('say.way'));}
+  else if((w=='w1'||w=='w2')&&b==12)say(tr('say.last'));
+  else if(idle>=3&&!said.idle&&w!=='free'){said.idle=1;say(tr('say.stay'));}
+}
+function finish(){
+  const lb=bars[bars.length-1];
+  if(!replay&&!save.done.includes(W0.id)){save.done.push(W0.id);Calmwell.save('arc',save);paintWalks();}
+  const form=segs.map(s=>tpls[s.tpl].letter).join(' ');
+  $('#endTxt').textContent=tr(lb.p=='home'?'end.home':'end.away')+(segs.length>1?' '+tr('end.form',{f:form}):'');
+  last={walk:W0,rec:{bars:bars.map(x=>({p:x.p})),segs,tpls,endBar}};
+  hideCross();endEl.hidden=false;
+}
+let last=null;
+$('#again').onclick=()=>{if(last)start(last.walk,last.rec);};
+$('#next').onclick=()=>{const k=WALKS.indexOf(W0);start(WALKS[Math.min(k+1,WALKS.length-1)]);};
+$('#toWalks').onclick=()=>{endEl.hidden=true;playing=false;S.stop();intro.classList.remove('gone');hud.classList.remove('on');};
+function paintWalks(){const el=$('#walks');el.innerHTML='';
+  WALKS.forEach((w,k)=>{const b=document.createElement('button');b.textContent=(w.id=='free'?'':(k+1)+' · ')+tr('walk.'+w.id);
+    b.classList.toggle('done',save.done.includes(w.id));b.onclick=()=>begin(w);el.append(b);});}
+paintWalks();tr.on(paintWalks);
+$('#go').onclick=()=>begin(WALKS.find(w=>!save.done.includes(w.id))||WALKS[4]);
+let names=false;$('#names').onclick=()=>{names=!names;$('#names').setAttribute('aria-pressed',String(names));};
+
+/* ---------- input ---------- */
+ov.addEventListener('pointerdown',e=>{
+  if(!playing||replay||!bars.length)return;
+  const id=hit(e.clientX,e.clientY);if(!id)return;
+  const cur=schedP();
+  if(id==cur){pending=id;return;}
+  if(!optionsOf(cur).includes(id)){say(tr('say.nopath'));return;}
+  pending=id;
+});
+
+/* ---------- picture ---------- */
+const VS=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
+const SCENE=`#version 300 es
+precision highp float;
+uniform vec2 sres,view;uniform float D,time,shown;uniform vec4 pl[8],wk;
+out vec4 o;
+const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058),WGOLD=vec3(1.,.93,.78);
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float bayer2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y));
+  vec2 p=(dc+.5)*D;float bay=bayer4(dc);
+  vec2 q=p/min(view.x,view.y);float t=time*.03;
+  float n=noise(q*2.2+vec2(t,-t*.6))*.62+noise(q*5.1+vec2(-t*1.3,t*.5))*.38;
+  float v=smoothstep(.28,.9,n);
+  vec3 col=BG+mix(NIGHT*.8,EMBER*.32,v)*.6;
+  vec3 lit=vec3(0);
+  for(int i=0;i<8;i++){vec4 P=pl[i];if(P.w<=0.)continue;float d=length(p-P.xy)/P.z;
+    lit+=EMBER*.5*exp(-d*d*.3)*P.w+GLOW*.75*exp(-d*d*2.4)*P.w;}
+  float dw=length(p-wk.xy)/max(wk.w,1.);
+  lit+=WGOLD*exp(-dw*dw*4.)*wk.z+GLOW*.3*exp(-dw*dw*.45)*wk.z;
+  col+=lit*(.55+.45*v);
+  col=mix(BG,col,step(bay+.001,shown));
+  col=floor(col*28.+bay)/28.;
+  col+=(hash(dc+fract(time))-.5)*.022;
+  col*=1.-.4*pow(length(p/view-.5)*1.25,2.);
+  o=vec4(col,1);
+}`;
+const COMP=`#version 300 es
+precision highp float;
+uniform highp sampler2D scene;uniform vec2 res;uniform ivec2 sres;uniform float px,D;
+out vec4 o;
+void main(){vec2 frag=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),css=frag/px;
+  ivec2 ci=ivec2(floor(css/D));ci.y=sres.y-1-ci.y;ci=clamp(ci,ivec2(0),sres-1);o=vec4(texelFetch(scene,ci,0).rgb,1);}`;
+if(!gl){$('#nogl').style.display='grid';intro.remove();cv.remove();return;}
+function program(fs,nm){const p=gl.createProgram();
+  for(const [t,s] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}
+  gl.linkProgram(p);const U={};for(const n of nm)U[n]=gl.getUniformLocation(p,n);return{p,U};}
+const PS=program(SCENE,['sres','view','D','time','shown','pl','wk']),PC=program(COMP,['scene','res','sres','px','D']);
+gl.useProgram(PC.p);gl.uniform1i(PC.U.scene,0);
+let scn=null;
+function target(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);return{t,f,w,h};}
+
+/* ---------- layout ---------- */
+let W=0,H=0,px=1,D=3,mx=0,my=0,sx=100,sy=100,R=24,prof={l:0,r:0,t:0,h:50};
+function safe(){const s=getComputedStyle(probe);return{t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};}
+function resize(){
+  W=innerWidth;H=innerHeight;const d=devicePixelRatio||1;
+  cv.width=Math.round(W*d);cv.height=Math.round(H*d);px=cv.width/W;cv.style.imageRendering='pixelated';
+  const dc=Math.min(d,2);ov.width=Math.round(W*dc);ov.height=Math.round(H*dc);g2.setTransform(ov.width/W,0,0,ov.height/H,0,0);
+  D=Calmwell.grid('fine').D;
+  const s=safe(),top=s.t+70,bot=H-(s.b+44+70+64);
+  prof={l:s.l+28,r:W-s.r-28,t:H-s.b-44-62,h:52};
+  const mh=Math.max(120,bot-top),k=Math.min((W-s.l-s.r-70)/2,mh/1.75);
+  sx=Math.min((W-s.l-s.r-80)/2,k*1.35);sy=k;mx=W/2;my=top+mh/2-.08*sy;R=clamp(k*.1,16,30);
+  if(scn){gl.deleteTexture(scn.t);gl.deleteFramebuffer(scn.f);}
+  scn=target(Math.ceil(W/D),Math.ceil(H/D));
+}
+const X=id=>mx+PL[id].x*sx,Y=id=>my+PL[id].y*sy;
+function hit(x,y){let best=null,bd=1e9;for(const id of IDS){if(!open(id))continue;const d=Math.hypot(x-X(id),y-Y(id));if(d<bd){bd=d;best=id;}}
+  return bd<Math.max(R*1.6,32)?best:null;}
+
+let shFrom=0,shTo=0,shT=0,shD=1;
+function fade(to,dur){shFrom=shownNow();shTo=to;shT=now();shD=dur;}
+function shownNow(){const x=clamp((now()-shT)/shD,0,1),e=x*x*(3-2*x);return shFrom+(shTo-shFrom)*e;}
+const ease=x=>x*x*(3-2*x);
+const heard=()=>S.ac?S.ac.currentTime-(S.ac.outputLatency||0):0;
+/* where the walker is: it leaves a little before the downbeat and arrives just after */
+function walker(th){
+  if(!bars.length||th<bars[0].t)return{x:X('home'),y:Y('home'),b:-1};
+  let k=bars.length-1;while(k>0&&bars[k].t-.35>th)k--;
+  const to=bars[k].p,from=k?bars[k-1].p:to,u=ease(clamp((th-(bars[k].t-.35))/.6,0,1));
+  return{x:X(from)+(X(to)-X(from))*u,y:Y(from)+(Y(to)-Y(from))*u,b:k,at:u>.5?to:from};
+}
+const A={pl:new Float32Array(32)};
+function frame(){
+  schedule();
+  const tn=now(),th=heard(),shown=shownNow();
+  const wk=walker(th),hb=bars.length&&th>=bars[0].t?Math.min(bars.length-1,Math.floor((th-T0)/BAR)):-1;
+  const curP=hb>=0?bars[hb].p:'home',sp=schedP(),opts=playing&&!replay?optionsOf(sp):[];
+  const beat=hb>=0?((th-T0)/(BAR/4))%1:1,pulse=Math.exp(-beat*4);
+  const active=!!W0&&intro.classList.contains('gone');
+  // lights
+  A.pl.fill(0);
+  IDS.forEach((id,i)=>{if(!active||!open(id))return;
+    let l=.28;if(opts.includes(id))l=.5;if(id==pending)l=.95+.15*Math.sin(tn*6);if(id==wk.at)l=.75+.25*pulse;
+    if(id=='home')l+=.55*PL[curP].ten;
+    A.pl.set([X(id),Y(id),R*1.25,l],i*4);});
+  // scene
+  gl.useProgram(PS.p);gl.bindFramebuffer(gl.FRAMEBUFFER,scn.f);gl.viewport(0,0,scn.w,scn.h);
+  gl.uniform2f(PS.U.sres,scn.w,scn.h);gl.uniform2f(PS.U.view,W,H);gl.uniform1f(PS.U.D,D);gl.uniform1f(PS.U.time,tn);
+  gl.uniform1f(PS.U.shown,active?shown:1);gl.uniform4fv(PS.U.pl,A.pl);gl.uniform4f(PS.U.wk,wk.x,wk.y,active?.9:0,R*.7);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.useProgram(PC.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scn.t);
+  gl.uniform2f(PC.U.res,cv.width,cv.height);gl.uniform2i(PC.U.sres,scn.w,scn.h);gl.uniform1f(PC.U.px,px);gl.uniform1f(PC.U.D,D);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  // overlay
+  g2.clearRect(0,0,W,H);
+  if(active){g2.globalAlpha=shown;drawMap(tn,th,wk,hb,curP,sp,opts,pulse);drawProfile(th,hb);g2.globalAlpha=1;}
+  requestAnimationFrame(frame);
+}
+/* a path is drawn rim to rim, not centre to centre */
+function seg2(a,b,w,col,dash){const x0=X(a),y0=Y(a),x1=X(b),y1=Y(b),L=Math.hypot(x1-x0,y1-y0)||1,ux=(x1-x0)/L,uy=(y1-y0)/L,r=R+4;
+  if(L<2*r)return;g2.beginPath();g2.moveTo(x0+ux*r,y0+uy*r);g2.lineTo(x1-ux*r,y1-uy*r);g2.lineWidth=w;g2.strokeStyle=col;g2.setLineDash(dash||[]);g2.stroke();g2.setLineDash([]);}
+function drawMap(tn,th,wk,hb,curP,sp,opts,pulse){
+  g2.lineCap='round';
+  const done=new Set();
+  for(const a of IDS){if(!open(a))continue;for(const b of PATHS[a]){if(!open(b))continue;const k=[a,b].sort().join();if(done.has(k))continue;done.add(k);seg2(a,b,1,'rgba(217,204,176,.13)');}}
+  for(const b of opts)seg2(sp,b,1.4,'rgba(217,204,176,.5)');
+  if(pending&&pending!==sp)seg2(sp,pending,2.6,'rgba(255,237,199,.95)');
+  // a return: the way ahead glows
+  if(playing&&!replay&&bars.length){const B=bars[bars.length-1],seg=segs[B.seg];
+    if(seg.ret){const tp=tpls[seg.tpl],i=bars.length-seg.start;let a=B.p;
+      for(let k=0;k<2;k++){const n=tp.way[i+k];if(!n||i+k>=seg.len)break;if(n!==a)seg2(a,n,2,`rgba(232,220,192,${k?.35:.75})`,[2,6]);a=n;}}}
+  g2.textAlign='center';g2.textBaseline='top';
+  for(const id of IDS){if(!open(id))continue;const x=X(id),y=Y(id),isOpt=opts.includes(id),isCur=id==wk.at;
+    g2.beginPath();g2.arc(x,y,R,0,TAU);g2.lineWidth=isCur?2:1.2;
+    g2.strokeStyle=id==pending?'#ffedc7':isCur?'rgba(255,237,199,.9)':isOpt?'rgba(217,204,176,.7)':'rgba(217,204,176,.28)';g2.stroke();
+    if(id==pending){g2.beginPath();g2.arc(x,y,R+5+2*Math.sin(tn*6),0,TAU);g2.lineWidth=1;g2.strokeStyle='rgba(255,237,199,.5)';g2.stroke();}
+    if(id=='home'){g2.beginPath();g2.moveTo(x-7,y+5);g2.lineTo(x-7,y-2);g2.lineTo(x,y-8);g2.lineTo(x+7,y-2);g2.lineTo(x+7,y+5);g2.closePath();
+      g2.lineWidth=1.2;g2.strokeStyle='rgba(255,237,199,.75)';g2.stroke();}
+    g2.font='400 11px "IBM Plex Sans",sans-serif';if('letterSpacing' in g2)g2.letterSpacing='2.5px';
+    g2.fillStyle=isCur||id==pending?'#d9ccb0':isOpt?'#b8a888':'rgba(184,168,136,.55)';
+    g2.fillText(tr('pl.'+id).toUpperCase(),x,y+R+8);
+    if(names){g2.font='300 11px "IBM Plex Sans",sans-serif';if('letterSpacing' in g2)g2.letterSpacing='1px';g2.fillStyle='rgba(138,121,92,.95)';g2.fillText(PL[id].lab,x,y+R+23);}}
+  // the walker, and a waymark ring on a phrase's last step
+  if(hb>=0){const seg=segs[bars[hb].seg],i=hb-seg.start;
+    if(i%4==3){const home=bars[hb].p=='home';g2.beginPath();g2.arc(X(bars[hb].p),Y(bars[hb].p),R+11,0,TAU);g2.lineWidth=1.2;
+      g2.setLineDash(home?[]:[3,5]);g2.strokeStyle=`rgba(237,168,92,${.45+.3*pulse})`;g2.stroke();g2.setLineDash([]);}}
+  g2.beginPath();g2.arc(wk.x,wk.y,4+1.5*pulse,0,TAU);g2.fillStyle='#ffedc7';g2.fill();
+}
+function drawProfile(th,hb){
+  if(!bars.length)return;
+  const total=W0.n!==Infinity?W0.n*W0.len:Math.max(32,(endBar||bars.length)+8);
+  const {l,r,t,h}=prof,Xb=b=>l+(r-l)*b/total,Yh=v=>t+h-8-v*(h-18)/2;
+  const hx=clamp((th-T0)/BAR,0,endBar??1e9);
+  g2.setLineDash([1,5]);g2.lineWidth=1;g2.strokeStyle='rgba(138,121,92,.35)';
+  for(let v=0;v<3;v++){g2.beginPath();g2.moveTo(l,Yh(v));g2.lineTo(r,Yh(v));g2.stroke();}
+  g2.setLineDash([]);
+  g2.save();g2.beginPath();g2.rect(l-6,t-14,Xb(hx)-l+6,h+28);g2.clip();
+  g2.lineCap='round';g2.lineJoin='round';
+  for(let b=0;b<bars.length;b++){const seg=segs[bars[b].seg],tp=tpls[seg.tpl],i=b-seg.start,y=Yh(seg.h);
+    g2.beginPath();g2.moveTo(Xb(b),y);
+    const nx=segs[bars[b].seg+1];
+    if(i==seg.len-1&&nx&&nx.h!==seg.h){g2.lineTo(Xb(b+.45),y);g2.lineTo(Xb(b+1),Yh(nx.h));}else g2.lineTo(Xb(b+1),y);
+    g2.lineWidth=2;g2.strokeStyle=tp.col;g2.stroke();
+    if(i==0){g2.font='400 11px "IBM Plex Sans",sans-serif';if('letterSpacing' in g2)g2.letterSpacing='2px';g2.textAlign='left';g2.textBaseline='bottom';
+      g2.fillStyle=tp.col;g2.fillText(tp.letter,Xb(b)+3,t+2);}
+    if(i%4==3){const home=bars[b].p=='home';g2.beginPath();g2.arc(Xb(b+1),y,3.2,0,TAU);
+      if(home){g2.fillStyle='#ffedc7';g2.fill();}else{g2.lineWidth=1.2;g2.strokeStyle='#ffedc7';g2.stroke();}}
+    else if(bars[b].p=='home'){g2.beginPath();g2.arc(Xb(b+.5),y,1.6,0,TAU);g2.fillStyle='rgba(255,237,199,.6)';g2.fill();}}
+  g2.restore();
+  if(hb>=0&&playing){const seg=segs[bars[hb].seg];g2.beginPath();g2.arc(Xb(hx),Yh(seg.h),3.5,0,TAU);g2.fillStyle='#ffedc7';g2.fill();}
+}
+
+resize();addEventListener('resize',resize);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
