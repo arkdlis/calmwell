@@ -83,7 +83,7 @@ Phones give a short buzz on each touch and another when the voice starts. The sh
 
 - **Tongue drum:** soft strike, long round bloom.
 - **Chimes:** quiet and bell-like, with their upper bell partials kept low, softer still toward the high edge so they sit behind the drum, with more reverb than it.
-- **Voice:** a low two-part chant (G with the D above) with slow vibrato, gliding between vowels. Moved, the upper voice glides between notes over the steady G and shakes with a faster vibrato while it moves.
+- **Voice:** a low two-part chant (G with the D above) with slow vibrato, gliding between vowels. Moved, the upper voice glides between notes over the steady G, keeping its vowel's colour as a real voice does (the formants stay put while the pitch moves), and shakes with a light, faster vibrato while it moves.
 - **Brush:** one smooth breath of filtered noise, swelling and fading over 0.6 to 1.1 s. It sounds at once, and its returns land on the grid like a drum's.
 - A long reverb and a bass lift give the low chant and drums body.
 - A quiet wind sits underneath, with no drone, leaving room for what you play.

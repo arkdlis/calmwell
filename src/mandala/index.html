@@ -299,24 +299,28 @@ const Snd={muted:false,ac:null,baked:new Map(),
      and pitch(ratio, when): a moved note's upper voice leaves the shared oscillators for its own, on the vowel it arrived at,
      which glides to the new note and shakes with a quick vibrato as it moves; the low G stays */
   lastVowel:'u',
+  /* the upper voice's wavetable for a note f: the vowel's formants stay where they are as the pitch moves, as in a real
+     voice (speeding up one wavetable would move them too: a smaller and smaller mouth) */
+  waves:new Map(),
+  voiceWave(f,v){const k=v+f.toFixed(1);if(!this.waves.has(k))this.waves.set(k,Calmwell.audio.wave(this.ac,formant(f,clamp(Math.floor(2600/f),6,16),v)));return this.waves.get(k);},
   sing(v,when,lvl){if(!this.ac)return null;const ac=this.ac,from=this.lastVowel,nodes=[];this.lastVowel=v;
     const envs=this.ch.map((c,i)=>{const vg=ac.createGain();vg.gain.value=0;vg.gain.setTargetAtTime(lvl*c.lv,when,.12);vg.connect(c.p);
       for(const k in c.os){const g=ac.createGain();g.gain.value=k===from?1:0;g.gain.setTargetAtTime(k===v?1:0,when,.15);
         c.os[k].connect(g).connect(vg);nodes.push([c.os[k],g,i]);}
       return vg;});
-    let own=null,shake=null;
+    let own=null,shake=null,l=null;
     return{
-      pitch:(ratio,at)=>{
-        if(!own){own=this.ch.slice(1).map(c=>{const o=ac.createOscillator(),g=ac.createGain();o.setPeriodicWave(c.w[v]);o.frequency.value=c.f0;   // the upper voice only
-            c.vb.connect(o.detune);o.onended=()=>{try{c.vb.disconnect(o.detune);}catch(_){}};
-            g.gain.value=0;g.gain.setTargetAtTime(1,at,.04);o.connect(g).connect(envs[1]);o.start(at);return{o,f0:c.f0};});
-          for(const [,g,i] of nodes)if(i===1)g.gain.setTargetAtTime(0,at,.04);
-          const l=ac.createOscillator();shake=ac.createGain();shake.gain.value=0;l.frequency.value=5.8;l.connect(shake);
-          for(const x of own)shake.connect(x.o.detune);l.start(at);own.l=l;}
-        for(const x of own)x.o.frequency.setTargetAtTime(x.f0*ratio,at,.07);
-        shake.gain.setTargetAtTime(24,at,.06);shake.gain.setTargetAtTime(0,at+.3,.25);},
+      pitch:(ratio,at)=>{const c=this.ch[1],f=c.f0*ratio,o=ac.createOscillator(),g=ac.createGain();
+        o.setPeriodicWave(this.voiceWave(f,v));o.frequency.setValueAtTime(own?own.f:c.f0,at);o.frequency.setTargetAtTime(f,at,.05);
+        c.vb.connect(o.detune);o.onended=()=>{try{c.vb.disconnect(o.detune);}catch(_){}};
+        g.gain.setValueAtTime(0,at);g.gain.setTargetAtTime(1,at,.05);o.connect(g).connect(envs[1]);o.start(at);
+        if(!own){for(const [,ng,i] of nodes)if(i===1)ng.gain.setTargetAtTime(0,at,.05);
+          l=ac.createOscillator();shake=ac.createGain();shake.gain.value=0;l.frequency.value=5.6;l.connect(shake);l.start(at);}
+        else{own.g.gain.setTargetAtTime(0,at,.05);own.o.stop(at+.5);}
+        shake.connect(o.detune);own={o,g,f};
+        shake.gain.setTargetAtTime(12,at,.06);shake.gain.setTargetAtTime(0,at+.3,.25);},
       end:at=>{for(const vg of envs)vg.gain.setTargetAtTime(0,at,.45);
-        if(own){for(const x of own)x.o.stop(at+3);own.l.stop(at+3);}
+        if(own){own.o.stop(at+3);l.stop(at+3);}
         setTimeout(()=>{for(const [o,g] of nodes){o.disconnect(g);g.disconnect();}for(const vg of envs)vg.disconnect();},(at-ac.currentTime+4)*1000);}};},
   /* a jazz brush swept across a snare: one smooth breath of filtered noise that swells and fades, brightening if
      flicked outward and darkening inward, panned along the stroke */
