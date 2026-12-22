@@ -8,12 +8,12 @@ Press **Begin** (or Enter / Space), then touch anywhere. Playing is by touch or 
 
 | Gesture | Instrument | Where you touch |
 | --- | --- | --- |
-| Tap | Steel tongue drum | Centre is low, edge is high (9 notes, G2 to D5) |
+| Tap | Steel tongue drum | Centre is low, edge is high (8 notes, G2 to G4) |
 | Slide | Chimes, a stream of them while you keep moving | Centre is low, edge is high (8 notes, G4 to F#6) |
-| Hold | A chanting voice, for as long as you hold | The vowel comes from where it starts: "u" at the centre, then "o", "a", "e" outward. Moving the held finger out steps the chant up the chord, moving it in steps it down |
+| Hold | A chanting voice, for as long as you hold | The vowel comes from where it starts: "u" at the centre, then "o", "a", "e" outward. Moving the held finger out steps the upper voice up, moving it in steps it down |
 | Flick | A brush: a pitchless sweep, as of a jazz brush on a snare, one smooth swell; faster flicks sweep longer | Flicked outward it brightens, inward it darkens; it pans along the stroke |
 
-A touch keeps what it became. A hold that moves is still the chant: its halo follows the finger, and each step of about 15% of the radius in or out moves both voices by one chord note in parallel fifths (from D–A two steps down to G–D an octave up), with a quick shake of vibrato as it moves. A slide that stops goes quiet until it moves again; its speed doesn't matter. A flick is a stroke shorter than 0.45 s let go faster than 850 px/s (as in Lull); a slower one is just a slide.
+A touch keeps what it became. A hold that moves is still the chant: its halo follows the finger, the low G stays, and each step of about 15% of the radius in or out moves the upper voice by one note (B, then D where it starts, E, G, A, B, D), with a quick shake of vibrato as it moves. The chord changes colour over a steady base. A slide that stops goes quiet until it moves again; its speed doesn't matter. A flick is a stroke shorter than 0.45 s let go faster than 850 px/s (as in Lull); a slower one is just a slide.
 
 The drum waits for the finger to lift, because until then a touch could still become a slide or a voice; a small silent light answers the finger as it lands. A touch that ends without having chimed or sung is a drum (or a single chime, for a quick stroke that didn't reach the grid). Left and right place the sound in stereo. Several fingers can play at once.
 
@@ -27,10 +27,10 @@ The drum waits for the finger to lift, because until then a touch could still be
 
 - The loop is **two bars at 72 BPM**, about 5 seconds, and runs from the moment you begin.
 - Everything you play is recorded into it and **returns 8 times, each time softer**, so a gesture lasts a little over 40 seconds. The piece stays alive only as long as you keep adding to it, unless you Hold it.
-- Your touch sounds at once; its returns snap to the nearest sixteenth. Sliding chimes are snapped even while you play them, at most one per sixteenth, so they always land in time.
+- Your touch sounds at once; its returns snap to the nearest sixteenth. A note counts from when the finger landed (a tap sounds on lift, a hold after a moment, but neither is recorded late), less the delay before the device's sound is heard, since we play along with what we hear. Sliding chimes are snapped even while you play them, at most one per sixteenth, so they always land in time.
 - A held voice returns at the length you sang it, up to half the loop, with its steps and its path if it moved.
 - A very dense loop drops its oldest notes (it keeps 120).
-- All pitches come from one bright chord (G major 9, sharp 11), so any combination sounds consonant.
+- The base, drum and chant, is G major pentatonic (G A B D E): no semitones or tritone, so any combination is consonant. The chimes above are freer, from G major 9 sharp 11 (G A B C♯ D F♯): high, quiet and short, their rubs read as sparkle rather than mud.
 
 ## Drift
 
@@ -82,8 +82,8 @@ Phones give a short buzz on each touch and another when the voice starts. The sh
 ## Sound
 
 - **Tongue drum:** soft strike, long round bloom.
-- **Chimes:** quiet and bell-like, softer still toward the high edge so they sit behind the drum, with more reverb than it.
-- **Voice:** a low two-part chant (G with the D above) with slow vibrato, gliding between vowels. Moved, it glides between chord notes and shakes with a faster vibrato while it moves.
+- **Chimes:** quiet and bell-like, with their upper bell partials kept low, softer still toward the high edge so they sit behind the drum, with more reverb than it.
+- **Voice:** a low two-part chant (G with the D above) with slow vibrato, gliding between vowels. Moved, the upper voice glides between notes over the steady G and shakes with a faster vibrato while it moves.
 - **Brush:** one smooth breath of filtered noise, swelling and fading over 0.6 to 1.1 s. It sounds at once, and its returns land on the grid like a drum's.
 - A long reverb and a bass lift give the low chant and drums body.
 - A quiet wind sits underneath, with no drone, leaving room for what you play.
@@ -93,7 +93,8 @@ The wind follows the Ambient volume; everything else, groove included, follows E
 
 ## Open questions
 
-- **Moving a hold.** It steps through the chord relative to where it started, keeping its vowel. Alternative: the pitch follows the absolute distance from the centre, as the drum and chimes do, so a hold started near the edge starts high.
+- **Moving a hold.** The upper voice steps relative to where it started, keeping its vowel. Alternatives: the pitch follows the absolute distance from the centre, as the drum and chimes do; or both voices move in parallel fifths (tried: moved chants clashed in the bass with still ones).
+- **Chimes' scale.** Kept free (with C♯ and F♯) for sparkle. Alternative: pentatonic like the base, if they still sound restless (C♯6 and D6 sit side by side).
 - **Flick threshold.** Taken from Lull (850 px/s) and not scaled to the screen; a large screen may want faster.
 - **Brush direction.** Brightens flicked outward and darkens inward. Alternative: the sweep's length follows the stroke's length rather than its speed.
 - **Drift direction and rate.** The frozen loop runs 0.75% slow. Alternatives: it runs fast and pulls ahead, or a quicker drift (1.5%) so the first realignments come within a few minutes.

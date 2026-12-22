@@ -82,12 +82,13 @@ const now=()=>(performance.now()-T0)/1000;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const TAU=Math.PI*2;
 
-/* ---------- music: 72 BPM, a two-bar loop of 32 sixteenths, Gmaj9#11 ---------- */
+/* ---------- music: 72 BPM, a two-bar loop of 32 sixteenths. The base (drum, chant) is G major pentatonic, so any
+   combination is consonant; the chimes above it are freer, Gmaj9#11, where a rub is sparkle rather than mud ---------- */
 const BPM=72,STEPS=32,SD=60/BPM/4,LOOP=STEPS*SD;
-const TONG=[98,146.83,196,246.94,293.66,369.99,440,554.37,587.33];          // tongue drum: G2 .. D5
+const TONG=[98,146.83,196,220,246.94,293.66,329.63,392];                    // tongue drum: G2 D3 G3 A3 B3 D4 E4 G4
 const CHIM=[392,493.88,587.33,739.99,880,1108.73,1174.66,1479.98];          // chimes: G4 .. F#6
-// a moved chant steps through the chord in parallel fifths: D-A, F#-C#, G-D (where it starts), B-F#, D-A, F#-C#, G-D an octave up
-const DEG=[.749,.944,1,1.26,1.498,1.888,2],DEG0=2,DEG_R=.15;                // a step for every 15% of the radius moved
+// a moved chant keeps its low G; the upper voice steps through the pentatonic: B2, D3 (where it starts), E3, G3, A3, B3, D4
+const DEG=[123.47,146.83,164.81,196,220,246.94,293.66].map(f=>f/146.83),DEG0=1,DEG_R=.15;   // a step for every 15% of the radius moved
 const VOWELS=['u','o','a','e'];
 const FLICK_V=850,FLICK_T=.45;                                              // a flick: a stroke shorter than FLICK_T s, let go faster than FLICK_V px/s (as in Lull)
 const SECT=6,SEC=TAU/SECT;                                                  // six rotated copies (no mirror: mirrored pairs read as eyes)
@@ -295,21 +296,21 @@ const Snd={muted:false,ac:null,baked:new Map(),
     addEventListener('pointerup',()=>{if(ac.state!=='running'&&!document.hidden)ac.resume();});
   },
   /* one sung note, gliding from the last vowel sung to v. Returns end(when), so overlapping notes don't cut each other off,
-     and pitch(ratio, when): a moved note leaves the shared oscillators for its own pair on the vowel it arrived at, which
-     glides to the new note and shakes with a quick vibrato as it moves */
+     and pitch(ratio, when): a moved note's upper voice leaves the shared oscillators for its own, on the vowel it arrived at,
+     which glides to the new note and shakes with a quick vibrato as it moves; the low G stays */
   lastVowel:'u',
   sing(v,when,lvl){if(!this.ac)return null;const ac=this.ac,from=this.lastVowel,nodes=[];this.lastVowel=v;
-    const envs=this.ch.map(c=>{const vg=ac.createGain();vg.gain.value=0;vg.gain.setTargetAtTime(lvl*c.lv,when,.12);vg.connect(c.p);
+    const envs=this.ch.map((c,i)=>{const vg=ac.createGain();vg.gain.value=0;vg.gain.setTargetAtTime(lvl*c.lv,when,.12);vg.connect(c.p);
       for(const k in c.os){const g=ac.createGain();g.gain.value=k===from?1:0;g.gain.setTargetAtTime(k===v?1:0,when,.15);
-        c.os[k].connect(g).connect(vg);nodes.push([c.os[k],g]);}
+        c.os[k].connect(g).connect(vg);nodes.push([c.os[k],g,i]);}
       return vg;});
     let own=null,shake=null;
     return{
       pitch:(ratio,at)=>{
-        if(!own){own=this.ch.map((c,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.setPeriodicWave(c.w[v]);o.frequency.value=c.f0;
+        if(!own){own=this.ch.slice(1).map(c=>{const o=ac.createOscillator(),g=ac.createGain();o.setPeriodicWave(c.w[v]);o.frequency.value=c.f0;   // the upper voice only
             c.vb.connect(o.detune);o.onended=()=>{try{c.vb.disconnect(o.detune);}catch(_){}};
-            g.gain.value=0;g.gain.setTargetAtTime(1,at,.04);o.connect(g).connect(envs[i]);o.start(at);return{o,f0:c.f0};});
-          for(const [,g] of nodes)g.gain.setTargetAtTime(0,at,.04);
+            g.gain.value=0;g.gain.setTargetAtTime(1,at,.04);o.connect(g).connect(envs[1]);o.start(at);return{o,f0:c.f0};});
+          for(const [,g,i] of nodes)if(i===1)g.gain.setTargetAtTime(0,at,.04);
           const l=ac.createOscillator();shake=ac.createGain();shake.gain.value=0;l.frequency.value=5.8;l.connect(shake);
           for(const x of own)shake.connect(x.o.detune);l.start(at);own.l=l;}
         for(const x of own)x.o.frequency.setTargetAtTime(x.f0*ratio,at,.07);
@@ -343,7 +344,7 @@ const Snd={muted:false,ac:null,baked:new Map(),
       og.gain.setValueAtTime(0,when);og.gain.linearRampToValueAtTime(a,when+.006);og.gain.exponentialRampToValueAtTime(.0001,when+fd);
       o.connect(og).connect(dest);o.start(when);o.stop(when+fd+.05);}},
   chimeP(ac,f,when,dest,spread){
-    for(const [h,a,dec] of [[1,1,2.1],[2.76,.28,.9],[5.4,.09,.45],[8.93,.03,.24]]){const o=ac.createOscillator(),og=ac.createGain();
+    for(const [h,a,dec] of [[1,1,2.1],[2.76,.25,.85],[5.4,.07,.4],[8.93,.022,.22]]){const o=ac.createOscillator(),og=ac.createGain();
       o.frequency.value=f*h;o.detune.value=(Math.random()-.5)*spread;
       og.gain.setValueAtTime(0,when);og.gain.linearRampToValueAtTime(a,when+.003);og.gain.exponentialRampToValueAtTime(.0001,when+dec);
       o.connect(og).connect(dest);o.start(when);o.stop(when+dec+.05);}},
@@ -488,7 +489,11 @@ const ptrs=new Map();
 const moved=P=>Math.hypot(P.x-P.x0,P.y-P.y0)>24;          // further than a shaky tap drifts
 const hint=k=>{if(!held)say(tr(k));};                      // the held line stays put
 const note=(type,x,y)=>({type,x,y,r:place(x,y),pan:panX(x)});
-function strike(type,x,y,w){const ev=note(type,x,y);voice(ev,w,1);record(ev,w);}
+// a note goes into the loop at the moment it was meant: when the finger landed, less the delay before sound is heard (we play
+// along with what we hear). Without this a tap went in when it was lifted and a hold a third of a second late, so both often
+// rounded to the following sixteenth
+const lat=()=>Snd.ac?Math.min(.15,Snd.ac.outputLatency||Snd.ac.baseLatency||0):0;
+function strike(type,x,y,w,at=w){const ev=note(type,x,y);voice(ev,w,1);record(ev,at);}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   if(!began)return;
@@ -498,7 +503,7 @@ cv.addEventListener('pointerdown',e=>{
   if(!ptrs.size)layerId++;
   const [fx,fy]=fold(x,y);deposits.push({t:now(),x:fx,y:fy,kind:0,lvl:.3});   // silent light: the touch is felt at once
   Hap.go(6);
-  ptrs.set(e.pointerId,{x0:x,y0:y,x,y,t0:now(),mode:'tap',played:false,lastStep:Math.round(stepAt(audioNow()+.006)),lx:x,ly:y,sx:x,sy:y,hist:[{x,y,t:now()}]});
+  ptrs.set(e.pointerId,{x0:x,y0:y,x,y,t0:now(),a0:audioNow()-clamp(now()-(e.timeStamp-T0)/1000,0,.1)-lat(),mode:'tap',played:false,lastStep:Math.round(stepAt(audioNow()+.006)),lx:x,ly:y,sx:x,sy:y,hist:[{x,y,t:now()}]});
   if(!began.played){began.played=1;setTimeout(()=>hint('say.chime'),1800);}
 });
 cv.addEventListener('pointermove',e=>{
@@ -519,7 +524,7 @@ function startHold(P){const t=now();P.mode='hold';P.played=true;P.hw=audioNow();
   P.voice=Snd.sing(VOWELS[clamp(Math.floor(place(P.x0,P.y0)*4),0,3)],P.hw,.05);
   P.hold={x:P.x0,y:P.y0,t0:t,t1:1e9,lvl:1};holds.push(P.hold);Hap.go(8);}
 // a held finger that moves carries its halo along, and the chant steps up the chord going out, down going in
-function holdMove(P){const w=audioNow(),o=(w-P.hw)/SD,x=(P.x-cx)/Rm,y=(P.y-cy)/Rm;
+function holdMove(P){const w=audioNow(),o=(w-P.a0)/SD,x=(P.x-cx)/Rm,y=(P.y-cy)/Rm;
   P.hold.x=P.x;P.hold.y=P.y;
   const k=(place(P.x,P.y)-place(P.x0,P.y0))/DEG_R+DEG0;let d=P.deg;
   if(Math.abs(k-d)>.65)d=clamp(Math.round(k),0,DEG.length-1);   // a little give at each boundary, so it doesn't flutter
@@ -527,20 +532,20 @@ function holdMove(P){const w=audioNow(),o=(w-P.hw)/SD,x=(P.x-cx)/Rm,y=(P.y-cy)/R
   const turn=d!==P.deg;
   if(turn){P.deg=d;if(P.voice)P.voice.pitch(DEG[d],w);Hap.go(4);}
   if(o<16&&(turn||o-P.lastO>=.5)){P.path.push([o,x,y,d]);P.lastO=o;}}
-function endHold(P){const w=audioNow();const len=clamp(Math.round((w-P.hw)/SD),2,16);
+function endHold(P){const w=audioNow();const len=clamp(Math.round((w-P.a0)/SD),2,16);
   if(P.voice)P.voice.end(w);const h=P.hold;h.t1=now();
-  const ev=note('h',P.x0,P.y0);ev.len=len;if(P.path)ev.path=P.path.filter(p=>p[0]<len);record(ev,P.hw);}
+  const ev=note('h',P.x0,P.y0);ev.len=len;if(P.path)ev.path=P.path.filter(p=>p[0]<len);record(ev,P.a0);}
 // a brush sounds at once (its returns land on the grid); faster flicks sweep longer
 function flick(P,vx,vy){const sp=Math.hypot(vx,vy),ev=note('f',P.x,P.y);
   ev.dir=((P.x-cx)*vx+(P.y-cy)*vy)>=0?1:-1;ev.dur=clamp(.6+(sp-FLICK_V)/2500,.6,1.1);ev.dx=vx/sp;ev.dy=vy/sp;
-  const w=audioNow()+.006;voice(ev,w,1);record(ev,w);Hap.go(10);}
+  const w=audioNow()+.006;voice(ev,w,1);record(ev,w-lat());Hap.go(10);}
 // lifted: a short stroke let go fast is a brush; a slide that didn't chime yet chimes once; a tap is a drum
 function lift(P,e){const t=(e.timeStamp-T0)/1000,h=P.hist,a=h[0],b=h[h.length-1];
   if(P.mode==='slide'&&moved(P)&&h.length>=2&&t-P.t0<FLICK_T&&t-b.t<.06){const dt=Math.max(.016,b.t-a.t),vx=(b.x-a.x)/dt,vy=(b.y-a.y)/dt;
     if(Math.hypot(vx,vy)>FLICK_V){flick(P,vx,vy);return;}}
   if(P.played)return;
   if(P.mode==='slide'&&moved(P))strike('c',P.x,P.y,LT0+Math.ceil(stepAt(audioNow()+.02))*SD);
-  else strike('t',P.x0,P.y0,audioNow()+.006);
+  else strike('t',P.x0,P.y0,audioNow()+.006,P.a0);
 }
 function release(e){const P=ptrs.get(e.pointerId);if(!P)return;ptrs.delete(e.pointerId);const up=e.type==='pointerup';
   if(P.mode==='hold')endHold(P);else if(up)lift(P,e);}
