@@ -1,155 +1,294 @@
-# Arc
+# Arcane
 
-**Status: prototype 1** ([`src/arc/index.html`](../../src/arc/index.html), not on the launcher yet). Working title. Save key `calmwell:arc`.
+**Status: design for review.** It replaces the Arc walk design, whose prototype ([`src/arc/index.html`](../../src/arc/index.html)) proved the music and is kept in history. The first build is the tutorial nights (see Prototype plan). Polish title: Arkana. Id `arcane`, save key `calmwell:arcane`.
 
-*Music.* A game about composing a whole song: what makes a chord progression lead somewhere, how a song of a few minutes holds together where a loop of twenty seconds does not. A song is a **walk**: chords are places around home, and you choose where to step next while the music plays. The game plays the notes, so every choice sounds good, and you hear what it did. Each sitting ends with a whole short song, and each walk opens more ground, so songs grow longer and richer as you learn.
+*Music.* You are a magician's apprentice in a drowned court at dusk. Your master's arcana are chords: you lay cards on a ritual circle while the music plays, drawing tension up like a bow, and on the circle's gold mark you land it. The release becomes an **Arc**, a spell of light that wakes part of the court. Each wonder in the court wishes for a particular progression. Find them, play them, and learn how chord progressions work along the way.
 
 ## Why this game
 
-Calmwell already has games for hearing, for rhythm, for performing, for looping, and for composing loops ([Loom](Loom.md)). Nothing goes past the loop. The step from a loop to a song is where many amateur musicians get stuck, and it is teachable, because it is made of small, nameable choices: where to go, when to change, how to get there, when to come back.
+Arc's walk sounded right but had no game: no goal, nothing to prefer, rules the player could hear but not name. Arcane keeps the music and the theory, and adds what [Neumes](Neumes.md) had: rules you learn and can predict, tasks that need them, and feedback on how well you did.
+
+Functional harmony is a small rule system about tension and release (where a chord wants to go, what lands, what surprises), which is what a card game with charge and payoff needs. The progressions that win are real ones, so players learn them by playing.
 
 ## Pillars
 
-1. **Hear first, name later.** You learn what a move does by hearing it and trying another. Names (chord numbers, section names) are at most a quiet label, never the way in.
-2. **Decisions, not notes.** You choose direction, change and structure. The game plays the notes. A beginner can't make it sound bad.
-3. **Every choice is audible.** What it did is easy to hear: tension or ease, a lift, a landing. Choices differ enough to tell apart.
-4. **Small to large.** A step, a phrase, a stretch, a song. Early walks are short; later ones join more.
-5. **A whole song every time.** Every sitting ends with something you made and can play back.
-6. **Nothing is graded.** The game shows what you made and what it does, and leaves the verdict to you.
+1. **Nothing sounds bad.** Every card can follow every other. Weak play sounds plain, never wrong.
+2. **No failing.** No clock, no lives. A night ends when the court is awake.
+3. **Wishes are the goal; the music is the scoreboard.** What you aim for is a progression a wonder asks for. How well you played is heard in the band and seen in the Arc, and numbers stay small.
+4. **One thing at a time.** Each night adds one idea. The first is a single Arc, played again and again.
+5. **Learn the real rules.** Cards show the real numeral with their arcana name; the book names each figure as musicians do.
+6. **Watch it play out.** While a phrase plays, the court answers each chord, and the Arc's flight is the payoff, like conducting.
+7. **The music never stops.** From the first second of a night, pad, bass and a soft groove keep time, whether you play or not.
 
-## The walk
+## The three layers
 
-The core loop, at four scales:
-
-| Scale | You choose | It teaches |
+| Layer | What it is | In Arcane |
 | --- | --- | --- |
-| **Step** (a bar) | the next place, or stay | where chords lead: away, lean, return |
-| **Phrase** (4 steps) | where you stand when it ends | rest and open: a question and its answer |
-| **Stretch** (2 or 4 phrases) | at its end: new ground or a stretch you know, and higher, level or lower | form (contrast and return), transitions, energy |
-| **Walk** (the song) | when to end, at a waymark | endings that feel finished or hang open |
+| **Puzzle** | symbols and rules | arcana as chords, the flow of tension, figures |
+| **Strategy** | limits and goals | the hand, the circle, wishes that compete for your cards |
+| **Framing** | fantasy and hook | an apprentice's rite in a drowned neoclassical court; wonders and miracles as rewards |
 
-The music never stops for a choice. Paths from where you stand glow; tap one before the bar ends and the walk steps there on the next bar. Not choosing **stays**: the chord holds another bar, which is a choice too.
+## The arcana
 
-## The map: harmony
+Each card is a chord of the key (G major) and one of the Major Arcana. A card shows the chord's numeral large, the arcana name under it and a plain line picture. The tarot's own numbers are left off, so only one Roman numeral is ever on a card. Frames are coloured by family.
 
-The map is the land around **home**, a lit house. Each place is a chord of the key; how far it is from home is how far the chord feels from home, and the slope of a path shows its pull. Places are named by the landscape, not by theory.
+| Card | Chord | Family | Charge | Why this arcanum | From night |
+| --- | --- | --- | --- | --- | --- |
+| **The Sun** | I (G) | Rest | 0 | home, warmth; where every Arc lands | 1 |
+| **The Lovers** | V (D) | Lean | 3 | longing: pulls hardest toward the Sun | 1 |
+| **The Star** | IV (C) | Lift | 1 | hope, an opening | 2 |
+| **The Chariot** | ii (Am) | Lift | 2 | drives on toward the Lovers | 4 |
+| **The Moon** | vi (Em) | Rest | 1 | the Sun's reflection: shares two notes with it, softer | 5 |
+| **The Hanged Man** | iv (Cm) | Colour | 2 | letting go: wistful, falls home (borrowed from minor) | 9 |
+| **The Hermit** | ♭VII (F) | Colour | 2 | the old road, a lantern off the path (borrowed from Mixolydian) | 10 |
+| **The High Priestess** | iii (Bm) | Colour | 2 | a mystery, unsure where it leads | 10 |
 
-| Place | Chord (in G major) | Feel | Paths to |
-| --- | --- | --- | --- |
-| **Home** | I (G) | rest | Meadow, Shade, Ridge |
-| **Meadow** | IV (C) | open, a lift | Home, Shade, Stream, Ridge |
-| **Shade** | vi (Em) | home in shadow, softer | Meadow, Stream, Ridge |
-| **Stream** | ii (Am) | moving on, leads uphill | Ridge, Meadow |
-| **Ridge** | V (D) | high above home, leaning down to it | Home, Shade, Meadow |
-| *Far ground (later walks)* | | | |
-| **Far wood** | iii (Bm) | unsure, far | Shade, Meadow |
-| **Old road** | ♭VII (F) | a warm side way | Meadow, Home |
-| **Hollow** | iv (Cm) | wistful, borrowed from minor | Home |
+The Fool is the apprentice (the card back). The World is the finale.
 
-- **The Ridge leans.** Standing on it, home brightens and the path down to it is steep, so you see and hear that it wants to go home. Stepping into the Shade instead of home is a turn you hear as a surprise.
-- **Paths are authored.** Only moves that sound good exist; long or uphill paths are the more surprising ones.
-- Chords are voiced and coloured as in Loom (close voicing, an added note here and there), so any path is smooth.
+**Modifiers**, from night 7, sit on some cards and change both sound and rules:
 
-## Phrases
+| Modifier | Sound | Effect |
+| --- | --- | --- |
+| **Seventh** | the chord gains its seventh (D7, Am7) | +1 charge |
+| **Suspended** | the bar opens on a sus4 and resolves halfway | the Arc's figure counts one step higher |
 
-Every fourth step lands on a **waymark**. Where you stand then ends the phrase:
+## The circle
 
-- **At home:** the phrase rests. The light settles, like a full stop.
-- **On the Ridge** (or anywhere away): the phrase is open, like a question; the next one answers.
+The **circle** has four slots, one for each bar of a phrase, lying on the water before the apprentice. A light sweeps round it once a phrase (about 12 seconds at 76 BPM), playing each slot as it passes. The top slot is the **landing**, marked gold.
 
-Nothing asks you to pair them. The first walks are short enough that you hear the difference between a walk that rests at every waymark and one that asks and answers.
+- **Tap a card** in your hand and it goes to the next free slot ahead of the light. Tap a placed card to take it back. Cards can also be dragged to a slot.
+- A slot **locks half a beat before its bar**, when the bass starts to walk into the chord, so what you hear coming is what plays.
+- When the light leaves a slot, the card there is spent and the slot is free again, for the next time round. You are always filling the bars ahead of the light, up to a whole phrase ahead.
+- **An empty slot holds:** the last chord plays again, and it costs nothing. At the start of a night the last chord is the Sun.
 
-## Stretches: form and energy
+This is the real-time part, like the ATB gauge in Final Fantasy XIII. Cards can go down a bar at a time, just before their bar, or a whole phrase can be planned ahead and then watched.
 
-A **stretch** is a section: 2 or 4 phrases. When one ends, a **crossing** offers what comes next:
+## The hand
 
-- **New ground:** a new stretch, which starts from a place of your choosing (not always home), with its own rhythm and texture, dialled from a seed as in Loom.
-- **A stretch you know:** a return. The walk follows your earlier way, glowing ahead of you, and you can step off it anywhere: a return with a change.
+- **Nights 1 and 2:** every card you have is always in hand and never runs out.
+- **From night 3:** cards come from a **deck**. The hand holds four, and each spent card draws a new one at once. Spent cards go back into the deck when it runs out.
+- **The Sun is always in hand**, as an extra card that is never used up. You can always come home. What is scarce is the other cards.
+- **Shuffle** (from night 7): twice a night, put any cards back and draw again.
 
-And how high: **higher, level or lower**. Height is energy: low ground is pad and bass, higher ground adds the arp, soft drums, then the lead and fuller drums. The change of height chooses the transition:
+## The flow: the core rule
 
-- **Higher:** stairs. A build over the last bar or two: layers come in, the drums rise.
-- **Level:** a footbridge. A short fill, the same layers on the other side.
-- **Lower:** a ledge. A drop: most of the music falls away for a beat, then the lower ground lands.
+Tension flows one way: **Rest → Lift → Lean → Rest**. Each bar, the card that plays adds charge to the bow, or doesn't:
 
-A return to a stretch you know keeps its height, so its crossing follows from where you are.
+| Move (from the last chord) | Example | Charge |
+| --- | --- | --- |
+| From Rest to anything | I → IV, I → V, vi → ii | the card's charge |
+| Lift to another Lift | IV → ii | the card's charge |
+| Lift to Lean | ii → V, IV → V | the card's charge |
+| Anything to the Sun | V → I, IV → I | none: the Sun has none |
+| **Turning back:** Lean to Lift, or Lift to the Moon | V → IV, IV → vi | none |
+| The same card again, or an empty slot | V → V | none |
+| A Colour card | IV → iv | its charge only inside its own figure |
 
-## The profile: the song's shape
+Turning back is the classical rule. It sounds fine, and rock and blues do it all the time, which a later figure celebrates (see Figures). The book says so.
 
-Along the bottom of the screen the walk unrolls as an **elevation profile**, like a hiking map's: time runs left to right, height is energy, each stretch is drawn in its own colour, and a return wears the colour of the stretch it returns to. It shows the form (A B A, a peak before the end) without naming it. The game is named for this arc.
+The Sun in the middle of a phrase adds nothing and resets nothing; the bow stays drawn.
 
-## The tune
+## Phrases and Arcs
 
-From walk 5 you **carry a tune**: a short motif, chosen at the start of the walk from a dial of seeds. The lead plays it fitted to the chords, and inside a stretch the game states, answers and repeats it. At a return you choose how it comes back: **as it was, raised, turned over or stretched**. Its contour is drawn as a small line, so the choices can be told apart before you hear them.
+When the light passes the landing, the phrase ends, and **what stands in the landing decides it**:
 
-## Ending
+| Landing | What happens | Musically |
+| --- | --- | --- |
+| **The Sun** | The Arc **lands**: the charge is released as an Arc of light, with the best figure that ends there | a cadence: authentic, plagal |
+| **The Lovers** | The phrase is a **question**. The bow stays drawn into the next phrase, and if that one lands, it's an **answer** | a half cadence, then a period |
+| **The Moon, after the Lovers** | A **false door**: the music turns aside instead of landing. The bow stays drawn | a deceptive cadence |
+| **Anything else** | The phrase stays open. The bow stays drawn, with no bonus | unresolved |
 
-At any waymark you can **end here**. Ending at home sounds finished: the last chord rings out and the walk closes. Ending elsewhere is allowed and hangs open, which you hear.
+**Carrying the bow:** charge carries over only one phrase. If a carried phrase ends open again, the older charge lets go quietly, and only the newer phrase's charge carries.
 
-## Going back: editing a walk
+**Power** = charge × the figure's step. One figure per Arc, the best that fits; nothing stacks.
 
-After a walk, the map and its profile stay open. Tap any step on the profile to stand there: the song plays from a phrase before it, and the other paths from that step glow. **Try** one to hear the phrase with it; **Before / After** plays the two one after the other; **Keep** takes it. A change inside a stretch that returns asks: **here only** or **every time**. Crossings, heights and the tune's returns change the same way. Every edit can be undone.
+| Power | Tier | You see and hear |
+| --- | --- | --- |
+| under 8 | **Plain** | a low arc; the wonder glows |
+| 8 to 14 | **Good** | a high arc; light runs over the pools; the band steps up |
+| 15 and more | **Great** | a soaring arc; the band at its fullest; it calls a **miracle** |
 
-## Walks: the progression
+These are starting values, to be checked before building with a short script that plays many nights at random and greedily, looking for a single best route.
 
-Each walk is one sitting and ends with a song. A short line at the top brings in what is new when it first matters, or after a few seconds of hesitation, and never demands anything.
+## Figures
 
-| # | Walk | Opens | Song |
-| --- | --- | --- | --- |
-| 1 | **First steps** | Home, Meadow, Ridge | one stretch, 4 phrases, about 45 s |
-| 2 | **Shade and stream** | Shade, Stream; waymarks that rest or ask | one stretch, 4 phrases |
-| 3 | **New ground** | a second stretch, and returning | three stretches (A B A) |
-| 4 | **Height** | higher, level, lower; builds, fills, drops | four stretches |
-| 5 | **A tune** | carrying a tune, changing it at returns | four stretches |
-| 6 | **Far ground** | Far wood, Old road, Hollow, for a contrasting middle | up to six stretches |
-| 7 | **Other light** | the land in Loom's other moods (Dusk, Night) | free |
+Figures are the hands, as in Balatro: real progressions read backward from the landing. The first time you play one, it goes into the book with its name, its numerals and the name musicians use.
 
-After walk 7, **free walks**: all ground open, up to about 4 minutes. Earlier walks can be walked again at any time. Walked songs are saved on the device as a list, each with its profile as its picture, and replay as they were made.
+| Figure | Cards ending in the landing | Numerals | Musicians call it | Step | From night |
+| --- | --- | --- | --- | --- | --- |
+| **Homecoming** | anything → Sun | …–I | a cadence | ×1 | 1 |
+| **Landing** | Lovers → Sun | V–I | authentic cadence | ×2 | 1 |
+| **Amen** | Star → Sun | IV–I | plagal cadence | ×2 | 2 |
+| **The long way** | Chariot → Lovers → Sun | ii–V–I | two-five-one | ×3 | 4 |
+| **The circle** | Moon → Chariot → Lovers → Sun | vi–ii–V–I | circle progression | ×4 | 5 |
+| **False door** | Lovers → Moon | V–vi | deceptive cadence | no release | 5 |
+| **Answer** | a question (ends on Lovers), then any landing | …V \| …I | half cadence, period | ×3 | 6 |
+| **Refrain** | the night's refrain again, after something else | | a chorus, A B A | the refrain's own, one step higher | 8 |
+| **The sigh** | Star → Hanged Man → Sun | IV–iv–I | minor plagal cadence | ×3 | 9 |
+| **Old road** | Sun → Hermit → Star → Sun | I–♭VII–IV–I | Mixolydian cadence | ×3 | 10 |
+| **Rock landing** | Lovers → Star → Sun | V–IV–I | the blues turnaround | ×2 | 11 |
+
+An Arc that repeats the previous phrase's four cards exactly counts as Homecoming.
+
+**The refrain** (from night 8): the first Great Arc of a night becomes its refrain. Its four cards are marked on the circle's rim, and its music is remembered: motif, rhythm and arrangement. Played again after at least one different phrase, it returns as the same music and counts one step higher than its own figure. Played twice in a row, it's only a repeat. That is song form (contrast, then return) as a rule you can play.
+
+## Wonders and wishes
+
+Parts of the court are asleep. Each is a **wonder**, and each has a **wish**: a figure, shown as its sigil above it, and a ring of two or three lights.
+
+- A landing (or a false door) whose figure matches a wish lights one light. A Great one lights two.
+- When several wonders wish at once, the Arc goes to the one whose wish it matches; if it matches none, it flies over the court and only shows off.
+- Some wishes ask for a tier instead of a figure ("a Great Arc"). Most ask for a figure.
+- A wonder with all its lights wakes, and wakes the court's music a little with it (see Sound). Woken wonders stay woken.
+- **The night ends when every wonder is awake.** No clock.
+
+Two or three wishes open at a time are the strategy: which can you make with this hand, which do you hold cards back for, and which do you aim at first?
+
+## Miracles and the finale
+
+Like Umbra's sky events, a Great Arc calls a **miracle**, in turn, one at a time:
+
+| Miracle | What happens |
+| --- | --- |
+| Falling stars | they streak into the pools, and their light stays in the water |
+| Lanterns | they lift off the water and drift up past the rotunda |
+| Aurora | plum and violet curtains over the portico |
+| Statues | the statues in the niches hum the chord for a phrase |
+
+**The finale,** when the last wonder wakes: the water draws back from the court's floor and shows a mosaic, every Arc of the night laid in light as the song's shape. The night's song plays back once, quickly, as the rotunda's oculus opens to the stars, and the World card turns over. The next night opens.
+
+## Nights: the progression
+
+Each night is a short level, two to four minutes, that adds **one idea**. The first is a single Arc played again and again. Inspired by [Lull](Lull.md): mechanics are locked at first, each is taught in play when it opens, and the book grows with it.
+
+| Night | Title | New | Wonders and wishes | Lesson |
+| --- | --- | --- | --- | --- |
+| 1 | **First light** | Sun, Lovers; the circle, the landing | 3 braziers: Landing | V → I lands. Two slots are given; you place the Lovers, then later the Sun too |
+| 2 | **Two ways home** | Star; Amen; the bow and tiers | fountain: Amen; obelisk: a Good Arc | a soft landing and a strong one; charge makes it bigger (Star → Lovers → Sun) |
+| 3 | **The hand** | the deck: a hand of four, drawing | 2 lanterns: Landing; urns: Amen | plan with what you hold |
+| 4 | **The long way** | Chariot; the flow; turning back | statues: the long way; braziers: a Good Arc | Lift → Lean → Rest, and a turn back adds nothing |
+| 5 | **The moon pool** | Moon; false door; carrying the bow | moon pool: false door; colonnade: the circle | the surprise, and a bigger bow after it |
+| 6 | **Question and answer** | open phrases; Answer | portico: Answer; others | phrases in pairs |
+| 7 | **Colours of a chord** | Seventh, Suspended; Shuffle | wishes using them | the same chord, more pull |
+| 8 | **The refrain** | the refrain | rotunda: Refrain | form: contrast and return |
+| 9–11 | **Borrowed light** | Hanged Man, Hermit, High Priestess; the sigh, old road, rock landing | | chords from outside the key |
+
+After night 11, **open nights**: all cards and rules, a court with new wishes each time. Any finished night can be played again.
+
+## Teaching
+
+Each lesson is one line, at the moment it matters, and it stays until done, as in Lull. Nothing opens before the player has used the last thing. A night 1 example:
+
+1. "Tap the Lovers." The circle has the Sun on its first two slots and the landing; the Lovers go on the third.
+2. The phrase lands, the Arc flies to a brazier, and the line says: "The Lovers lean toward the Sun. On the gold slot it lands."
+3. After the second landing, the gold slot is left empty: "Put the Sun on the gold slot."
+4. After the third brazier: the finale, and the line: "First light."
+
+If the player does nothing, the circle holds and the music keeps playing; after a while the line comes back. New cards and rules come with a small card, the way Lull's discoveries do.
+
+## The book
+
+One book, in the top bar from the first night, glowing while something in it is new.
+
+- **Rules:** one short page per mechanic, unlocked as it opens. Night 1 has a single page: the circle and the landing. Locked pages show only their title, dimmed. Always readable, mid-night too, while the music plays.
+- **Figures:** the progressions found, each with its cards, numerals, musicians' name and step, and a button to hear it. Figures not yet found show their name and the hint of a numeral ("…–V–I") once their night has opened. Finding a figure before any wish asks for it is a small discovery of its own, with its chime.
+- **Names** in the top bar adds the chord letters (D, G) to the cards and the circle.
 
 ## Sound
 
-Arc shares Loom's instruments and generators: Bass follows the chord and walks into changes, the arp and drums take each stretch's seeded pattern, the lead plays the tune. Rooted on G (to sit with the Calmwell hum), in Day (major) until walk 7, slow by default (about 76 BPM, so a step is about three seconds). Calm and instrumental: warm pads, soft bass, hand percussion, bells and reeds.
+The engine from the Arc prototype stays: Loom's instruments and generators, in G major, voiced close. A bass roots each chord and walks into the next on the last half-beat (which is why slots lock then). The lead's motif is made bar by bar to fit the chords. There are builds, fills and drops between phrases. Night 1 to 3 at 66 BPM, then 76.
+
+**The music never stops.** From the first second of a night a bed plays: a warm pad, the bass, and a soft hand-drum groove. Empty slots hold, so silence never happens. On top, the band follows your Arcs (pillar 3):
+
+| After | Band |
+| --- | --- |
+| No landing yet, or a Plain one | the bed: pad, bass, soft groove |
+| a Good Arc | + felt keys, the arp, the reed lead |
+| a Great Arc | + fuller drums and arp, the lead lifted |
+
+A stronger Arc than the last brings a build into the next phrase. One the same strength brings a fill, and a weaker one a drop. An open phrase keeps the band as it is.
+
+Each woken wonder adds a voice to the court's bed for the rest of the night: the braziers a low crackle, the fountain a water shimmer, the statues a hum. Modifiers sound as themselves. An Arc has its own swell and bell; each miracle has its own voice.
 
 ## Look
 
-Calmwell's dither and fog. The map is seen from above at dusk: home lit, places as soft landmarks, paths as faint lines that glow when they can be taken. You are a small light walking between them. The profile is drawn in clean thin lines. Place names show small beside each landmark; chord labels are hidden unless turned on.
+Calmwell's dither and fog. The court at **dusk**: deep plum, violet shade, a last line of rose on the horizon only, not over the whole sky. One fixed view from a raised causeway across the pools to the rotunda, the court mirrored in the water.
 
-## Prototype 1
+The court, after Shore's Drowned court but **neoclassical** rather than Greek:
 
-What is built, and where it differs from the design above:
+- still pools at one height, paved courts and causeways between them;
+- colonnades standing in the water, with statues in niches;
+- a domed **rotunda** with an oculus on a raised terrace, and a **portico** with a pediment;
+- **balustraded** causeways, urns, an **obelisk**;
+- the tall **arched windows** of a ruined orangery;
+- violet braziers.
 
-- **Walks:** 1 First steps, 2 Shade and stream (one stretch of 4 phrases each), 3 New ground (three stretches of 2 phrases, with crossings and height), 4 Far ground (four stretches, all eight places), and a free walk that starts on low ground and ends at a crossing. Heights and crossings come in walk 3 together, rather than in a walk of their own. All walks are open from the start; finished ones are marked.
-- **Crossings** appear at the start of a stretch's last phrase, with a choice already made (new ground higher first, then back to the first stretch), so a player who ignores them still gets a song with a shape. New ground starts where you stand.
-- **Sound:** Loom's instruments and drum and arp generators, loaded from Loom's own files. Low ground is a warm pad, bass and a sparse arp; level and high ground switch the chords to felt keys and add hand drums and the reed lead. The lead is a motif per stretch, generated bar by bar to fit the chords the player picks. The bass walks into a chosen chord on the last half-beat, so a choice is heard before you arrive.
-- **Ending:** a walk ends after its last stretch; the last chord rings out. **Hear it again** replays the walk exactly.
-- **Names** in the top bar shows chord labels under the places.
-- **Not built:** carrying a tune and changing it at returns, editing a finished walk, saved songs, other moods, choosing where new ground starts.
+As wonders wake, the court lights up and the dusk deepens toward night: stars come out over the rotunda, more with each wonder. The finale opens the night sky.
+
+**The court plays the chords.** Each bar, the court answers its card's family:
+
+| Family | The court's answer |
+| --- | --- |
+| Rest | the braziers and pools glow warm |
+| Lift | wind on the water, rising motes |
+| Lean | light gathers into the **bow** over the apprentice, brighter with every point of charge |
+| Colour | mist, moonlight, old stone lit violet |
+
+On a landing the bow releases, and the Arc flies over the water to its wonder. Its height is its power.
+
+**Layout:** the scene fills the screen. The circle lies low in the scene, on the water before the apprentice. The hand is a row of cards at the bottom, with the Sun at its end. Wonders show in the scene with their sigil and ring of lights. The book and Names sit in the top bar, and the line at the bottom. Cards and the circle are drawn sharp over the dither.
+
+## Prototype plan
+
+Built step by step, each step playable:
+
+1. **The tutorial nights (1–3).**
+   - The court at dusk and the circle.
+   - The Sun, Lovers and Star, and the deck from night 3.
+   - Landing, Homecoming and Amen; the bow and tiers.
+   - Wishes, miracles (falling stars and lanterns) and the finale.
+   - The Rules part of the book.
+   - The music bed and the band.
+   - English and Polish.
+   - Not in the launcher. Code is split by concern under `src/arcane/` (page, rules, music from Arc, scene), and the Arc page goes once this runs.
+2. **The core loop (4–6):** the Chariot and Moon, the flow table, carrying the bow, false door, the circle, Answer, and the Figures part of the book. Before this step, a short script plays many nights to check the multipliers and tiers.
+3. **Depth (7–8):** modifiers, Shuffle and the refrain.
+4. **Borrowed light (9–11), then open nights.**
 
 ## Relation to other games
 
-- **[Loom](Loom.md)** makes loops; Arc shares its sound and asks what happens over minutes, not bars.
-- **[Neumes](Neumes.md)** trains hearing by working out a notation. Arc has no notation to decode and is about making.
-- **[Mandala](Mandala.md)** loops and fades what you play. Arc builds something that stays.
+- **[Loom](Loom.md)** shares the sound and generators. Loom composes loops; Arcane plays progressions.
+- **[Neumes](Neumes.md)** is a rule-cracking puzzle about notation. Arcane's rules are harmony, learned through what wins.
+- **[Lull](Lull.md):** mechanics locked at first and taught in play, and a book that grows.
+- **[Umbra](Umbra.md):** power tiers that call sky events.
+- **[Shore](Shore.md):** the Drowned court, the source of the setting.
 
 ## Risks
 
-- A bar is short to choose in; at slow tempo it should be enough, but new players may feel hurried.
-- Two pictures at once (map for harmony, profile for form) may split attention. The map should lead during a walk and the profile during editing.
-- With only good paths, choices may all sound alike. The map has to keep the Ridge's pull, the Shade's turn and the far ground clearly different.
+- **The early nights may be too thin.** Night 1 is almost a demo. It has to be short (under two minutes) and the Arc has to be a delight to watch.
+- **Wishes may turn into lookup.** "I need a long way: do I have the Chariot?" Two or three wishes open at once, and a hand of four, should make it a choice rather than a check.
+- **Phone space:** the scene, circle and hand together. The circle must be compact, and tapping to place has to stay easy.
+- **Tarot may read as occult** for some players. Plain symbols (a sun, two figures, a chariot), and nothing about telling fortunes.
 
 ## Open questions
 
-- **Step timing.** Default: a step per bar, and not choosing stays. Alternatives: a step per two bars in early walks; the music holding the chord at each step until you choose (calm, but loses the flow); choosing a whole phrase's steps ahead.
-- **How much naming?** Default: landscape names on the map, chord labels (IV, C) off until turned on. Alternatives: a label briefly after each step; a short notebook that opens after walk 2 with what each place does; no theory names at all.
-- **Who sets the stretch's length?** Default: the crossing offers itself after 2 phrases and again after 4. Alternative: you call the crossing at any waymark.
-- **What makes new ground different?** Default: its starting place, height and a seeded texture. Alternatives: each stretch also gets its own small set of reachable places (a chorus as a brighter part of the map), or a different time feel.
-- **How much of the tune is yours?** Default: picked from a dial of seeds and varied at returns. Alternatives: hum or tap it (with Hum, see [ideas](_ideas.md)), or shape its contour by drawing.
-- **Separate game or a mode of Loom?** Default: separate, with its own walks. A song mode in Loom would be cheaper but lose the progression.
-- **Size.** Seven walks plus free play. Build in stages: walks 1 and 2 first (the map, steps, waymarks, Loom's sound), to test whether choosing chords by place is fun and teaches by ear.
+- **Framing.** Default: a rite that wakes a court, with no adversary, because composing is making. Alternatives:
+  - an academy trial before the master;
+  - a duel with a rival apprentice, trading phrases as question and answer;
+  - quiet practice alone.
+- **The Lovers or the Magician for V?** Default: the Lovers, for the pull toward the Sun. The Magician reads more powerful, and it is the apprentice's own card.
+- **The Sun always in hand.** Default: yes. Alternative: a card like the rest, which makes landings scarce and the hand tenser.
+- **Placing.** Default: tap to place in the next free slot, drag for a particular slot. Alternative: drag only.
+- **Arcs that match no wish.** Default: they light nothing and only show off. Alternative: a small glow toward the next wonder, so no Arc is wasted.
+- **Numbers.** Default: a small tally at each landing (charge × step). Alternative: none, with power shown only by the Arc and the band.
+- **Should the Figures book open things?** Default: no, the nights open mechanics, and the book is a record. Alternative, as in Lull: a full page of figures opens a card or modifier.
+- **Sizes:** the hand, the charges, the steps and the tiers, to be checked by the script and by play.
 
 ## Next step ideas (for review)
 
-- **The high pass:** a key change up a step for a last return, reached by a far path.
-- **Learning from a finished song:** walk an authored song's profile, then step off it.
-- **Export:** save a walk as audio, or open it in Loom as patterns to perform.
-- A song that other games' music can feed into, such as a Hum melody (see [ideas](_ideas.md)).
+- **Between nights,** from night 7: choose one of three cards or modifiers for the deck, as in Balatro's shop.
+- **Other courts:** other keys and moods, such as a canyon observatory in D, or an island archive in minor.
+- **The high pass:** a secondary dominant (the Lovers of the Lovers, V/V) as a rare card that changes key for a night's last Arcs.
+- **Saved nights:** each night's song kept with its mosaic, to play back; export as audio or into Loom.
+- **An answering duel** as a side mode: the master plays a question, you answer it.
