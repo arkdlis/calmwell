@@ -207,7 +207,7 @@ const COMMON_PL = {
   'game.shoal.desc': 'Płyń o zmierzchu małą łódką wśród wysepek na bezkresnym morzu. Spokojna woda odbija niebo.',
   'game.shire.name': 'Głusza', 'game.shire.kind': 'Doświadczenie',
   'game.shire.desc': 'Opowieść o najdłuższej nocy zimy. Zapal kapliczki za wsią, żeby zmarli trafili do domu.',
-  'game.lull.name': 'Ukojek', 'game.lull.kind': 'Doświadczenie',
+  'game.lull.name': 'Lulek', 'game.lull.kind': 'Doświadczenie',
   'game.lull.desc': 'Małe światełko, wielkie emocje. Baw się z nim, odgaduj, co czuje, i daj mu odpocząć.',
   'game.hearth.name': 'Palenisko', 'game.hearth.kind': 'Doświadczenie',
   'game.hearth.desc': 'Ogień, który płonie, dopóki tu jesteś.',
