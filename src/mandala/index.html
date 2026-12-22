@@ -27,6 +27,7 @@
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Mandala</b></a>
   <button id="clr" data-t="clear" data-t-title="clearTitle"></button>
   <button id="hold" data-t="hold" data-t-title="holdTitle" aria-pressed="false" disabled></button>
+  <button id="drift" data-t="drift" data-t-title="driftTitle" aria-pressed="false" disabled></button>
   <button id="cog" class="gear"></button>
 </header>
 <p id="line" aria-live="polite"></p>
@@ -43,16 +44,20 @@
 (()=>{
 const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
-  how:'Tap for a drum, hold to sing.<br>Slide slowly to hum, quickly for chimes, flick for a cascade.<br>The centre is low, the edge is high.<br>Hold stops the fading, Clear fades everything out.<br>Best with headphones.',
+  how:'Tap for a drum, hold to sing.<br>Slide slowly to hum, quickly for chimes, flick for a cascade.<br>The centre is low, the edge is high.<br>Hold stops the fading, Clear fades everything out.<br>Drift freezes what you played and lets it slowly slip out of time while you play over it.<br>Best with headphones.',
   clear:'Clear', clearTitle:'Fade out everything you played',
   hold:'Hold', holdTitle:'Keep the loop from fading',
+  drift:'Drift', driftTitle:'Freeze the loop and let it slowly slip out of time',
+  'say.drift':'It drifts slowly out of time. Play over it.',
   'say.held':'Held. Turn Hold off to play.',
   'say.back':'It comes back around.', 'say.chime':'Hold to sing. Slide slowly to hum, quickly for chimes.', 'say.start':'Touch anywhere. What you play loops.'
 },
  pl:{
-  how:'Stuknij, by zagrać na bębnie, przytrzymaj, by śpiewać.<br>Przesuń powoli, by nucić, szybko – dzwonki, machnij – kaskada.<br>Środek to niskie dźwięki, brzeg to wysokie.<br>Utrwal zatrzymuje zanikanie, Wyczyść wszystko wycisza.<br>Najlepiej na słuchawkach.',
+  how:'Stuknij, by zagrać na bębnie, przytrzymaj, by śpiewać.<br>Przesuń powoli, by nucić, szybko – dzwonki, machnij – kaskada.<br>Środek to niskie dźwięki, brzeg to wysokie.<br>Utrwal zatrzymuje zanikanie, Wyczyść wszystko wycisza.<br>Dryf zamraża to, co zagrano, i pozwala mu powoli rozjechać się w czasie, a ty grasz dalej.<br>Najlepiej na słuchawkach.',
   clear:'Wyczyść', clearTitle:'Wycisz wszystko, co zagrano',
   hold:'Utrwal', holdTitle:'Zatrzymaj zanikanie pętli',
+  drift:'Dryf', driftTitle:'Zamroź pętlę i pozwól jej powoli rozjechać się w czasie',
+  'say.drift':'Powoli rozjeżdża się w czasie. Graj dalej.',
   'say.held':'Utrwalone. Wyłącz „Utrwal”, by grać.',
   'say.back':'Wraca w pętli.', 'say.chime':'Przytrzymaj: śpiew. Przesuń powoli: nucenie, szybko: dzwonki.', 'say.start':'Dotknij gdziekolwiek. To, co zagrasz, będzie się powtarzać.'
 }});
@@ -74,6 +79,7 @@ const VOWELS=['u','o','a','e'];
 const SLOW_V=200,FAST_V=260,FLICK_V=850,FLICK_T=.45;                        // px/s: slower is a hum, faster chimes (with a gap so it doesn't flutter); a flick is a short stroke let go faster than FLICK_V
 const SECT=6,SEC=TAU/SECT;                                                  // six rotated copies (no mirror: mirrored pairs read as eyes)
 const LIFE=8,FADE=.8;                                                        // a gesture comes back 8 times, softer each time
+const RATE=.9925,SD2=SD/RATE;                                               // a drifting loop runs 0.75% slow: a sixteenth behind every ~21 s, back in line after ~11 min
 
 /* ---------- shaders ---------- */
 const VS=`#version 300 es
@@ -98,7 +104,8 @@ uniform float D,time,ftime,turb,bright,shown,Rm,Rmax,pulse;
 uniform vec4 bl[32],hd[4];
 uniform sampler2D trail;
 out vec4 o;
-const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058),WGOLD=vec3(1.,.93,.78);
+const vec3 NIGHT=vec3(.105,.060,.095),EMBER=vec3(.80,.31,.13),GLOW=vec3(.93,.66,.36),BG=vec3(.085,.062,.058),WGOLD=vec3(1.,.93,.78),COOL=vec3(.70,.68,.86);
+vec3 cool(vec3 c,float k){return mix(c,COOL*dot(c,vec3(.45)),k*.75);}   /* the drifting loop's light: paler and cooler */
 ${LIB}
 vec3 fog(vec2 q,float rw){                    /* q: folded position relative to the centre, in units of Rm */
   float t=ftime*.16;
@@ -133,21 +140,22 @@ void main(){
   vec4 tr=texture(trail,vec2(fp.x/Rmax,fp.y/SEC));
   col+=(GLOW*tr.r*.85+EMBER*tr.g*1.05+WGOLD*tr.b*.7)*on;
 
-  /* blooms: tongue drum = ember ring, chime = white-gold spark */
+  /* blooms: tongue drum = ember ring, chime = white-gold spark (kind 2: a cascade's last, bigger); +4: from the drifting loop */
   for(int i=0;i<32;i++){vec4 q=bl[i];float age=time-q.z;if(age<0.||age>2.2)continue;
-    float kind=floor(q.w),lv=fract(q.w)*1.2+.2;float dd=sdist(fq,q.xy);
+    float kind=floor(q.w),lv=fract(q.w)*1.2+.2;float dd=sdist(fq,q.xy),cl=step(3.5,kind);kind-=4.*cl;vec3 c;
     if(kind<.5){float rad=Rm*.035+Rm*.16*(1.-exp(-age*3.2));
       float ring=exp(-pow((dd-rad)/(D*1.1+Rm*.006),2.))*exp(-age*2.)*lv;
       float core=exp(-pow(dd/(Rm*.03),2.))*exp(-age*5.)*lv;
-      col+=(EMBER*.9+GLOW*.5)*step(bay+.001,ring*1.3)*on+GLOW*1.1*core*on;}
+      c=(EMBER*.9+GLOW*.5)*step(bay+.001,ring*1.3)+GLOW*1.1*core;}
     else{float big=step(1.5,kind);float rad=Rm*.012+Rm*(.07+.09*big)*(1.-exp(-age*(5.-2.*big)));
       float ring=exp(-pow((dd-rad)/(D*.8),2.))*exp(-age*3.)*lv;
       float core=exp(-pow(dd/(D*1.3),2.))*exp(-age*2.2)*lv;
-      col+=WGOLD*(.8*step(bay+.001,ring*1.4)+1.2*core)*on;}}
+      c=WGOLD*(.8*step(bay+.001,ring*1.4)+1.2*core);}
+    col+=cool(c,cl)*on;}
 
-  /* held voices: a breathing halo; a hum (z = 1) is a smaller, paler one that travels */
-  for(int i=0;i<4;i++){vec4 h=hd[i];if(h.w<=0.)continue;float dd=sdist(fq,h.xy),br=.75+.25*sin(time*2.4+float(i));
-    col+=(mix(GLOW*.55,WGOLD*.5,h.z)*exp(-pow(dd/(Rm*mix(.11,.065,h.z)),2.))+EMBER*.35*exp(-pow(dd/(Rm*mix(.26,.15,h.z)),2.)))*h.w*br*on;}
+  /* held voices: a breathing halo; a hum (z = 1) is a smaller, paler one that travels; z + 2: from the drifting loop */
+  for(int i=0;i<4;i++){vec4 h=hd[i];if(h.w<=0.)continue;float dd=sdist(fq,h.xy),br=.75+.25*sin(time*2.4+float(i)),cl=step(1.5,h.z),hk=h.z-2.*cl;
+    col+=cool((mix(GLOW*.55,WGOLD*.5,hk)*exp(-pow(dd/(Rm*mix(.11,.065,hk)),2.))+EMBER*.35*exp(-pow(dd/(Rm*mix(.26,.15,hk)),2.)))*h.w*br,cl)*on;}
 
   col=floor(col*28.+bay)/28.;
   col+=(hash(dc+fract(time))-.5)*.025;
@@ -235,7 +243,7 @@ function resize(){
   const s=safe(),top=s.t+58,bot=s.b+44;
   cx=W/2;cy=(top+H-bot)/2;
   Rc=Math.min(W/2-s.l-14,(H-top-bot)/2)*.96;Rm=Rc*.9;Rmax=Math.hypot(W,H)*.6;
-  for(const e of events){e.x=cx+e.u*Rm;e.y=cy+e.v*Rm;}      // looped notes keep their place in the mandala
+  for(const e of events.concat(frozen)){e.x=cx+e.u*Rm;e.y=cy+e.v*Rm;}      // looped notes keep their place in the mandala
   drop(scn);drop(trA);drop(trB);
   scn=target(Math.ceil(W/D),Math.ceil(H/D),false);
   trA=target(320,96,true,HF);trB=target(320,96,true,HF);
@@ -362,6 +370,9 @@ const say=Calmwell.line(lineEl);
 
 /* ---------- the loop ---------- */
 let began=false,paused=false,held=false,LT0=0,nextStep=0,events=[],layerId=0,firstReturn=false,lastPulse=-9,density=0;
+// the drifting loop: what was frozen by Drift, on its own slightly slower clock. tint marks the light of its notes
+let drift=false,frozen=[],FT0=0,fNext=0,tint=0,alignK=0,alignAt=-9;
+const fstepAt=w=>(w-FT0)/SD2;
 const blooms=[],holds=[];let bi=0;
 const audioNow=()=>Snd.ac?Snd.ac.currentTime:now();
 const toPerf=w=>now()+(w-audioNow());               // when an audio time will be heard, on the visual clock
@@ -372,17 +383,17 @@ const pickC=r=>CHIM[clamp(Math.floor(r*CHIM.length*.999),0,CHIM.length-1)];
 const pickH=r=>HUM[clamp(Math.floor(r*HUM.length*.999),0,HUM.length-1)];
 const humLvl=r=>.045*(1-.35*r);
 const panX=x=>clamp((x-cx)/(Rm*1.4),-.8,.8);
-function bloom(kind,x,y,lvl,tperf){const [fx,fy]=fold(x,y);blooms[bi]=[fx,fy,tperf,kind+clamp(lvl,0,.99)];bi=(bi+1)%32;
-  deposits.push({t:tperf,x:fx,y:fy,kind,lvl});}
+function bloom(kind,x,y,lvl,tperf){const [fx,fy]=fold(x,y);blooms[bi]=[fx,fy,tperf,kind+4*tint+clamp(lvl,0,.99)];bi=(bi+1)%32;
+  deposits.push({t:tperf,x:fx,y:fy,kind,lvl,cool:tint});}
 const deposits=[];      // light waiting for its note to be heard
 function voice(e,w,lvl){
   if(e.type==='t'){Snd.tongue(pickT(e.r),w,.11*lvl,e.pan);bloom(0,e.x,e.y,lvl,toPerf(w));}
   else if(e.type==='c'){Snd.chime(pickC(e.r),w,.028*(1-.4*e.r)*lvl,e.pan);bloom(1,e.x,e.y,lvl,toPerf(w));}
   else if(e.type==='h'){Snd.sing(VOWELS[clamp(Math.floor(e.r*4),0,3)],w,.05*lvl)(w+e.len*SD);
-    holds.push({x:e.x,y:e.y,t0:toPerf(w),t1:toPerf(w+e.len*SD),lvl,kind:0});}
+    holds.push({x:e.x,y:e.y,t0:toPerf(w),t1:toPerf(w+e.len*SD),lvl,kind:0,cool:tint});}
   else if(e.type==='m'){let f=pickH(e.r);const h=Snd.hum(f,w,humLvl(e.r)*lvl,e.pan);
     if(h){for(const [o,u,v] of e.path){const g=pickH(clamp(Math.hypot(u,v),0,1));if(g!==f){f=g;h.glide(g,w+o*SD);}}h.end(w+e.len*SD);}
-    holds.push({path:e.path,t0:toPerf(w),t1:toPerf(w+e.len*SD),lvl,kind:1});}
+    holds.push({path:e.path,t0:toPerf(w),t1:toPerf(w+e.len*SD),lvl,kind:1,cool:tint});}
   else if(e.type==='f')cascade(e,w,lvl);
 }
 // a flick: a run of chimes in 32nds, up the chord if flicked outward and down if inward, flying on as a comet that bursts
@@ -393,7 +404,7 @@ function cascade(e,w,lvl){
     Snd.chime(CHIM[j],wk,.026*(1-.4*j/N)*lvl*(last?1.2:.8),e.pan);
     if(last){Snd.chime(CHIM[j]*2,wk+.02,.008*lvl,e.pan);Snd.glint(wk+.01,.02*lvl,e.pan);}
     bloom(last?2:1,x,y,lvl*(last?1:.7),tp);
-    const [fx,fy]=fold(x,y);if(Math.hypot(fx-px0,fy-py0)<Rm*.3)deposits.push({t:tp,x:px0,y:py0,x2:fx,y2:fy,kind:1,lvl});px0=fx;py0=fy;}
+    const [fx,fy]=fold(x,y);if(Math.hypot(fx-px0,fy-py0)<Rm*.3)deposits.push({t:tp,x:px0,y:py0,x2:fx,y2:fy,kind:1,lvl,cool:tint});px0=fx;py0=fy;}
 }
 function record(e,w){
   const s=Math.round(stepAt(w));e.step=((s%STEPS)+STEPS)%STEPS;e.next=s+STEPS;e.rep=0;e.layer=layerId;e.u=(e.x-cx)/Rm;e.v=(e.y-cy)/Rm;events.push(e);
@@ -416,11 +427,23 @@ function schedule(){
     groove(s,w);
     nextStep++;
   }
+  // the drifting loop: its own steps on its slower clock. It doesn't fade while Drift is on; released, it fades out where it is
+  if(!frozen.length)return;
+  if(FT0+fNext*SD2<audioNow()-.05)fNext=Math.ceil(fstepAt(audioNow()));
+  while(FT0+fNext*SD2<horizon){
+    const s=fNext,w=FT0+s*SD2,k=s%STEPS;
+    for(const e of frozen){if(e.step!==k||e.next>s)continue;
+      e.next=s+STEPS;
+      if(!drift&&++e.rep>LIFE){e.dead=1;continue;}
+      tint=1;voice(e,w,Math.pow(FADE,e.rep));tint=0;}
+    frozen=frozen.filter(e=>!e.dead);
+    fNext++;
+  }
 }
 // a soft frame-drum groove that grows in as the mandala fills. Before that, and under it, a faint rim tick on every
 // beat as soon as something is looping: a little stronger on each bar, with a low drum where the loop starts over
 function groove(s,w){
-  const k=s%16,n=events.length;density+=(clamp((n-3)/14,0,1)-density)*.08;
+  const k=s%16,n=events.length+frozen.length;density+=(clamp((n-3)/14,0,1)-density)*.08;
   const g=density<.04?0:density;
   let tick=n&&k%4===0?(k===0?.034:.018)*(1-.5*g):0;
   if(n&&s%STEPS===0&&g<.3)Snd.doum(w,.05);
@@ -534,7 +557,17 @@ function setHeld(on){
   if(on)say(tr('say.held'),{keep:true});else say.release();
 }
 holdB.onclick=()=>setHeld(!held);
-$('#clr').onclick=()=>{setHeld(false);for(const e of events)e.dead=1;events=[];};
+/* drift: freeze the loop onto a slower clock (continuing from the same step, so nothing jumps); new playing loops on its own.
+   Released, the frozen notes fade out at their drifted time. Freezing again replaces a frozen loop that is still fading */
+const driftB=$('#drift');
+function setDrift(on){
+  if(on){setHeld(false);for(const P of ptrs.values()){if(P.mode==='hold')endHold(P);if(P.mode==='hum')endHum(P,false);}ptrs.clear();
+    const w=audioNow();for(const e of frozen)e.dead=1;frozen=events;events=[];
+    FT0=w-stepAt(w)*SD2;fNext=nextStep;alignK=0;say(tr('say.drift'));}
+  drift=on;driftB.setAttribute('aria-pressed',String(on));
+}
+driftB.onclick=()=>setDrift(!drift);
+$('#clr').onclick=()=>{setHeld(false);setDrift(false);for(const e of events.concat(frozen))e.dead=1;events=[];frozen=[];};
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;});
 
 /* ---------- start ---------- */
@@ -582,17 +615,36 @@ function drawClock(step,shown){
   if(step>=0){const a=angle(step);g2.lineCap='butt';
     for(let i=0;i<3;i++)arc(Rc,a-(i+1)/STEPS*TAU,a-i/STEPS*TAU,4,`rgba(255,237,199,${.55-.18*i})`);
     g2.lineCap='round';spoke(a,Rc-13,Rc+13,2.5,'#ffedc7');}
+  if(frozen.length&&fstep>=0)drawDrift(fstep);
   g2.globalAlpha=1;
+}
+/* the drifting loop: a cooler ring inside, with its own playhead falling slowly behind; it glows when the two line up on a beat,
+   brighter when they are back where they started */
+function drawDrift(step){
+  const R=Rc-34,hit=k=>Math.exp(-((step-k+STEPS)%STEPS)*.9),c=a=>`rgba(200,196,230,${a})`;
+  const ga=g2.globalAlpha,fade=frozen.reduce((m,e)=>Math.max(m,Math.pow(FADE,e.rep)),0);g2.globalAlpha=ga*Math.min(1,fade*2);
+  const al=Math.exp(-(now()-alignAt)*.8)*(alignK%(STEPS/4)===0?1:.5);
+  arc(R,0,TAU,14,'rgba(23,12,18,.4)');arc(R,0,TAU,1+3*al,c(.25+.6*al));
+  spoke(angle(0),R-6,R+6,2,c(.6));
+  for(const e of frozen){const life=Math.pow(FADE,e.rep),f=hit(e.step),a=angle(e.step),x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;
+    if(e.type==='t'){g2.beginPath();g2.arc(x,y,3.5+2*f,0,TAU);g2.fillStyle=f>.4?'#e8e4ff':'rgba(23,12,18,.85)';g2.fill();g2.lineWidth=2;g2.strokeStyle=c(.35+.6*life);g2.stroke();}
+    else if(e.type==='c'){const r=2.5+2*f,X=cx+Math.cos(a)*(R+7),Y=cy+Math.sin(a)*(R+7);g2.beginPath();
+      g2.moveTo(X,Y-r);g2.lineTo(X+r,Y);g2.lineTo(X,Y+r);g2.lineTo(X-r,Y);g2.closePath();g2.fillStyle=c(.35+.6*life);g2.fill();}
+    else if(e.type==='f')arc(R+7,a,angle(e.step+(e.n-1)/2),2,c(.25+.5*life));
+    else arc(R-6,a,angle(e.step+e.len-.4),e.type==='h'?3:2,c(.25+.55*life));}
+  const a=angle(step);spoke(a,R-9,R+9,2,c(.95));
+  g2.globalAlpha=ga;
 }
 
 /* ---------- frame ---------- */
 const A={bl:new Float32Array(128),hd:new Float32Array(16),seg:new Float32Array(96),sk:new Float32Array(96)};
-const liveSegs=[];
+const liveSegs=[];let fstep=-9;
 let last=now();
 function frame(){
   const tn=now();let dt=Math.min(tn-last,.1);last=tn;
   if(began&&!paused){schedule();inputTick();}
   holdB.disabled=!held&&!events.length;
+  driftB.disabled=!drift&&!events.length;
   render(tn,dt);
   requestAnimationFrame(frame);
 }
@@ -600,7 +652,8 @@ function render(tn,dt){
   let ns=0;const seg=(a,b,c,d,w,r,g,bb)=>{if(ns>=24)return;A.seg.set([a,b,c,d],ns*4);A.sk.set([w,r,g,bb],ns*4);ns++;};
   // light enters the flow when its note is heard
   for(let i=deposits.length-1;i>=0;i--){const q=deposits[i];if(q.t>tn)continue;deposits.splice(i,1);
-    if(q.kind===0)seg(q.x,q.y,q.x,q.y,Rm*.05,.9*q.lvl,.1*q.lvl,0);
+    if(q.cool)seg(q.x,q.y,q.x2??q.x,q.y2??q.y,q.kind===0?Rm*.04:Rm*.02,.12*q.lvl,0,.55*q.lvl);   // the drifting loop's light: pale
+    else if(q.kind===0)seg(q.x,q.y,q.x,q.y,Rm*.05,.9*q.lvl,.1*q.lvl,0);
     else if(q.x2!==undefined)seg(q.x,q.y,q.x2,q.y2,Math.max(3,Rm*.014),.15*q.lvl,0,.7*q.lvl);   // a comet's tail
     else seg(q.x,q.y,q.x,q.y,Rm*.022,.3*q.lvl,0,.9*q.lvl);}
   while(liveSegs.length&&ns<20){const s=liveSegs.shift();seg(s[0],s[1],s[2],s[3],Math.max(3,Rm*.012),.12,0,.55);}
@@ -612,11 +665,14 @@ function render(tn,dt){
     let hx=h.x,hy=h.y;
     if(h.path){const o=(tn-h.t0)/SD,p=h.path;let i=0;while(i+1<p.length&&p[i+1][0]<=o)i++;   // a looped hum travels its path again
       const q=p[i],n=p[i+1];let u=q[1],v=q[2];if(n){const k=clamp((o-q[0])/(n[0]-q[0]),0,1);u+=(n[1]-u)*k;v+=(n[2]-v)*k;}hx=cx+u*Rm;hy=cy+v*Rm;}
-    const [fx,fy]=fold(hx,hy);if(nh<4){A.hd.set([fx,fy,h.kind||0,a],nh*4);nh++;}
-    if(h.kind){if(a>.05&&h.pf&&Math.hypot(fx-h.pf[0],fy-h.pf[1])<Rm*.3)seg(h.pf[0],h.pf[1],fx,fy,Rm*.03,.32*a,.12*a,0);h.pf=[fx,fy];}   // a hum leaves a soft ribbon
-    else if(a>.05&&Math.random()<.6)seg(fx,fy,fx,fy,Rm*.04,.35*a,.15*a,0);}
+    const [fx,fy]=fold(hx,hy),c=h.cool?.3:1;if(nh<4){A.hd.set([fx,fy,(h.kind||0)+(h.cool?2:0),a],nh*4);nh++;}
+    if(h.kind){if(a>.05&&h.pf&&Math.hypot(fx-h.pf[0],fy-h.pf[1])<Rm*.3)seg(h.pf[0],h.pf[1],fx,fy,Rm*.03,.32*a*c,.12*a*c,h.cool?.3*a:0);h.pf=[fx,fy];}   // a hum leaves a soft ribbon
+    else if(a>.05&&Math.random()<.6)seg(fx,fy,fx,fy,Rm*.04,.35*a*c,.15*a*c,h.cool?.3*a:0);}
   for(let i=0;i<32;i++){const b=blooms[i];if(b)A.bl.set(b,i*4);else A.bl.set([0,0,-99,0],i*4);}
-  const stepF=Snd.ac&&began?((stepAt(audioNow()-(Snd.ac.outputLatency||0))%STEPS)+STEPS)%STEPS:-9;
+  const heard=Snd.ac&&began?audioNow()-(Snd.ac.outputLatency||0):0;
+  const stepF=heard?((stepAt(heard)%STEPS)+STEPS)%STEPS:-9;
+  fstep=heard&&frozen.length?((fstepAt(heard)%STEPS)+STEPS)%STEPS:-9;
+  if(fstep>=0){const k=Math.floor((stepAt(heard)-fstepAt(heard))/4);if(k>alignK){alignK=k;alignAt=now();}}   // the two loops line up on a beat
   const shown=shownNow();
   drawClock(stepF,shown);
 

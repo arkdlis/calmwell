@@ -20,7 +20,9 @@ The drum waits for the finger to lift, because until then a touch could still be
 
 **Hold** keeps the loop as it is: nothing fades, the groove carries on, and touching plays nothing until Hold is off again, when fading resumes where it stopped. It is available once something is looping. It is for listening to a moment you like.
 
-**Clear** (which also turns Hold off) empties the loop: nothing comes back, and what is still sounding dies away. Tapping the title returns to the intro and starts afresh. Nothing is saved between visits. The intro suggests headphones.
+**Drift** freezes what is looping and lets it slowly slip out of time while you play over it (see below).
+
+**Clear** (which also turns Hold and Drift off) empties the loop, the drifting one too: nothing comes back, and what is still sounding dies away. Tapping the title returns to the intro and starts afresh. Nothing is saved between visits. The intro suggests headphones.
 
 ## The loop
 
@@ -32,11 +34,20 @@ The drum waits for the finger to lift, because until then a touch could still be
 - A very dense loop drops its oldest notes (it keeps 120).
 - All pitches come from one bright chord (G major 9, sharp 11), so any combination sounds consonant.
 
+## Drift
+
+A nod to Steve Reich's phase pieces, made for a looper where only the repetition makes things musical: rather than two copies of one (possibly messy) pattern, an old part drifts under a new one.
+
+- Pressing **Drift** freezes the loop as it is, like Hold, and moves it onto its own clock, 0.75% slower. It continues from the same step, so nothing jumps: it falls behind by a sixteenth about every 21 seconds and is back in line after about 11 minutes.
+- Playing goes on as usual on a new, empty loop at the steady tempo, fading as usual. Hold and the groove follow the steady loop, so what you play always has a steady pulse and only the old part slides.
+- Pressing Drift again releases the frozen loop: it fades out over its remaining returns, still at its drifted time, with no snap back. Pressing Drift once more freezes what is looping now and replaces anything still fading.
+- One drifting loop at a time, so it stays two parts. The frozen notes keep the level they had when frozen and their place in the stereo field.
+
 ## The groove
 
 The game accompanies you, in proportion to how much is looping.
 
-- As soon as anything loops, a faint tick marks each beat, with a soft low drum where the loop starts over. This keeps the pulse audible while there is little else.
+- As soon as anything loops (the drifting loop counts), a faint tick marks each beat, with a soft low drum where the loop starts over. This keeps the pulse audible while there is little else.
 - As the loop fills, a soft frame-drum groove grows in: low drum, sharper rim hits, then shaker.
 - The background light gets brighter and more turbulent with it, and each downbeat sends a ring out from the centre.
 - As notes fade or you clear, the groove thins out again.
@@ -53,6 +64,8 @@ A ring around the mandala shows the two bars as 32 steps, starting at the top, w
 
 Marks dim as their notes fade and flash as the playhead crosses them.
 
+While something drifts, a second, cooler ring inside shows the drifting loop with its own marks and its own playhead, which falls slowly behind the main one. The ring glows softly each time the two line up on a beat (about every 85 seconds), and more brightly when they are back where they started.
+
 ## Guidance
 
 The intro explains the gestures. In play, a single line at the bottom says a few short things: to touch anywhere, then (after the first touch) that holding and sliding slowly or quickly do something else (the flick is left to the intro), and "It comes back around" on the first return. While Hold is on, a line that stays says to turn it off to play.
@@ -64,6 +77,7 @@ Phones give a short buzz on each touch and another when the voice starts. The sh
 - A full-screen warm fog in night, ember, amber and cream, drawn with the Calmwell ordered dither.
 - The screen is **folded into six rotated copies**, so any gesture becomes a symmetrical figure. The copies are rotated, not mirrored, because mirrored pairs read as eyes.
 - Instruments are told apart by shape: a drum is an expanding ember **ring**, a chime a white-gold **spark**, a voice a breathing **halo**, a hum a smaller, paler halo that travels and leaves a soft ribbon, and a cascade a **comet** of sparks flying on in the flick's direction and bursting at the end.
+- The drifting loop's light is paler and cooler, a pale lilac, so the old part reads apart from what you play now.
 - Light from every note, and the trail of a sliding finger, drifts outward from the centre and cools, like a slow tunnel.
 - The loop clock is the one crisp, undithered element, so it stays readable over bright light.
 - With reduced motion, the fog holds still and trails fade quickly without flowing outward.
@@ -86,4 +100,6 @@ The wind follows the Ambient volume; everything else, groove included, follows E
 - **Hum or still a hold.** A hold that drifts turns into a hum. Alternative, as in Lull: a slowly drifting hold stays a chant and its light follows, and only a slide that starts moving is a hum.
 - **Speed thresholds.** Taken from Lull (200 px/s slow, 850 px/s flick) and not scaled to the screen; a large screen may want faster.
 - **Cascade direction.** Rises when flicked away from the centre and falls toward it. Alternative: the run spans the radii between where the stroke started and where it was let go.
+- **Drift direction and rate.** The frozen loop runs 0.75% slow. Alternatives: it runs fast and pulls ahead, or a quicker drift (1.5%) so the first realignments come within a few minutes.
+- **Freezing again.** A second freeze needs Drift off then on, and replaces a frozen loop still fading. Alternative: pressing Drift while drifting refreezes at once, merging the current loop into the frozen one.
 - **Cascade timing.** Starts on the next sixteenth and runs in thirty-seconds. Alternative: starts at once and runs free, faster, like a harp glissando.
