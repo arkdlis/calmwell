@@ -117,7 +117,7 @@ From 22:00 to 07:00 local time it is asleep. The gestures are the same and turn 
 - **Drag:** rocking, with a soft hum, and a pale trail. A flick is only a drag.
 - **Tap away from it:** in the sky it lights a faint star, which it watches half-asleep; on the water, a ripple. As many as you like: these never wake it.
 
-Only a touch close to it wakes it: a tap, or a fast drag. The first only stirs it (a twitch, a mumble, one eye opening for a moment, and a line that another touch will wake it); a second within a few seconds wakes it, and waking costs patience. Woken, it is awake as by day (a nap it was in ends, so it plays rather than lying there) until it is left alone for a minute, or a warm hand held still near it for a few seconds lulls it back to sleep. Rocking is only for a sleeper: a slow drag after the first stir settles it back down (**Shh**).
+Only a touch close to it wakes it: a tap, or a fast drag. The first only stirs it (a twitch, a mumble, one eye opening for a moment, and a line that another touch will wake it); a second within a few seconds wakes it, and waking costs patience. Woken, it is awake as by day (a nap or worn-out sleep ends, leaving it winded, so every gesture plays and you can be as mean as you like; rocking and stars are for a sleeper only) until it is left alone for a minute, or a warm hand held still near it for a few seconds lulls it back to sleep. Rocking is only for a sleeper: a slow drag after the first stir settles it back down (**Shh**).
 
 ## Discoveries
 
