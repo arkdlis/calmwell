@@ -180,9 +180,9 @@ const NOTES=[196,246.94,277.18,293.66,369.99,440,493.88,554.37];
 /* categories: Featured first, then the others. Every game lives in exactly one of those (Breath, a Practice, is in
    Experiences). Browsing runs through them as one loop: Featured → Experiences → Music → Puzzles → Featured. */
 const CATS=[
- {id:'featured',g:['breath','lull','shore','loom','ripples','umbra','grove']},
- {id:'experiences',g:['breath','lull','tide','hearth','shore','shoal','soar','shire']},
- {id:'music',g:['loom','mandala','ripples','duets','resonance','neumes','arcane']},
+ {id:'featured',g:['breath','lull','shore','loom','arcane','umbra','grove']},
+ {id:'experiences',g:['breath','lull','hearth','tide','shore','shoal','soar','shire']},
+ {id:'music',g:['loom','arcane','mandala','ripples','duets','resonance','neumes']},
  {id:'puzzles',g:['umbra','grove','nonogram','sweeper','chain','threads','origami','breakout']}
 ];
 const SEQ=CATS.flatMap((c,ci)=>c.g.map((id,k)=>({c:ci,k,g:gi(id)})));   // every stop of the loop: category, place in it, game
@@ -215,8 +215,8 @@ const GLYPH={
  18:`<circle cx="4.5" cy="14" r="2.5"/><path d="M12 5v15M9.5 9h5M9.5 12.5h5"/><path d="M16.5 19.5 21.5 5.5M17.7 13.7h3.4M18.7 10.9h3"/>`,
  19:`<path d="M3 15h18l-3.500 4.500h-11z" stroke-linejoin="round"/><path d="M12 3.500 6.500 15h11z" stroke-linejoin="round"/><path d="M12 3.500V15M9.300 9.500h5.400" opacity=".5"/>`,
  20:`<path d="M3 16h18" opacity=".55"/><path d="M6 19.500h12" opacity=".3"/><circle cx="12" cy="9" r="3.600"/><path d="M8 7.500 5 6M16 7.500 19 6" opacity=".7"/><path d="M10.800 9.200v.1M13.200 9.200v.1" stroke-width="2"/>`,
- 21:`<circle cx="12" cy="13" r="7.5"/><circle cx="12" cy="13" r="4.5" opacity=".45"/><path d="M4.5 13h-1.5M21 13h-1.5M12 5.5V4" opacity=".6"/><path d="M5 7.500C9 1.500 16 1.500 19 5.500" stroke-linecap="round"/>${dot(12,13,1.3)}${dot(12,5.5,1.1)}`,
- 22:`<path d="M3 7h18" opacity=".35"/><path d="M3 11c3-2.500 6 2.500 9 0s6 2.500 9 0"/><path d="M3 15.500c3-2.500 6 2.500 9 0s6 2.500 9 0" opacity=".6"/><path d="M3 20c3-2.500 6 2.500 9 0s6 2.500 9 0" opacity=".3"/>${dot(16.500,4,1)}`,
+ 21:`<rect x="3.6" y="5.2" width="9" height="13" rx="1" transform="rotate(-14 8.1 11.7)" opacity=".5"/><rect x="10.4" y="4.5" width="9.5" height="13.5" rx="1"/><path d="M12.9 8.6l2.25 5.6 2.25-5.6"/><path d="M2 21h20" opacity=".35"/>${dot(12.4,6.3,.6)}`,
+ 22:`<path d="M4.5 8.5c3-3.5 6 2 9.5-1.500 2-2 4-1.500 5.500-.5"/><path d="M4.5 11.5c3-3.5 6 2 9.5-1.500 2-2 4-1.500 5.500-.5" opacity=".55"/><path d="M4.5 4.8c3-3.5 6 2 9.5-1.500 2-2 4-1.500 5.500-.5" opacity=".3"/><path d="M2.5 16.5c3-2.5 6.5 2.5 9.5 0s6.5 2.5 9.5 0"/><path d="M3 20.5c3-2 6 2 9 0s6 2 9 0" opacity=".45"/>`,
  11:`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" opacity=".45"/><path d="M12 3v1.8M21 12h-1.8M12 21v-1.8M3 12h1.8M15.2 8.8l2.4-2.4"/>${dot(12,12,1.3)}`
 };
 let tiles=[];
@@ -1120,34 +1120,157 @@ vec3 m20(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   float inside=smoothstep(.6,.45,length(vec2(u.x*.8,u.y)));
   return mix(col,o,inside);
 }
-/* 21 Arcane: a ritual circle at dusk: two rings, a turning ring of marks and a gold slot at the top; now and then a bow of light is loosed from the slot. */
-vec3 m21(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
-  vec2 p=u-vec2(0.,.04);float r=length(p),a=atan(p.x,-p.y);
-  vec3 o=col*.55+GLOW*.05*exp(-r*r*6.);
-  float ln=e*1.1;
-  o+=CREAM*.5*(1.-smoothstep(0.,ln,abs(r-.38)))+CREAM*.3*(1.-smoothstep(0.,ln,abs(r-.25)));
-  float tk=step(.5,fract((a+t*.06)*12./TAU))*(1.-smoothstep(0.,ln*1.5,abs(r-.31)));
-  o+=CREAM*.35*tk;
-  float slot=exp(-pow(length(p-vec2(0.,-.38))/.04,2.));o=mix(o,WGOLD,slot);
-  float k=fract(t*.12),fl=smoothstep(0.,.1,k)*(1.-smoothstep(.55,.95,k));
-  vec2 q=p-vec2(0.,-.38);float ay=.26*sin(PI*clamp(q.x/.5+.5,0.,1.));
-  float onArc=exp(-pow((q.y+ay*.9+.04)/(e*1.2),2.))*step(abs(q.x),.5*smoothstep(0.,.6,k)*1.6);
-  o+=mix(GLOW,WGOLD,.4)*onArc*fl;
-  float inside=smoothstep(.6,.45,length(vec2(u.x*.8,u.y)));
-  return mix(col,o,inside);
+/* 21 Arcane: still water at dusk with the sky in it, and on it the circle: four slots, the gold one at the top. Small tarot cards
+   are laid one a bar, each with its chord's numeral in its family's colour (home gold, away sea green, pull ember red), and rings
+   run out from each. Away cards light the candles; on the gold slot the phrase lands, the flames lift, and a bow of light is
+   drawn across the water. Three progressions take turns. */
+const vec3 FHOME=vec3(.93,.66,.36),FAWAY=vec3(.37,.70,.63),FPULL=vec3(.88,.40,.31);
+const int PR21[12]=int[12](4,2,5,1, 6,4,5,1, 2,4,5,1);
+float nm21(int n,vec2 g){   // a numeral on the cell grid, 1 unit = 1 cell: capitals 6 tall, small letters 3 with a dot
+  float d=1e3;
+  if(n==1||n==4){vec2 h=g-vec2(n==4?-2.8:0.,0.);
+    d=min(sg18(h,vec2(0.,-3.),vec2(0.,3.)),min(sg18(h,vec2(-1.,-3.),vec2(1.,-3.)),sg18(h,vec2(-1.,3.),vec2(1.,3.))));}
+  if(n==5||n==4){vec2 v=g-vec2(n==4?1.8:0.,0.);float w=n==4?1.9:2.;d=min(d,min(sg18(v,vec2(-w,-3.),vec2(0.,3.)),sg18(v,vec2(w,-3.),vec2(0.,3.))));}
+  if(n==2){for(int i=0;i<2;i++){vec2 h=g-vec2(float(i)*3.-1.5,0.);d=min(d,min(sg18(h,vec2(0.,0.),vec2(0.,3.)),length(h-vec2(0.,-2.))));}}
+  if(n==6){vec2 v=g-vec2(-1.8,0.);d=min(sg18(v,vec2(-1.5,0.),vec2(0.,3.)),sg18(v,vec2(1.5,0.),vec2(0.,3.)));
+    vec2 h=g-vec2(1.8,0.);d=min(d,min(sg18(h,vec2(0.,0.),vec2(0.,3.)),length(h-vec2(0.,-2.))));}
+  return d;
 }
-/* 22 Tide: a dark shore at dusk: the sea at the top, a line of foam that runs up the sand and draws back, a swirl left in the sand. */
+vec3 m21(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  const float Z=.5;vec2 u0=u;u*=Z;e*=Z;   // drawn larger than the motif space
+  float bt=t*.67,cyc=floor(bt/8.),b=mod(bt,8.);int pr=int(mod(cyc,3.));
+  // the water: the dusk sky upside down in it, afterglow far off, plum, night blue near
+  float yy=clamp(u.y*1.3+.5,0.,1.),st=noise(vec2(u.x*3.+t*.25,u.y*42.));
+  vec3 sky=mix(mix(GLOW*.34,vec3(.30,.14,.22),smoothstep(.05,.45,yy)),vec3(.07,.08,.16),smoothstep(.45,1.,yy));
+  vec3 o=mix(col*.5,sky*(.7+.45*st),.85);
+  vec2 C=vec2(0.,.07),R=vec2(.4,.25);
+  vec2 q=(u-C)/R;float rr=length(q),ed=abs(rr-1.)/length(q/max(rr,1e-4)/R);
+  o+=CREAM*.26*(1.-smoothstep(0.,e*1.1,ed));
+  // the playing light runs around the ring, reaching slot i at its bar
+  float la=(b-.5)*PI*.5;vec2 lp=C+R*vec2(cos(la),sin(la));
+  o+=GLOW*.55*exp(-pow(length(u-lp)/.03,2.))*step(.15,b)*(1.-smoothstep(3.4,3.9,b));
+  // candles in the middle: one lit for each away or pull card laid; their flames lift when the phrase lands
+  int lit=0;for(int i=0;i<3;i++){int n=PR21[pr*4+i];if(b>float(i)+.5&&n!=1&&n!=6)lit++;}
+  for(int i=0;i<3;i++){vec2 cp=C+vec2((float(i)-1.)*.045,.03-.006*abs(float(i)-1.));float on=i<lit?1.:0.;
+    float lift=on*smoothstep(3.5,5.,b);vec2 fp=cp-vec2(0.,.012+lift*.12);
+    o=mix(o,CREAM*.55,1.-smoothstep(e*.6,e*1.2,sg18(u,cp,cp+vec2(0.,.016))));
+    o+=mix(GLOW,WGOLD,.3)*on*(1.-smoothstep(3.6,5.,b))*(exp(-pow(length(u-fp)/.008,2.))*1.2+exp(-pow(length(u-fp)/.035,2.))*.25);
+    o+=WGOLD*.7*lift*(1.-smoothstep(4.6,5.2,b))*exp(-pow(length(u-fp)/.01,2.));}
+  // rings on the water from each laid card, a wide one from the landing
+  for(int i=0;i<4;i++){vec2 s=C+R*vec2(cos(float(i)*PI*.5),sin(float(i)*PI*.5));
+    float a=b-float(i)-.5;if(a<0.||a>2.4)continue;
+    float rad=.035+a*(i==3?.16:.08),dd=abs(length((u-s)*vec2(1.,1.55))-rad);
+    o+=CREAM*(i==3?.3:.2)*(1.-a/2.4)*(1.-smoothstep(0.,e*1.2,dd));}
+  // the bow of light: drawn out from the gold slot, held, faded
+  float bw=smoothstep(3.55,4.5,b),bf=1.-smoothstep(5.8,7.,b);
+  if(b>3.55){float x=u.x/.46,y=C.y-R.y+.02-.17*(1.-x*x),d=abs(u.y-y);
+    float m=step(abs(x),bw)*step(abs(x),1.)*bf;
+    o+=mix(GLOW,WGOLD,.5)*m*((1.-smoothstep(e*.5,e*1.4,d))*.9+exp(-d*d/.0012)*.25);}
+  vec2 hs=vec2(.066,.094);
+  // empty slots: a faint frame, the gold one doubled
+  for(int i=0;i<4;i++){vec2 s=C+R*vec2(cos(float(i)*PI*.5),sin(float(i)*PI*.5));float sd=sdBox(u-s,hs);
+    if(i==3)o=mix(o,WGOLD*.75,(1.-smoothstep(e*.4,e*1.,abs(sd)))*.7+(1.-smoothstep(e*.4,e*1.,abs(sd-e*2.5)))*.4);
+    else o=mix(o,CREAM*.45,(1.-smoothstep(e*.4,e*1.,abs(sd)))*.45);}
+  // the cards, flying up from the hand to their slot, one a bar
+  float kk=max(1.,floor(min(2.*hs.y/15.,2.*hs.x/10.)*gSc/D/Z)),S=e*kk;
+  for(int i=0;i<4;i++){
+    float a=b-float(i);if(a<0.)continue;
+    int n=PR21[pr*4+i];vec3 fc=n==5?FPULL:(n==1||n==6)?FHOME:FAWAY;
+    vec2 s=C+R*vec2(cos(float(i)*PI*.5),sin(float(i)*PI*.5)),from=vec2((float(i)-1.5)*.07,.62);
+    vec2 cc=mix(from,s,smoothstep(0.,1.,a/.5))-vec2(0.,.05*sin(PI*clamp(a/.5,0.,1.)));
+    cc=((floor((cc/Z*gSc+mc)/D)+.5)*D-mc)/gSc*Z;
+    float vis=step(bay+.001,min(1.,a*4.)*(1.-smoothstep(6.6,7.6,b)));
+    vec2 l=u-cc;float cd=sdBox(l,hs);
+    // its picture broken on the water below
+    if(l.y>hs.y&&l.y<hs.y*1.9&&abs(l.x+.006*sin(l.y*260.+t*6.))<hs.x*.8)o+=fc*.09*(1.-(l.y-hs.y)/(hs.y*.9))*vis*step(.99,a);
+    if(cd>e*.5||vis<.5)continue;
+    float play=exp(-pow((b-float(i)-.9)/.5,2.));
+    vec3 c=vec3(.075,.055,.063)+fc*(.08+.12*smoothstep(-hs.y,hs.y,l.y))+fc*.12*play;
+    c=mix(c,fc*(.85+.3*play),step(-e*1.05,cd));                          // one edge line in the family's colour
+    float g=nm21(n,(l-vec2(0.,-floor(.012/e+.5)*e))/S);
+    c=mix(c,mix(fc,WGOLD,.25+.3*play),step(g,.55));
+    c=mix(c,CREAM*.4,step(abs(l.y-.066),e*.5)*step(abs(l.x),.03));         // the arcana's name, a line
+    c=mix(c,fc,step(length(l-vec2(-hs.x+.013,-hs.y+.014)),e*1.1));         // its points, a dot
+    o=c;
+  }
+  vec2 fr=u0/vec2(1.5,1.08);float edge=1.-smoothstep(.72,1.04,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25));   // the scene window, as Shore's
+  return mix(col,o,step(bay+.001,edge));
+}
+/* 22 Tide: a dark shore at dusk with the sea along the bottom. A brush draws on the sand (echo rings around a stroke, coral
+   folding as it grows, a patchwork of patterned cells, taking turns, each in its own pigment); then the sea draws back, the
+   tide runs up the shore, carries the picture up and wears it away, and goes back, leaving wet sand and a line of foam. */
+const vec3 PIG22[4]=vec3[4](vec3(.85,.80,.69),vec3(.93,.66,.36),vec3(.79,.48,.42),vec3(.66,.66,.42));
+vec2 st22(float s,float sd){return vec2(mix(-.25,.25,s),-.1+.075*sin(s*5.5+sd*1.7)+.03*sin(s*11.+sd));}
+vec2 paint22(vec2 u,float e,float tt,int kind,float sd){   // amount of paint and its shade
+  if(tt<0.)return vec2(0.);
+  if(kind==0){   // echo: a stroke drawn, then rings spreading from it
+    float dr=clamp(tt/1.6,0.,1.),d=1e3;
+    for(int i=0;i<20;i++){float s0=float(i)/20.;if(s0>=dr)break;d=min(d,sg18(u,st22(s0,sd),st22(min(s0+.05,dr),sd)));}
+    float line=1.-smoothstep(e*.7,e*1.5,d);
+    float sp=.03,reach=.02+.16*clamp((tt-1.)/5.,0.,1.),rn=abs(fract(d/sp+.5)-.5)*sp;
+    float ring=(1.-smoothstep(e*.45,e*1.15,rn))*step(sp*.5,d)*step(d,reach)*(1.-.55*d/.18);
+    return vec2(max(line,ring*.9),line>.5?1.1:.85);
+  }
+  if(kind==1){   // coral: a ring that grows and folds into a frill
+    float g=clamp(tt/6.,0.,1.);vec2 c=vec2(.04*sin(sd*2.),-.07);vec2 p=u-c;float L=length(p),a=atan(p.y,p.x);
+    float f1=smoothstep(0.,.3,g),f2=smoothstep(.25,.65,g),f3=smoothstep(.55,1.,g),R0=.035+.15*sqrt(g);
+    float am=0.,best=0.;
+    for(int k=0;k<2;k++){float sc=k==0?1.:.62,ph=sd+float(k)*2.1;
+      float r=R0*sc*(1.+f1*.17*sin(5.*a+ph)+f2*.09*sin(13.*a-ph*2.)+f3*.05*sin(29.*a+ph*3.));
+      float dr=R0*sc*(f1*.85*cos(5.*a+ph)+f2*1.17*cos(13.*a-ph*2.)+f3*1.45*cos(29.*a+ph*3.));
+      float d=abs(L-r)/sqrt(1.+pow(dr/max(L,1e-3),2.));
+      float m=(1.-smoothstep(e*.5,e*1.3,d))*(k==0?1.:.75);if(m>am){am=m;best=k==0?1.05:.85;}
+      if(k==0&&L<r)am=max(am,.22*step(.5,fract((u.x-u.y)/(e*4.))));}
+    return vec2(am,best>0.?best:.8);
+  }
+  // patchwork: a rectangle split into cells, filled one by one with stripes, dots, rings or colour
+  vec2 lo=vec2(-.26,-.33),hi=vec2(.26,.15);
+  float box=1.-smoothstep(e*.4,e*1.1,abs(sdBox(u-(lo+hi)*.5,(hi-lo)*.5)));
+  float frame=step(u.x,mix(lo.x,hi.x+.6,clamp(tt/.9,0.,1.)))*(1.-smoothstep(1.,2.,tt));
+  float id=sd*7.13;
+  for(int i=0;i<4;i++){float h=hash(vec2(id,float(i)+sd));if(i==3&&h<.35)break;vec2 sz=hi-lo;
+    if(sz.x>sz.y){float m=mix(lo.x,hi.x,.32+.36*h);if(u.x<m){hi.x=m;id=id*1.7+1.;}else{lo.x=m;id=id*1.7+2.;}}
+    else{float m=mix(lo.y,hi.y,.32+.36*h);if(u.y<m){hi.y=m;id=id*1.7+3.;}else{lo.y=m;id=id*1.7+4.;}}}
+  vec2 ctr=(lo+hi)*.5;float h1=hash(vec2(id,1.3)),h2=hash(vec2(id,4.1)),h3=hash(vec2(id,8.7));
+  float inn=step(sdBox(u-ctr,(hi-lo)*.5-e*1.6),0.),pt=1.;
+  if(h1<.25)pt=step(.5,fract((u.x+u.y)/.024));
+  else if(h1<.5)pt=step(length(fract((u-ctr)/.026)-.5),.27);
+  else if(h1<.7)pt=step(.45,fract(length(u-ctr)/.022));
+  else if(h1<.85)pt=step(length(fract((u-ctr)/.016)-.5),.2+.3*clamp((u.y-lo.y)/(hi.y-lo.y),0.,1.));
+  float on=smoothstep(0.,.5,tt-1.-4.2*h2);
+  return vec2(max(inn*pt*on,box*frame*.6),.6+.5*h3);
+}
 vec3 m22(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
-  float sh=-.1+.12*sin(t*.5)+.015*sin(u.x*9.+t);
-  vec3 o=col*.6;
-  if(u.y<sh)o=mix(o,col*.4+GLOW*.04,.7)+CREAM*.04*noise(vec2(u.x*6.+t*.3,u.y*14.));
-  else{o+=GLOW*.05*exp(-(u.y-sh)*6.);
-    vec2 s=u-vec2(.15,.22);float r=length(s),a=atan(s.y,s.x);
-    o+=CREAM*.35*(1.-smoothstep(0.,e*1.2,abs(r-.04-.012*a)))*step(r,.2);}
-  o+=CREAM*.55*(1.-smoothstep(0.,e*2.,abs(u.y-sh)));
-  o+=CREAM*.2*(1.-smoothstep(0.,e*2.,abs(u.y-sh-.06+.02*sin(u.x*20.))))*step(sh,u.y);
-  float inside=smoothstep(.6,.45,length(vec2(u.x*.8,u.y)));
-  return mix(col,o,inside);
+  const float Z=.48;vec2 u0=u;u*=Z;e*=Z;   // drawn larger than the motif space
+  float ss=t*.6,cyc=floor(ss/13.),p=mod(ss,13.);int kind=int(mod(cyc,3.));vec3 pig=PIG22[int(mod(cyc,4.))];
+  // the sea: resting low, drawing back before the tide, then the tide's front running up the shore and back
+  float ph=clamp((p-9.2)/3.6,0.,1.),hh=sin(PI*ph);
+  const float TOP=-.34;   // how far up the high tide runs: just short of the top, so its foam line stays in view
+  float rest=.3+.05*smoothstep(7.6,9.2,p)*(1.-smoothstep(11.4,12.8,p))+.012*sin(t*2.6);
+  float wv=.018*sin(u.x*9.+t*3.);
+  float front=mix(rest,TOP,pow(hh,.8))+wv*(.4+hh);
+  float reach=ph<.5?front:TOP+wv*1.4,under=step(9.2,p)*step(reach,u.y);
+  // the sand, darker and shining while wet after the tide, drying through the next picture
+  float wet=p>=9.2?under:exp(-p*.9)*step(TOP+wv*1.4,u.y);
+  vec3 o=col*.7+vec3(.045,.032,.022);
+  o=mix(o,o*.72+mix(GLOW,vec3(.30,.14,.22),clamp(u.y*2.+.5,0.,1.))*.07*(.6+.8*noise(vec2(u.x*14.,u.y*30.))),wet);
+  // the picture, dragged up near the front while the water rises, gone where the high tide has been
+  float drag=step(front,u.y)*(1.-smoothstep(0.,.1,u.y-front))*smoothstep(0.,.1,ph)*(1.-smoothstep(.3,.5,ph));
+  vec2 pa=paint22(u+vec2(0.,.05*drag),e,p-.5,kind,cyc*1.37);
+  float keep=(1.-step(9.2,p)*smoothstep(0.,.1,u.y-reach)*(1.-drag*.6))*(1.-smoothstep(11.6,12.8,p));
+  o=mix(o,pig*pa.y,clamp(pa.x*keep,0.,1.)*(1.-.4*drag));
+  // the foam the tide leaves at its reach, fading through the next picture
+  float tc=p>=9.2?cyc:cyc-1.,tl=TOP-.012+.01*sin(u.x*23.+tc);   // the tide that left it
+  float fk=p>=9.2?smoothstep(.55,.8,ph):exp(-p*.2);
+  o+=CREAM*.35*fk*(1.-smoothstep(e*.5,e*1.6,abs(u.y-tl)))*step(.35,noise(vec2(u.x*40.,tc)))*step(0.,tc);
+  // water over the sand: thin near its edge, the sea's colour further down, foam along its front
+  if(u.y>front){float dpt=u.y-front;
+    vec3 sea=col*.32+vec3(.10,.12,.18)*.5+CREAM*.05*noise(vec2(u.x*5.+t*.4,u.y*24.));
+    o=mix(o*.8,sea,smoothstep(0.,.09,dpt));
+    o+=CREAM*.22*(1.-smoothstep(e*.6,e*2.,abs(dpt-.03-.012*sin(u.x*21.+t*2.))))*(1.-smoothstep(.1,.2,dpt));}
+  o+=CREAM*.55*(1.-smoothstep(e*.6,e*2.,abs(u.y-front)));
+  vec2 fr=u0/vec2(1.5,1.08);float edge=1.-smoothstep(.72,1.04,pow(pow(abs(fr.x),4.)+pow(abs(fr.y),4.),.25));   // the scene window, as Shore's
+  return mix(col,o,step(bay+.001,edge));
 }
 vec3 motif(float id,vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   if(id<.5)return m0(u,e,t,F,col,bay,dc);if(id<1.5)return m1(u,e,t,F,col,bay,dc);if(id<2.5)return m2(u,e,t,F,col,bay,dc);
