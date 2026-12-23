@@ -34,7 +34,8 @@
 @keyframes glowB{50%{box-shadow:0 0 14px #eda85c66}}
 
 /* the hand */
-#hand{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;z-index:1;
+#hand{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));   /* the line has two lines of room under it (game.js resize) */
+  display:flex;justify-content:center;align-items:flex-end;z-index:1;
   padding:0 10px;opacity:0;pointer-events:none;transition:opacity 1s}
 #hand .card+.card{margin-left:var(--ovl,8px)}
 #hand .card.sun{margin-left:14px}
@@ -75,6 +76,51 @@
 #disc .nm{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 #disc .ch{display:none}
 
+/* names in copy: a card in its family's colour, a named Arc in the light's, each with its numerals (game.js rich) */
+.nmc{color:var(--c);white-space:nowrap}
+.nma{color:#b9d7f0;white-space:nowrap}
+.nmc i,.nma i{font-style:normal;opacity:.7;letter-spacing:.02em;text-transform:none}
+.nmc b,.nma b{color:inherit!important}
+#line{line-height:1.5}
+
+/* How to play: six still screens, one idea each */
+#how{width:min(94vw,480px);background:#17120e}
+#how .hs{display:flex;flex-direction:column;gap:10px;align-self:stretch}
+#how .pic{min-height:180px;display:flex;align-items:center;justify-content:center;border:1px solid var(--edge);border-radius:4px;padding:12px 8px;
+  background:radial-gradient(ellipse at 50% 40%,#2a1a2c,#110c10 75%)}
+#how h3{font-weight:400;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink);margin-top:4px}
+#how .hs p{text-align:left;min-height:7.2em}
+#how p b{font-weight:400;color:var(--ink)}
+#how .dots{display:flex;gap:7px;justify-content:center}
+#how .dots i{width:6px;height:6px;border-radius:50%;border:1px solid rgba(217,204,176,.5)}#how .dots i.on{background:#d9ccb0}
+#how .acts{margin-top:0}#how .acts button{min-width:112px}
+.hc{width:100%;max-width:330px;height:auto;overflow:visible}
+.hc ellipse{fill:none;stroke:rgba(217,204,176,.35);stroke-width:1}
+.hc rect{fill:#130e10;stroke-width:1.2}.hc rect.empty{fill:none;stroke-dasharray:3 3}.hc rect.gold{stroke:#eda85c!important;stroke-width:1.6;filter:drop-shadow(0 0 5px #eda85c88)}
+.hc text{font-family:inherit;text-anchor:middle}.hc text.st{text-anchor:start}.hc .num{font-size:16px;font-weight:300}.hc .gh{opacity:.6}
+.hc .n{font-size:10px;fill:var(--muted)}.hc .lb{font-size:10px;letter-spacing:.12em;text-transform:uppercase;fill:var(--muted)}.hc .lb.gold{fill:#eda85c}
+.hc .light{fill:#ffedc7}.hc .glow{fill:#eda85c44}
+.hx{display:flex;flex-direction:column;align-items:center;gap:8px}
+.hx .row{display:flex;align-items:flex-end}.hx .gap{width:10px}
+.hx .card.mini{--ch:64px;--cw:45px}
+.hx .an{font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.hx .calc{display:grid;grid-template-columns:auto auto;gap:2px 12px;font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.hx .calc span:nth-child(odd){text-transform:uppercase;letter-spacing:.14em;font-size:10px;text-align:right;align-self:center}
+.hx .calc b{font-weight:400;color:#ffedc7;font-size:14px}
+.hm{display:grid;grid-template-columns:auto auto;gap:4px 14px;align-items:center;text-align:left;text-shadow:0 1px 4px #000c}
+.hm .song{font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted)}
+.hm .row{display:flex;align-items:baseline;gap:6px}.hm .row b{font-weight:300;font-size:28px;color:#ffedc7;line-height:1}.hm .t{font-size:12px;color:var(--muted)}
+.hm .bar{position:relative;height:2px;width:150px;background:rgba(217,204,176,.16)}.hm .bar i{position:absolute;left:0;top:0;bottom:0;width:35%;background:linear-gradient(90deg,#b8612a,#eda85c)}
+.hm .left{display:flex;gap:4px}.hm .left i{width:6px;height:6px;border:1px solid rgba(217,204,176,.5);border-radius:50%}.hm .left i.on{background:#d9ccb0}
+.hm ol{list-style:none;margin:0;padding:0;font-size:11px;letter-spacing:.06em;line-height:1.45;color:var(--muted)}.hm ol .sum{color:#ffedc7}
+.hm .lb,.strip .lb{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#eda85c}
+.hw{display:flex;flex-direction:column;gap:6px;width:min(100%,280px)}
+.hw .wish{flex-direction:row;justify-content:flex-start;gap:10px;padding:6px 10px;text-align:left}
+.hw .wish .nm{display:block;flex:1;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);line-height:1.35}
+.strip.demo{padding:22px 0 10px}
+.strip.demo .lb{position:absolute;left:0;right:0;bottom:calc(100% + 12px);text-align:center;white-space:nowrap;color:var(--muted)}
+.strip.demo .p2 .lb{color:#ffedc7}
+
 /* the book */
 #book{text-align:left;align-items:stretch;width:min(92vw,520px)}
 #book h2{text-align:center}
@@ -102,6 +148,7 @@
 /* wishes: tokens under the top bar; hover or tap one for its name */
 #wishes{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 62px);display:flex;justify-content:flex-end;gap:8px;z-index:2;opacity:0;pointer-events:none;transition:opacity 1s}
 #hud.on~#wishes,#hud.on~#score,#hud.on~#log,#hud.on~#strip{opacity:1;pointer-events:auto}
+#hud.on~#strip{pointer-events:none}
 #hud.on~.off{opacity:0!important;pointer-events:none!important}
 .wish{position:relative;height:auto;min-height:34px;padding:5px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(16,12,14,.72);
   border:1px solid rgba(217,204,176,.3);border-radius:3px;letter-spacing:0;text-transform:none;transition:border-color .6s,box-shadow .6s,opacity .6s}
@@ -170,22 +217,26 @@
 .card.mini{--ch:90px;--cw:63px;flex:none;margin:0 .5px;pointer-events:none}
 #reward .keep{align-self:center;margin-top:4px}
 #pages ul.minors{gap:10px;margin-top:10px}#pages ul.minors li{display:flex;gap:12px;align-items:center}#pages ul.minors .suit{flex:none;width:40px}
-/* the progression strip: the last eight bars, the current one, the next three */
-#strip{position:fixed;left:0;right:0;display:flex;justify-content:center;gap:3px;z-index:1;opacity:0;transition:opacity 1s;pointer-events:none}
-#strip i{--c:var(--rule);position:relative;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid var(--c);border-radius:2px;background:rgba(16,12,14,.72);
-  font-style:normal;font-size:11px;letter-spacing:.02em;color:var(--ink)}
-#strip i.none{border-color:transparent;background:none}
-#strip i b{font-weight:400}
-#strip i.g{opacity:.38;border-style:dashed}
-#strip i.next{opacity:.7}
-#strip i.next.g{opacity:.3}
-#strip i.cur{box-shadow:0 0 0 1px #ffedc7,0 0 10px #ffedc766;color:#ffedc7}
-#strip i.gold{margin-right:7px}
-#strip i.arc::after{content:'';position:absolute;left:-2px;right:-2px;bottom:-5px;height:2px;background:#eda85c}
-#strip i.gold.arc::after{right:0}
-#strip i.q::after{content:'';position:absolute;left:-2px;right:-2px;bottom:-5px;height:0;border-bottom:2px dashed #e0664f}
-#strip i em{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font-style:normal;font-size:9px;color:#eda85c;letter-spacing:.04em;white-space:nowrap}
-#strip i.lost{border-color:#c98f7f}
+/* the progression strip: the last two phrases and this one, four cells each (game.js paintStrip; How to play draws one too) */
+#strip{position:fixed;left:0;right:0;display:flex;justify-content:center;z-index:1;opacity:0;transition:opacity 1s;pointer-events:none}
+.strip{display:flex;justify-content:center;align-items:flex-end;gap:14px}
+.strip .ph{position:relative;display:flex;gap:3px}
+.strip .ph.p0{opacity:.5}.strip .ph.p1{opacity:.78}
+.strip i{position:relative;width:30px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--c) 75%,transparent);border-radius:3px;
+  background:color-mix(in srgb,var(--c) 18%,#100c0e);font-style:normal;font-size:13px;letter-spacing:.02em;color:#e6d8bb;transition:transform .25s,box-shadow .25s}
+.strip i b{font-weight:400}
+.strip i.none{--c:var(--rule);border-color:rgba(217,204,176,.12);background:none}
+.strip i.gold{box-shadow:inset 0 2px 0 #eda85c}   /* the phrase's gold slot */
+.strip i.g{background:none;border-style:dashed;color:color-mix(in srgb,var(--c) 80%,transparent);opacity:.55}   /* a ghost */
+.strip i.next{background:rgba(16,12,14,.6);color:color-mix(in srgb,#e6d8bb 70%,transparent)}   /* still to come */
+.strip i.next.g{opacity:.4}
+.strip i.cur{transform:translateY(-5px) scale(1.12);z-index:1;border-color:#ffedc7;color:#ffedc7;background:color-mix(in srgb,var(--c) 34%,#100c0e);box-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
+.strip i.cur.gold{box-shadow:inset 0 2px 0 #eda85c,0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
+.strip i.cur::before{content:'';position:absolute;top:-10px;left:50%;transform:translateX(-50%);border:4px solid transparent;border-top-color:#ffedc7}   /* now */
+.strip i.lost{border-color:#c98f7f}
+.strip .ph.arc::after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:2px;background:#eda85c;box-shadow:0 0 6px #eda85c88}
+.strip .ph.q::after{content:'';position:absolute;left:0;right:0;bottom:-6px;border-bottom:2px dashed #e0664f}
+.strip .ph em{position:absolute;right:0;top:calc(100% + 9px);font-style:normal;font-size:10px;color:#eda85c;letter-spacing:.04em;white-space:nowrap;line-height:1}
 .wish.done{border-color:#eda85c;opacity:.55}
 .wish.got{animation:got 1.6s ease-out}
 @keyframes got{0%{box-shadow:0 0 22px 2px #eda85caa;border-color:#ffedc7}100%{box-shadow:0 0 0 0 #eda85c00}}
@@ -199,8 +250,8 @@
 #arcName b::after{content:'';display:block;width:90px;height:1px;margin:7px auto 0;background:linear-gradient(90deg,#eda85c00,#eda85c,#eda85c00)}
 #arcName.t2 b,#arcName.t3 b{text-shadow:0 0 28px #eda85ccc,0 2px 6px #000c}
 #arcName span{display:block;margin-top:4px;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);text-shadow:0 1px 4px #000}
-@media (min-width:600px){#hand{bottom:calc(36px + env(safe-area-inset-bottom))}}
-@media (max-width:480px){.wish{padding:4px 6px}#wishes{gap:5px}#strip i{width:22px;height:24px;font-size:10px}#strip{gap:2px}#score b{font-size:26px}}
+@media (min-width:600px){#hand{bottom:calc(66px + env(safe-area-inset-bottom))}}
+@media (max-width:480px){.wish{padding:4px 6px}#wishes{gap:5px}.strip i{width:23px;height:28px;font-size:11px}.strip .ph{gap:2px}.strip{gap:9px}#score b{font-size:26px}}
 </style>
 </head>
 <body data-game="arcane">
@@ -218,7 +269,7 @@
 <ol id="log" aria-hidden="true"></ol>
 <div id="wishes" aria-label="wishes"></div>
 <div id="minors" aria-label="Minor Arcana"></div>
-<div id="strip" aria-hidden="true"></div>
+<div id="strip" class="strip" aria-hidden="true"></div>
 <div id="arcName" aria-live="polite"><b></b><span></span></div>
 <div id="hand"></div>
 <div id="drag" hidden></div>
@@ -234,7 +285,9 @@
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
-  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li></ul>
+  <div class="hs"></div>
+  <div class="dots"></div>
+  <div class="acts"><button class="back"></button><button class="fwd primary"></button></div>
   <button class="close" data-t="close"></button>
 </section>
 <section class="panel" id="book" hidden data-t-label="book">

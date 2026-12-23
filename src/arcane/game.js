@@ -8,9 +8,10 @@
 const $ = s => document.querySelector(s);
 const R = Arcane.rules, M = Arcane.music, C = Arcane.water, O = Arcane.overlay;
 const tr = Calmwell.i18n(Arcane.STRINGS);
-const say = Calmwell.line($('#line'));
-const save = Calmwell.load('arcane', { cards: null, rules: [], seen: [], best: 0, nights: 0, landings: 0, minors: [] });
-save.minors ||= [];
+const sayLine = Calmwell.line($('#line'), { html: true });
+const say = (s, o) => sayLine(rich(s), o); say.clear = sayLine.clear; say.release = sayLine.release;
+const save = Calmwell.load('arcane', { cards: null, rules: [], seen: [], best: 0, nights: 0, landings: 0, minors: [], untold: [], howSeen: 0 });
+save.minors ||= []; save.untold ||= [];
 if (!save.cards) save.cards = ['lovers'].concat(save.open >= 2 ? ['star'] : [], save.open >= 4 ? ['chariot'] : []);   // players of the tutorial nights keep their cards
 delete save.open; delete save.done;
 if (save.seen.includes('bow') && !save.seen.includes('tension')) save.seen.push('tension');   // the bow's page is now Tension
@@ -31,7 +32,6 @@ const minorEl = $('#minors'), rewardEl = $('#reward');
 const wishEl = $('#wishes'), nameEl = $('#arcName'), scoreEl = $('#score'), logEl = $('#log'), stripEl = $('#strip');
 Calmwell.menu($('#cog'), { app: 'arcane', hap: Hap, pixel: 'fine', onPixel: () => resize() });
 Calmwell.homeTitle($('#brand'));
-Calmwell.panel($('#howB'), $('#how'));
 Calmwell.panel($('#bookB'), $('#book'), v => { if (v) { paintBook(); markSeen(); } });
 if (!C.init(cv)) { $('#nogl').style.display = 'grid'; intro.remove(); cv.remove(); return; }
 
@@ -203,7 +203,7 @@ function land(A, got, bonus) {
   if (A.freed) lines.push([tr('log.freed', { m: tr('minor.swordsP') }), 'ml']);
   if (A.x !== 1) lines.push(['×' + A.x + ' · ' + tr('midnight'), 'ml']);
   lines.push(['= ' + fmt(A.total), 'sum']);
-  for (const w of got) lines.push([tr('log.wish', { w: wishName(w), n: w.bonus }), 'wl']);
+  for (const w of got) lines.push([tr('log.wish', { w: plain(wishName(w)), n: w.bonus }), 'wl']);
   log(lines);
   scoreShown += A.total + bonus; lit = Math.min(1, scoreShown / N.target); paintScore();
   let set = got.length;                                                            // a lantern for each wish, and each quarter of the way to the target
@@ -249,10 +249,23 @@ function noArc(lost, why, golds) {
 const opened = id => save.cards.includes(id) || save.rules.includes(id);
 function checkUnlocks(ev, A) { for (const u of R.UNLOCKS) if (!opened(u.id) && u.when(save, ev, A, N.open)) unlock(u); }
 const nameOf = id => R.CARDS[id] ? tr('card.' + id) : tr('rule.' + id);
+const nameRef = id => R.CARDS[id] ? `[[${id}]]` : tr('rule.' + id);   // a card's name as markup, drawn with its numeral (rich)
 function unlock(u) {
-  (u.card ? save.cards : save.rules).push(u.id); night.news.push(u.id);
-  discover(u.id); say(tr(tr.has('say.unlock.' + u.id) ? 'say.unlock.' + u.id : u.card ? 'say.unlock' : 'say.unlockRule', { c: nameOf(u.id) }));
+  (u.card ? save.cards : save.rules).push(u.id); night.news.push(u.id); save.untold.push(u.id);   // told again as it joins (startSong)
+  discover(u.id); say(tr(tr.has('say.unlock.' + u.id) ? 'say.unlock.' + u.id : u.card ? 'say.unlock' : 'say.unlockRule', { c: nameRef(u.id) }));
 }
+
+/* ---------- names in copy: [[id|text]] a card, [[@fig|text]] a named Arc, [[~fam|text]] a family's word (see i18n.js).
+   rich() draws them in colour with their numerals; plain() leaves the bare words, for text-only places ---------- */
+const NAMES = /\[\[([@~]?)(\w+)(?:\|(.*?))?\]\]/g;
+function rich(s) {
+  return String(s).replace(NAMES, (m, k, id, t) => {
+    if (k === '~') return `<span class="nmc f-${id}">${t ?? id}</span>`;
+    if (k === '@') return `<span class="nma">${t ?? tr('fig.' + id)}<i> (${R.FIGURES.find(f => f.id === id).num})</i></span>`;
+    return `<span class="nmc f-${R.fam(id)}">${t ?? tr('card.' + id)}<i> (${R.CARDS[id].num})</i></span>`;
+  });
+}
+function plain(s) { return String(s).replace(NAMES, (m, k, id, t) => (t ?? (k === '@' ? tr('fig.' + id) : k === '~' ? id : tr('card.' + id))).replace(/<[^>]+>/g, '')); }
 function showName(A) {
   const tier = tr('tier.' + A.tier);
   nameEl.querySelector('b').textContent = A.fig ? tr('fig.' + A.fig.id) : tier;
@@ -280,22 +293,26 @@ function paintScore() {
   scoreEl.classList.toggle('won', scoreShown >= N.target);
 }
 
-/* ---------- the progression strip: the last eight bars, the current one, the next three ---------- */
+/* ---------- the progression strip: the last two phrases and this one, four cells each, in step with the circle.
+   A cell is a bar in its card's colour: the one playing raised and lit, those still to come outlined, ghosts dashed;
+   a phrase that landed is underlined in gold with its score, an open question in dashed red ---------- */
 let stripAt = -1;
+const stripCell = (card, cls) => `<i class="f-${R.fam(card)} ${cls}"><b>${names ? R.CARDS[card].chord : R.CARDS[card].num}</b></i>`;
 function paintStrip(cur) {
-  const B = M.bars(), next = upcoming(4), cells = [];
-  for (let n = cur - 8; n <= cur + 3; n++) {
-    if (n < 1) { cells.push('<i class="none"></i>'); continue; }
-    const b = B[n] || next.find(x => x.n === n); if (!b) { cells.push('<i class="none"></i>'); continue; }
-    const gold = slotOf(n) === 3, end = n + 3 - slotOf(n), E = end <= cur ? B[end] : null, cls = ['f-' + R.fam(b.card)];
-    if (b.ghost) cls.push('g'); if (n === cur) cls.push('cur'); if (n > cur) cls.push('next'); if (gold) cls.push('gold');
-    if (E && (E.score != null || E.answered)) cls.push('arc');
-    else if (E?.q && !E.broken) cls.push('q');                     // a chain's bracket stays open until it lands or breaks
-    if (gold && (b.lost || b.broken) && n <= cur) cls.push('lost');
-    const sc = !gold || n > cur ? '' : b.score != null ? `<em>${fmt(b.score)}</em>` : b.q ? '<em>?</em>' : '';
-    cells.push(`<i class="${cls.join(' ')}"><b>${names ? R.CARDS[b.card].chord : R.CARDS[b.card].num}</b>${sc}</i>`);
+  const B = M.bars(), next = upcoming(4), start = cur - slotOf(cur) - 8, out = [];
+  for (let p = 0; p < 3; p++) {
+    const a = start + p * 4, end = a + 3, E = end <= cur ? B[end] : null, cells = [];
+    for (let n = a; n <= end; n++) {
+      const b = n < 1 ? null : B[n] || next.find(x => x.n === n);
+      if (!b) { cells.push('<i class="none"></i>'); continue; }
+      const cls = [n === cur ? 'cur' : n > cur ? 'next' : '', b.ghost ? 'g' : '', n === end ? 'gold' : '', n === end && n <= cur && (b.lost || b.broken) ? 'lost' : ''];
+      cells.push(stripCell(b.card, cls.join(' ')));
+    }
+    const ph = ['ph', 'p' + p, E && (E.score != null || E.answered) ? 'arc' : E?.q && !E.broken ? 'q' : ''];
+    const sc = E ? E.score != null ? `<em>${fmt(E.score)}</em>` : E.q ? '<em>?</em>' : '' : '';
+    out.push(`<span class="${ph.join(' ')}">${cells.join('')}${sc}</span>`);
   }
-  stripEl.innerHTML = cells.join('');
+  stripEl.innerHTML = out.join('');
 }
 
 /* ---------- the water: rings, lanterns, the rain of light ---------- */
@@ -341,9 +358,9 @@ function discover(id) {
 
 /* ---------- wishes: a row of tokens under the top bar; hover or tap one for its name and bonus ---------- */
 function wishName(w) {
-  if (w.k === 'fig') return tr('fig.' + w.f) + ' · ' + R.FIGURES.find(f => f.id === w.f).num;
+  if (w.k === 'fig') return `[[@${w.f}]]`;
   if (w.k === 'tier') return tr('wish.t' + w.t);
-  if (w.k === 'has') return tr('wish.has', { c: tr('card.' + w.c) });
+  if (w.k === 'has') return tr('wish.has', { c: `[[${w.c}]]` });
   if (w.k === 'chain') return tr('wish.chain');
   return tr('wish.diff', { n: w.n });
 }
@@ -359,8 +376,8 @@ function paintWishes() {
   wishEl.innerHTML = ''; if (!N) return placeMinors();
   wishes.forEach(w => {
     const b = document.createElement('button'); b.className = 'wish' + (w.got ? ' done' : '') + (w.gotAt && now() - w.gotAt < 2 ? ' got' : '');
-    b.setAttribute('aria-label', wishName(w) + ', +' + w.bonus);
-    b.innerHTML = `<span class="pic">${wishPic(w)}</span><span class="nm">${wishName(w)}</span><span class="bonus">+${w.bonus}</span><span class="tip">${wishName(w)} · +${w.bonus}</span>`;
+    b.setAttribute('aria-label', plain(wishName(w)) + ', +' + w.bonus);
+    b.innerHTML = `<span class="pic">${wishPic(w)}</span><span class="nm">${rich(wishName(w))}</span><span class="bonus">+${w.bonus}</span><span class="tip">${rich(wishName(w))} · +${w.bonus}</span>`;
     b.onclick = () => { const was = b.classList.contains('open'); wishEl.querySelectorAll('.open').forEach(x => x.classList.remove('open')); if (!was) { b.classList.add('open'); clearTimeout(b.h); b.h = setTimeout(() => b.classList.remove('open'), 2800); } };
     wishEl.append(b);
   });
@@ -448,7 +465,7 @@ function resize() {
   const ch = cw / .7, rs = document.documentElement.style;
   rs.setProperty('--ch', Math.round(ch) + 'px'); rs.setProperty('--cw', Math.round(cw) + 'px'); rs.setProperty('--ovl', Math.round(ovl) + 'px');
   const wide = W >= 700, bar = sf.t + 56, logLines = wide ? 7 : H < 720 ? 3 : 4;
-  const handTop = H - sf.b - (W < 600 ? 56 : 36) - ch - 14, stripTop = handTop - 38;
+  const handTop = H - sf.b - (W < 600 ? 84 : 66) - ch - 14, stripTop = handTop - 60;   // room for the line under the hand, and the strip's scores
   const nameTop = wide ? bar + 4 : bar + 70 + logLines * 16, top = nameTop + (wide ? 76 : 58), bottom = stripTop - 12;
   let mh = clamp(Math.min(W, H) * .11, 58, 92), mw = Math.round(mh * .7);
   const rx = Math.min(W / 2 - mw / 2 - 14, 300), room = bottom - top - 12;
@@ -580,14 +597,15 @@ function startSong() {
   M.init().then(() => {
     if (r !== run) return;
     M.start({ bpm: N.bpm, commit }); playing = true;
-    const joined = night.news.filter(id => !night.told?.includes(id)); night.told = night.news.slice();
+    const joined = save.untold.filter(id => tr.has('say.join.' + id)); save.untold = []; Calmwell.save('arcane', save);
     setTimeout(() => {
       if (r !== run || !playing) return;
       if (N.teach) return sayOpening();
-      if (twist) return say(tr('say.midnight', { t: fmt(N.target), w: tr('twist.' + twist) }));
-      say(tr('say.song', { n: k, t: fmt(N.target) }));
-      if (joined.length) setTimeout(() => { if (r === run && playing) say(tr('say.join.' + joined[joined.length - 1])); }, 4500);
-      else if (k === 1 && cards.includes('star') && !save.toldTension) { save.toldTension = 1; setTimeout(() => { if (r === run && playing) say(tr('say.tension')); }, 4500); }
+      const q = [twist ? tr('say.midnight', { t: fmt(N.target), w: tr('twist.' + twist) }) : tr('say.song', { n: k, t: fmt(N.target) })];
+      for (const id of joined) q.push(tr('say.join.' + id));
+      if (joined.includes('star')) save.toldTension = 1;
+      else if (cards.includes('star') && !save.toldTension) { save.toldTension = 1; q.push(tr('say.tension')); }
+      q.forEach((s, i) => setTimeout(() => { if (r === run && playing) say(s); }, i * 5500));
     }, 900);
   });
 }
@@ -620,7 +638,7 @@ function showRewards() {
   for (const o of opts) if (o.k === 'minor' && !save.minors.includes(o.id)) save.minors.push(o.id);   // the book keeps the Minor Arcana seen
   Calmwell.save('arcane', save); paintBookB();
   rewardEl.querySelector('h2').textContent = tr('reward.title', { n: night.song + 1 });
-  rewardEl.querySelector('.sub').textContent = tr('reward.sub');
+  rewardEl.querySelector('.sub').textContent = tr('reward.sub') + (save.toldDeck ? '' : ' ' + tr('reward.deckNote')); save.toldDeck = 1;
   const box = rewardEl.querySelector('.opts'); box.innerHTML = '';
   for (const o of opts) {
     const b = document.createElement('button'); b.className = 'opt';
@@ -632,8 +650,8 @@ function rewardHTML(o) {
   if (o.k === 'minor') return minorHTML(o.id, true);
   const card = `<span class="card mini f-${R.fam(o.id)}${o.k === 'enh' ? ' e-' + o.e : ''}">${cardHTML(o.id, o.k === 'enh' ? o.e : null)}</span>`;
   const n = night.deck.filter(c => c.id === o.id).length;
-  if (o.k === 'enh') return `${card}<span class="tx"><b>${tr('enh.' + o.e)}</b>${tr('reward.enh', { c: tr('card.' + o.id), e: tr('enh.' + o.e + '.d') })}</span>`;
-  return `${card}<span class="tx"><b>${tr('reward.' + o.k, { c: tr('card.' + o.id) })}</b>${tr('reward.deck', { n: n + (o.k === 'add' ? 2 : -2) })}</span>`;
+  if (o.k === 'enh') return `${card}<span class="tx"><b>${tr('enh.' + o.e)}</b>${rich(tr('reward.enh', { c: `[[${o.id}]]`, e: tr('enh.' + o.e + '.d') }))}</span>`;
+  return `${card}<span class="tx"><b>${rich(tr('reward.' + o.k, { c: `[[${o.id}]]` }))}</b>${tr('reward.deck', { n: n + (o.k === 'add' ? 2 : -2) })}</span>`;
 }
 function choose(o) {
   if (o.k === 'minor' && night.held.length >= R.MINOR_MAX) return letGo(o);
@@ -662,12 +680,12 @@ function letGo(o) {
 /* ---------- the Minor Arcana held: tokens under the wishes; hover or tap one for its name and what it does ---------- */
 const minorHTML = (id, full) => { const m = R.MINOR[id];
   return `<span class="suit s-${m.suit}">${O.svg(m.suit)}<u>${tr('minor.' + id + '.r')}</u></span>`
-    + (full ? `<span class="tx"><b>${tr('minor.' + id)}</b>${tr('minor.' + id + '.d')}</span>` : `<span class="nm">${tr('minor.' + id)}</span><span class="tip">${tr('minor.' + id)} · ${tr('minor.' + id + '.d')}</span>`); };
+    + (full ? `<span class="tx"><b>${tr('minor.' + id)}</b>${rich(tr('minor.' + id + '.d'))}</span>` : `<span class="nm">${tr('minor.' + id)}</span><span class="tip">${tr('minor.' + id)} · ${rich(tr('minor.' + id + '.d'))}</span>`); };
 function paintMinors() {
   minorEl.innerHTML = ''; if (!N) return;
   for (const id of night.held) {
     const b = document.createElement('button'), use = id === 'pent2' && !N.shuffled;
-    b.className = 'minor' + (use ? ' use' : ''); b.innerHTML = minorHTML(id); b.setAttribute('aria-label', tr('minor.' + id) + ': ' + tr('minor.' + id + '.d'));
+    b.className = 'minor' + (use ? ' use' : ''); b.innerHTML = minorHTML(id); b.setAttribute('aria-label', tr('minor.' + id) + ': ' + plain(tr('minor.' + id + '.d')));
     b.onclick = () => {
       if (use && playing && b.classList.contains('open')) return reshuffle();   // the first tap shows what it does, the second uses it
       const was = b.classList.contains('open'); minorEl.querySelectorAll('.open').forEach(x => x.classList.remove('open'));
@@ -691,9 +709,9 @@ function showEnd(kind) {
   Calmwell.save('arcane', save); paintBookB(); paintBest();
   for (const el of [scoreEl, logEl, stripEl, minorEl]) el.classList.add('off');
   $('#endTitle').textContent = tr(kind === 'win' ? 'end.done' : 'end.tide');
-  $('#endTxt').textContent = [tr('end.score', { s: fmt(night.total) }) + (best ? ' · ' + tr('end.best') : ''),
+  $('#endTxt').innerHTML = rich([tr('end.score', { s: fmt(night.total) }) + (best ? ' · ' + tr('end.best') : ''),
     kind === 'win' ? '' : tr('end.reached', { n: night.song, m: R.SONGS.length }),
-    night.news.length ? tr('end.new', { c: night.news.map(nameOf).join(', ') }) : ''].filter(Boolean).join('\n');
+    night.news.length ? tr('end.new', { c: night.news.map(nameRef).join(', ') }) : ''].filter(Boolean).join('\n'));
   const w = $('#world'); w.hidden = kind !== 'win';
   w.innerHTML = `<div class="face back"></div><div class="face front">${O.svg('world')}<span class="nm">${tr('card.world')}</span></div>`;
   w.classList.remove('turn'); endEl.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('turn')));
@@ -702,11 +720,11 @@ function toIntro() {
   M.stop(); run++; playing = false; finT = 0; N = null; night = null; endEl.hidden = true; rewardEl.hidden = true; say.clear();
   intro.classList.remove('gone'); hud.classList.remove('on'); paintHand(); paintWishes(); paintMinors(); paintBest();
 }
-const paintCount = () => { if (N) scoreEl.querySelector('.song').textContent = N.twist ? tr('midnight') + ' · ' + tr('twist.' + N.twist) : tr('song', { n: N.song, m: R.SONGS.length }); };
+const paintCount = () => { if (N) scoreEl.querySelector('.song').textContent = N.twist ? tr('midnight') + ' · ' + plain(tr('twist.' + N.twist)) : tr('song', { n: N.song, m: R.SONGS.length }); };
 const paintBest = () => { const el = $('#best'); el.hidden = !save.best; el.textContent = tr('best', { s: fmt(save.best) }); };
 $('#again').onclick = () => { M.stop(); startNight(); };
 $('#toNights').onclick = toIntro;
-$('#go').onclick = startNight;
+$('#go').onclick = () => save.howSeen ? startNight() : openHow(true);   // the first night starts after How to play
 $('#names').onclick = () => { names = !names; $('#names').setAttribute('aria-pressed', String(names)); paintHand(); stripDirty = true; };
 
 /* ---------- the book ---------- */
@@ -718,12 +736,68 @@ function paintBook() {
   for (const p of R.PAGES) {
     const s = document.createElement('section'), on = unlocked(p);
     s.className = on ? (save.seen.includes(p) ? '' : 'fresh') : 'locked';
-    s.innerHTML = `<h3>${tr('page.' + p)}</h3>` + (on ? `<p>${tr('page.' + p + '.b')}</p>` : `<p class="small">${tr('locked')}</p>`);
+    s.innerHTML = `<h3>${tr('page.' + p)}</h3>` + (on ? `<p>${rich(tr('page.' + p + '.b'))}</p>` : `<p class="small">${rich(tr(tr.has('lock.' + p) ? 'lock.' + p : 'locked'))}</p>`);
     if (on && p === 'minor' && save.minors.length) s.innerHTML += `<ul class="minors">${R.MINORS.filter(m => save.minors.includes(m.id)).map(m => `<li>${minorHTML(m.id, true)}</li>`).join('')}</ul>`;   // the Minor Arcana seen
     el.append(s);
   }
 }
-tr.on(() => { paintHand(); paintWishes(); paintMinors(); paintBook(); paintCount(); paintScore(); paintBest(); stripDirty = true; });
+tr.on(() => { paintHand(); paintWishes(); paintMinors(); paintBook(); paintCount(); paintScore(); paintBest(); if (!howEl.hidden) paintHow(); stripDirty = true; });
+
+/* ---------- How to play: six still screens of the game, one idea each. Read before the first night (the last button plays);
+   later it opens from the intro and closes like any panel ---------- */
+const howEl = $('#how'), HOW = 6;
+let howAt = 0, howFirst = false;
+function openHow(first) { howFirst = first; howAt = 0; paintHow(); howEl.hidden = false; howEl.querySelector('.fwd').focus({ preventScroll: true }); }
+function closeHow() { howEl.hidden = true; }
+$('#howB').onclick = () => openHow(false);
+howEl.querySelector('.close').onclick = closeHow;
+addEventListener('keydown', e => { if (howEl.hidden) return;
+  if (e.key === 'Escape' && !howFirst) closeHow();
+  if (e.key === 'ArrowRight' && howAt < HOW - 1) { howAt++; paintHow(); } if (e.key === 'ArrowLeft' && howAt > 0) { howAt--; paintHow(); } });
+howEl.querySelector('.back').onclick = () => { if (howAt > 0) { howAt--; paintHow(); } };
+howEl.querySelector('.fwd').onclick = () => {
+  if (howAt < HOW - 1) { howAt++; return paintHow(); }
+  closeHow(); if (howFirst) { save.howSeen = 1; Calmwell.save('arcane', save); startNight(); }
+};
+function paintHow() {
+  const i = howAt + 1, last = howAt === HOW - 1;
+  howEl.querySelector('.hs').innerHTML = `<div class="pic">${howPic(i)}</div><h3>${tr('how.' + i + '.t')}</h3><p>${rich(tr('how.' + i + '.b'))}</p>`;
+  howEl.querySelector('.dots').innerHTML = [...Array(HOW)].map((_, k) => `<i class="${k === howAt ? 'on' : ''}"></i>`).join('');
+  howEl.querySelector('.back').textContent = tr('how.prev'); howEl.querySelector('.back').style.visibility = howAt ? '' : 'hidden';
+  howEl.querySelector('.fwd').textContent = last ? tr(howFirst ? 'how.play' : 'close') : tr('how.next');
+  howEl.querySelector('.close').hidden = howFirst;
+}
+const mini = id => `<span class="card mini f-${R.fam(id)}">${cardHTML(id)}</span>`;
+function howPic(i) {
+  const L_ = k => tr('how.l.' + k);
+  if (i === 1 || i === 2) {   // the circle: slots 1 to 3 from the right round to the left, the gold slot at the top, the light on its way
+    const P = [[240, 86], [150, 136], [60, 86], [150, 36]], on = i === 1 ? ['lovers', 'lovers', null, 'sun'] : ['lovers', null, 'ghost', 'sun'];
+    let g = '<svg viewBox="0 0 300 176" class="hc" aria-hidden="true"><ellipse cx="150" cy="86" rx="90" ry="50"/>';
+    P.forEach(([x, y], k) => {
+      const c = on[k], id = c === 'ghost' ? 'lovers' : c, col = id ? O.famCol(id) : '#6a5f55', w = 30, h = 42;
+      g += `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="3" class="${k === 3 ? 'gold' : ''} ${!c || c === 'ghost' ? 'empty' : ''}" style="stroke:${col}"/>`;
+      if (id) g += `<text x="${x}" y="${y + 6}" class="num${c === 'ghost' ? ' gh' : ''}" style="fill:${c === 'ghost' ? col : '#e6d8bb'}">${R.CARDS[id].num}</text>`;
+      if (k < 3) g += `<text x="${x + [24, 26, -24][k]}" y="${y - 16}" class="n">${k + 1}</text>`;
+    });
+    const a = .6, lx = 150 + 90 * Math.cos(a), ly = 86 + 50 * Math.sin(a);
+    g += `<circle cx="${lx}" cy="${ly}" r="9" class="glow"/><circle cx="${lx}" cy="${ly}" r="3.5" class="light"/>`;
+    g += `<text x="${lx + 14}" y="${ly + 20}" class="lb st">${L_('light')}</text>`;
+    g += `<text x="${174}" y="${30}" class="lb gold st">${L_('gold')}</text>`;
+    if (i === 2) g += `<text x="${60}" y="${128}" class="lb">${L_('ghost')}</text>`;
+    return g + '</svg>';
+  }
+  if (i === 3) return `<div class="hx"><div class="row">${mini('lovers')}${mini('lovers')}${mini('lovers')}<span class="gap"></span>${mini('sun')}</div>
+    <div class="an">${rich('[[@landing]]')}</div>
+    <div class="calc"><span>${L_('pts')}</span><span>${tr('how.x.pts')}</span><span>${L_('power')}</span><span>${tr('how.x.power')}</span><span></span><b>${tr('how.x.total')}</b></div></div>`;
+  if (i === 4) return `<div class="hm"><span class="song">${tr('song', { n: 1, m: 4 })}</span><span></span>
+    <span class="row"><b>105</b><span class="t">/ 300</span></span><span class="lb">← ${L_('score')} / ${L_('target')}</span>
+    <span class="bar"><i></i></span><span></span>
+    <span class="left">${[...Array(8)].map((_, k) => `<i class="${k < 7 ? 'on' : ''}"></i>`).join('')}</span><span class="lb">← ${L_('left')}</span>
+    <ol><li>35 · V V V I</li><li>×3 · ${tr('fig.landing')} 2 + ${tr('tension', { n: 1 })}</li><li class="sum">= 105</li></ol><span class="lb">← ${L_('log')}</span></div>`;
+  if (i === 5) return `<div class="hw">${[{ k: 'fig', f: 'landing' }, { k: 'tier', t: 1 }].map(w => `<span class="wish"><span class="pic">${wishPic(w)}</span><span class="nm">${rich(wishName(w))}</span><span class="bonus">+50</span></span>`).join('')}</div>`;
+  const ph = (cards, cls, lb, extra = '') => `<span class="ph ${cls}">${cards.map(([c, k]) => stripCell(c, k || '')).join('')}${extra}<span class="lb">${lb}</span></span>`;
+  return `<div class="strip demo">${ph([['lovers'], ['lovers'], ['lovers'], ['sun', 'gold']], 'p0 arc', L_('past'), '<em>105</em>')}${ph([['star'], ['star'], ['lovers'], ['sun', 'gold']], 'p1 arc', L_('past'), '<em>140</em>')}${ph([['star'], ['chariot', 'cur'], ['lovers', 'next'], ['sun', 'next gold']], 'p2', L_('now') + ' · ' + L_('next'))}</div>`;
+}
 paintBookB(); paintBest();
 resize(); addEventListener('resize', resize);
 requestAnimationFrame(frame);

@@ -113,7 +113,7 @@ const MINORS = [
   { id: 'wands3', suit: 'wands', need: ['star'], card: (c, fresh) => fresh ? 5 : 0 },
   { id: 'swordsP', suit: 'swords', need: ['star'] },        // the first echo of each song is no echo
   { id: 'swords8', suit: 'swords', need: ['questions'] },   // chains may run five phrases
-  { id: 'swords4', suit: 'swords', need: [] },              // a reset keeps half the candles lit
+  { id: 'swords4', suit: 'swords', need: ['star'] },                // a reset keeps half the candles lit
   { id: 'pentA', suit: 'pentacles', need: [] },             // +1 card in hand
   { id: 'pent2', suit: 'pentacles', need: [] },             // once a song, shuffle the hand back and draw again
   { id: 'pent9', suit: 'pentacles', need: [] }              // draw a card when an Arc lands (up to two more than the hand)
@@ -168,16 +168,17 @@ function grants(w, A) {
   return false;
 }
 
-/* unlocks, kept for every later night: what opens (a card, or a rule), and when. Checked as each Arc lands
-   (ev 'arc', A the Arc) and when a night is finished (ev 'night'); open: this song's cards and rules */
+/* unlocks, kept for every later night: what opens (a card, or a rule), and when. The first night teaches the cards alone
+   (the Star, the Chariot); rewards, questions, the Moon and Midnight follow, about one new idea a night. Checked as each Arc lands
+   (ev 'arc', A the Arc) and when a night is won (ev 'night', after s.nights counts it); open: this song's cards and rules */
 const UNLOCKS = [
   { id: 'star', card: true, when: (s, ev, A, open) => ev === 'arc' && s.landings >= 3 },
   { id: 'chariot', card: true, when: (s, ev, A, open) => ev === 'arc' && open.includes('star') && A.tier >= 1 },
-  { id: 'questions', when: (s, ev, A, open) => ev === 'arc' && open.includes('chariot') && A.tier >= 2 },
-  { id: 'rewards', when: (s, ev) => ev === 'song' },
+  { id: 'rewards', when: (s, ev) => ev === 'night' },                                                   // the first night won
+  { id: 'questions', when: (s, ev, A, open) => ev === 'arc' && s.nights >= 1 && open.includes('chariot') && A.tier >= 2 },
   { id: 'enhancements', when: (s, ev, A, open) => ev === 'arc' && open.includes('rewards') && A.q >= 1 },
-  { id: 'moon', card: true, when: (s, ev) => ev === 'night' },
-  { id: 'midnight', when: (s, ev) => ev === 'night' }
+  { id: 'moon', card: true, when: (s, ev) => ev === 'night' && s.nights >= 2 },
+  { id: 'midnight', when: (s, ev) => ev === 'night' && s.nights >= 3 }
 ];
 
 /* the book's pages, and what opens each */

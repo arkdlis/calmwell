@@ -546,8 +546,9 @@ function panel(btn, el, onChange) {
 
 /* ---------- message line ---------- */
 /* dim: opacity of the second phase. swap: ms to fade the old line out before the new one. settle: seconds a line is
-   left in full before the next may replace it (the next waits). The element needs its own opacity transition. */
-function line(el, { dim = .45, swap = 350, settle = 0 } = {}) {
+   left in full before the next may replace it (the next waits). html: lines are markup the game wrote itself.
+   The element needs its own opacity transition. */
+function line(el, { dim = .45, swap = 350, settle = 0, html = false } = {}) {
   let timer, shownAt = -Infinity, kept = false;
   const set = o => el.style.opacity = o;
   const fade = () => { timer = setTimeout(() => { set(dim); timer = setTimeout(() => set(0), 4000); }, 4000); };
@@ -555,7 +556,7 @@ function line(el, { dim = .45, swap = 350, settle = 0 } = {}) {
     clearTimeout(timer); kept = keep;
     timer = setTimeout(() => {
       set(0);
-      timer = setTimeout(() => { el.textContent = s; set(1); shownAt = performance.now(); if (!keep) fade(); }, swap);
+      timer = setTimeout(() => { el[html ? 'innerHTML' : 'textContent'] = s; set(1); shownAt = performance.now(); if (!keep) fade(); }, swap);
     }, Math.max(0, shownAt + settle * 1000 - performance.now()));
   }
   say.clear = () => { clearTimeout(timer); kept = false; set(0); };

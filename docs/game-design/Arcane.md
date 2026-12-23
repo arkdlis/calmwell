@@ -1,6 +1,6 @@
 # Arcane
 
-**Status: prototype, step 4.** Built in [`src/arcane/`](../../src/arcane/index.html): nights of four songs scored as card points × power with repetition, ghost bars, the progression strip, wishes as bonuses, questions and chains, the Moon as a second home, rewards between songs (Minor Arcana, deck changes, enhancements), Midnight's twists, and their unlocks. The refrain and the far colours are design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (an Arc is *łuk*, tension *napięcie*, a candle *świeca*). Id `arcane`, save key `calmwell:arcane`.
+**Status: prototype, step 4.** Built in [`src/arcane/`](../../src/arcane/index.html): nights of four songs scored as card points × power with repetition, ghost bars, the progression strip, wishes as bonuses, questions and chains, the Moon as a second home, rewards between songs (Minor Arcana, deck changes, enhancements), Midnight's twists, their unlocks paced about one new idea a night, and How to play as six screens read before the first night. The refrain and the far colours are design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (an Arc is *łuk*, tension *napięcie*, a candle *świeca*). Id `arcane`, save key `calmwell:arcane`.
 
 *Music.* You are a magician's apprentice on still water at dusk. Your master's arcana are chords. You lay cards on a ritual circle while the band plays. Each step away from home builds tension and lights a candle, and on the circle's gold slot you let it go. The progression you played becomes an **Arc**, a spell of light, and it scores: the cards you laid give **points**, and the way the phrase comes home gives **power**. A night is a few **songs**, each with a score to reach. Between songs you choose a **Minor Arcanum**, a charm that bends the rules for the rest of the night. Playing unlocks new cards, Arcs and rules for later nights.
 
@@ -24,6 +24,8 @@ Functional harmony is a small rule system about tension and release: where a cho
 ## Words on screen
 
 Made-up names belong where the alternative would be just as confusing music theory (the named Arcs) or where a thing exists only in the game (the arcana, the Minor Arcana, wishes, Midnight, the World); they carry the ritual. Words for the mechanics are plain, few, and each means one thing; the visual metaphors (candles, light) stay in the picture, not in the words. No religious vocabulary. A little theory is welcome as an aside: numerals on the cards, musicians' names in the book.
+
+**Names in copy.** Wherever the rules, hints, wishes, rewards or Minor Arcana name a card or a named Arc, the name is drawn in colour with its numerals after it: a card in its family's colour, "the Lovers (V)"; a named Arc in pale moonlight blue, "a Landing (V–I)". A family's word (home, Away) takes its colour alone. So a player who has never read a numeral learns them from the words, and the colours tie text, cards and strip together. The log and the Arc's name over the circle stay plain.
 
 | Word | Means |
 | --- | --- |
@@ -219,7 +221,7 @@ When an Arc lands, the candles' flames lift and a bow of light is drawn across t
 
 ## The progression strip
 
-A row of numerals in family colours above the hand: **the last eight slots played, the one playing now (highlighted), the next three**. Laid cards are solid, ghosts faint. A landed Arc gets a bracket under its bars with its name and score. A chain's bracket stays open until it lands or breaks. The circle is the clock and where you lay cards; the strip is the record of what you played.
+Above the hand, **the last two phrases and this one**, as three groups of four cells in step with the circle, so they shift once a phrase, not every bar. Each cell is a bar: its numeral on its card's family colour, the gold slot marked with a gold top edge. The bar playing now is raised and lit with a caret over it; bars still to come are dark and outlined; ghosts are dashed. Older phrases fade. A landed phrase is underlined in gold with its score under the gold slot; an open question's underline is dashed red until it lands or breaks. The circle is the clock and where you lay cards; the strip is the record of what you played.
 
 ## Nights, songs and wishes
 
@@ -287,17 +289,17 @@ Wands' points pop up with the card's own as its slot locks. In the log, Wands an
 
 ## Unlocks
 
-What you open stays open for every later night. Unlocks come from playing, and each opens one idea, so the first nights teach the game in order. New cards join the deck from the next song.
+What you open stays open for every later night. Unlocks come from playing, and each opens one idea, about one a night after the first, so the first nights teach the game in order. The first night is the tutorial: the cards alone, at the base targets, with no rewards. New cards join the deck from the next song.
 
 | Unlock | Opens | When |
 | --- | --- | --- |
 | The start | the Sun, the Lovers; Landing; tension; points × power | the first night |
 | **The Star** | the sigh; repetition | three Landings |
 | **The Chariot** | the long way | a Good Arc |
-| **Rewards** | rewards between songs, from right after that song; higher targets | the first song finished |
-| **Questions** | the Lovers on gold; chains | a Great Arc, once the Chariot is open |
-| **The Moon** | Moon Arcs; False door, Moon's sigh, the rising; the Wheel, the old song | the first night finished |
-| **Midnight** | the fourth song's twist | the first night finished |
+| **Rewards** | rewards between songs; higher targets | the first night finished |
+| **Questions** | the Lovers on gold; chains | a Great Arc, from the second night, once the Chariot is open |
+| **The Moon** | Moon Arcs; False door, Moon's sigh, the rising; the Wheel, the old song | the second night finished |
+| **Midnight** | the fourth song's twist | the third night finished |
 | **Enhancements** | Seventh, Suspended, Gilded as rewards | a chain of two, once rewards are open |
 | **The refrain** | refrains | five different named Arcs in the book |
 | **Far colours** | the High Priestess, the Hanged Man, the Hermit, one at a time, with their Arcs | nights finished |
@@ -306,7 +308,9 @@ Minor Arcana, Midnight's twists and wish kinds join their pools as their cards a
 
 ## Teaching
 
-Each lesson is one line, shown when it matters and kept until done, as in Lull.
+**How to play** is six still screens, one idea each, with Back and Next: the circle and its slots; the gold slot, the Sun and ghosts; scoring an Arc, worked through with three Lovers and the Sun (35 points × power 3 = 105); the song, its target and phrases left, and the log; wishes; the strip and the book. Each screen draws the part of the game it explains. The first Begin opens it, and its last button plays; it can't be closed before then. Later it opens from the intro and closes like any panel.
+
+In play, each lesson is one line, shown when it matters and kept until done, as in Lull.
 
 **The first song**, at 84 BPM:
 1. The music is playing, and the gold slot holds the Sun. The hand is five Lovers and the Sun. "Tap the Lovers." They go on the next slot, and their points pop up.
@@ -315,13 +319,15 @@ Each lesson is one line, shown when it matters and kept until done, as in Lull.
 4. When a ghost plays: "An empty slot plays a ghost of the last phrase. Ghosts score nothing: fill every slot."
 5. After the third Landing, the Star opens, and joins the deck from the next song.
 
-Later unlocks open with the new card or rule shown as a small card, as Lull's discoveries are, and one line. When repetition first bites, a line explains it.
+Later unlocks open with the new card or rule shown as a small card, as Lull's discoveries are, and one line. When the next song starts, each card or rule that joins it gets its own line, one after another after the song's: what the Star is and the sigh, tension, the long way, questions, the Moon, rewards. One that opens at the end of a night is told when the next night starts. When repetition first bites, a line explains it. The first reward screen adds a line on the deck the hand is drawn from.
+
+Minor Arcana are offered only once everything they name can be played (the Four of Swords waits for the Star, since turning back needs an Away card).
 
 ## The book
 
 One book, in the top bar from the first night, glowing while something in it is new.
 
-- **Rules:** one short page per mechanic, unlocked as it opens. Locked pages show only their title, dimmed. It can be read at any time, even mid-song while the music plays.
+- **Rules:** one short page per mechanic, unlocked as it opens. Locked pages show their title dimmed and what opens them ("Opens after three Landings (V–I)"). It can be read at any time, even mid-song while the music plays.
 - **Arcs:** the named Arcs found, each with its cards, numerals, power and musicians' name, and a button to hear it. Arcs not found yet show a numeral hint ("…–V–I") once their cards are open.
 - **Minor Arcana** seen so far (any offered as a reward), listed on their page with what they do, and the best night score.
 - Pages for Minor Arcana, Enhancements and Midnight open with them.
@@ -394,7 +400,7 @@ Each bar, the water also answers its card's family:
 - On the right, the wishes.
 - On wide screens these stand beside the circle; on narrow ones above it, with a shorter log.
 - The Arc's name over the circle, then the circle itself, as large as the screen allows, with the candles in its middle.
-- The progression strip under the circle, then the hand: a row of large cards with the Sun at its end.
+- The progression strip under the circle, then the hand: a row of large cards with the Sun at its end, and under it room for the line to run to two lines.
 - Cards, the circle, candles, lanterns, the strip and the numbers are drawn sharp over the dither.
 
 ## Prototype plan
@@ -457,6 +463,8 @@ Things to watch in play rather than settle on paper:
   - an academy trial before the master;
   - a duel with a rival apprentice, trading phrases as question and answer;
   - quiet practice alone.
+- **Unlock pace.** Default: a cards-only first night, then about one idea a night (rewards, questions, the Moon, Midnight). Alternative: faster, with rewards from the first song and the Moon and Midnight after the first night, for players who already read music.
+- **How to play before the first night.** Default: it must be read through once. Alternative: a Skip button, with the first song's lines carrying the rest.
 - **The multiplier's name.** Default: power (*moc*). Alternatives: brightness, which ties to the light but blurs with the grades ("a Good Arc or brighter"); plain multiplier.
 - **Arc.** Default: Arc (*łuk*), for the story arc of tension and release and the bow of light. Alternative: sequence (*sekwencja*), plainer but true of every phrase, not only those that land.
 - **The families.** Default: Home, Away, Pull, close to tonic, predominant and dominant. Alternatives for Pull: Lead, Return (clashes with turning back); for Polish *Przyciąganie*, a shorter *Ciąg*.
