@@ -19,7 +19,7 @@
 <style>
 /* IDEA: an apprentice lays tarot cards that are chords on a ritual circle while the music plays; a Sun on the gold slot
    lands the phrase as a named Arc of light that scores chips × mult; a night is four songs, each with a target.
-   PICTURE: the court at dusk as a dithered WebGL scene (court.js); circle, laid cards, ghosts, bow, points and Arcs sharp on
+   PICTURE: the court at dusk as a dithered WebGL scene (court.js); circle, laid cards, ghosts, candles, points and Arcs sharp on
    a 2D canvas over it (overlay.js); the hand, score, log, strip, wishes and the Arc's name in the DOM.
    SOUND: Loom's instruments (../loom), Arcane's own band (music.js).
    LAYOUT: HUD top; score and log on the left, wishes on the right under it; the court; the circle on the water;
@@ -44,14 +44,15 @@
 #hud.on~#hand{opacity:1;pointer-events:auto}
 #hud.on~#hand.off{opacity:0;pointer-events:none}
 .card{--c:var(--ink);width:var(--cw,62px);height:var(--ch,88px);padding:calc(var(--ch,88px)*.08) 3px calc(var(--ch,88px)*.07);display:flex;flex-direction:column;align-items:center;justify-content:space-between;
-  background:var(--panel);border:1px solid var(--c);color:var(--ink);letter-spacing:0;text-transform:none;touch-action:none;font-size:inherit;white-space:normal;flex:none}
+  background:var(--panel);border:1px solid var(--c);color:var(--ink);letter-spacing:0;text-transform:none;touch-action:none;font-size:inherit;white-space:normal;flex:none;position:relative}
 .card:hover,.card:focus-visible{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
 .card:active,.card[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:#ffedc7}
 .card .num{font-size:calc(var(--ch,88px)*.24);line-height:1;font-weight:300;letter-spacing:.04em}
 .card svg{width:calc(var(--ch,88px)*.3);height:calc(var(--ch,88px)*.3);fill:none;stroke:var(--c);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 .card .nm{font-size:max(9px,calc(var(--ch,88px)*.072));letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.15;text-align:center}
+.card .pt{position:absolute;top:3px;left:5px;font-size:max(9px,calc(var(--ch,88px)*.075));line-height:1;color:var(--c);letter-spacing:.02em}   /* the card's points */
 .card .ch{font-size:max(11px,calc(var(--ch,88px)*.1));color:var(--rule);line-height:1;margin-top:-2px}
-.f-rest{--c:#eda85c}.f-lift{--c:#5fb3a0}.f-lean{--c:#e0664f}.f-colour{--c:#a07ad0}
+.f-home{--c:#eda85c}.f-away{--c:#5fb3a0}.f-pull{--c:#e0664f}.f-colour{--c:#a07ad0}
 .shake{animation:shake .32s}
 @keyframes shake{20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
 #drag{position:fixed;left:0;top:0;z-index:6;pointer-events:none;opacity:.92}
@@ -106,7 +107,7 @@
 .wish .bonus{font-size:10px;letter-spacing:.08em;color:var(--muted);line-height:1}
 .wish u.n{font-size:13px;color:var(--ink);letter-spacing:.04em;margin:0}
 .wish.done .bonus{color:#eda85c}
-.wish:last-child .tip{left:auto;right:0;transform:none}
+.wish .tip{left:auto;right:0;transform:none}   /* the wishes sit at the right: tips open leftward */
 /* the score against the song's target, the phrases left, and the log of what scored */
 #score{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 56px);z-index:2;opacity:0;transition:opacity 1s;pointer-events:none;
   display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;max-width:150px;text-shadow:0 1px 4px #000c}

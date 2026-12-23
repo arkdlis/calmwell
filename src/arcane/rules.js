@@ -1,32 +1,32 @@
-/* Arcane rules: the arcana as chords of G major, the bow (tension), figures, the two homes, chains of questions,
+/* Arcane rules: the arcana as chords of G major, tension (candles), named Arcs (FIGURES), the two homes, chains of questions,
    scoring (chips × mult × echo), songs, wishes and unlocks. Pure logic: no DOM, no audio; runs in Node too (globalThis.Arcane.rules). */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.rules = (() => {
 /* tones: pitch classes in semitones above G, root first, voiced close by the music */
 const CARDS = {
-  sun:     { num: 'I',  chord: 'G',  tones: [0, 4, 7, 2],  fam: 'rest', chips: 5 },
-  lovers:  { num: 'V',  chord: 'D',  tones: [7, 11, 2, 9], fam: 'lean', chips: 10 },
-  star:    { num: 'IV', chord: 'C',  tones: [5, 9, 0, 4],  fam: 'lift', chips: 10 },
-  chariot: { num: 'ii', chord: 'Am', tones: [2, 5, 9, 0],  fam: 'lift', chips: 15 },
-  moon:    { num: 'vi', chord: 'Em', tones: [9, 0, 4, 7],  fam: 'rest', chips: 15 }
+  sun:     { num: 'I',  chord: 'G',  tones: [0, 4, 7, 2],  fam: 'home', chips: 5 },
+  lovers:  { num: 'V',  chord: 'D',  tones: [7, 11, 2, 9], fam: 'pull', chips: 10 },
+  star:    { num: 'IV', chord: 'C',  tones: [5, 9, 0, 4],  fam: 'away', chips: 10 },
+  chariot: { num: 'ii', chord: 'Am', tones: [2, 5, 9, 0],  fam: 'away', chips: 15 },
+  moon:    { num: 'vi', chord: 'Em', tones: [9, 0, 4, 7],  fam: 'home', chips: 15 }
 };
 const fam = id => CARDS[id]?.fam;
-const ORDER = ['moon', 'star', 'chariot', 'lovers'];   // the hand's order along the bow; the Sun sits at its end
+const ORDER = ['moon', 'star', 'chariot', 'lovers'];   // the hand's order: Home, Away, Pull; the Sun sits at its end
 
-/* one laid card's step along the bow, from the chord before it: 'notch', 'none', or 'slack' with a reason */
+/* one laid card's step, from the chord before it: 'up' (+1 tension), 'none', or 'reset' with a reason */
 function step(prev, cur) {
   if (!prev || cur === prev) return { k: 'none' };
-  if (cur === 'sun') return { k: 'slack', why: 'early' };                         // coming home early
-  if (prev === 'lovers' && fam(cur) === 'lift') return { k: 'slack', why: 'back' };  // turning back
-  if (prev === 'chariot' && cur === 'star') return { k: 'slack', why: 'back' };
+  if (cur === 'sun') return { k: 'reset', why: 'early' };                         // coming home early
+  if (prev === 'lovers' && fam(cur) === 'away') return { k: 'reset', why: 'back' };  // turning back
+  if (prev === 'chariot' && cur === 'star') return { k: 'reset', why: 'back' };
   if (prev === 'lovers' && cur === 'moon') return { k: 'none' };                   // turns aside without letting go
-  if (fam(prev) === 'rest') return { k: 'notch' };                                 // away from home
-  if (fam(prev) === 'lift' && cur === 'lovers') return { k: 'notch' };
-  if (prev === 'star' && cur === 'chariot') return { k: 'notch' };
+  if (fam(prev) === 'home') return { k: 'up' };                                 // away from home
+  if (fam(prev) === 'away' && cur === 'lovers') return { k: 'up' };
+  if (prev === 'star' && cur === 'chariot') return { k: 'up' };
   return { k: 'none' };
 }
 
-/* figures, read backward from the gold slot, with their mult; Moon figures land on the Moon */
+/* named Arcs, read backward from the gold slot, with their mult; Moon Arcs land on the Moon */
 const FIGURES = [
   { id: 'landing', seq: ['lovers', 'sun'], num: 'V–I', mult: 2 },
   { id: 'amen', seq: ['star', 'sun'], num: 'IV–I', mult: 2 },
@@ -54,24 +54,24 @@ function figures(eff) {
   return FIGURES.filter(f => f.seq.length <= seq.length && f.seq.every((c, i) => seq[seq.length - f.seq.length + i] === c));
 }
 
-/* brightness: 0 Plain, 1 Good, 2 Great, 3 Radiant */
+/* an Arc's grade: 0 Plain, 1 Good, 2 Great, 3 Radiant */
 const TIERS = ['plain', 'good', 'great', 'radiant'];
 const tierOf = n => n >= 5 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : 0;
-const BOW_MAX = 5;   // a bow drawn through a chain stops at Radiant
+const CANDLES = 5;   // tension stops at five candles: a long chain tops out at Radiant
 
 /* the echo: how often these four chords sounded in the last four phrases */
 const ECHO = [1, .7, .4, .2];
 const echoOf = (history, eff) => ECHO[Math.min(3, history.filter(h => h === eff.join()).length)];
 
-/* chains: a question carries the phrase's chips and bow into the next one; the answer pays +2 mult a question.
+/* chains: a question carries the phrase's points and tension into the next one; the answer pays +2 mult a question.
    At most four phrases (three questions and the answer); a fourth question in a row is unresolved. */
 const Q_MULT = 2, CHAIN_MAX = 4;
-/* an Arc's score: chips of the laid cards (the whole chain's) × (the best figure's mult + notches + questions) × echo */
-function score({ laid, eff, notches, echo, q = 0 }) {
+/* an Arc's score: points of the laid cards (chips; the whole chain's) × (the best named Arc's mult + tension + questions) × echo */
+function score({ laid, eff, tension, echo, q = 0 }) {
   const chips = laid.reduce((a, c) => a + CARDS[c].chips, 0), figs = figures(eff);
   const fig = figs.slice().sort((a, b) => b.mult - a.mult || b.seq.length - a.seq.length)[0] || null;
-  const fmult = fig ? fig.mult : 1, mult = fmult + notches + Q_MULT * q;
-  return { chips, fig, figs: figs.map(f => f.id), fmult, notches, q, mult, echo, tier: tierOf(notches), home: eff[3], dark: eff[3] === 'moon',
+  const fmult = fig ? fig.mult : 1, mult = fmult + tension + Q_MULT * q;
+  return { chips, fig, figs: figs.map(f => f.id), fmult, tension, q, mult, echo, tier: tierOf(tension), home: eff[3], dark: eff[3] === 'moon',
     laid, total: Math.round(chips * mult * echo) };
 }
 
@@ -117,9 +117,9 @@ const UNLOCKS = [
 ];
 
 /* the book's pages, and what opens each */
-const PAGES = ['circle', 'score', 'bow', 'star', 'longway', 'question', 'moon'];
+const PAGES = ['circle', 'score', 'tension', 'star', 'longway', 'question', 'moon'];
 const PAGE_OPEN = { star: 'star', longway: 'chariot', question: 'questions', moon: 'moon' };
 
-return { CARDS, fam, ORDER, step, FIGURES, HOMES, goldOf, figures, TIERS, tierOf, BOW_MAX, ECHO, echoOf, Q_MULT, CHAIN_MAX, score, SONGS, PHRASES, HAND, deckOf,
+return { CARDS, fam, ORDER, step, FIGURES, HOMES, goldOf, figures, TIERS, tierOf, CANDLES, ECHO, echoOf, Q_MULT, CHAIN_MAX, score, SONGS, PHRASES, HAND, deckOf,
   wishPool, wishesFor, grants, UNLOCKS, PAGES, PAGE_OPEN };
 })();

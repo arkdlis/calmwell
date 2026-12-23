@@ -2,7 +2,7 @@
    One fixed view from a causeway across the pools to the rotunda; the court is mirrored in the water.
    World units: x right, y up, the waterline at y = 0; screen = (cx + x*S, hy - y*S).
    Scene objects that light up as wishes are granted (wake[i], 0..1): 0-2 braziers, 3 fountain, 4 obelisk, 5 urns, 6 lanterns, 7 statues.
-   lights: up to 8 screen-space glows (x, y, radius, intensity) with colours (Arcs, the bow, miracles). */
+   lights: up to 8 screen-space glows (x, y, radius, intensity) with colours (Arcs, the candles, miracles). */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.court = (() => {
 const VS = `#version 300 es
@@ -99,7 +99,7 @@ vec3 wonders(vec2 q,float streak){
     c+=WARM*glo.w*(.35*col+.5*exp(-((q.x-glo.x)*(q.x-glo.x)+(q.y-top)*(q.y-top))/.002)*glo.z);}
   return c;
 }
-/* the screen-space lights (Arcs, the bow, miracles) */
+/* the screen-space lights (Arcs, the candles, miracles) */
 vec3 lights(vec2 p,float streak,float ref){
   vec3 c=vec3(0.);
   for(int i=0;i<8;i++){vec4 l=L[i];if(l.w<=0.)continue;vec2 lp=l.xy;if(ref>0.){if(lp.y>hy)continue;lp.y=2.*hy-lp.y;}

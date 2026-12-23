@@ -10,6 +10,7 @@ const say = Calmwell.line($('#line'));
 const save = Calmwell.load('arcane', { cards: null, rules: [], seen: [], best: 0, nights: 0, landings: 0 });
 if (!save.cards) save.cards = ['lovers'].concat(save.open >= 2 ? ['star'] : [], save.open >= 4 ? ['chariot'] : []);   // players of the tutorial nights keep their cards
 delete save.open; delete save.done;
+if (save.seen.includes('bow') && !save.seen.includes('tension')) save.seen.push('tension');   // the bow's page is now Tension
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = x => x * x * (3 - 2 * x);
 const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009');
 const T0p = performance.now(), now = () => (performance.now() - T0p) / 1000;
@@ -33,7 +34,7 @@ if (!C.init(cv)) { $('#nogl').style.display = 'grid'; intro.remove(); cv.remove(
 /* ---------- the night (four songs) and the song's state ---------- */
 let night = null, N = null, playing = false, run = 0;
 let slots, committed, ghost, phrase, chain, history, band, nextBand, lastTier, score, scoreShown, done, leftShown, wishes, hand, deck, discard, events;
-let flights = [], pops = [], mir = { queue: [], cur: null, n: 0 }, glints = [], bowN = 0, bowPulse = 0, heldShown = 0, finPending = null, finT = 0;
+let flights = [], pops = [], mir = { queue: [], cur: null, n: 0 }, glints = [], candN = 0, candPulse = 0, candFx = null, heldShown = 0, finPending = null, finT = 0;
 let said = {}, idle = 0, placedPhrase = false, flare = 0, lit = 0, litShown = 0, stripDirty = true, uid = 0;
 slots = [null, null, null, null]; committed = [null, null, null, null]; events = [];
 const T = n => M.T0 + n * M.BAR;
@@ -41,13 +42,13 @@ const at = (t, fn) => events.push({ t, fn });
 
 function reset() {
   slots = [null, null, null, null]; committed = [null, null, null, null]; ghost = [null, null, null, null];
-  phrase = { eff: [], laid: [], notches: 0, chips: 0 }; chain = null; history = []; band = 0; nextBand = 0; lastTier = -1;
+  phrase = { eff: [], laid: [], tension: 0, chips: 0 }; chain = null; history = []; band = 0; nextBand = 0; lastTier = -1;
   score = 0; scoreShown = 0; done = 0; leftShown = R.PHRASES;
   wishes = R.wishesFor(N.open, N.song);
   deck = shuffle(R.deckOf(N.cards)); discard = []; hand = [];
   for (let i = 0; i < R.HAND; i++) draw();
   events = []; flights = []; pops = []; mir = { queue: [], cur: null, n: 0 }; glints = [];
-  bowN = 0; bowPulse = 0; heldShown = 0; finPending = null; finT = 0; idle = 0; placedPhrase = false; flare = 0; lit = 0; litShown = 0; stripDirty = true;
+  candN = 0; candPulse = 0; candFx = null; heldShown = 0; finPending = null; finT = 0; idle = 0; placedPhrase = false; flare = 0; lit = 0; litShown = 0; stripDirty = true;
   logEl.innerHTML = '';
 }
 
@@ -87,18 +88,18 @@ function upcoming(k) {
 /* the game's answer when a bar locks (music.js calls it half a beat before bar n) */
 function commit(n) {
   const s = slotOf(n), voices = voiceList();
-  if (n === 0) { committed[3] = { card: 'sun', eff: 'sun', n: 0 }; return { card: 'sun', h: 0, notches: 0, voices }; }
-  if (finPending) { const k = finPending; finPending = null; at(T(n), () => songEnd(k)); return { card: 'sun', h: band, notches: 0, fin: true, voices }; }
+  if (n === 0) { committed[3] = { card: 'sun', eff: 'sun', n: 0 }; return { card: 'sun', h: 0, tension: 0, voices }; }
+  if (finPending) { const k = finPending; finPending = null; at(T(n), () => songEnd(k)); return { card: 'sun', h: band, tension: 0, fin: true, voices }; }
   const prev = M.bars()[n - 1].card, card = slots[s], gh = !card, eff = card || ghost[s] || prev;
   slots[s] = null; committed[s] = { card, eff, n, ghost: gh }; ghost[s] = eff; stripDirty = true;
   if (card && card !== 'sun') { discard.push(card); at(T(n), () => { draw(); paintHand(); }); }
   if (s === 0) {
-    band = nextBand; phrase = { eff: [], laid: [], notches: chain ? chain.notches : 0, chips: 0 };   // a question's bow carries on
+    band = nextBand; phrase = { eff: [], laid: [], tension: chain ? chain.tension : 0, chips: 0 };   // a question's tension carries on
     if (!placedPhrase && n > 4) { if (++idle >= 3) { idle = 0; at(T(n), () => sayOpening(true)); } } else idle = 0;
     placedPhrase = false;
     if (said.landed && !said.lock) { said.lock = 1; at(T(n), () => say(tr('say.lock'))); }
   }
-  const out = { card: eff, h: gh ? 0 : band, notches: phrase.notches, end: null, voices, ghost: gh };
+  const out = { card: eff, h: gh ? 0 : band, tension: phrase.tension, end: null, voices, ghost: gh };
   phrase.eff[s] = eff;
   if (card) {
     phrase.laid.push(card); phrase.chips += R.CARDS[card].chips;
@@ -108,15 +109,15 @@ function commit(n) {
     let up = false;
     if (card) {
       const st = R.step(s === 0 && chain ? 'sun' : prev, eff);   // the answer to a question starts again from home
-      if (st.k === 'notch' && phrase.notches < R.BOW_MAX) { phrase.notches++; up = true; }
-      else if (st.k === 'slack') {
-        const had = phrase.notches; phrase.notches = 0;
+      if (st.k === 'up' && phrase.tension < R.CANDLES) { phrase.tension++; up = true; }
+      else if (st.k === 'reset') {
+        const had = phrase.tension; phrase.tension = 0;
         if (had > 0 && !said[st.why]) { said[st.why] = 1; at(T(n), () => say(tr(st.why === 'early' ? 'say.early' : 'say.back'))); }
       }
     }
-    out.notches = phrase.notches;
-    const v = phrase.notches, ch = phrase.chips + (chain ? chain.chips : 0);
-    at(T(n), () => { bowN = v; heldShown = ch; if (up) bowPulse = 1; });
+    out.tension = phrase.tension;
+    const v = phrase.tension, ch = phrase.chips + (chain ? chain.chips : 0);
+    at(T(n), () => { setCand(v); heldShown = ch; if (up) candPulse = 1; });
     return out;
   }
   // the gold slot decides the phrase: an Arc on a home, a question on the Lovers, or unresolved
@@ -127,12 +128,12 @@ function commit(n) {
   if (kind === 'question' && (chain ? chain.q : 0) + 1 >= R.CHAIN_MAX) { kind = null; tooLong = true; }
   if (kind === 'question') {
     const c = chain || (chain = { q: 0, laid: [], chips: 0, echo: 1, golds: [] });
-    c.q++; c.laid.push(...phrase.laid); c.chips += phrase.chips; c.echo = Math.min(c.echo, echo); c.notches = phrase.notches; c.golds.push(n);
+    c.q++; c.laid.push(...phrase.laid); c.chips += phrase.chips; c.echo = Math.min(c.echo, echo); c.tension = phrase.tension; c.golds.push(n);
     out.q = true; out.end = 'drop';                                   // the band holds its breath
-    const q = c.q, ch = c.chips, v = c.notches; at(T(n), () => ask(q, ch, v));
+    const q = c.q, ch = c.chips, v = c.tension; at(T(n), () => ask(q, ch, v));
   } else if (kind) {
     const c = chain; chain = null;
-    const A = R.score({ laid: (c ? c.laid : []).concat(phrase.laid), eff: phrase.eff, notches: phrase.notches, echo: c ? Math.min(c.echo, echo) : echo, q: c ? c.q : 0 });
+    const A = R.score({ laid: (c ? c.laid : []).concat(phrase.laid), eff: phrase.eff, tension: phrase.tension, echo: c ? Math.min(c.echo, echo) : echo, q: c ? c.q : 0 });
     A.golds = c ? c.golds : [];
     out.arc = A.tier; out.dark = A.dark; out.end = A.tier > lastTier ? (lastTier < 0 && A.tier === 0 ? 'fill' : 'build') : A.tier < lastTier ? 'drop' : 'fill';
     nextBand = A.tier >= 2 ? 2 : A.tier; lastTier = A.tier;
@@ -148,7 +149,7 @@ function commit(n) {
     at(T(n), () => noArc(lost, why, c ? c.golds : []));
   }
   if (score >= N.target) finPending = 'win'; else if (done >= R.PHRASES) finPending = 'tide';
-  const d = done, q = kind === 'question'; at(T(n), () => { if (!q) { bowN = 0; heldShown = 0; } leftShown = R.PHRASES - d; paintScore(); });
+  const d = done, q = kind === 'question'; at(T(n), () => { if (!q) { setCand(0); heldShown = 0; } leftShown = R.PHRASES - d; paintScore(); });
   return out;
 }
 const VOICES = ['crackle', 'shimmer', 'bell', 'glass', 'wood', 'hum'];
@@ -156,14 +157,15 @@ const voiceList = () => VOICES.slice(0, Math.floor(VOICES.length * Math.min(1, s
 
 /* ---------- an Arc lands: it flies, it is named and scored, the court flares; matching wishes add their bonus ---------- */
 function land(A, got, bonus) {
-  const b = L.bow, x1 = L.cx + (Math.random() - .5) * L.S * .7, y1 = L.top + (L.hy - L.top) * (.35 - .08 * A.tier);
+  candFx = { t: now(), from: 0, n: candN, kind: 'fly' };   // the flames lift into the Arc
+  const b = { x: L.cand.x, y: L.cand.y - L.cand.w * .16 - 14 }, x1 = L.cx + (Math.random() - .5) * L.S * .7, y1 = L.top + (L.hy - L.top) * (.35 - .08 * A.tier);
   flights.push({ x0: b.x, y0: b.y, cx: (b.x + x1) / 2, cy: Math.max(L.top, y1 - 40 - 30 * A.tier), x1, y1, t0: now(), dur: 1.3 + .12 * A.tier, tier: A.tier, dark: A.dark });
   for (const g of A.golds) if (M.bars()[g]) M.bars()[g].answered = true;   // the chain's bracket closes
   flare = Math.max(flare, .35 + .18 * A.tier);
   showName(A);
   pop(3, '×' + A.mult, '#ffedc7', true);
   const lines = [[tr.n('log.chips', A.chips) + ' · ' + (A.q ? tr('log.chain', { n: A.q + 1 }) : A.laid.map(c => R.CARDS[c].num).join(' '))],
-    ['×' + A.mult + ' · ' + (A.fig ? tr('fig.' + A.fig.id) + ' ' + A.fmult : tr('fig.none')) + (A.notches ? ' + ' + tr('notches', { n: A.notches }) : '')
+    ['×' + A.mult + ' · ' + (A.fig ? tr('fig.' + A.fig.id) + ' ' + A.fmult : tr('fig.none')) + (A.tension ? ' + ' + tr('tension', { n: A.tension }) : '')
       + (A.q ? ' + ' + tr.n('log.q', A.q, { m: A.q * R.Q_MULT }) : '')]];
   if (A.echo < 1) lines.push(['×' + A.echo + ' · ' + tr('log.echo'), 'bad']);
   lines.push(['= ' + fmt(A.total), 'sum']);
@@ -187,10 +189,15 @@ function land(A, got, bonus) {
   if (!said.landed) { said.landed = 1; if (N.teach) say(tr('say.land')); }
   else if (N.teach && !said.wish && wishes.length) { said.wish = 1; say(tr('say.wish')); }
 }
-/* a question: no Arc yet; the chips and the bow wait for the answer */
-function ask(q, chips, notches) {
+/* the candles: put out with a wisp of smoke when tension resets (not when their flames have just lifted into an Arc) */
+function setCand(v) {
+  if (v < candN && !(candFx?.kind === 'fly' && now() - candFx.t < .2)) candFx = { t: now(), from: v, n: candN, kind: 'smoke' };
+  candN = v;
+}
+/* a question: no Arc yet; the points and the candles wait for the answer */
+function ask(q, chips, tension) {
   log([[tr.n('log.ask', chips, { q })]]); pop(3, '?', O.famCol('lovers'), true);
-  bowN = notches; heldShown = chips;
+  setCand(tension); heldShown = chips;
   if (!said.ask) { said.ask = 1; say(tr('say.ask')); }
 }
 function noArc(lost, why, golds) {
@@ -308,7 +315,7 @@ function paintWishes() {
 /* ---------- the hand ---------- */
 let names = false;
 const cardHTML = id => { const c = R.CARDS[id] || { num: '' };
-  return `<span class="num">${c.num}</span>${O.svg(id)}<span class="nm">${nameOf(id)}</span>${names && c.chord ? `<span class="ch">${c.chord}</span>` : ''}`; };
+  return `${c.chips ? `<span class="pt">${c.chips}</span>` : ''}<span class="num">${c.num}</span>${O.svg(id)}<span class="nm">${nameOf(id)}</span>${names && c.chord ? `<span class="ch">${c.chord}</span>` : ''}`; };
 function paintHand() {
   handEl.innerHTML = '';
   if (!N) return;
@@ -386,7 +393,7 @@ function resize() {
   const ring = { x: W / 2, y: hy + span * .55, rx, ry }, mh = clamp(ry * .78, 38, 70), mw = Math.round(mh * .7);
   const slotsP = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => ({ x: ring.x + a * rx, y: ring.y + b * ry }));
   const fh = ry * .8, feet = ring.y + ry * .22;
-  L = { W, H, top, hy, S, cx: W / 2, ring, mw, mh, slots: slotsP, app: { x: W / 2, y: feet, h: fh }, bow: { x: W / 2, y: feet - fh * .4, w: Math.min(rx * .45, fh * .95) }, handTop };
+  L = { W, H, top, hy, S, cx: W / 2, ring, mw, mh, slots: slotsP, app: { x: W / 2, y: feet, h: fh }, cand: { x: W / 2, y: feet - fh * .05, w: Math.min(rx * .62, fh * 1.5) }, handTop };
   nameEl.style.top = Math.round(top + (hy - top) * (W < 600 ? .6 : .3)) + 'px';   // on phones, below the log
   stripDirty = true;
 }
@@ -402,7 +409,7 @@ function frame() {
   if (active) {
     events.sort((a, b) => a.t - b.t); while (events.length && events[0].t <= th) events.shift().fn();
     stepMiracles(tn);
-    bowPulse = Math.max(0, bowPulse - dt * 1.6);
+    candPulse = Math.max(0, candPulse - dt * 1.6);
   }
   litShown += (lit - litShown) * Math.min(1, dt * .8);
   flare = Math.max(0, flare - dt * .25);
@@ -412,10 +419,10 @@ function frame() {
   U.wake.fill(0);
   if (active) LIGHTS.forEach((i, k) => { const v = Math.max(ease(clamp(litShown * 8 - k, 0, 1)), flare * .7, fin);
     U.wake[i] = v * (i < 3 ? .85 + .15 * Math.sin(tn * 9 + i * 2) * Math.sin(tn * 5.3 + i) : 1); });
-  // screen lights: the bow, Arcs, miracles
+  // screen lights: the candles, Arcs, miracles
   U.L.fill(0); let li = 0;
   const light = (x, y, r, i, c) => { if (li >= 8) return; U.L.set([x, y, r, i], li * 4); U.LC.set(c, li * 3); li++; };
-  if (active && bowN > 0) light(L.bow.x, L.bow.y, 30 + 8 * bowN, .12 * bowN, [.95, .62, .34]);
+  if (active && candN > 0) light(L.cand.x, L.cand.y - L.cand.w * .12, 26 + 7 * candN, .1 * candN, [.95, .62, .34]);
   for (const f of flights) { const u = clamp((tn - f.t0) / f.dur, 0, 1); if (u < 1) { const p = O.qpt(f, ease(u)); light(p[0], p[1], 14 + 6 * f.tier, .6 + .2 * f.tier, [1, .9, .7]); } }
   if (mir.cur) for (const it of mir.cur.items) { const p = mirPos(it, tn - mir.cur.t0); if (p && p.a > 0) light(p.x, p.y, mir.cur.kind === 'stars' ? 10 : 16, .5 * p.a, [1, .8, .55]); }
   const bf = active && M.T0 ? (th - M.T0) / M.BAR : 3;
@@ -456,9 +463,9 @@ function drawOverlay(tn, th, bf) {
     V.slots.push(o);
   }
   O.circle(g, V);
-  O.bow(g, L.bow.x, L.bow.y, L.bow.w, bowN, bowPulse);
-  if (heldShown > 0) O.text(g, String(heldShown), L.bow.x, L.bow.y + 4 + L.bow.w * .22 * clamp(bowN / 4, 0, 1) + 20, 12, '#ffedc7', 400, 1);
-  // Arcs in flight: up from the bow into the sky, fading as they arrive
+  O.candles(g, L.cand.x, L.cand.y, L.cand.w, candN, candPulse, tn, candFx);
+  if (heldShown > 0) O.text(g, String(heldShown), L.cand.x, L.cand.y + 12, 12, '#ffedc7', 400, 1);   // the points held so far
+  // Arcs in flight: up from the candles into the sky, fading as they arrive
   for (const f of flights) { const u = clamp((tn - f.t0) / f.dur, 0, 1), fd = clamp((tn - f.t0 - f.dur) / .8, 0, 1); if (fd < 1) O.arc(g, f, ease(u), Math.max(fd, u > .8 ? (u - .8) * 4 : 0)); }
   flights = flights.filter(f => tn - f.t0 < f.dur + .8);
   // points popping up over the slots
@@ -491,7 +498,7 @@ function startSong() {
       if (N.teach) return sayOpening();
       say(tr('say.song', { n: k, t: fmt(N.target) }));
       if (joined.length) setTimeout(() => { if (r === run && playing) say(tr('say.join.' + joined[joined.length - 1])); }, 4500);
-      else if (k === 1 && cards.includes('star') && !save.toldBow) { save.toldBow = 1; setTimeout(() => { if (r === run && playing) say(tr('say.bow')); }, 4500); }
+      else if (k === 1 && cards.includes('star') && !save.toldTension) { save.toldTension = 1; setTimeout(() => { if (r === run && playing) say(tr('say.tension')); }, 4500); }
     }, 900);
   });
 }

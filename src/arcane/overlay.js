@@ -1,5 +1,5 @@
 /* Arcane overlay: everything that reads as interface, drawn sharp on a 2D canvas over the dithered court.
-   The circle and its slots, the cards laid on it, the bow, the Arcs in flight, miracles.
+   The circle and its slots, the cards laid on it, the candles (tension), the Arcs in flight, miracles.
    Card pictures are SVG paths in a 24-unit box, shared by the DOM hand (svg) and this canvas (Path2D). */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.overlay = (() => {
@@ -13,7 +13,7 @@ const ICON = {
   questions: 'M8.5 8.5a3.5 3.5 0 1 1 5.2 3c-1.2.7-1.7 1.4-1.7 2.8M12 18.5h.01M3.5 20.5Q12 15.5 20.5 20.5',
   world: 'M12 2.5c4.4 0 6.5 4.2 6.5 9.5s-2.1 9.5-6.5 9.5-6.5-4.2-6.5-9.5 2.1-9.5 6.5-9.5zM13.6 6a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0M12 7.6v6.4M9 10l3 1.5 3-1.5M12 14l-2.5 4.5M12 14l2.5 4.5'
 };
-const FAM = { rest: '#eda85c', lift: '#5fb3a0', lean: '#e0664f', colour: '#a07ad0' };   // gold, sea green, ember red, violet
+const FAM = { home: '#eda85c', away: '#5fb3a0', pull: '#e0664f', colour: '#a07ad0' };   // gold, sea green, ember red, violet
 const famCol = id => FAM[R.fam(id)] || '#d9ccb0';
 const svg = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg>`;
 const P2 = {}; const path = id => P2[id] || (P2[id] = new Path2D(ICON[id]));
@@ -85,17 +85,35 @@ function circle(g, V) {
   g.restore();
 }
 
-/* the bow over the apprentice: a drawn arc whose string pulls back with each notch */
-function bow(g, x, y, w, notches, pulse) {
-  const k = clamp(notches / 4, 0, 1), draw = 4 + w * .22 * k, half = w / 2;
+/* the candles over the apprentice: one per point of tension, in a shallow arc. n lit (from the left), pulse 1..0 as one
+   lights; fx {t, from, n, kind}: candles from..n-1 just put out ('smoke') or whose flames lift into an Arc ('fly') */
+const candlePos = (x, y, w, i, k = CANDLES) => { const u = k > 1 ? i / (k - 1) * 2 - 1 : 0; return [x + u * w / 2, y - (1 - u * u) * w * .16]; };
+const CANDLES = R.CANDLES;
+function candles(g, x, y, w, n, pulse, t, fx) {
+  const h = Math.max(8, w * .13);
   g.save(); g.lineCap = 'round';
-  g.shadowColor = '#eda85c'; g.shadowBlur = 4 + 14 * k;
-  g.beginPath(); g.moveTo(x - half, y + 2); g.quadraticCurveTo(x, y - w * .42 - 4 * k, x + half, y + 2);
-  g.lineWidth = 1.6 + .8 * k; g.strokeStyle = `rgba(237,168,92,${.55 + .4 * k})`; g.stroke();
-  g.shadowBlur = 0;
-  g.beginPath(); g.moveTo(x - half, y + 2); g.lineTo(x, y + draw); g.lineTo(x + half, y + 2); g.lineWidth = 1; g.strokeStyle = `rgba(255,237,199,${.5 + .4 * k})`; g.stroke();
-  for (let i = 0; i < notches; i++) { g.beginPath(); g.arc(x - (notches - 1) * 4 + i * 8, y + draw + 7, 1.8, 0, TAU); g.fillStyle = '#ffedc7'; g.fill(); }
-  if (pulse > 0) { g.beginPath(); g.arc(x, y + draw, 6 + 20 * (1 - pulse), 0, TAU); g.lineWidth = 1; g.strokeStyle = `rgba(255,237,199,${pulse * .6})`; g.stroke(); }
+  for (let i = 0; i < CANDLES; i++) {
+    const [cx, cy] = candlePos(x, y, w, i), lit = i < n;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, cy - h); g.lineWidth = 2.6; g.strokeStyle = lit ? '#e8dcc0' : 'rgba(217,204,176,.5)'; g.stroke();
+    const fy = cy - h - 1;
+    if (lit) {
+      const f = 1 + .12 * Math.sin(t * 11 + i * 1.7) * Math.sin(t * 7.3 + i), big = pulse > 0 && i === n - 1 ? 1 + pulse * .6 : 1, r = Math.max(2.6, w * .035) * f * big;
+      g.shadowColor = '#eda85c'; g.shadowBlur = 10 * big;
+      g.beginPath(); g.ellipse(cx, fy - r * 1.1, r, r * 1.9, 0, 0, TAU); g.fillStyle = '#f4b860'; g.fill();
+      g.shadowBlur = 0; g.beginPath(); g.ellipse(cx, fy - r * .8, r * .45, r * .9, 0, 0, TAU); g.fillStyle = '#fff3d6'; g.fill();
+    } else { g.beginPath(); g.moveTo(cx, cy - h); g.lineTo(cx, fy - 2.5); g.lineWidth = 1; g.strokeStyle = 'rgba(217,204,176,.6)'; g.stroke(); }   // an unlit wick
+    if (fx && i >= fx.from && i < fx.n) {
+      const u = t - fx.t;
+      if (fx.kind === 'smoke' && u < 1.2) {   // put out: a thin wisp rises and fades
+        g.beginPath(); g.moveTo(cx, fy); for (let k = 1; k <= 6; k++) g.lineTo(cx + Math.sin(k * 1.3 + u * 4) * 2.5 * k / 6, fy - k * 4 * (.4 + u));
+        g.lineWidth = 1; g.strokeStyle = `rgba(190,180,170,${.5 * (1 - u / 1.2)})`; g.stroke();
+      } else if (fx.kind === 'fly' && u < .7) {   // into the Arc: the flame lifts off and fades
+        const e = ease(u / .7); g.globalAlpha = 1 - e;
+        g.beginPath(); g.ellipse(cx + (x - cx) * e, fy - 4 - e * w * .5, 2.4, 4.4, 0, 0, TAU); g.fillStyle = '#ffedc7'; g.fill(); g.globalAlpha = 1;
+      }
+    }
+  }
+  if (pulse > 0 && n > 0) { const [cx, cy] = candlePos(x, y, w, n - 1); g.beginPath(); g.arc(cx, cy - h - 4, 5 + 14 * (1 - pulse), 0, TAU); g.lineWidth = 1; g.strokeStyle = `rgba(255,237,199,${pulse * .5})`; g.stroke(); }
   g.restore();
 }
 
@@ -122,5 +140,5 @@ function lantern(g, x, y, a) {
   g.save(); g.globalAlpha = a; g.fillStyle = '#eda85c'; g.fillRect(x - 2.5, y - 3.5, 5, 7); g.fillStyle = '#ffedc7'; g.fillRect(x - 1, y - 1.5, 2, 3); g.restore();
 }
 
-return { ICON, FAM, famCol, svg, icon, text, mini, circle, bow, arc, qpt, streak, lantern };
+return { ICON, FAM, famCol, svg, icon, text, mini, circle, candles, candlePos, arc, qpt, streak, lantern };
 })();

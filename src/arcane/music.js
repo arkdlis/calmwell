@@ -1,10 +1,10 @@
 /* Arcane music: the band on Loom's sound engine (../loom/sound.js), as Arc's prototype played it.
    A scheduler in sixteenths, a little ahead of the clock. The game decides each bar when it locks: commit(n) is called
-   half a beat before bar n (when the bass starts walking into it) and returns {card, h, notches, end, arc, voices, fin}.
+   half a beat before bar n (when the bass starts walking into it) and returns {card, h, tension, end, arc, voices, fin}.
      card     the chord that plays (an empty slot is already resolved to its ghost)
      ghost    an empty slot: it plays with the bed only (h 0)
      h        the band: 0 the bed (pad, bass, soft hand drum), 1 + felt keys, arp, reed lead, 2 fuller drums and arp, lead lifted
-     notches  the bow: each notch thickens the arp and brightens the pad
+     tension  the candles lit: each thickens the arp and brightens the pad
      end      'build' | 'fill' | 'drop' | null: the bar's second half leads into the next phrase
      arc      a tier (0..3) when an Arc lands on this bar's downbeat; dark: it lands on the Moon
      q        a question (the Lovers on the gold slot): the band holds its breath (end 'drop')
@@ -69,7 +69,7 @@ function init() {
     S.setLevel('lead', .64); S.setLevel('arp', .66); S.setLevel('drums', .62); S.setLevel('chords', .7);
     await S.setSound('chords', 1);                               // felt keys; the pad is our own, below
     const ac = S.ac, sr = ac.sampleRate; noise = ac.createBuffer(1, sr * 2, sr); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    // the pad: its own lowpass (the bow brightens it), into the chords track's two panners
+    // the pad: its own lowpass (tension brightens it), into the chords track's two panners
     const lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = .4; g.gain.value = 1;
     g.connect(lp); lp.connect(S._T[2].p[0]); lp.connect(S._T[2].p[1]);
     pad = { lp, g };
@@ -166,7 +166,7 @@ function playStep(n, s, w) {
   const B = bars[n], h = B.h, t = R.CARDS[B.card].tones, nx = bars[n + 1], ph = n & 3;
   if (s == 0) {
     S.setRoot(rootM(t));
-    pad.lp.frequency.setTargetAtTime((B.dark ? 520 : 750) + 420 * Math.min(B.notches, 4), w, .3);
+    pad.lp.frequency.setTargetAtTime((B.dark ? 520 : 750) + 420 * Math.min(B.tension, 4), w, .3);
     if (B.arc != null) arcSound(w, B.arc, B.dark);
     if (B.fin) { finale(w, t); return; }
     const v = voice(t, prevV); prevV = v;
@@ -191,8 +191,8 @@ function playStep(n, s, w) {
   if (B.end == 'build' && s >= 8) { S.play('drums', s % 2 ? 4 : 3, w, { accent: s >= 13 }); if (s % 2 == 0) S.play('drums', 5, w); if (s == 8) riser(w, 8 * SX); }
   else if (B.end == 'fill' && s >= 13) S.play('drums', [4, 4, 3][s - 13], w, { accent: s == 15 });
   else { const P = pat('drums', [.22, .45, .75][h]), L = P.bars * 16, k = (n * 16 + s) % L; for (const x of P.notes) if (x[0] == k) S.play('drums', x[1], w, { accent: !!x[2] }); }
-  // arp: from the Good band; the bow adds to it, and a drawn bow brings a little of it into the bed
-  const ad = h == 0 ? (B.notches ? .1 + .08 * B.notches : 0) : Math.min(.9, [0, .42, .72][h] + .06 * B.notches);
+  // arp: from the Good band; tension adds to it, and brings a little of it into the bed
+  const ad = h == 0 ? (B.tension ? .1 + .08 * B.tension : 0) : Math.min(.9, [0, .42, .72][h] + .06 * B.tension);
   if (ad > 0) { const P = pat('arp', ad), L = P.bars * 16, k = (n * 16 + s) % L; for (const x of P.notes) if (x[0] == k) S.play('arp', arpM(t, x[1]), w, { accent: !!x[2] }); }
   // lead
   if (s == 0) B.lead = leadBar(h, ph, t, R.HOMES.includes(B.card) && ph == 3);
