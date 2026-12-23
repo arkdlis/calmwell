@@ -12,8 +12,14 @@ const ICON = {
   chariot: 'M12.5 16a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0M9 12.5v7M5.5 16h7M4 10h16M6 10V4.5h12V10M18 10l2.5 9.5M15 19.5h6',
   moon: 'M15 3.5a8.5 8.5 0 1 0 5.5 14.5a7 7 0 1 1-5.5-14.5z',
   questions: 'M8.5 8.5a3.5 3.5 0 1 1 5.2 3c-1.2.7-1.7 1.4-1.7 2.8M12 18.5h.01M3.5 20.5Q12 15.5 20.5 20.5',
+  cups: 'M6 4.5h12c0 5-2.7 8-6 8s-6-3-6-8zM12 12.5v6M8 19.5h8M7.5 7.5h9',
+  wands: 'M7 20.5L17 3.5M15.2 4.6l3 1.8M10.5 14l-2.5-.5M13 10l2.6.2M5.5 21.5l1.5-1',
+  swords: 'M12 2.5v13.5M8 16h8M12 16v5M10.5 21.5h3M12 2.5l-1.4 2.5v10.5M12 2.5l1.4 2.5v10.5',
+  pentacles: 'M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0M12 5.5l1.9 4.4 4.6.4-3.5 3 1 4.6-4-2.4-4 2.4 1-4.6-3.5-3 4.6-.4z',
   world: 'M12 2.5c4.4 0 6.5 4.2 6.5 9.5s-2.1 9.5-6.5 9.5-6.5-4.2-6.5-9.5 2.1-9.5 6.5-9.5zM13.6 6a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0M12 7.6v6.4M9 10l3 1.5 3-1.5M12 14l-2.5 4.5M12 14l2.5 4.5'
 };
+ICON.rewards = ICON.cups; ICON.midnight = ICON.moon;
+ICON.enhancements = 'M12 3l1.6 6.4L20 11l-6.4 1.6L12 19l-1.6-6.4L4 11l6.4-1.6zM18.5 3.5v3M17 5h3M5.5 17.5v3M4 19h3';
 const FAM = { home: '#eda85c', away: '#5fb3a0', pull: '#e0664f', colour: '#a07ad0' };   // gold, sea green, ember red, violet
 const famCol = id => FAM[R.fam(id)] || '#d9ccb0';
 const svg = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg>`;
@@ -43,7 +49,10 @@ function card(g, id, x, y, w, h, o = {}) {
   g.fillStyle = wash; g.fill();
   g.lineWidth = lit ? 1.6 : 1; g.strokeStyle = lit ? CREAM : rgba(col, .9); rr(g, x0 + .5, y0 + .5, w - 1, h - 1, 3); g.stroke();
   g.lineWidth = 1; g.strokeStyle = rgba(lit ? '#ffedc7' : col, .28); rr(g, x0 + 3.5, y0 + 3.5, w - 7, h - 7, 1.5); g.stroke();
+  if (o.enh === 'gild') { g.lineWidth = 1; g.strokeStyle = rgba('#eda85c', .9); rr(g, x0 - 2.5, y0 - 2.5, w + 5, h + 5, 4); g.stroke(); }
   text(g, c.num, x, y0 + h * .32, Math.round(h * .27), lit ? '#fff4de' : INK, 300, 1);
+  if (o.enh === 'sev' || o.enh === 'sus') { g.font = `300 ${Math.round(h * .27)}px ${FONT}`; const nw = g.measureText(c.num).width;   // a small 7 or sus after the numeral
+    g.textAlign = 'left'; g.font = `400 ${Math.round(h * .12)}px ${FONT}`; g.fillStyle = CREAM; g.fillText(o.enh === 'sev' ? '7' : 'sus', x + nw / 2 + 1, y0 + h * .24); }
   icon(g, id, x, y0 + h * .7, h * .3, col, 1.15);
   if (o.names) text(g, c.chord, x, y0 + h + 11, 11, '#cdbb98', 400, 1);
   g.restore();
@@ -74,7 +83,7 @@ function circle(g, V) {
   V.slots.forEach((s, i) => {
     const gold = i === 3, x = s.x, y = s.y, w = mw, h = mh;
     if (gold) { g.lineWidth = 1; g.strokeStyle = s.card ? 'rgba(237,168,92,.9)' : 'rgba(237,168,92,.6)'; rr(g, x - w / 2 - 4.5, y - h / 2 - 4.5, w + 9, h + 9, 5); g.stroke(); }
-    if (s.card) card(g, s.card, x, y, w, h, { lit: s.lit, names: V.names });
+    if (s.card) card(g, s.card, x, y, w, h, { lit: s.lit, names: V.names, enh: s.enh });
     else {
       if (s.ghost) ghostCard(g, s.ghost, x, y, w, h, s.ghostLit);
       g.setLineDash([3, 4]); g.lineWidth = 1; g.strokeStyle = gold ? 'rgba(237,168,92,.8)' : 'rgba(230,216,187,.34)';

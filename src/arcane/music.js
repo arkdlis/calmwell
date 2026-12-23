@@ -10,6 +10,7 @@
      q        a question (the Lovers on the gold slot): the band holds its breath (end 'drop')
      voices   the voices the score has woken so far: 'crackle' | 'shimmer' | 'hum' | 'bell' | 'wood' | 'glass'
      fin      the song's last bar: the music lands on its own and stops
+     enh      the laid card's enhancement: 'sev' (its seventh), 'sus' (a sus4 resolving halfway), 'gild' (a bell on the downbeat)
    Own voices (pad, Arc bells, granted wishes, lanterns, the rain of light) run through Loom's tracks, so mute, volumes and the room apply. */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.music = (() => {
@@ -162,9 +163,11 @@ function voices(list, n, s, w, t) {
 }
 
 /* ---------- one sixteenth ---------- */
+const tonesOf = (B, s) => { const c = R.CARDS[B.card]; return B.enh === 'sev' ? c.sev : B.enh === 'sus' && s < 8 ? c.sus : c.tones; };
 function playStep(n, s, w) {
-  const B = bars[n], h = B.h, t = R.CARDS[B.card].tones, nx = bars[n + 1], ph = n & 3;
+  const B = bars[n], h = B.h, t = tonesOf(B, s), nx = bars[n + 1], ph = n & 3;
   if (s == 0) {
+    if (B.enh === 'gild') tone(bellsOut(), rootM(t) + 48, w, { dur: .25, rel: 1.6, pk: .02 });
     S.setRoot(rootM(t));
     pad.lp.frequency.setTargetAtTime((B.dark ? 520 : 750) + 420 * Math.min(B.tension, 4), w, .3);
     if (B.arc != null) arcSound(w, B.arc, B.dark);
@@ -174,6 +177,7 @@ function playStep(n, s, w) {
     if (h > 0) S.play('chords', v, w, { dur: (h == 2 ? 8 : 16) * SX + .05, accent: ph == 0 });
   }
   if (B.fin) return;
+  if (s == 8 && B.enh === 'sus') { const v = voice(t, prevV); prevV = v; padChord(v, w, BAR * .49); if (h == 1) S.play('chords', v, w, { dur: 8 * SX }); }   // the held breath resolves
   if (s == 8 && h == 2) S.play('chords', prevV, w, { dur: 8 * SX });
   voices(B.voices || [], n, s, w, t);
   const drop = B.end == 'drop' && s >= 12;
@@ -195,7 +199,7 @@ function playStep(n, s, w) {
   const ad = h == 0 ? (B.tension ? .1 + .08 * B.tension : 0) : Math.min(.9, [0, .42, .72][h] + .06 * B.tension);
   if (ad > 0) { const P = pat('arp', ad), L = P.bars * 16, k = (n * 16 + s) % L; for (const x of P.notes) if (x[0] == k) S.play('arp', arpM(t, x[1]), w, { accent: !!x[2] }); }
   // lead
-  if (s == 0) B.lead = leadBar(h, ph, t, R.HOMES.includes(B.card) && ph == 3);
+  if (s == 0) B.lead = leadBar(h, ph, R.CARDS[B.card].tones, R.HOMES.includes(B.card) && ph == 3);
   for (const x of B.lead || []) if (x[0] == s) S.play('lead', x[1], w, { dur: x[2] * SX, accent: x[3] });
 }
 function finale(w, t) {

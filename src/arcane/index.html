@@ -23,8 +23,9 @@
    broken by the ripples, Arcs drawn across it; circle, cards, candles and lanterns sharp on a 2D canvas over it (overlay.js);
    the hand, score, ledger, strip, wishes and the Arc's name in the DOM.
    SOUND: Loom's instruments (../loom), Arcane's own band (music.js).
-   LAYOUT: top bar; the score and ledger left, the wishes right (beside the circle when wide, above it when narrow); the Arc's name;
-   the circle on the water; the progression strip; the hand; the line at the bottom. */
+   LAYOUT: top bar; the score and ledger left, the wishes and the Minor Arcana under them right (beside the circle when wide, above it
+   when narrow); the Arc's name; the circle on the water; the progression strip; the hand; the line at the bottom.
+   Between songs a panel offers three rewards while the bed plays. */
 #ov{z-index:0}
 #best{margin-top:2.2vh;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--rule)}
 #best[hidden]{display:none}
@@ -54,6 +55,9 @@
 .card svg{width:calc(var(--ch,88px)*.3);height:calc(var(--ch,88px)*.3);fill:none;stroke:var(--c);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 .card .nm{font-size:max(9px,calc(var(--ch,88px)*.072));letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.15;text-align:center}
 .card .pt{position:absolute;top:6px;left:7px;font-size:max(9px,calc(var(--ch,88px)*.075));line-height:1;color:var(--c);letter-spacing:.02em}   /* the card's points */
+.card .num sup{font-size:.42em;vertical-align:super;margin-left:1px;color:#ffedc7;letter-spacing:0}   /* Seventh, Suspended */
+.card.e-gild{box-shadow:0 0 0 2px #130e10,0 0 0 3px #eda85c,-4px 0 10px #0008}   /* Gilded: a gold rim */
+.card.e-gild .pt{color:#eda85c}
 .card .ch{font-size:max(11px,calc(var(--ch,88px)*.1));color:var(--rule);line-height:1;margin-top:-2px}
 .f-home{--c:#eda85c}.f-away{--c:#5fb3a0}.f-pull{--c:#e0664f}.f-colour{--c:#a07ad0}
 .shake{animation:shake .32s}
@@ -137,7 +141,35 @@
 #log li.sum{color:#ffedc7}
 #log li.bad{color:#c98f7f}
 #log li.wl{color:#eda85c}
+#log li.ml{color:#c9b6e4}
 #log li:nth-last-child(n+5){opacity:.55}
+/* the Minor Arcana held: tokens under the wishes, named on wide screens; the Two of Pentacles glows while it can be used */
+#minors{position:fixed;right:calc(12px + env(safe-area-inset-right));top:120px;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;z-index:2;opacity:0;pointer-events:none;transition:opacity 1s;max-width:60vw}
+#hud.on~#minors{opacity:1;pointer-events:auto}
+.minor{position:relative;height:auto;min-height:30px;padding:4px 8px;display:flex;align-items:center;gap:8px;background:rgba(16,12,14,.72);border:1px solid #a07ad055;border-radius:3px;letter-spacing:0;text-transform:none}
+.minor .nm{display:none}
+.minor.use{border-color:#ffedc7;animation:glowB 2.4s ease-in-out infinite}
+.suit{display:flex;align-items:center;gap:2px;--c:#c9b6e4}
+.suit svg{width:18px;height:18px;fill:none;stroke:var(--c);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.suit u{text-decoration:none;font-size:11px;color:var(--c);letter-spacing:.02em}
+.s-cups{--c:#eda85c}.s-wands{--c:#e0664f}.s-swords{--c:#9fc3d8}.s-pentacles{--c:#5fb3a0}
+.minor .tip{position:absolute;top:calc(100% + 6px);right:0;white-space:normal;width:max-content;max-width:min(70vw,260px);font-size:11px;letter-spacing:.06em;text-align:left;
+  color:var(--ink);background:rgba(23,18,14,.94);border:1px solid var(--rule);padding:5px 8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
+.minor:hover .tip,.minor.open .tip{opacity:1}
+@media (min-width:700px){#minors{flex-direction:column;align-items:stretch;width:min(26vw,250px)}
+  .minor .nm{display:block;flex:1;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left}}
+/* between songs: three rewards */
+#reward{width:min(94vw,560px)}
+#reward .sub{font-size:13px;letter-spacing:.06em;line-height:1.6;color:var(--muted)}
+#reward .opts{display:flex;flex-direction:column;gap:10px;align-self:stretch}
+#reward .opt{display:flex;align-items:center;gap:14px;height:auto;padding:10px 14px;text-align:left;letter-spacing:0;text-transform:none;white-space:normal;border:1px solid var(--edge);background:#130e10aa}
+#reward .opt:hover,#reward .opt:focus-visible{border-color:#eda85c}
+#reward .opt .suit svg{width:34px;height:34px}#reward .opt .suit{flex:none;width:64px;justify-content:center}#reward .opt .suit u{font-size:14px}
+.tx{display:flex;flex-direction:column;gap:3px;font-size:13px;letter-spacing:.04em;line-height:1.5;color:var(--muted)}
+.tx b{font-weight:400;color:var(--ink);letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+.card.mini{--ch:90px;--cw:63px;flex:none;margin:0 .5px;pointer-events:none}
+#reward .keep{align-self:center;margin-top:4px}
+#pages ul.minors{gap:10px;margin-top:10px}#pages ul.minors li{display:flex;gap:12px;align-items:center}#pages ul.minors .suit{flex:none;width:40px}
 /* the progression strip: the last eight bars, the current one, the next three */
 #strip{position:fixed;left:0;right:0;display:flex;justify-content:center;gap:3px;z-index:1;opacity:0;transition:opacity 1s;pointer-events:none}
 #strip i{--c:var(--rule);position:relative;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid var(--c);border-radius:2px;background:rgba(16,12,14,.72);
@@ -185,6 +217,7 @@
 <div id="score" aria-live="off"><span class="song"></span><span class="row"><b>0</b><span class="t"></span></span><span class="bar"><i></i></span><span class="left"></span></div>
 <ol id="log" aria-hidden="true"></ol>
 <div id="wishes" aria-label="wishes"></div>
+<div id="minors" aria-label="Minor Arcana"></div>
 <div id="strip" aria-hidden="true"></div>
 <div id="arcName" aria-live="polite"><b></b><span></span></div>
 <div id="hand"></div>
@@ -209,6 +242,11 @@
   <p class="sub" data-t="bookTitle"></p>
   <div id="pages"></div>
   <button class="close" data-t="close"></button>
+</section>
+<section class="panel" id="reward" hidden>
+  <h2></h2>
+  <p class="sub"></p>
+  <div class="opts"></div>
 </section>
 <section class="panel" id="end" hidden>
   <div id="world"></div>

@@ -1,6 +1,6 @@
 # Arcane
 
-**Status: prototype, step 3.** Built in [`src/arcane/`](../../src/arcane/index.html): nights of four songs scored as card points × mult with the echo, ghost bars, the progression strip, wishes as bonuses, questions and chains, the Moon as a second home, and the Star, Chariot, Questions and Moon as unlocks. Minor Arcana, enhancements, Midnight and the rest are design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (an Arc is *łuk*, tension *napięcie*, a candle *świeca*). Id `arcane`, save key `calmwell:arcane`.
+**Status: prototype, step 4.** Built in [`src/arcane/`](../../src/arcane/index.html): nights of four songs scored as card points × mult with the echo, ghost bars, the progression strip, wishes as bonuses, questions and chains, the Moon as a second home, rewards between songs (Minor Arcana, deck changes, enhancements), Midnight's twists, and their unlocks. The refrain and the far colours are design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (an Arc is *łuk*, tension *napięcie*, a candle *świeca*). Id `arcane`, save key `calmwell:arcane`.
 
 *Music.* You are a magician's apprentice on still water at dusk. Your master's arcana are chords. You lay cards on a ritual circle while the band plays. Each step away from home builds tension and lights a candle, and on the circle's gold slot you let it go. The progression you played becomes an **Arc**, a spell of light, and it scores: the cards you laid give **points**, and the way the phrase comes home gives **mult**. A night is a few **songs**, each with a score to reach. Between songs you choose a **Minor Arcanum**, a charm that bends the rules for the rest of the night. Playing unlocks new cards, Arcs and rules for later nights.
 
@@ -75,11 +75,13 @@ The Fool is the apprentice (the card back). The World turns over at the end of a
 
 **Enhancements** are earned between songs and sit on one card in the deck for the rest of the night. They change both sound and rules:
 
-| Enhancement | Sound | Effect |
-| --- | --- | --- |
-| **Seventh** | the chord gains its seventh (D7, Am7): more pull | +1 tension |
-| **Suspended** | the bar opens on a sus4 and resolves halfway: a held breath | +1 tension |
-| **Gilded** | a bell on the downbeat | +15 points |
+| Enhancement | Mark | Sound | Effect |
+| --- | --- | --- | --- |
+| **Seventh** | a small 7 after the numeral | the chord gains its seventh (Gmaj7, D7); one that already has it gains a ninth | +1 tension |
+| **Suspended** | a small *sus* | the bar opens on a sus4 (sus2 for the Star) and resolves halfway: a held breath | +1 tension |
+| **Gilded** | a gold rim; its points in gold | a high bell on the downbeat | +15 points |
+
+An enhanced card's candle is lit wherever it is laid, the gold slot included, so one phrase can reach Radiant. The Sun is never dealt, so it is never enhanced.
 
 ## The circle
 
@@ -226,11 +228,11 @@ A row of numerals in family colours above the hand: **the last eight slots playe
   - a Minor Arcanum;
   - a card added to the deck or taken out;
   - an enhancement on a card.
-- **The fourth song is Midnight.** It carries one twist, drawn from those unlocked, such as:
-  - no Lovers in the deck;
+- **The fourth song is Midnight** (once open). It carries one twist, drawn from those open, named over the score and in the opening line:
   - slots locking a beat earlier;
   - one card fewer in hand;
-  - Moon Arcs ×2.
+  - Moon Arcs ×2 (with the Moon);
+  - no Lovers in the deck (with the Moon and the Star); wishes that need the Lovers are not drawn.
 - **Gentle failure.** If a song's phrases run out below its target, the tide comes in. The music lands, the lights dim and the night ends. Its score and anything unlocked during it are kept.
 - When the fourth song is done, the World card turns over, and the night's score goes into the book.
 
@@ -248,16 +250,37 @@ A row of numerals in family colours above the hand: **the last eight slots playe
 | Chain | "An answer to a question." |
 | Whole phrase (rare) | "The Wheel." |
 
+## Between songs
+
+After a won song, while the bed plays a plain I–IV–V–I under it, a panel offers **three rewards**, and you take one:
+- a **Minor Arcanum** (two of them while enhancements are closed);
+- a **deck change**: two of a card added to the night's deck, or two taken out of one that has at least four;
+- an **enhancement** on one plain card of a kind (once open).
+
+The deck is the night's own: changes stay until the night ends, and a card unlocked mid-night joins it with four copies from the next song. Once rewards open, song targets rise to 300, 700, 1 000 and 1 300.
+
 ## Minor Arcana
 
-The Minor Arcana are the night's charms, like Balatro's jokers. You hold up to five, each for the rest of the night, and a held one can be let go to make room. Each suit bends one part of the rules:
+The Minor Arcana are the night's charms, like Balatro's jokers. You hold up to five, each for the rest of the night; taking a sixth means letting one go, or keeping the five. They sit as tokens under the wishes (suit and rank; named on wide screens, tap for the text). Each suit bends one part of the rules, and a card is offered only once what it needs is open:
 
-| Suit | Bends | Examples |
-| --- | --- | --- |
-| **Cups** | mult | "Landings +2 mult." "+1 mult for each Moon in the phrase." |
-| **Wands** | points | "Stars +10 points." "A card not in the last phrase +5 points." |
-| **Swords** | the rules | "Your first repeat is no echo." "Chains may run five phrases." "A reset keeps half the candles lit." |
-| **Pentacles** | hand and deck | "+1 card in hand." "Once per song, shuffle your hand back and draw again." "Draw a card when an Arc lands." |
+| Suit | Bends | Card | Effect | Needs |
+| --- | --- | --- | --- | --- |
+| **Cups** | mult | Two of Cups | Landings +2 mult | |
+| | | Six of Cups | Amens +3 mult | the Star |
+| | | Queen of Cups | +1 mult for each Moon laid in the Arc | the Moon |
+| | | Seven of Cups | +1 more mult for each question answered | Questions |
+| **Wands** | points, per laid card | Two of Wands | the Lovers +5 | |
+| | | Ace of Wands | the Star +10 | the Star |
+| | | Knight of Wands | the Chariot +10 | the Chariot |
+| | | Three of Wands | a card not in the last phrase +5 | the Star |
+| **Swords** | the rules | Page of Swords | the first echo of each song is no echo | the Star |
+| | | Eight of Swords | chains may run five phrases | Questions |
+| | | Four of Swords | a reset keeps half the candles lit | |
+| **Pentacles** | hand and deck | Ace of Pentacles | +1 card in hand | |
+| | | Two of Pentacles | once a song, tap it twice: the hand goes back into the deck and is drawn again | |
+| | | Nine of Pentacles | draw a card when an Arc lands, up to two more than the hand | |
+
+Wands' points pop up with the card's own as its slot locks. In the log, Wands and Gilded get a line of their own under the points; Cups join the mult line by name.
 
 ## Unlocks
 
@@ -268,10 +291,11 @@ What you open stays open for every later night. Unlocks come from playing, and e
 | The start | the Sun, the Lovers; Landing; tension; points × mult | the first night |
 | **The Star** | Amen; the echo | three Landings |
 | **The Chariot** | the long way | a Good Arc |
-| **Rewards** | the first Minor Arcana between songs | the first song finished |
+| **Rewards** | rewards between songs, from right after that song; higher targets | the first song finished |
 | **Questions** | the Lovers on gold; chains | a Great Arc, once the Chariot is open |
 | **The Moon** | Moon Arcs; False door, Moon's Amen, the rising; the Wheel, the old song | the first night finished |
-| **Enhancements** | Seventh, Suspended, Gilded as rewards | a chain of two |
+| **Midnight** | the fourth song's twist | the first night finished |
+| **Enhancements** | Seventh, Suspended, Gilded as rewards | a chain of two, once rewards are open |
 | **The refrain** | refrains | five different named Arcs in the book |
 | **Far colours** | the High Priestess, the Hanged Man, the Hermit, one at a time, with their Arcs | nights finished |
 
@@ -296,7 +320,8 @@ One book, in the top bar from the first night, glowing while something in it is 
 
 - **Rules:** one short page per mechanic, unlocked as it opens. Locked pages show only their title, dimmed. It can be read at any time, even mid-song while the music plays.
 - **Arcs:** the named Arcs found, each with its cards, numerals, mult and musicians' name, and a button to hear it. Arcs not found yet show a numeral hint ("…–V–I") once their cards are open.
-- **Minor Arcana** seen so far, and the best night score.
+- **Minor Arcana** seen so far (any offered as a reward), listed on their page with what they do, and the best night score.
+- Pages for Minor Arcana, Enhancements and Midnight open with them.
 - **Names** in the top bar adds the chord letters (D, G) to the cards, the circle and the strip.
 
 ## Sound
@@ -385,7 +410,7 @@ Built step by step, each step playable:
    - The Moon dealt as a second home, with False door, Moon's Amen and the rising; its Arcs fly as moonlight and ring lower.
    - The Wheel and the old song.
    - Unlocks of Questions and the Moon; wishes for answers, Radiant Arcs and Moon Arcs.
-4. **Between songs:** Minor Arcana, deck changes, enhancements, Midnight's twists.
+4. **Between songs (built).** Rewards while the bed plays: fourteen Minor Arcana in four suits, deck changes, Seventh, Suspended and Gilded with their sounds; Midnight's four twists; their unlocks and book pages; higher targets once rewards open.
 5. **The refrain and the far colours.**
 
 Things to watch in play rather than settle on paper:
@@ -395,6 +420,9 @@ Things to watch in play rather than settle on paper:
 - whether eight phrases a song and four songs a night feel right in length;
 - whether the screen holds the strip, the log and the wishes without crowding the circle, on phones especially;
 - chains: a chain of three can clear a whole song (805 in a test run against 300). Targets may need to rise once Questions open, or questions pay less.
+- the raised targets (700, 1 000, 1 300) against what three rewards add; whether Midnight without the Lovers can reach 1 300;
+- whether any Minor Arcanum is always the right pick, or never;
+- the tokens under the wishes on phones, with three wishes and five Minor Arcana.
 
 ## Relation to other games
 

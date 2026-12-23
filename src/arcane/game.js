@@ -1,6 +1,7 @@
 /* Arcane: the page. Nights of four songs, the circle and its locks, ghost bars, the dealt hand, scoring (chips × mult × echo)
    with its log and the progression strip, questions and chains, the Moon as a second home, wishes as bonuses, unlocks, Arcs and their names,
-   what happens on the water (rings, lanterns, a rain of light), teaching and the book.
+   what happens on the water (rings, lanterns, a rain of light), teaching and the book; between songs the rewards (Minor Arcana, deck changes,
+   enhancements) while a bed plays, and Midnight's twist on the fourth song.
    Rules in rules.js, the band in music.js, the water in water.js, the sharp layer in overlay.js.
    Times: the music's clock (audio time); "heard" is that minus the output latency, and everything seen follows it. */
 (() => {
@@ -8,7 +9,8 @@ const $ = s => document.querySelector(s);
 const R = Arcane.rules, M = Arcane.music, C = Arcane.water, O = Arcane.overlay;
 const tr = Calmwell.i18n(Arcane.STRINGS);
 const say = Calmwell.line($('#line'));
-const save = Calmwell.load('arcane', { cards: null, rules: [], seen: [], best: 0, nights: 0, landings: 0 });
+const save = Calmwell.load('arcane', { cards: null, rules: [], seen: [], best: 0, nights: 0, landings: 0, minors: [] });
+save.minors ||= [];
 if (!save.cards) save.cards = ['lovers'].concat(save.open >= 2 ? ['star'] : [], save.open >= 4 ? ['chariot'] : []);   // players of the tutorial nights keep their cards
 delete save.open; delete save.done;
 if (save.seen.includes('bow') && !save.seen.includes('tension')) save.seen.push('tension');   // the bow's page is now Tension
@@ -25,6 +27,7 @@ const Hap = { on: true, lab: null, last: 0,
   } catch (e) {} }
 };
 const cv = $('#gl'), ov = $('#ov'), g2 = ov.getContext('2d'), probe = $('#probe'), hud = $('#hud'), intro = $('#intro'), handEl = $('#hand'), endEl = $('#end');
+const minorEl = $('#minors'), rewardEl = $('#reward');
 const wishEl = $('#wishes'), nameEl = $('#arcName'), scoreEl = $('#score'), logEl = $('#log'), stripEl = $('#strip');
 Calmwell.menu($('#cog'), { app: 'arcane', hap: Hap, pixel: 'fine', onPixel: () => resize() });
 Calmwell.homeTitle($('#brand'));
@@ -34,6 +37,7 @@ if (!C.init(cv)) { $('#nogl').style.display = 'grid'; intro.remove(); cv.remove(
 
 /* ---------- the night (four songs) and the song's state ---------- */
 let night = null, N = null, playing = false, run = 0;
+let slotEnh = [null, null, null, null], lastEff = null;
 let slots, committed, ghost, phrase, chain, history, band, nextBand, lastTier, score, scoreShown, done, leftShown, wishes, hand, deck, discard, events;
 let flights = [], pops = [], lanterns = [], ripples = [], drops = [], quarter = 0, famP = { home: 0, away: 0, pull: 0, colour: 0 }, nextAmb = 0, candN = 0, candPulse = 0, candFx = null, heldShown = 0, finPending = null, finT = 0;
 let said = {}, idle = 0, placedPhrase = false, flare = 0, lit = 0, litShown = 0, stripDirty = true, uid = 0;
@@ -43,11 +47,12 @@ const at = (t, fn) => events.push({ t, fn });
 
 function reset() {
   slots = [null, null, null, null]; committed = [null, null, null, null]; ghost = [null, null, null, null];
-  phrase = { eff: [], laid: [], tension: 0, chips: 0 }; chain = null; history = []; band = 0; nextBand = 0; lastTier = -1;
+  phrase = { eff: [], laid: [], tension: 0, chips: 0, bonus: {} }; chain = null; history = []; band = 0; nextBand = 0; lastTier = -1;
+  slotEnh = [null, null, null, null]; lastEff = null;
   score = 0; scoreShown = 0; done = 0; leftShown = R.PHRASES;
-  wishes = R.wishesFor(N.open, N.song);
-  deck = shuffle(R.deckOf(N.cards)); discard = []; hand = [];
-  for (let i = 0; i < R.HAND; i++) draw();
+  wishes = R.wishesFor(N.open, N.song, N.target);
+  deck = shuffle(night.deck.filter(c => N.cards.includes(c.id)).map(c => ({ ...c }))); discard = []; hand = [];   // Midnight may leave the Lovers out
+  for (let i = 0; i < N.hand; i++) draw();
   events = []; flights = []; pops = []; lanterns = []; drops = []; quarter = 0;
   candN = 0; candPulse = 0; candFx = null; heldShown = 0; finPending = null; finT = 0; idle = 0; placedPhrase = false; flare = 0; lit = 0; litShown = 0; stripDirty = true;
   logEl.innerHTML = '';
@@ -57,14 +62,15 @@ function reset() {
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function draw() {
   if (!deck.length) { deck = shuffle(discard); discard = []; }
-  if (deck.length) hand.push({ id: deck.pop(), k: ++uid, fresh: true });
+  if (deck.length) { const c = deck.pop(); hand.push({ id: c.id, enh: c.enh, k: ++uid, fresh: true }); }
 }
-const back = id => { if (id && id !== 'sun') hand.push({ id, k: ++uid, fresh: true }); };
+const back = (id, enh) => { if (id && id !== 'sun') hand.push({ id, enh, k: ++uid, fresh: true }); };
+const holds = id => !!night?.held.includes(id);   // a Minor Arcanum held this night
 
 /* ---------- the circle: which bar each slot plays next, and whether it can still take a card ---------- */
 const slotOf = n => (n + 3) & 3;                      // bar 0 is a gold bar holding the Sun, so the light starts at the top
 function nextOcc(s) { const n0 = M.bars().length; return n0 + ((s - slotOf(n0)) + 4) % 4; }
-const lockAt = s => T(nextOcc(s)) - 2 * M.SX;          // half a beat before its bar
+const lockAt = s => T(nextOcc(s)) - (N?.twist === 'early' ? 6 : 2) * M.SX;   // half a beat before its bar (Midnight: a beat earlier still)
 const margin = () => .12 + (M.ac()?.outputLatency || 0);
 const busy = s => { const c = committed[s]; return !!c && M.heard() < T(c.n + 1); };
 const canPlace = s => s >= 0 && playing && !busy(s) && lockAt(s) - M.heard() > margin();
@@ -91,52 +97,66 @@ function commit(n) {
   const s = slotOf(n), voices = voiceList();
   if (n === 0) { committed[3] = { card: 'sun', eff: 'sun', n: 0 }; return { card: 'sun', h: 0, tension: 0, voices }; }
   if (finPending) { const k = finPending; finPending = null; at(T(n), () => songEnd(k)); return { card: 'sun', h: band, tension: 0, fin: true, voices }; }
-  const prev = M.bars()[n - 1].card, card = slots[s], gh = !card, eff = card || ghost[s] || prev;
-  slots[s] = null; committed[s] = { card, eff, n, ghost: gh }; ghost[s] = eff; stripDirty = true;
+  const prev = M.bars()[n - 1].card, card = slots[s], enh = card ? slotEnh[s] : null, gh = !card, eff = card || ghost[s] || prev;
+  slots[s] = null; slotEnh[s] = null; committed[s] = { card, eff, n, ghost: gh, enh }; ghost[s] = eff; stripDirty = true;
   at(T(n), () => { famP[R.fam(eff)] = 1; const p = L.slots[s]; ripple(p.x, p.y + L.mh / 2, card ? .4 : .22); });   // the water answers the chord
-  if (card && card !== 'sun') { discard.push(card); at(T(n), () => { draw(); paintHand(); }); }
+  if (card && card !== 'sun') { discard.push({ id: card, enh }); at(T(n), () => { draw(); paintHand(); }); }
   if (s === 0) {
-    band = nextBand; phrase = { eff: [], laid: [], tension: chain ? chain.tension : 0, chips: 0 };   // a question's tension carries on
+    if (phrase.eff.length === 4) lastEff = phrase.eff;
+    band = nextBand; phrase = { eff: [], laid: [], tension: chain ? chain.tension : 0, chips: 0, bonus: {} };   // a question's tension carries on
     if (!placedPhrase && n > 4) { if (++idle >= 3) { idle = 0; at(T(n), () => sayOpening(true)); } } else idle = 0;
     placedPhrase = false;
     if (said.landed && !said.lock) { said.lock = 1; at(T(n), () => say(tr('say.lock'))); }
   }
-  const out = { card: eff, h: gh ? 0 : band, tension: phrase.tension, end: null, voices, ghost: gh };
+  const out = { card: eff, h: gh ? 0 : band, tension: phrase.tension, end: null, voices, ghost: gh, enh };
   phrase.eff[s] = eff;
-  if (card) {
-    phrase.laid.push(card); phrase.chips += R.CARDS[card].chips;
-    const c = R.CARDS[card].chips; at(T(n), () => pop(s, '+' + c, O.famCol(card)));
+  if (card) {   // its points: its own, Gilded and the Wands
+    const pts = R.cardPoints(card, enh, night.held, !!lastEff && !lastEff.includes(card)), c = pts.reduce((a, p) => a + p.v, 0);
+    phrase.laid.push(card); phrase.chips += c;
+    for (const p of pts) if (p.id) phrase.bonus[p.id] = (phrase.bonus[p.id] || 0) + p.v;
+    at(T(n), () => pop(s, '+' + c, enh === 'gild' ? '#eda85c' : O.famCol(card)));
   } else if (s < 3 && said.lock && !said.ghost && phrase.laid.length + (slots[3] ? 1 : 0) > 0) { said.ghost = 1; at(T(n), () => say(tr('say.ghost'))); }
-  if (s < 3) {
-    let up = false;
-    if (card) {
+  let up = false;
+  if (card) {   // tension: a step forward, a reset, and an enhancement's own candle (on the gold slot too)
+    if (s < 3) {
       const st = R.step(s === 0 && chain ? 'sun' : prev, eff);   // the answer to a question starts again from home
       if (st.k === 'up' && phrase.tension < R.CANDLES) { phrase.tension++; up = true; }
       else if (st.k === 'reset') {
-        const had = phrase.tension; phrase.tension = 0;
+        const had = phrase.tension; phrase.tension = holds('swords4') ? had >> 1 : 0;   // the Four of Swords keeps half lit
         if (had > 0 && !said[st.why]) { said[st.why] = 1; at(T(n), () => say(tr(st.why === 'early' ? 'say.early' : 'say.back'))); }
       }
     }
+    if (R.enhTension(enh) && phrase.tension < R.CANDLES) { phrase.tension++; up = true; }
+  }
+  if (s < 3) {
     out.tension = phrase.tension;
     const v = phrase.tension, ch = phrase.chips + (chain ? chain.chips : 0);
     at(T(n), () => { setCand(v); heldShown = ch; if (up) candPulse = 1; });
     return out;
   }
+  out.tension = phrase.tension;
+  if (up) { const v = phrase.tension; at(T(n), () => { setCand(v); candPulse = 1; }); }
   // the gold slot decides the phrase: an Arc on a home, a question on the Lovers, or unresolved
   done++;
   const echo = N.echo ? R.echoOf(history, phrase.eff) : 1;   // a chain is as fresh as its stalest phrase
   history.push(phrase.eff.join()); if (history.length > 4) history.shift();
   let kind = R.goldOf(phrase.eff, !!card, N), tooLong = false;
-  if (kind === 'question' && (chain ? chain.q : 0) + 1 >= R.CHAIN_MAX) { kind = null; tooLong = true; }
+  const chainMax = R.CHAIN_MAX + (holds('swords8') ? 1 : 0);
+  if (kind === 'question' && (chain ? chain.q : 0) + 1 >= chainMax) { kind = null; tooLong = true; }
   if (kind === 'question') {
-    const c = chain || (chain = { q: 0, laid: [], chips: 0, echo: 1, golds: [] });
+    const c = chain || (chain = { q: 0, laid: [], chips: 0, echo: 1, golds: [], bonus: {} });
     c.q++; c.laid.push(...phrase.laid); c.chips += phrase.chips; c.echo = Math.min(c.echo, echo); c.tension = phrase.tension; c.golds.push(n);
+    for (const k in phrase.bonus) c.bonus[k] = (c.bonus[k] || 0) + phrase.bonus[k];
     out.q = true; out.end = 'drop';                                   // the band holds its breath
     const q = c.q, ch = c.chips, v = c.tension; at(T(n), () => ask(q, ch, v));
   } else if (kind) {
     const c = chain; chain = null;
-    const A = R.score({ laid: (c ? c.laid : []).concat(phrase.laid), eff: phrase.eff, tension: phrase.tension, echo: c ? Math.min(c.echo, echo) : echo, q: c ? c.q : 0 });
-    A.golds = c ? c.golds : [];
+    let e = c ? Math.min(c.echo, echo) : echo, freed = false;
+    if (e < 1 && holds('swordsP') && !N.freed) { e = 1; freed = N.freed = true; }   // the Page of Swords: the song's first echo is no echo
+    const bonus0 = { ...(c ? c.bonus : {}) }; for (const k in phrase.bonus) bonus0[k] = (bonus0[k] || 0) + phrase.bonus[k];
+    const A = R.score({ laid: (c ? c.laid : []).concat(phrase.laid), eff: phrase.eff, tension: phrase.tension, echo: e, q: c ? c.q : 0,
+      chips: phrase.chips + (c ? c.chips : 0), minors: night.held, x: N.twist === 'moon2' && phrase.eff[3] === 'moon' ? 2 : 1 });
+    A.golds = c ? c.golds : []; A.bonus = bonus0; A.freed = freed;
     out.arc = A.tier; out.dark = A.dark; out.end = A.tier > lastTier ? (lastTier < 0 && A.tier === 0 ? 'fill' : 'build') : A.tier < lastTier ? 'drop' : 'fill';
     nextBand = A.tier >= 2 ? 2 : A.tier; lastTier = A.tier;
     const got = wishes.filter(w => !w.got && R.grants(w, A));   // an Arc grants every wish it matches, once each
@@ -175,10 +195,13 @@ function land(A, got, bonus) {
   flare = Math.max(flare, .35 + .18 * A.tier);
   showName(A);
   pop(3, '×' + A.mult, '#ffedc7', true);
-  const lines = [[tr.n('log.chips', A.chips) + ' · ' + (A.q ? tr('log.chain', { n: A.q + 1 }) : A.laid.map(c => R.CARDS[c].num).join(' '))],
-    ['×' + A.mult + ' · ' + (A.fig ? tr('fig.' + A.fig.id) + ' ' + A.fmult : tr('fig.none')) + (A.tension ? ' + ' + tr('tension', { n: A.tension }) : '')
-      + (A.q ? ' + ' + tr.n('log.q', A.q, { m: A.q * R.Q_MULT }) : '')]];
+  const lines = [[tr.n('log.chips', A.chips) + ' · ' + (A.q ? tr('log.chain', { n: A.q + 1 }) : A.laid.map(c => R.CARDS[c].num).join(' '))]];
+  for (const k in A.bonus) lines.push(['  +' + A.bonus[k] + ' · ' + (k === 'gild' ? tr('enh.gild') : tr('minor.' + k)), 'ml']);
+  lines.push(['×' + A.mult + ' · ' + (A.fig ? tr('fig.' + A.fig.id) + ' ' + A.fmult : tr('fig.none')) + (A.tension ? ' + ' + tr('tension', { n: A.tension }) : '')
+      + (A.q ? ' + ' + tr.n('log.q', A.q, { m: A.q * R.Q_MULT }) : '') + A.plus.map(p => ' + ' + tr('minor.' + p.id) + ' ' + p.v).join('')]);
   if (A.echo < 1) lines.push(['×' + A.echo + ' · ' + tr('log.echo'), 'bad']);
+  if (A.freed) lines.push([tr('log.freed', { m: tr('minor.swordsP') }), 'ml']);
+  if (A.x !== 1) lines.push(['×' + A.x + ' · ' + tr('midnight'), 'ml']);
   lines.push(['= ' + fmt(A.total), 'sum']);
   for (const w of got) lines.push([tr('log.wish', { w: wishName(w), n: w.bonus }), 'wl']);
   log(lines);
@@ -195,6 +218,7 @@ function land(A, got, bonus) {
   if (A.echo < 1 && !said.echo) { said.echo = 1; say(tr('say.echo')); }
   // unlocks, kept for every later night
   if (A.figs.includes('landing')) save.landings++;
+  if (holds('pent9') && hand.length + slots.filter(c => c && c !== 'sun').length < N.hand + 2) { draw(); paintHand(); }   // the Nine of Pentacles
   checkUnlocks('arc', A);
   Calmwell.save('arcane', save);
   if (A.q && !said.answer) { said.answer = 1; say(tr('say.answer', { n: A.q * R.Q_MULT })); }
@@ -227,7 +251,7 @@ function checkUnlocks(ev, A) { for (const u of R.UNLOCKS) if (!opened(u.id) && u
 const nameOf = id => R.CARDS[id] ? tr('card.' + id) : tr('rule.' + id);
 function unlock(u) {
   (u.card ? save.cards : save.rules).push(u.id); night.news.push(u.id);
-  discover(u.id); say(tr(u.card ? 'say.unlock' : 'say.unlockRule', { c: nameOf(u.id) }));
+  discover(u.id); say(tr(tr.has('say.unlock.' + u.id) ? 'say.unlock.' + u.id : u.card ? 'say.unlock' : 'say.unlockRule', { c: nameOf(u.id) }));
 }
 function showName(A) {
   const tier = tr('tier.' + A.tier);
@@ -332,7 +356,7 @@ function wishPic(w) {
   return `<svg class="tier" viewBox="0 0 28 18" aria-hidden="true"><path d="M3 15Q14 ${3 - 2 * w.t} 25 15"/></svg><u>${'•'.repeat(w.t + 1)}</u>`;
 }
 function paintWishes() {
-  wishEl.innerHTML = ''; if (!N) return;
+  wishEl.innerHTML = ''; if (!N) return placeMinors();
   wishes.forEach(w => {
     const b = document.createElement('button'); b.className = 'wish' + (w.got ? ' done' : '') + (w.gotAt && now() - w.gotAt < 2 ? ' got' : '');
     b.setAttribute('aria-label', wishName(w) + ', +' + w.bonus);
@@ -340,27 +364,30 @@ function paintWishes() {
     b.onclick = () => { const was = b.classList.contains('open'); wishEl.querySelectorAll('.open').forEach(x => x.classList.remove('open')); if (!was) { b.classList.add('open'); clearTimeout(b.h); b.h = setTimeout(() => b.classList.remove('open'), 2800); } };
     wishEl.append(b);
   });
+  placeMinors();
 }
 
 /* ---------- the hand ---------- */
 let names = false;
-const cardHTML = id => { const c = R.CARDS[id] || { num: '' };
-  return `${c.chips ? `<span class="pt">${c.chips}</span>` : ''}<span class="num">${c.num}</span>${O.svg(id)}<span class="nm">${nameOf(id)}</span>${names && c.chord ? `<span class="ch">${c.chord}</span>` : ''}`; };
+const ENH_MARK = { sev: '7', sus: 'sus' };
+const cardHTML = (id, enh) => { const c = R.CARDS[id] || { num: '' };
+  return `${c.chips ? `<span class="pt">${c.chips + (enh === 'gild' ? R.GILD : 0)}</span>` : ''}<span class="num">${c.num}${ENH_MARK[enh] ? `<sup>${ENH_MARK[enh]}</sup>` : ''}</span>${O.svg(id)}<span class="nm">${nameOf(id)}</span>${names && c.chord ? `<span class="ch">${c.chord}</span>` : ''}`; };
 function paintHand() {
   handEl.innerHTML = '';
   if (!N) return;
   hand.sort((a, b) => R.ORDER.indexOf(a.id) - R.ORDER.indexOf(b.id));
   for (const h of [...hand, { id: 'sun', k: 'sun' }]) {
-    const b = document.createElement('button'); b.className = 'card f-' + R.fam(h.id) + (h.id === 'sun' ? ' sun' : '') + (h.fresh ? ' fresh' : ''); b.dataset.k = h.k; b.dataset.id = h.id;
-    b.innerHTML = cardHTML(h.id); b.setAttribute('aria-label', tr('card.' + h.id)); handEl.append(b); h.fresh = false;
+    const b = document.createElement('button'); b.className = 'card f-' + R.fam(h.id) + (h.id === 'sun' ? ' sun' : '') + (h.fresh ? ' fresh' : '') + (h.enh ? ' e-' + h.enh : ''); b.dataset.k = h.k; b.dataset.id = h.id;
+    b.innerHTML = cardHTML(h.id, h.enh); b.setAttribute('aria-label', tr('card.' + h.id) + (h.enh ? ', ' + tr('enh.' + h.enh) : '')); handEl.append(b); h.fresh = false;
   }
 }
 function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
 function place(s, k, id) {
   if (!canPlace(s)) return false;
-  if (k !== 'sun') { const i = hand.findIndex(h => String(h.k) === String(k)); if (i < 0) return false; hand.splice(i, 1); }
-  if (slots[s]) back(slots[s]);
-  slots[s] = id; placedPhrase = true; stripDirty = true; M.tick1(id); Hap.go(8, true); paintHand();
+  let enh = null;
+  if (k !== 'sun') { const i = hand.findIndex(h => String(h.k) === String(k)); if (i < 0) return false; enh = hand[i].enh; hand.splice(i, 1); }
+  if (slots[s]) back(slots[s], slotEnh[s]);
+  slots[s] = id; slotEnh[s] = enh; placedPhrase = true; stripDirty = true; M.tick1(id); Hap.go(8, true); paintHand();
   ripple(L.slots[s].x, L.slots[s].y + L.mh / 2, .5);
   if (N.teach && id !== 'sun' && !said.placed) { said.placed = 1; say.release(); if (!said.sunAsk) { said.sunAsk = 1; say(tr('say.sun'), { keep: true }); } }
   said.placed = 1;
@@ -376,7 +403,8 @@ handEl.addEventListener('pointerdown', e => {
 });
 addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pid) return;
-  if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 10) { drag.on = true; const d = $('#drag'); d.className = 'card ghost f-' + R.fam(drag.id); d.innerHTML = cardHTML(drag.id); d.hidden = false; drag.el.classList.add('lifted'); }
+  if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 10) { drag.on = true; const d = $('#drag'), h = hand.find(x => String(x.k) === drag.k);
+    d.className = 'card ghost f-' + R.fam(drag.id) + (h?.enh ? ' e-' + h.enh : ''); d.innerHTML = cardHTML(drag.id, h?.enh); d.hidden = false; drag.el.classList.add('lifted'); }
   if (drag.on) { const d = $('#drag'); d.style.transform = `translate(${e.clientX - d.offsetWidth / 2}px,${e.clientY - d.offsetHeight / 2}px)`; }
 });
 const endDrag = e => {
@@ -397,7 +425,7 @@ function hitSlot(x, y) {
 ov.addEventListener('pointerdown', e => {
   if (!N) return;
   const s = playing ? hitSlot(e.clientX, e.clientY) : -1;
-  if (s >= 0 && slots[s] && canPlace(s)) { back(slots[s]); slots[s] = null; stripDirty = true; Hap.go(6, true); paintHand(); ripple(L.slots[s].x, L.slots[s].y + L.mh / 2, .3); }
+  if (s >= 0 && slots[s] && canPlace(s)) { back(slots[s], slotEnh[s]); slots[s] = null; slotEnh[s] = null; stripDirty = true; Hap.go(6, true); paintHand(); ripple(L.slots[s].x, L.slots[s].y + L.mh / 2, .3); }
   else if (s < 0) { ripple(e.clientX, e.clientY, .55); Hap.go(4, true); }
 });
 
@@ -411,7 +439,7 @@ function resize() {
   C.resize(W, H, D);
   const dc = Math.min(devicePixelRatio || 1, 2); ov.width = Math.round(W * dc); ov.height = Math.round(H * dc); g2.setTransform(ov.width / W, 0, 0, ov.height / H, 0, 0);
   // the hand: as large as fits, overlapping like a held fan when the row is too wide
-  const n = R.HAND + 1, avail = W - sf.l - sf.r - 24, sunGap = 14, gap = 8, show = .55;
+  const n = (N ? N.hand + (holds('pent9') ? 2 : 0) : R.HAND) + 1, avail = W - sf.l - sf.r - 24, sunGap = 14, gap = 8, show = .55;
   let cw = clamp(H * .16, 72, 132) * .7, ovl = gap;
   if (n * cw + (n - 2) * gap + sunGap > avail) {
     ovl = (avail - n * cw - sunGap) / (n - 2);
@@ -436,7 +464,7 @@ function resize() {
   nameEl.style.top = Math.round(nameTop) + 'px';
   logEl.style.top = Math.round(bar + (wide ? 92 : 70)) + 'px'; logEl.dataset.n = logLines;
   while (logEl.children.length > logLines) logEl.firstChild.remove();
-  stripDirty = true;
+  stripDirty = true; placeMinors();
 }
 
 /* ---------- frame ---------- */
@@ -509,7 +537,7 @@ function circleState(th, tn, sweep) {
   const V = { ring: L.ring, mw: L.mw, mh: L.mh, sweep, names, t: tn, slots: [] };
   for (let s = 0; s < 4; s++) {
     const c = committed[s], held = busy(s), on = held && th >= T(c.n);
-    const o = { x: L.slots[s].x, y: L.slots[s].y, card: held ? c.card : slots[s], lit: on && !!c.card };
+    const o = { x: L.slots[s].x, y: L.slots[s].y, card: held ? c.card : slots[s], enh: held ? c.enh : slotEnh[s], lit: on && !!c.card };
     if (!o.card) o.ghost = held ? c.eff : next.find(x => slotOf(x.n) === s)?.card;
     if (!o.card && held) o.ghostLit = on;
     if (!held && playing) o.closing = clamp(1 - (lockAt(s) - th - margin()) / .7, 0, 1);
@@ -532,18 +560,23 @@ function drawOverlay(tn, V) {
 }
 
 /* ---------- nights and songs ---------- */
+/* the night's deck ({id, enh} cards), changed between songs; the Minor Arcana held */
 function startNight() {
-  night = { song: 1, total: 0, news: [], won: false };
+  night = { song: 1, total: 0, news: [], won: false, deck: R.deckOf(save.cards), held: [] };
   startSong();
 }
 function startSong() {
-  const k = night.song, cards = save.cards.slice(), rules = save.rules.slice();
-  N = { song: k, target: R.SONGS[k - 1].target, bpm: R.SONGS[k - 1].bpm, cards, open: cards.concat(rules), echo: cards.includes('star'),
-    moon: cards.includes('moon'), questions: rules.includes('questions'), teach: save.nights === 0 && k === 1 && cards.length === 1 };
+  const k = night.song, rules = save.rules.slice();
+  for (const id of save.cards) if (!night.deck.some(c => c.id === id)) night.deck.push(...R.deckOf([id]).slice(0, 4));   // new cards join from the next song
+  const twist = k === R.SONGS.length && rules.includes('midnight') ? pick(R.twistsFor(save.cards)) : null;   // Midnight
+  const cards = save.cards.filter(c => twist !== 'nolovers' || c !== 'lovers');
+  N = { song: k, target: R.targetOf(k, rules.includes('rewards')), bpm: R.SONGS[k - 1].bpm, cards, open: cards.concat(rules), echo: cards.includes('star'),
+    moon: cards.includes('moon'), questions: rules.includes('questions'), teach: save.nights === 0 && k === 1 && cards.length === 1,
+    twist, hand: R.HAND + (holds('pentA') ? 1 : 0) - (twist === 'small' ? 1 : 0) };
   reset(); const r = ++run;
-  intro.classList.add('gone'); hud.classList.add('on'); endEl.hidden = true; nameEl.className = '';
-  for (const el of [handEl, wishEl, scoreEl, logEl, stripEl]) el.classList.remove('off');
-  paintCount(); resize(); paintHand(); paintWishes(); paintScore(); night.won = false;
+  intro.classList.add('gone'); hud.classList.add('on'); endEl.hidden = true; rewardEl.hidden = true; nameEl.className = '';
+  for (const el of [handEl, wishEl, scoreEl, logEl, stripEl, minorEl]) el.classList.remove('off');
+  paintCount(); resize(); paintHand(); paintWishes(); paintMinors(); paintScore(); night.won = false;
   M.init().then(() => {
     if (r !== run) return;
     M.start({ bpm: N.bpm, commit }); playing = true;
@@ -551,6 +584,7 @@ function startSong() {
     setTimeout(() => {
       if (r !== run || !playing) return;
       if (N.teach) return sayOpening();
+      if (twist) return say(tr('say.midnight', { t: fmt(N.target), w: tr('twist.' + twist) }));
       say(tr('say.song', { n: k, t: fmt(N.target) }));
       if (joined.length) setTimeout(() => { if (r === run && playing) say(tr('say.join.' + joined[joined.length - 1])); }, 4500);
       else if (k === 1 && cards.includes('star') && !save.toldTension) { save.toldTension = 1; setTimeout(() => { if (r === run && playing) say(tr('say.tension')); }, 4500); }
@@ -562,19 +596,100 @@ function songEnd(kind) {
   playing = false; finT = now(); slots = [null, null, null, null];
   if (kind === 'win') { for (const l of lanterns) l.up = finT + Math.random() * 1.2; ripple(L.ring.x, L.ring.y, 1.4); }   // the lanterns lift off the water
   for (const el of [handEl, wishEl]) el.classList.add('off');
+  for (const el of [minorEl]) el.classList.add('off');
   night.total += scoreShown; night.won = kind === 'win';
   if (kind !== 'win') lit = 0;
   const r = run;
   if (kind === 'win' && night.song < R.SONGS.length) {
     say(tr('say.songDone', { n: night.song }));
-    setTimeout(() => { if (r === run) { night.song++; startSong(); } }, 4200);
+    checkUnlocks('song'); Calmwell.save('arcane', save);
+    setTimeout(() => { if (r !== run) return; if (opened('rewards')) showRewards(); else { night.song++; startSong(); } }, 4200);
   } else setTimeout(() => { if (r === run) showEnd(kind); }, 4200);
 }
+
+/* ---------- between songs: choose one of three rewards while the bed plays ---------- */
+const pick = a => a[Math.random() * a.length | 0];
+function bed() {   // the bed alone, round a plain I–IV–V–I (I–I–V–I before the Star)
+  const seq = ['sun', save.cards.includes('star') ? 'star' : 'sun', 'lovers', 'sun'];
+  committed = [null, null, null, null]; ghost = [null, null, null, null];
+  M.start({ bpm: N.bpm, commit: n => ({ card: seq[n & 3], h: 0, tension: 0, voices: [] }) });
+}
+function showRewards() {
+  bed(); stripEl.classList.add('off');
+  const opts = R.rewardsFor(save.cards.concat(save.rules), night.deck, night.held);
+  for (const o of opts) if (o.k === 'minor' && !save.minors.includes(o.id)) save.minors.push(o.id);   // the book keeps the Minor Arcana seen
+  Calmwell.save('arcane', save); paintBookB();
+  rewardEl.querySelector('h2').textContent = tr('reward.title', { n: night.song + 1 });
+  rewardEl.querySelector('.sub').textContent = tr('reward.sub');
+  const box = rewardEl.querySelector('.opts'); box.innerHTML = '';
+  for (const o of opts) {
+    const b = document.createElement('button'); b.className = 'opt';
+    b.innerHTML = rewardHTML(o); b.onclick = () => choose(o); box.append(b);
+  }
+  rewardEl.hidden = false;
+}
+function rewardHTML(o) {
+  if (o.k === 'minor') return minorHTML(o.id, true);
+  const card = `<span class="card mini f-${R.fam(o.id)}${o.k === 'enh' ? ' e-' + o.e : ''}">${cardHTML(o.id, o.k === 'enh' ? o.e : null)}</span>`;
+  const n = night.deck.filter(c => c.id === o.id).length;
+  if (o.k === 'enh') return `${card}<span class="tx"><b>${tr('enh.' + o.e)}</b>${tr('reward.enh', { c: tr('card.' + o.id), e: tr('enh.' + o.e + '.d') })}</span>`;
+  return `${card}<span class="tx"><b>${tr('reward.' + o.k, { c: tr('card.' + o.id) })}</b>${tr('reward.deck', { n: n + (o.k === 'add' ? 2 : -2) })}</span>`;
+}
+function choose(o) {
+  if (o.k === 'minor' && night.held.length >= R.MINOR_MAX) return letGo(o);
+  if (o.k === 'minor') night.held.push(o.id);
+  else if (o.k === 'add') night.deck.push({ id: o.id, enh: null }, { id: o.id, enh: null });
+  else if (o.k === 'out') for (let i = 0; i < 2; i++) {   // plain ones first
+    const j = night.deck.findIndex(c => c.id === o.id && !c.enh), k = j >= 0 ? j : night.deck.findIndex(c => c.id === o.id);
+    night.deck.splice(k, 1);
+  }
+  else if (o.k === 'enh') pick(night.deck.filter(c => c.id === o.id && !c.enh)).enh = o.e;
+  M.tick1('sun'); Hap.go(10);
+  rewardEl.hidden = true; night.song++; startSong();
+}
+/* five held: let one go to make room, or keep them all */
+function letGo(o) {
+  const box = rewardEl.querySelector('.opts'); box.innerHTML = '';
+  rewardEl.querySelector('.sub').textContent = tr('reward.full', { m: tr('minor.' + o.id) });
+  for (const id of night.held) {
+    const b = document.createElement('button'); b.className = 'opt'; b.innerHTML = minorHTML(id, true);
+    b.onclick = () => { night.held[night.held.indexOf(id)] = o.id; rewardEl.hidden = true; night.song++; startSong(); }; box.append(b);
+  }
+  const k = document.createElement('button'); k.className = 'keep'; k.textContent = tr('reward.keep');
+  k.onclick = () => { rewardEl.hidden = true; night.song++; startSong(); }; box.append(k);
+}
+
+/* ---------- the Minor Arcana held: tokens under the wishes; hover or tap one for its name and what it does ---------- */
+const minorHTML = (id, full) => { const m = R.MINOR[id];
+  return `<span class="suit s-${m.suit}">${O.svg(m.suit)}<u>${tr('minor.' + id + '.r')}</u></span>`
+    + (full ? `<span class="tx"><b>${tr('minor.' + id)}</b>${tr('minor.' + id + '.d')}</span>` : `<span class="nm">${tr('minor.' + id)}</span><span class="tip">${tr('minor.' + id)} · ${tr('minor.' + id + '.d')}</span>`); };
+function paintMinors() {
+  minorEl.innerHTML = ''; if (!N) return;
+  for (const id of night.held) {
+    const b = document.createElement('button'), use = id === 'pent2' && !N.shuffled;
+    b.className = 'minor' + (use ? ' use' : ''); b.innerHTML = minorHTML(id); b.setAttribute('aria-label', tr('minor.' + id) + ': ' + tr('minor.' + id + '.d'));
+    b.onclick = () => {
+      if (use && playing && b.classList.contains('open')) return reshuffle();   // the first tap shows what it does, the second uses it
+      const was = b.classList.contains('open'); minorEl.querySelectorAll('.open').forEach(x => x.classList.remove('open'));
+      if (!was) { b.classList.add('open'); clearTimeout(b.h); b.h = setTimeout(() => b.classList.remove('open'), 3200); }
+    };
+    minorEl.append(b);
+  }
+  placeMinors();
+}
+/* the Two of Pentacles: once a song, the hand goes back into the deck and a new one is drawn */
+function reshuffle() {
+  const k = hand.length; N.shuffled = true;
+  deck.push(...hand.map(h => ({ id: h.id, enh: h.enh }))); hand = []; shuffle(deck);
+  for (let i = 0; i < k; i++) draw();
+  M.tick1('star'); Hap.go([6, 30, 6]); paintHand(); paintMinors();
+}
+function placeMinors() { if (!wishEl.isConnected) return; const r = wishEl.getBoundingClientRect(); minorEl.style.top = Math.round((r.height ? r.bottom : r.top) + 8) + 'px'; }
 function showEnd(kind) {
   if (kind === 'win') { save.nights++; checkUnlocks('night'); }
   const best = night.total > save.best; save.best = Math.max(save.best, night.total);
   Calmwell.save('arcane', save); paintBookB(); paintBest();
-  for (const el of [scoreEl, logEl, stripEl]) el.classList.add('off');
+  for (const el of [scoreEl, logEl, stripEl, minorEl]) el.classList.add('off');
   $('#endTitle').textContent = tr(kind === 'win' ? 'end.done' : 'end.tide');
   $('#endTxt').textContent = [tr('end.score', { s: fmt(night.total) }) + (best ? ' · ' + tr('end.best') : ''),
     kind === 'win' ? '' : tr('end.reached', { n: night.song, m: R.SONGS.length }),
@@ -584,10 +699,10 @@ function showEnd(kind) {
   w.classList.remove('turn'); endEl.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('turn')));
 }
 function toIntro() {
-  M.stop(); run++; playing = false; finT = 0; N = null; night = null; endEl.hidden = true; say.clear();
-  intro.classList.remove('gone'); hud.classList.remove('on'); paintHand(); paintWishes(); paintBest();
+  M.stop(); run++; playing = false; finT = 0; N = null; night = null; endEl.hidden = true; rewardEl.hidden = true; say.clear();
+  intro.classList.remove('gone'); hud.classList.remove('on'); paintHand(); paintWishes(); paintMinors(); paintBest();
 }
-const paintCount = () => { if (N) scoreEl.querySelector('.song').textContent = tr('song', { n: N.song, m: R.SONGS.length }); };
+const paintCount = () => { if (N) scoreEl.querySelector('.song').textContent = N.twist ? tr('midnight') + ' · ' + tr('twist.' + N.twist) : tr('song', { n: N.song, m: R.SONGS.length }); };
 const paintBest = () => { const el = $('#best'); el.hidden = !save.best; el.textContent = tr('best', { s: fmt(save.best) }); };
 $('#again').onclick = () => { M.stop(); startNight(); };
 $('#toNights').onclick = toIntro;
@@ -604,10 +719,11 @@ function paintBook() {
     const s = document.createElement('section'), on = unlocked(p);
     s.className = on ? (save.seen.includes(p) ? '' : 'fresh') : 'locked';
     s.innerHTML = `<h3>${tr('page.' + p)}</h3>` + (on ? `<p>${tr('page.' + p + '.b')}</p>` : `<p class="small">${tr('locked')}</p>`);
+    if (on && p === 'minor' && save.minors.length) s.innerHTML += `<ul class="minors">${R.MINORS.filter(m => save.minors.includes(m.id)).map(m => `<li>${minorHTML(m.id, true)}</li>`).join('')}</ul>`;   // the Minor Arcana seen
     el.append(s);
   }
 }
-tr.on(() => { paintHand(); paintWishes(); paintBook(); paintCount(); paintScore(); paintBest(); stripDirty = true; });
+tr.on(() => { paintHand(); paintWishes(); paintMinors(); paintBook(); paintCount(); paintScore(); paintBest(); stripDirty = true; });
 paintBookB(); paintBest();
 resize(); addEventListener('resize', resize);
 requestAnimationFrame(frame);
