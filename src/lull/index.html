@@ -1004,6 +1004,7 @@ function push(){                                // pushed while it rests: a stir
   const top=patTop(),p=pan(P.x);
   if(t-stepT<PUSH_GAP){if(S.pat<2)Snd.mumble(p);return;}   // each step has time to show
   stepT=t;S.pat=Math.min(top,S.pat+1);
+  if(worn&&S.pat>=2){S.worn=false;S.nap=false;drowsyUntil=0;S.energy=Math.max(S.energy,.2);}   // a second push wakes it for good: tired (winded) but awake, so every gesture plays
   if(bodyNow==='asleep')hint('h.sleep',30);
   else if(S.pat<top)hint(['h.stir','h.grumpy','h.huffy'][Math.min(3,S.pat)-1],8);
   if(S.pat===1){Snd.mumble(p);if(worn)shiverT=t+.35;}

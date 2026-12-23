@@ -93,19 +93,17 @@ Tiredness must read as the creature's own act, not as the game stopping. It come
 
 ### Waking it before it has rested
 
-A worn-out or napping creature has a ladder of its own, one step for each push (a tap close to it, or a fast drag close to it). A tap away from it only makes it open one eye, and a slow drag rocks it. Pushes just after it drops off do not count, and each step has time to show.
+A worn-out or napping creature is woken in two pushes (a tap close to it, or a fast drag close to it). A tap away from it only makes it open one eye, and a drag rocks it. Pushes just after it drops off do not count, and each step has time to show.
 
 | Step | What you see | Left alone | Hold | Pushed again |
 | --- | --- | --- | --- | --- |
 | **Asleep** | Eyes shut | Rests | It curls to the warmth | Stirs |
-| **Stirring** | A twitch and a mumble, eyes still shut | Settles; rocked for a few seconds, it settles at once | It curls to the warmth | Grumpy |
-| **Grumpy** | Lifts off the water, half-open frowning eyes, ember tint | Dozes off again | Settles it at once: it dozes off | Irritated |
-| **Irritated** | Half turned away, huffs small puffs | Back to grumpy | Eases one step, once per hold | Cross |
-| **Cross** | Puffed, back turned | The temper passes, grumpy, then asleep | Peeks over its shoulder, no shortcut | Huffs; pestered more, it moves off across the water |
+| **Stirring** | A twitch and a mumble, eyes still shut | Settles; rocked for a few seconds, it settles at once | It curls to the warmth | Wakes |
+| **Awake, tired** | Lifts off the water, grumbling. Winded, with a little energy: it plays as ever, so you may be as mean as you like, and it feels what you do to it | It calms, and naps by itself or in a warm hand | See the gestures | Its feeling changes as usual: startled, then cross |
 
-It does not rest while it is grumpy or worse. The hold helps, but cannot undo a temper.
+Waking it for good costs patience and ends the sleep, so a rest cut short is not made up. Only a sleeping creature is rocked, and stars are only for the night sky while it sleeps.
 
-**Patience** is the same ladder at night: pushes wake a sleeping creature and add up to **Cross**, and being left alone walks back down.
+**Patience** at night is the same: the first push stirs a sleeper, the second wakes it, and each push adds up, so being left alone walks it back down.
 
 Energy comes back only while it sleeps: worn out, napping, at night or while you are away, full in about 10 minutes. Awake, it never rests, so a rest is always something you can see. Two or three minutes of play wear it out, and play with a glad creature tires it faster: it gives everything. A temper is tiring too: being cross costs about as much as being glad, and each huff and swat a little more. Worn out, it sleeps about 7 minutes (5 on a lily pad); a nap from winded is about 3 minutes (2 on a pad). Either way it gets up at 80%, well rested. A nap is not a flop: it does not count as All tuckered out.
 
