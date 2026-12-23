@@ -1,8 +1,8 @@
 # Arcane
 
-**Status: prototype, step 4.** Built in [`src/arcane/`](../../src/arcane/index.html): nights of four songs scored as card points × mult with the echo, ghost bars, the progression strip, wishes as bonuses, questions and chains, the Moon as a second home, rewards between songs (Minor Arcana, deck changes, enhancements), Midnight's twists, and their unlocks. The refrain and the far colours are design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (an Arc is *łuk*, tension *napięcie*, a candle *świeca*). Id `arcane`, save key `calmwell:arcane`.
+**Status: prototype, step 4.** Built in [`src/arcane/`](../../src/arcane/index.html): nights of four songs scored as card points × power with repetition, ghost bars, the progression strip, wishes as bonuses, questions and chains, the Moon as a second home, rewards between songs (Minor Arcana, deck changes, enhancements), Midnight's twists, and their unlocks. The refrain and the far colours are design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (an Arc is *łuk*, tension *napięcie*, a candle *świeca*). Id `arcane`, save key `calmwell:arcane`.
 
-*Music.* You are a magician's apprentice on still water at dusk. Your master's arcana are chords. You lay cards on a ritual circle while the band plays. Each step away from home builds tension and lights a candle, and on the circle's gold slot you let it go. The progression you played becomes an **Arc**, a spell of light, and it scores: the cards you laid give **points**, and the way the phrase comes home gives **mult**. A night is a few **songs**, each with a score to reach. Between songs you choose a **Minor Arcanum**, a charm that bends the rules for the rest of the night. Playing unlocks new cards, Arcs and rules for later nights.
+*Music.* You are a magician's apprentice on still water at dusk. Your master's arcana are chords. You lay cards on a ritual circle while the band plays. Each step away from home builds tension and lights a candle, and on the circle's gold slot you let it go. The progression you played becomes an **Arc**, a spell of light, and it scores: the cards you laid give **points**, and the way the phrase comes home gives **power**. A night is a few **songs**, each with a score to reach. Between songs you choose a **Minor Arcanum**, a charm that bends the rules for the rest of the night. Playing unlocks new cards, Arcs and rules for later nights.
 
 ## Why this game
 
@@ -14,7 +14,7 @@ Functional harmony is a small rule system about tension and release: where a cho
 
 1. **Nothing sounds bad.** Weak play sounds plain, never wrong.
 2. **Gentle failure.** Missing a song's target ends the night quietly. The score is kept, and everything unlocked stays.
-3. **Tension is power.** Stepping away from home in the direction music flows builds tension. The more tension, the higher the mult.
+3. **Tension is power.** Stepping away from home in the direction music flows builds tension. The more tension, the more power.
 4. **Compose, don't loop.** Every bar you fill scores. Repeating a phrase scores less each time.
 5. **Every point has a reason.** The score, the target and a log of what scored are always on screen. The band and the water agree with the numbers.
 6. **One thing at a time.** Cards and rules open one by one as you play.
@@ -23,18 +23,21 @@ Functional harmony is a small rule system about tension and release: where a cho
 
 ## Words on screen
 
-Fancy names belong to things you play and see: the arcana, the named Arcs, the Minor Arcana, wishes, the World. Rules use as few words as possible, all of them plain, and each means one thing:
+Made-up names belong where the alternative would be just as confusing music theory (the named Arcs) or where a thing exists only in the game (the arcana, the Minor Arcana, wishes, Midnight, the World); they carry the ritual. Words for the mechanics are plain, few, and each means one thing; the visual metaphors (candles, light) stay in the picture, not in the words. No religious vocabulary. A little theory is welcome as an aside: numerals on the cards, musicians' names in the book.
 
 | Word | Means |
 | --- | --- |
 | **Slot** | one of the circle's four places; the **gold slot** is the fourth. (The music's "bar" stays in the book's music notes.) |
 | **Phrase** | one turn of the circle: four slots |
 | **Home**, **Away**, **Pull** | the card families, named for what they do |
-| **Tension** | +1 mult for each step forward; each point is a lit **candle** |
+| **Tension** | +1 for each step forward; shown as lit candles, but the text says tension |
+| **Power** | what the points are multiplied by: the Arc's own, plus tension, plus questions |
 | **Points** | what a laid card is worth, printed in its corner |
-| **Arc** | a progression that lands on a home. Known Arcs have names (the long way); others go by their grade |
+| **Arc** | a phrase that lands on a home: tension built and resolved, like a story arc. Known Arcs have names (the long way); others go by their grade, and the log calls them "Arc 1" |
 | **Grade** | Plain, Good, Great, Radiant: how much tension an Arc carried |
-| **Ghost**, **echo**, **question**, **chain** | as in the rules below |
+| **Ghost** | what an empty slot plays: the last phrase, quietly, for nothing. It fills in for no action |
+| **Repetition** | playing a recent phrase again, which scores less. It keeps play from going stale |
+| **Question**, **chain** | as in the rules below |
 | **The tide** | only the gentle ending: "the tide comes in" |
 
 ## The three layers
@@ -42,7 +45,7 @@ Fancy names belong to things you play and see: the arcana, the named Arcs, the M
 | Layer | What it is | In Arcane |
 | --- | --- | --- |
 | **Puzzle** | symbols and rules | arcana as chords, the flow of tension, Arcs, chains |
-| **Strategy** | limits and goals | a dealt hand, the circle, a song's target and phrases, the echo, Minor Arcana |
+| **Strategy** | limits and goals | a dealt hand, the circle, a song's target and phrases, repetition, Minor Arcana |
 | **Framing** | fantasy and hook | an apprentice's rite on still water at dusk; light on the water as the reward |
 
 ## The arcana
@@ -81,7 +84,7 @@ The Fool is the apprentice (the card back). The World turns over at the end of a
 | **Suspended** | a small *sus* | the bar opens on a sus4 (sus2 for the Star) and resolves halfway: a held breath | +1 tension |
 | **Gilded** | a gold rim; its points in gold | a high bell on the downbeat | +15 points |
 
-An enhanced card's candle is lit wherever it is laid, the gold slot included, so one phrase can reach Radiant. The Sun is never dealt, so it is never enhanced.
+An enhanced card adds its tension wherever it is laid, the gold slot included, so one phrase can reach Radiant. The Sun is never dealt, so it is never enhanced.
 
 ## The circle
 
@@ -108,9 +111,9 @@ A real hand, dealt from the night's **deck**:
 - **The Sun is not dealt.** It sits at the end of the hand, always there and never spent: you can always come home. What is scarce is the way there. Once Moon Arcs are open, the Moon is dealt like other cards, so a dark landing has to be planned.
 - Cards in hand are sorted by family and overlap like a held fan when the row is too wide for the screen.
 
-## Tension: candles
+## Tension
 
-Tension flows one way: **Home → Away → Pull → Home**. Each point of tension is a **candle**: five float in a shallow arc in the middle of the circle, and each step forward lights one. You hear it as the band leaning forward. Each lit candle is +1 mult when the Arc lands, and its flame lifts into the Arc.
+Tension flows one way: **Home → Away → Pull → Home**. Each point of tension is a **candle**: five float in a shallow arc in the middle of the circle, and each step forward lights one. You hear it as the band leaning forward. Each lit candle is +1 power when the Arc lands, and its flame lifts into the Arc.
 
 - **+1 tension:** each laid card that steps **forward** lights a candle:
   - away from the Sun or the Moon to any other card;
@@ -136,32 +139,32 @@ Three slots can give three tension, so Great is the best a single phrase can do.
 
 ## Scoring
 
-An Arc scores **points × mult × echo**.
+An Arc scores **points × power**, less for a **repetition**.
 
 - **Points:** every card you laid in the phrase, the gold slot's card included. Ghosts give none, so filling slots 1 to 3 pays.
-- **Mult:** the Arc's own mult (×1 for an unnamed one) plus its tension.
-- **Echo:** how often these four bars were already played in the last four phrases, counting what the bars sounded as, ghosts included:
+- **Power:** the Arc's own (1 for one with no name) plus its tension.
+- **Repetition:** how often these four bars were already played in the last four phrases, counting what the bars sounded as, ghosts included:
 
-| Played before, in the last four phrases | Echo |
+| Played before, in the last four phrases | Repetition |
 | --- | --- |
 | never | ×1 |
 | once | ×0.7 |
 | twice | ×0.4 |
 | three times | ×0.2 |
 
-**When points appear.** Each laid card's points pop up as its slot locks and are **held** under the candles. The mult and echo apply when the Arc lands, and the total joins the score. If the phrase ends without an Arc and without an open ending, the held points are lost.
+**When points appear.** Each laid card's points pop up as its slot locks and are **held** under the candles. Power and repetition apply when the Arc lands, and the total joins the score. If the phrase ends without an Arc and without an open ending, the held points are lost.
 
 For example, after a phrase that landed on the Sun:
 
-| Phrase | Points | Mult | Score |
+| Phrase | Points | Power | Score |
 | --- | --- | --- | --- |
 | ghost Sun, ghost Sun, the Lovers, the Sun | 15 | Landing 2 + tension 1 = 3 | 45 |
 | the Star, the Star, the Lovers, the Sun | 35 | Landing 2 + tension 2 = 4 | 140 |
 | the Star, the Chariot, the Lovers, the Sun | 40 | Long way 3 + tension 3 = 6 | 240 |
-| the same again | 40 | 6, echo ×0.7 | 168 |
+| the same again | 40 | 6, repetition ×0.7 | 168 |
 | the Moon, the Star, the Lovers, the Sun | 40 | The old song 4 + tension 3 = 7 | 280 |
 
-**The score log** in the top-left corner, under the score, shows the last few lines, each with its reason: "40 · IV ii V I", "×6 · The long way 3 + tension 3", "×0.7 · echo", "= 168", "Wish · Amen: +90". Over the score sit the song's target ("540 / 900") and a dot for each phrase left. The points held so far show under the candles.
+**The score log** in the top-left corner, under the score, shows the last few lines, each with its reason: "40 · IV ii V I", "×6 · The long way 3 + tension 3", "×0.7 · repetition", "= 168", "Wish · The sigh: +90". Over the score sit the song's target ("540 / 900") and a dot for each phrase left. The points held so far show under the candles.
 
 ## Phrases, homes and chains
 
@@ -176,9 +179,9 @@ When the light passes the gold slot, **what stands there decides the phrase**:
 
 The card has to arrive on the gold slot: a phrase that comes home early and holds the Sun into the gold slot rests without an Arc.
 
-**Chains.** A question begins a chain, and each further question extends it. The phrase after a question starts again from home, as the answer of a period does: its first bar steps from the Sun, so the Sun there is not early and the Star there adds tension. When a phrase finally lands, its Arc pays for the whole chain: points from every phrase in it, the tension carried through it, and **+2 mult for each question** answered. Theory calls one question and its answer a period, and two of those a double period. So a chain is capped at four phrases (three questions and a landing), sixteen bars, a typical song section. A fourth question in a row is unresolved.
+**Chains.** A question begins a chain, and each further question extends it. The phrase after a question starts again from home, as the answer of a period does: its first bar steps from the Sun, so the Sun there is not early and the Star there adds tension. When a phrase finally lands, its Arc pays for the whole chain: points from every phrase in it, the tension carried through it, and **+2 power for each question** answered. Theory calls one question and its answer a period, and two of those a double period. So a chain is capped at four phrases (three questions and a landing), sixteen bars, a typical song section. A fourth question in a row is unresolved.
 
-A chain differs from a sloppy phrase by two rules you can see. Each phrase in it ends on a real open ending, the Lovers on gold. And tension never resets along the way. A reset in the middle of a chain drops its tension, but the chain still holds its points. An unresolved gold drops everything. That is push-your-luck: each question raises the stakes, and the landing cashes them. A chain is as fresh as its stalest phrase: the Arc takes the lowest echo of its phrases.
+A chain differs from a sloppy phrase by two rules you can see. Each phrase in it ends on a real open ending, the Lovers on gold. And tension never resets along the way. A reset in the middle of a chain drops its tension, but the chain still holds its points. An unresolved gold drops everything. That is push-your-luck: each question raises the stakes, and the landing cashes them. A chain is as fresh as its stalest phrase: the Arc takes the worst repetition of its phrases.
 
 For example: the Star, the Chariot, the Lovers, the Lovers on gold (a question: 45 points, 3 tension held), then the Sun, the Star, the Lovers, the Sun. The answer adds two more tension: 75 × (Landing 2 + tension 5 + 1 question 2) = 675, against 240 + 120 for two Arcs that land the Sun on both gold slots.
 
@@ -186,17 +189,17 @@ Before the Lovers on gold is open, it is just an unresolved phrase.
 
 ## Named Arcs
 
-There is a set of named Arcs: real progressions, read backward from the gold slot. Each has a mult, goes into the book and is how you learn the names. When a phrase matches several (the long way also ends in a Landing), it takes the one with the highest mult. The first time you play one, it goes into the book with its name, its numerals and the name musicians use.
+There is a set of named Arcs: real progressions, read backward from the gold slot. Each has its power, goes into the book and is how you learn the names. When a phrase matches several (the long way also ends in a Landing), it takes the one with the most power. The first time you play one, it goes into the book with its name, its numerals and the name musicians use.
 
-| Arc | Cards | Numerals | Musicians call it | Lands on | Mult |
+| Arc | Cards | Numerals | Musicians call it | Lands on | Power |
 | --- | --- | --- | --- | --- | --- |
 | **Landing** | Lovers → Sun | V–I | authentic cadence | Sun | 2 |
-| **Amen** | Star → Sun | IV–I | plagal cadence | Sun | 2 |
+| **The sigh** | Star → Sun | IV–I | plagal cadence | Sun | 2 |
 | **The long way** | Chariot → Lovers → Sun | ii–V–I | two-five-one | Sun | 3 |
 | **The Wheel** | Moon → Chariot → Lovers → Sun | vi–ii–V–I | circle progression | Sun | 4 |
 | **The old song** | Moon → Star → Lovers → Sun | vi–IV–V–I | the 50s progression | Sun | 4 |
 | **False door** | Lovers → Moon | V–vi, or VII–i in E minor | deceptive cadence | Moon | 2 |
-| **Moon's Amen** | Chariot → Moon | iv–i in E minor | minor plagal cadence | Moon | 2 |
+| **Moon's sigh** | Chariot → Moon | iv–i in E minor | minor plagal cadence | Moon | 2 |
 | **The rising** | Star → Lovers → Moon | VI–VII–i in E minor | Aeolian cadence | Moon | 3 |
 | **The veil** | High Priestess → Moon → Star → Sun | iii–vi–IV–I | | Sun | 4 |
 | **The sigh** | Star → Hanged Man → Sun | IV–iv–I | minor plagal cadence | Sun | 3 |
@@ -208,7 +211,7 @@ The two homes are the same notes heard two ways. The Moon (Em) is G major's rela
 
 The High Priestess and the Hermit can't follow each other: they're a tritone apart, the one move that would sound wrong. The slot refuses the card, which shakes.
 
-**The refrain** (unlocked late): the first Great Arc of a song becomes its refrain. Its cards are marked on the circle's rim, and its music is remembered: motif, rhythm and arrangement. Played again after at least one different phrase, it isn't an echo: it returns as the same music with +2 mult. That is song form, contrast then return, as a rule you can play.
+**The refrain** (unlocked late): the first Great Arc of a song becomes its refrain. Its cards are marked on the circle's rim, and its music is remembered: motif, rhythm and arrangement. Played again after at least one different phrase, it isn't a repetition: it returns as the same music with +2 power. That is song form, contrast then return, as a rule you can play.
 
 ## Every Arc does something
 
@@ -243,10 +246,10 @@ A row of numerals in family colours above the hand: **the last eight slots playe
 
 | Kind | Example |
 | --- | --- |
-| Named Arc | "An Amen." |
+| Named Arc | "A sigh." |
 | Grade | "A Great Arc." |
 | Contains | "An Arc with the Moon in it." "Three different cards." |
-| Two in a row | "A Landing, then an Amen." |
+| Two in a row | "A Landing, then a sigh." |
 | Chain | "An answer to a question." |
 | Whole phrase (rare) | "The Wheel." |
 
@@ -265,22 +268,22 @@ The Minor Arcana are the night's charms, like Balatro's jokers. You hold up to f
 
 | Suit | Bends | Card | Effect | Needs |
 | --- | --- | --- | --- | --- |
-| **Cups** | mult | Two of Cups | Landings +2 mult | |
-| | | Six of Cups | Amens +3 mult | the Star |
-| | | Queen of Cups | +1 mult for each Moon laid in the Arc | the Moon |
-| | | Seven of Cups | +1 more mult for each question answered | Questions |
+| **Cups** | power | Two of Cups | Landings +2 power | |
+| | | Six of Cups | Sighs +3 power | the Star |
+| | | Queen of Cups | +1 power for each Moon laid in the Arc | the Moon |
+| | | Seven of Cups | +1 more power for each question answered | Questions |
 | **Wands** | points, per laid card | Two of Wands | the Lovers +5 | |
 | | | Ace of Wands | the Star +10 | the Star |
 | | | Knight of Wands | the Chariot +10 | the Chariot |
 | | | Three of Wands | a card not in the last phrase +5 | the Star |
-| **Swords** | the rules | Page of Swords | the first echo of each song is no echo | the Star |
+| **Swords** | the rules | Page of Swords | the first repetition of each song does not count | the Star |
 | | | Eight of Swords | chains may run five phrases | Questions |
-| | | Four of Swords | a reset keeps half the candles lit | |
+| | | Four of Swords | a reset keeps half the tension | |
 | **Pentacles** | hand and deck | Ace of Pentacles | +1 card in hand | |
 | | | Two of Pentacles | once a song, tap it twice: the hand goes back into the deck and is drawn again | |
 | | | Nine of Pentacles | draw a card when an Arc lands, up to two more than the hand | |
 
-Wands' points pop up with the card's own as its slot locks. In the log, Wands and Gilded get a line of their own under the points; Cups join the mult line by name.
+Wands' points pop up with the card's own as its slot locks. In the log, Wands and Gilded get a line of their own under the points; Cups join the power line by name.
 
 ## Unlocks
 
@@ -288,12 +291,12 @@ What you open stays open for every later night. Unlocks come from playing, and e
 
 | Unlock | Opens | When |
 | --- | --- | --- |
-| The start | the Sun, the Lovers; Landing; tension; points × mult | the first night |
-| **The Star** | Amen; the echo | three Landings |
+| The start | the Sun, the Lovers; Landing; tension; points × power | the first night |
+| **The Star** | the sigh; repetition | three Landings |
 | **The Chariot** | the long way | a Good Arc |
 | **Rewards** | rewards between songs, from right after that song; higher targets | the first song finished |
 | **Questions** | the Lovers on gold; chains | a Great Arc, once the Chariot is open |
-| **The Moon** | Moon Arcs; False door, Moon's Amen, the rising; the Wheel, the old song | the first night finished |
+| **The Moon** | Moon Arcs; False door, Moon's sigh, the rising; the Wheel, the old song | the first night finished |
 | **Midnight** | the fourth song's twist | the first night finished |
 | **Enhancements** | Seventh, Suspended, Gilded as rewards | a chain of two, once rewards are open |
 | **The refrain** | refrains | five different named Arcs in the book |
@@ -307,19 +310,19 @@ Each lesson is one line, shown when it matters and kept until done, as in Lull.
 
 **The first song**, at 84 BPM:
 1. The music is playing, and the gold slot holds the Sun. The hand is five Lovers and the Sun. "Tap the Lovers." They go on the next slot, and their points pop up.
-2. "Tap the Sun: it goes to the gold slot." The bass climbs, the Sun lands, an Arc flies, and the log shows the sum. "On the gold slot the Sun lands: a Landing. Cards give points; the Arc and its tension give mult."
+2. "Tap the Sun: it goes to the gold slot." The bass climbs, the Sun lands, an Arc flies, and the log shows the sum. "On the gold slot the Sun lands: a Landing. Cards give points; the Arc and its tension give power."
 3. Next phrase: "A slot closes just before it plays. Listen for the bass climbing, and play before it."
 4. When a ghost plays: "An empty slot plays a ghost of the last phrase. Ghosts score nothing: fill every slot."
 5. After the third Landing, the Star opens, and joins the deck from the next song.
 
-Later unlocks open with the new card or rule shown as a small card, as Lull's discoveries are, and one line. When the echo first bites, a line explains it.
+Later unlocks open with the new card or rule shown as a small card, as Lull's discoveries are, and one line. When repetition first bites, a line explains it.
 
 ## The book
 
 One book, in the top bar from the first night, glowing while something in it is new.
 
 - **Rules:** one short page per mechanic, unlocked as it opens. Locked pages show only their title, dimmed. It can be read at any time, even mid-song while the music plays.
-- **Arcs:** the named Arcs found, each with its cards, numerals, mult and musicians' name, and a button to hear it. Arcs not found yet show a numeral hint ("…–V–I") once their cards are open.
+- **Arcs:** the named Arcs found, each with its cards, numerals, power and musicians' name, and a button to hear it. Arcs not found yet show a numeral hint ("…–V–I") once their cards are open.
 - **Minor Arcana** seen so far (any offered as a reward), listed on their page with what they do, and the best night score.
 - Pages for Minor Arcana, Enhancements and Midnight open with them.
 - **Names** in the top bar adds the chord letters (D, G) to the cards, the circle and the strip.
@@ -347,7 +350,7 @@ The band reacts to how this Arc compares with the last:
 - **The same strength:** a fill.
 - **Weaker:** a drop.
 - **A question:** the band holds its breath, and its build waits for the answer.
-- **An echo:** the band thins a little with each repeat.
+- **A repetition:** the band thins a little with each repeat.
 
 Tension is heard as it builds: each candle adds a little to the arp's density and the pad's brightness, and a reset drops them back.
 
@@ -400,14 +403,14 @@ Built step by step, each step playable:
 
 1. **The tutorial nights (built).** The scene at dusk, the circle, the dealt hand with a fixed Sun, the Sun, Lovers, Star and Chariot, tension and grades, named Arcs, wishes as the only goal, the Rules book, the music bed and band, English and Polish. Code is split by concern under `src/arcane/`: the page, strings, rules, music (Arc's band on Loom's sounds), the water (WebGL), the sharp overlay and the game.
 2. **Scoring and the first nights (built).**
-   - Points × mult, the echo, the score log, the target and phrases left.
+   - Points × power, repetition, the score log, the target and phrases left.
    - Family colours; ghost bars; the progression strip.
    - Songs and nights with gentle failure; wishes as bonuses.
    - Unlocks of the Star and Chariot.
    - As played now: no Midnight twist yet, and a song pauses a moment before the next starts.
 3. **Questions, chains and the Moon (built).**
-   - The Lovers on gold as a question, chains of up to four phrases with +2 mult a question, open brackets in the strip.
-   - The Moon dealt as a second home, with False door, Moon's Amen and the rising; its Arcs fly as moonlight and ring lower.
+   - The Lovers on gold as a question, chains of up to four phrases with +2 power a question, open brackets in the strip.
+   - The Moon dealt as a second home, with False door, Moon's sigh and the rising; its Arcs fly as moonlight and ring lower.
    - The Wheel and the old song.
    - Unlocks of Questions and the Moon; wishes for answers, Radiant Arcs and Moon Arcs.
 4. **Between songs (built).** Rewards while the bed plays: fourteen Minor Arcana in four suits, deck changes, Seventh, Suspended and Gilded with their sounds; Midnight's four twists; their unlocks and book pages; higher targets once rewards open.
@@ -415,7 +418,7 @@ Built step by step, each step playable:
 
 Things to watch in play rather than settle on paper:
 - song targets and card points: whether a careless player falls short and a composing one clears with room;
-- the echo's steps, and whether four phrases is the right window;
+- repetition's steps, and whether four phrases is the right window;
 - the tempo (84 to 90): whether the half-beat lock still feels fair;
 - whether eight phrases a song and four songs a night feel right in length;
 - whether the screen holds the strip, the log and the wishes without crowding the circle, on phones especially;
@@ -426,7 +429,7 @@ Things to watch in play rather than settle on paper:
 
 ## Relation to other games
 
-- **Balatro:** chips × mult (here card points × mult), blinds as songs with targets, jokers as Minor Arcana, a deck changed between rounds. Arcane is gentler: failure ends a night without loss, and a hand is played to the beat.
+- **Balatro:** chips × mult (here points × power), blinds as songs with targets, jokers as Minor Arcana, a deck changed between rounds. Arcane is gentler: failure ends a night without loss, and a hand is played to the beat.
 - **[Loom](Loom.md)** shares the sound and generators. Loom composes loops; Arcane plays progressions and scores against looping.
 - **[Neumes](Neumes.md)** is a rule-cracking puzzle about notation. Arcane's rules are harmony, learned through what scores.
 - **[Lull](Lull.md):** mechanics locked at first and taught in play, and a book that grows.
@@ -436,7 +439,7 @@ Things to watch in play rather than settle on paper:
 ## Risks
 
 - **Numbers may drown the music.** Watching the log instead of listening would break pillar 1. Points pop near the circle and fade; the log stays small.
-- **Optimising may flatten play.** If one phrase is always best, players repeat it with small changes to dodge the echo. Minor Arcana, Midnight's twists and the deck should keep the best phrase moving.
+- **Optimising may flatten play.** If one phrase is always best, players repeat it with small changes to dodge repetition. Minor Arcana, Midnight's twists and the deck should keep the best phrase moving.
 - **The first night may be thin** with only the Sun and the Lovers. Unlocks have to come fast: the Star within the first song.
 - **Phone space:** the scene, circle, strip, hand, wishes and log together. The strip and log must be compact, and tapping must stay reliable near a lock.
 - **Tarot may read as occult** for some players. Plain symbols (a sun, two figures, a chariot), and nothing about telling fortunes.
@@ -448,19 +451,22 @@ Things to watch in play rather than settle on paper:
 - **Lovers → Moon.** Default: a Moon Arc (False door). Alternative: a deceptive cadence that lands a small Arc and keeps a chain going, as a question does.
 - **Tapping the Moon.** Default: the next free slot in play order, the gold slot included. Alternative: like the Sun, straight to an open gold slot, with bar 1 by dragging.
 - **The candles' cap.** Default: five. Alternatives: no cap, or carried tension halved at each question.
-- **The echo's match.** Default: the same four chords. Alternative: also a near repeat, such as the same last three.
+- **Repetition's match.** Default: the same four chords. Alternative: also a near repeat, such as the same last three.
 - **Rewards.** Default: choose one of three after each song. Alternative: a shop with a currency earned from score over the target, as in Balatro.
 - **Framing.** Default: a rite on the water that fills the night with light, with no adversary, because composing is making. Alternatives:
   - an academy trial before the master;
   - a duel with a rival apprentice, trading phrases as question and answer;
   - quiet practice alone.
+- **The multiplier's name.** Default: power (*moc*). Alternatives: brightness, which ties to the light but blurs with the grades ("a Good Arc or brighter"); plain multiplier.
+- **Arc.** Default: Arc (*łuk*), for the story arc of tension and release and the bow of light. Alternative: sequence (*sekwencja*), plainer but true of every phrase, not only those that land.
+- **The families.** Default: Home, Away, Pull, close to tonic, predominant and dominant. Alternatives for Pull: Lead, Return (clashes with turning back); for Polish *Przyciąganie*, a shorter *Ciąg*.
 - **The Lovers or the Magician for V?** Default: the Lovers, for the pull toward the Sun. The Magician reads more powerful, and it is the apprentice's own card.
 
 ## Next step ideas (for review)
 
 - **Stakes:** a night can be played deeper, with higher targets and harsher Midnights, once finished.
 - **Wishes heard, not read:** a wish is hummed under the music, and its token shows only once granted.
-- **Growing wishes:** a wish comes back with one more rule each time ("an Amen", "an Amen with the Moon", "an Amen after a question").
+- **Growing wishes:** a wish comes back with one more rule each time ("a sigh", "a sigh with the Moon", "a sigh after a question").
 - **Other waters:** other keys and moods, such as a frozen lake in D, or a flooded archive in minor.
 - **The high pass:** a secondary dominant (the Lovers of the Lovers, V/V) as a rare card that changes key for a song's last Arcs.
 - **Saved songs:** each song kept to play back; export as audio or into Loom.
