@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Arcane · Calmwell</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="../shared/room.css">
+<script src="../shared/calmwell.js"></script>
+<script src="../loom/theory.js"></script>
+<script src="../loom/sound.js"></script>
+<script src="i18n.js"></script>
+<script src="rules.js"></script>
+<script src="music.js"></script>
+<script src="court.js"></script>
+<script src="overlay.js"></script>
+<style>
+/* IDEA: an apprentice lays tarot cards that are chords on a ritual circle while the music plays; a Sun on the gold slot
+   lands the phrase as an Arc of light, and the right figures wake a drowned court. PICTURE: the court at dusk as a dithered
+   WebGL scene (court.js); circle, cards, bow, sigils and Arcs sharp on a 2D canvas over it (overlay.js); the hand in the DOM.
+   SOUND: Loom's instruments (../loom), Arcane's own band (music.js). LAYOUT: HUD top, the court, the circle on the water,
+   the hand, the line at the bottom. */
+#ov{z-index:0}
+#nightsL{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:2.6vh;max-width:680px}
+#nightsL[hidden]{display:none}
+#nightsL button{font-size:11px;letter-spacing:.18em;padding:0 12px 0 calc(12px + .18em)}
+#nightsL button.done{border-color:var(--rule);color:var(--glow)}
+#names[aria-pressed=true]{background:var(--ink)}
+#bookB.new{border-color:var(--glow);color:var(--glow);animation:glowB 2.4s ease-in-out infinite}
+@keyframes glowB{50%{box-shadow:0 0 14px #eda85c66}}
+
+/* the hand */
+#hand{position:fixed;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;gap:8px;z-index:1;
+  padding:0 10px;opacity:0;pointer-events:none;transition:opacity 1s}
+#hud.on~#hand{opacity:1;pointer-events:auto}
+#hud.on~#hand.off{opacity:0;pointer-events:none}
+.card{--c:var(--ink);width:var(--cw,62px);height:var(--ch,88px);padding:7px 3px 6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  background:var(--panel);border:1px solid var(--c);color:var(--ink);letter-spacing:0;text-transform:none;touch-action:none;font-size:inherit;white-space:normal;flex:none}
+.card:hover,.card:focus-visible{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.card:active,.card[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:#ffedc7}
+.card .num{font-size:calc(var(--ch,88px)*.24);line-height:1;font-weight:300;letter-spacing:.04em}
+.card svg{width:calc(var(--ch,88px)*.3);height:calc(var(--ch,88px)*.3);fill:none;stroke:var(--c);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.card .nm{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.15;text-align:center}
+.card .ch{font-size:11px;color:var(--rule);line-height:1;margin-top:-2px}
+.card.sun{margin-left:12px}
+.f-rest{--c:#eda85c}.f-lift{--c:#a7a05a}.f-lean{--c:#d08a78}.f-colour{--c:#a8627f}
+.shake{animation:shake .32s}
+@keyframes shake{20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
+#drag{position:fixed;left:0;top:0;z-index:6;pointer-events:none;opacity:.92}
+#drag[hidden]{display:none}
+/* a new card, shown as a discovery */
+#disc{position:fixed;left:50%;top:calc(18% + env(safe-area-inset-top));--ch:150px;--cw:105px;transform:translate(-50%,0) scale(.9);opacity:0;z-index:3;pointer-events:none;
+  width:var(--cw);height:var(--ch);padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid #eda85c;
+  transition:opacity .9s,transform .9s;box-shadow:0 0 30px #eda85c33}
+#disc[hidden]{display:none}
+#disc.in{opacity:1;transform:translate(-50%,0) scale(1)}#disc.out{opacity:0;transform:translate(-50%,-14px) scale(1)}
+#disc .num{font-size:36px;font-weight:300;line-height:1}
+#disc svg{width:44px;height:44px;fill:none;stroke:#eda85c;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+#disc .nm{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+#disc .ch{display:none}
+
+/* the book */
+#book{text-align:left;align-items:stretch;width:min(92vw,520px)}
+#book h2{text-align:center}
+#book .sub{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--rule);text-align:center}
+#pages{display:flex;flex-direction:column;gap:16px}
+#pages h3{font-weight:400;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink);margin-bottom:6px}
+#pages section.fresh h3{color:var(--glow)}
+#pages section.locked h3{opacity:.4}
+#pages p{text-align:left}
+#pages b{font-weight:400;color:var(--ink)}
+#book .close{align-self:center}
+
+/* the end of a night: the World turns over */
+#end{gap:12px}
+#world{width:96px;height:140px;position:relative;perspective:600px;margin:4px 0 6px}
+#world .face{position:absolute;inset:0;border:1px solid #eda85c;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  backface-visibility:hidden;transition:transform 1.4s cubic-bezier(.3,.1,.2,1)}
+#world .back{transform:rotateY(0);background:repeating-linear-gradient(45deg,#2a1626 0 6px,#17120e 6px 12px)}
+#world .front{transform:rotateY(180deg)}
+#world.turn .back{transform:rotateY(-180deg)}#world.turn .front{transform:rotateY(0)}
+#world svg{width:52px;height:52px;fill:none;stroke:#eda85c;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+#world .nm{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+#endStars{color:var(--glow)!important}
+#endStars:empty{display:none}
+@media (max-width:480px){#hand{gap:6px}.card.sun{margin-left:8px}#count{display:none}}
+</style>
+</head>
+<body data-game="arcane">
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
+<div id="probe"></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Arcane</b></a>
+  <span class="count" id="count"></span>
+  <button id="bookB" data-t="book" data-t-title="bookTitle"></button>
+  <button id="names" data-t="names" data-t-title="namesTitle" aria-pressed="false"></button>
+  <button id="cog" class="gear"></button>
+</header>
+<div id="hand"></div>
+<div id="drag" hidden></div>
+<div id="disc" hidden></div>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
+  <div id="nightsL" hidden></div>
+  <p class="hint" data-t="headphones"></p>
+</main>
+<section class="panel" id="how" hidden data-t-label="how">
+  <h2 data-t="how"></h2>
+  <ul><li data-th="how.1"></li><li data-th="how.2"></li><li data-th="how.3"></li></ul>
+  <button class="close" data-t="close"></button>
+</section>
+<section class="panel" id="book" hidden data-t-label="book">
+  <h2 data-t="book"></h2>
+  <p class="sub" data-t="bookTitle"></p>
+  <div id="pages"></div>
+  <button class="close" data-t="close"></button>
+</section>
+<section class="panel" id="end" hidden>
+  <div id="world"></div>
+  <h2 id="endTitle"></h2>
+  <p id="endTxt"></p>
+  <p id="endStars"></p>
+  <div class="acts"><button id="again" data-t="again"></button><button id="next" class="primary" data-t="next"></button><button id="toNights" data-t="nights"></button></div>
+</section>
+<p id="nogl" data-t="nogl"></p>
+<script src="game.js"></script>
+</body>
+</html>
