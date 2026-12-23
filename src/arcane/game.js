@@ -1,17 +1,18 @@
 /* Arcane: the page. Nights of four songs, the circle and its locks, ghost bars, the dealt hand, scoring (chips × mult × echo)
-   with its log and the progression strip, questions and chains, the Moon as a second home, wishes as bonuses, unlocks, Arcs and their names, miracles, teaching and the book.
-   Rules in rules.js, the band in music.js, the court in court.js, the sharp layer in overlay.js.
+   with its log and the progression strip, questions and chains, the Moon as a second home, wishes as bonuses, unlocks, Arcs and their names,
+   what happens on the water (rings, lanterns, a rain of light), teaching and the book.
+   Rules in rules.js, the band in music.js, the water in water.js, the sharp layer in overlay.js.
    Times: the music's clock (audio time); "heard" is that minus the output latency, and everything seen follows it. */
 (() => {
 const $ = s => document.querySelector(s);
-const R = Arcane.rules, M = Arcane.music, C = Arcane.court, O = Arcane.overlay;
+const R = Arcane.rules, M = Arcane.music, C = Arcane.water, O = Arcane.overlay;
 const tr = Calmwell.i18n(Arcane.STRINGS);
 const say = Calmwell.line($('#line'));
 const save = Calmwell.load('arcane', { cards: null, rules: [], seen: [], best: 0, nights: 0, landings: 0 });
 if (!save.cards) save.cards = ['lovers'].concat(save.open >= 2 ? ['star'] : [], save.open >= 4 ? ['chariot'] : []);   // players of the tutorial nights keep their cards
 delete save.open; delete save.done;
 if (save.seen.includes('bow') && !save.seen.includes('tension')) save.seen.push('tension');   // the bow's page is now Tension
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = x => x * x * (3 - 2 * x);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = x => x * x * (3 - 2 * x), TAU = Math.PI * 2;
 const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009');
 const T0p = performance.now(), now = () => (performance.now() - T0p) / 1000;
 const Hap = { on: true, lab: null, last: 0,
@@ -34,7 +35,7 @@ if (!C.init(cv)) { $('#nogl').style.display = 'grid'; intro.remove(); cv.remove(
 /* ---------- the night (four songs) and the song's state ---------- */
 let night = null, N = null, playing = false, run = 0;
 let slots, committed, ghost, phrase, chain, history, band, nextBand, lastTier, score, scoreShown, done, leftShown, wishes, hand, deck, discard, events;
-let flights = [], pops = [], mir = { queue: [], cur: null, n: 0 }, glints = [], candN = 0, candPulse = 0, candFx = null, heldShown = 0, finPending = null, finT = 0;
+let flights = [], pops = [], lanterns = [], ripples = [], drops = [], quarter = 0, famP = { home: 0, away: 0, pull: 0, colour: 0 }, nextAmb = 0, candN = 0, candPulse = 0, candFx = null, heldShown = 0, finPending = null, finT = 0;
 let said = {}, idle = 0, placedPhrase = false, flare = 0, lit = 0, litShown = 0, stripDirty = true, uid = 0;
 slots = [null, null, null, null]; committed = [null, null, null, null]; events = [];
 const T = n => M.T0 + n * M.BAR;
@@ -47,7 +48,7 @@ function reset() {
   wishes = R.wishesFor(N.open, N.song);
   deck = shuffle(R.deckOf(N.cards)); discard = []; hand = [];
   for (let i = 0; i < R.HAND; i++) draw();
-  events = []; flights = []; pops = []; mir = { queue: [], cur: null, n: 0 }; glints = [];
+  events = []; flights = []; pops = []; lanterns = []; drops = []; quarter = 0;
   candN = 0; candPulse = 0; candFx = null; heldShown = 0; finPending = null; finT = 0; idle = 0; placedPhrase = false; flare = 0; lit = 0; litShown = 0; stripDirty = true;
   logEl.innerHTML = '';
 }
@@ -92,6 +93,7 @@ function commit(n) {
   if (finPending) { const k = finPending; finPending = null; at(T(n), () => songEnd(k)); return { card: 'sun', h: band, tension: 0, fin: true, voices }; }
   const prev = M.bars()[n - 1].card, card = slots[s], gh = !card, eff = card || ghost[s] || prev;
   slots[s] = null; committed[s] = { card, eff, n, ghost: gh }; ghost[s] = eff; stripDirty = true;
+  at(T(n), () => { famP[R.fam(eff)] = 1; const p = L.slots[s]; ripple(p.x, p.y + L.mh / 2, card ? .4 : .22); });   // the water answers the chord
   if (card && card !== 'sun') { discard.push(card); at(T(n), () => { draw(); paintHand(); }); }
   if (s === 0) {
     band = nextBand; phrase = { eff: [], laid: [], tension: chain ? chain.tension : 0, chips: 0 };   // a question's tension carries on
@@ -155,11 +157,20 @@ function commit(n) {
 const VOICES = ['crackle', 'shimmer', 'bell', 'glass', 'wood', 'hum'];
 const voiceList = () => VOICES.slice(0, Math.floor(VOICES.length * Math.min(1, score / N.target)));
 
-/* ---------- an Arc lands: it flies, it is named and scored, the court flares; matching wishes add their bonus ---------- */
+/* ---------- an Arc lands: its bow is drawn across the sky in the water, it is named and scored, rings run out over the water;
+   granted wishes set lanterns adrift; a Great Arc rains light ---------- */
 function land(A, got, bonus) {
   candFx = { t: now(), from: 0, n: candN, kind: 'fly' };   // the flames lift into the Arc
-  const b = { x: L.cand.x, y: L.cand.y - L.cand.w * .16 - 14 }, x1 = L.cx + (Math.random() - .5) * L.S * .7, y1 = L.top + (L.hy - L.top) * (.35 - .08 * A.tier);
-  flights.push({ x0: b.x, y0: b.y, cx: (b.x + x1) / 2, cy: Math.max(L.top, y1 - 40 - 30 * A.tier), x1, y1, t0: now(), dur: 1.3 + .12 * A.tier, tier: A.tier, dark: A.dark });
+  const side = Math.random() < .5 ? -1 : 1, x0 = L.cand.x, y0 = L.cand.y - O.candleH(L.cand.w) - 8;
+  const x1 = L.ring.x + side * L.ring.rx * (.2 + .3 * Math.random()), y1 = L.wide ? L.bar + (L.top - L.bar) * (.55 - .12 * Math.min(A.tier, 3)) : L.top - 14 - 10 * Math.min(A.tier, 3);   // over the ledger on a phone it would hide it
+  const f = { x0, y0, cx: x0 + side * L.ring.rx * (1.05 + .12 * A.tier), cy: y1 + (y0 - y1) * .3, x1, y1, t0: now(), dur: 1.2 + .12 * A.tier, tier: A.tier, dark: A.dark };
+  flights.push(f); if (flights.length > C.NA) flights.shift();
+  ripple(L.ring.x, L.ring.y, 1 + .25 * Math.min(A.tier, 4)); ripple(L.ring.x, L.ring.y, .6, .35);
+  if (A.tier >= 2) {   // a Great Arc rains light from its bow into the water
+    const k = 6 + 3 * Math.min(A.tier - 2, 2);
+    for (let i = 0; i < k; i++) { const [x, y] = O.qpt(f, (i + .5) / k); drops.push({ x: x + (Math.random() - .5) * 20, y: y + 10 + Math.random() * 30, t: f.t0 + f.dur + .3 + i * .14 + Math.random() * .1 }); }
+    setTimeout(() => M.ac() && M.miracle('stars', M.bars()[M.bars().length - 1]?.card || 'sun', M.ac().currentTime + .05), (f.dur + .3) * 1000);
+  }
   for (const g of A.golds) if (M.bars()[g]) M.bars()[g].answered = true;   // the chain's bracket closes
   flare = Math.max(flare, .35 + .18 * A.tier);
   showName(A);
@@ -172,13 +183,15 @@ function land(A, got, bonus) {
   for (const w of got) lines.push([tr('log.wish', { w: wishName(w), n: w.bonus }), 'wl']);
   log(lines);
   scoreShown += A.total + bonus; lit = Math.min(1, scoreShown / N.target); paintScore();
+  let set = got.length;                                                            // a lantern for each wish, and each quarter of the way to the target
+  while (quarter < 4 && scoreShown >= N.target * (quarter + 1) / 4) { quarter++; set++; }
+  for (let i = 0; i < set; i++) setTimeout(spawnLantern, 500 + i * 450);
   if (got.length) {
     const t = now(); for (const w of got) w.gotAt = t;
     paintWishes();
     M.wake(M.bars()[M.bars().length - 1]?.card || 'sun', M.ac().currentTime + .35); Hap.go([10, 50, 14]);
-    for (const _ of got) mir.queue.push(1);
   } else Hap.go(8);
-  if (A.tier >= 2) mir.queue.push(1);
+  if (set) M.miracle('lanterns', M.bars()[M.bars().length - 1]?.card || 'sun', M.ac().currentTime + .5);
   if (A.echo < 1 && !said.echo) { said.echo = 1; say(tr('say.echo')); }
   // unlocks, kept for every later night
   if (A.figs.includes('landing')) save.landings++;
@@ -226,15 +239,18 @@ function showName(A) {
 }
 
 /* ---------- points: they pop up over the circle, and the log keeps the last few lines with their reasons ---------- */
-function pop(s, txt, col, big) { const p = L.slots[s]; pops.push({ x: p.x, y: p.y - L.mh / 2 - 8, txt, col, big, t0: now() }); }
+function pop(s, txt, col, big) {   // over a slot; beside the gold one, whose top is the Arc's name's
+  const p = L.slots[s]; pops.push(s === 3 ? { x: p.x + L.mw / 2 + 24, y: p.y, txt, col, big, t0: now() } : { x: p.x, y: p.y - L.mh / 2 - 8, txt, col, big, t0: now() });
+}
 function log(lines) {
   for (const [t, c] of lines) { const li = document.createElement('li'); li.textContent = t; if (c) li.className = c; logEl.append(li); }
-  while (logEl.children.length > 7) logEl.firstChild.remove();
+  while (logEl.children.length > (+logEl.dataset.n || 7)) logEl.firstChild.remove();
 }
 function paintScore() {
   if (!N) return;
   scoreEl.querySelector('b').textContent = fmt(scoreShown);
   scoreEl.querySelector('.t').textContent = '/ ' + fmt(N.target);
+  scoreEl.querySelector('.bar i').style.width = Math.min(100, scoreShown / N.target * 100) + '%';
   scoreEl.querySelector('.left').innerHTML = [...Array(R.PHRASES)].map((_, i) => `<i class="${i < leftShown ? 'on' : ''}"></i>`).join('');
   scoreEl.querySelector('.left').title = tr.n('left', leftShown);
   scoreEl.classList.toggle('won', scoreShown >= N.target);
@@ -258,19 +274,33 @@ function paintStrip(cur) {
   stripEl.innerHTML = cells.join('');
 }
 
-/* ---------- miracles: falling stars and lanterns, one at a time, in turn ---------- */
-function stepMiracles(t) {
-  if (!mir.cur && mir.queue.length && !finT) {
-    mir.queue.shift(); const kind = mir.n++ % 2 ? 'lanterns' : 'stars';
-    const items = [...Array(kind === 'stars' ? 5 : 6)].map((_, i) => ({
-      d: i * (kind === 'stars' ? .55 : .35) + Math.random() * .3,
-      x: kind === 'stars' ? L.cx + (Math.random() - .6) * L.W * .9 : L.cx + (Math.random() - .5) * L.W * .8,
-      y: kind === 'stars' ? L.top + Math.random() * (L.hy - L.top) * .4 : L.hy + 10 + Math.random() * 40,
-      vx: (.5 + Math.random() * .5) * L.S * .9, vy: L.S * (1.1 + Math.random() * .4), land: L.hy + 8 + Math.random() * (L.ring.y - L.ring.ry - L.hy - 10) }));
-    mir.cur = { kind, t0: t, items, dur: kind === 'stars' ? 4.5 : 7 };
-    M.miracle(kind, M.bars()[M.bars().length - 1]?.card || 'sun', M.ac().currentTime + .05);
+/* ---------- the water: rings, lanterns, the rain of light ---------- */
+function ripple(x, y, a, delay = 0) { ripples.push({ x, y, a, t: now() + delay }); if (ripples.length > 48) ripples.shift(); }
+/* a lantern is set on the water between two slots and drifts out, slowing, and stays for the song */
+function spawnLantern() {
+  if (!N || !playing || lanterns.length >= 12) return;
+  const a = (Math.floor(Math.random() * 4) + .5) * Math.PI / 2 + (Math.random() - .5) * .7, c = Math.cos(a), s = Math.sin(a);
+  const x = L.ring.x + c * L.ring.rx * .98, y = L.ring.y + s * L.ring.ry * .98;
+  lanterns.push({ x, y, vx: c * (10 + 8 * Math.random()), vy: s * (6 + 5 * Math.random()), seed: Math.random(), up: 0, born: now() });
+  ripple(x, y, .45);
+}
+function stepWater(t, dt) {
+  for (const l of lanterns) {
+    const k = Math.exp(-dt * .35); l.vx *= k; l.vy *= k;
+    l.vx += Math.sin(t * .3 + l.seed * 20) * dt * .8; l.vy += Math.cos(t * .23 + l.seed * 13) * dt * .5;   // a slow current
+    l.x += l.vx * dt; l.y += l.vy * dt;
+    const x0 = 18, x1 = L.W - 18, y0 = L.top - 10, y1 = L.stripTop - 16;
+    if (l.x < x0 || l.x > x1) { l.vx = -l.vx * .5; l.x = clamp(l.x, x0, x1); }
+    if (l.y < y0 || l.y > y1) { l.vy = -l.vy * .5; l.y = clamp(l.y, y0, y1); }
   }
-  if (mir.cur && t - mir.cur.t0 > mir.cur.dur) mir.cur = null;
+  lanterns = lanterns.filter(l => !l.up || t - l.up < 5);
+  if (t > nextAmb) {   // now and then a drop or a rising fish somewhere on the water
+    nextAmb = t + 1.6 + Math.random() * 3.4;
+    ripple(L.W * (.05 + .9 * Math.random()), L.top - 20 + (L.stripTop - L.top) * Math.random(), .14 + .1 * Math.random());
+  }
+  for (const d of drops) if (!d.hit && t >= d.t) { d.hit = 1; ripple(d.x, d.y, .32); }
+  drops = drops.filter(d => t - d.t < 1);
+  for (const k in famP) famP[k] = Math.max(0, famP[k] - dt * .45);
 }
 
 /* ---------- teaching ---------- */
@@ -306,7 +336,7 @@ function paintWishes() {
   wishes.forEach(w => {
     const b = document.createElement('button'); b.className = 'wish' + (w.got ? ' done' : '') + (w.gotAt && now() - w.gotAt < 2 ? ' got' : '');
     b.setAttribute('aria-label', wishName(w) + ', +' + w.bonus);
-    b.innerHTML = `<span class="pic">${wishPic(w)}</span><span class="bonus">+${w.bonus}</span><span class="tip">${wishName(w)} · +${w.bonus}</span>`;
+    b.innerHTML = `<span class="pic">${wishPic(w)}</span><span class="nm">${wishName(w)}</span><span class="bonus">+${w.bonus}</span><span class="tip">${wishName(w)} · +${w.bonus}</span>`;
     b.onclick = () => { const was = b.classList.contains('open'); wishEl.querySelectorAll('.open').forEach(x => x.classList.remove('open')); if (!was) { b.classList.add('open'); clearTimeout(b.h); b.h = setTimeout(() => b.classList.remove('open'), 2800); } };
     wishEl.append(b);
   });
@@ -331,6 +361,7 @@ function place(s, k, id) {
   if (k !== 'sun') { const i = hand.findIndex(h => String(h.k) === String(k)); if (i < 0) return false; hand.splice(i, 1); }
   if (slots[s]) back(slots[s]);
   slots[s] = id; placedPhrase = true; stripDirty = true; M.tick1(id); Hap.go(8, true); paintHand();
+  ripple(L.slots[s].x, L.slots[s].y + L.mh / 2, .5);
   if (N.teach && id !== 'sun' && !said.placed) { said.placed = 1; say.release(); if (!said.sunAsk) { said.sunAsk = 1; say(tr('say.sun'), { keep: true }); } }
   said.placed = 1;
   if (id === 'sun' && s === 3 && said.sunAsk && !said.sunDone) { said.sunDone = 1; say.release(); }
@@ -362,14 +393,17 @@ function hitSlot(x, y) {
   L.slots.forEach((p, s) => { const d = Math.hypot((x - p.x) / L.mw, (y - p.y) / L.mh); if (d < bd) { bd = d; best = s; } });
   return bd < .9 ? best : -1;
 }
-/* tap a laid card to take it back into the hand */
+/* tap a laid card to take it back into the hand; tap the water and it rings */
 ov.addEventListener('pointerdown', e => {
-  if (!playing) return;
-  const s = hitSlot(e.clientX, e.clientY);
-  if (s >= 0 && slots[s] && canPlace(s)) { back(slots[s]); slots[s] = null; stripDirty = true; Hap.go(6, true); paintHand(); }
+  if (!N) return;
+  const s = playing ? hitSlot(e.clientX, e.clientY) : -1;
+  if (s >= 0 && slots[s] && canPlace(s)) { back(slots[s]); slots[s] = null; stripDirty = true; Hap.go(6, true); paintHand(); ripple(L.slots[s].x, L.slots[s].y + L.mh / 2, .3); }
+  else if (s < 0) { ripple(e.clientX, e.clientY, .55); Hap.go(4, true); }
 });
 
-/* ---------- layout ---------- */
+/* ---------- layout ----------
+   Top bar; under it the score and the ledger (left) and the wishes (right): beside the circle on wide screens, above it on narrow ones.
+   The Arc's name over the circle; the circle on the water, the candles in its middle; the strip; the hand; the line. */
 let L = { W: 0, H: 0 };
 function safe() { const s = getComputedStyle(probe); return { t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0 }; }
 function resize() {
@@ -385,22 +419,29 @@ function resize() {
   }
   const ch = cw / .7, rs = document.documentElement.style;
   rs.setProperty('--ch', Math.round(ch) + 'px'); rs.setProperty('--cw', Math.round(cw) + 'px'); rs.setProperty('--ovl', Math.round(ovl) + 'px');
-  const top = sf.t + 56 + (H > 520 ? 44 : 0), handTop = H - sf.b - (W < 600 ? 56 : 36) - ch - 14;
-  const stripH = 30, stripTop = handTop - stripH - 4, base = stripTop - 6;
-  stripEl.style.top = Math.round(stripTop) + 'px';
-  const tall = H > W * 1.25, hy = top + (base - top) * (tall ? .36 : .4), S = Math.min(W / (tall ? 2.05 : 2.5), (hy - top) / .62);
-  const span = base - hy, ry = clamp(span * .26, 40, 96), rx = Math.min(W * .34, 230, Math.max(span, ry * 2.2));
-  const ring = { x: W / 2, y: hy + span * .55, rx, ry }, mh = clamp(ry * .78, 38, 70), mw = Math.round(mh * .7);
+  const wide = W >= 700, bar = sf.t + 56, logLines = wide ? 7 : H < 720 ? 3 : 4;
+  const handTop = H - sf.b - (W < 600 ? 56 : 36) - ch - 14, stripTop = handTop - 38;
+  const nameTop = wide ? bar + 4 : bar + 70 + logLines * 16, top = nameTop + (wide ? 76 : 58), bottom = stripTop - 12;
+  let mh = clamp(Math.min(W, H) * .11, 58, 92), mw = Math.round(mh * .7);
+  const rx = Math.min(W / 2 - mw / 2 - 14, 300), room = bottom - top - 12;
+  if (room - mh < rx * .6) { mh = clamp(room * .3, 46, mh); mw = Math.round(mh * .7); }   // a short screen: smaller cards, a flatter circle
+  const ry = Math.max(30, Math.min((room - mh) / 2, rx * .72));
+  const ring = { x: W / 2, y: (top + bottom) / 2, rx, ry };
   const slotsP = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => ({ x: ring.x + a * rx, y: ring.y + b * ry }));
-  const fh = ry * .8, feet = ring.y + ry * .22;
-  L = { W, H, top, hy, S, cx: W / 2, ring, mw, mh, slots: slotsP, app: { x: W / 2, y: feet, h: fh }, cand: { x: W / 2, y: feet - fh * .05, w: Math.min(rx * .62, fh * 1.5) }, handTop };
-  nameEl.style.top = Math.round(top + (hy - top) * (W < 600 ? .6 : .3)) + 'px';   // on phones, below the log
+  const cand = { x: W / 2, y: ring.y + ry * .22, w: Math.min(rx * .5, 140) };
+  // the water's camera, tilted so that the circle's squash is what it would be lying on the water
+  const tanV = .55, ndy = (H / 2 - ring.y) / (H / 2), pitch = clamp(Math.asin(clamp(ry / rx, .2, .95)) + Math.atan(ndy * tanV), Math.atan(tanV) + .1, 1.3);
+  L = { W, H, bar, top, wide, ring, mw, mh, slots: slotsP, cand, handTop, stripTop, pitch, tanV };
+  stripEl.style.top = Math.round(stripTop) + 'px';
+  nameEl.style.top = Math.round(nameTop) + 'px';
+  logEl.style.top = Math.round(bar + (wide ? 92 : 70)) + 'px'; logEl.dataset.n = logLines;
+  while (logEl.children.length > logLines) logEl.firstChild.remove();
   stripDirty = true;
 }
 
 /* ---------- frame ---------- */
-const U = { wake: new Float32Array(8), L: new Float32Array(32), LC: new Float32Array(24), ring: new Float32Array(4), glo: new Float32Array(4), app: new Float32Array(3) };
-const LIGHTS = [1, 0, 2, 3, 6, 5, 4, 7];   // the order the court lights up in as the score climbs
+const U = { ring: new Float32Array(4), RP: new Float32Array(C.NR * 4), LP: new Float32Array(C.NL * 4), LC: new Float32Array(C.NL * 4),
+  AR: new Float32Array(C.NA * 16), SL: new Float32Array(16), SS: new Float32Array(16), bands: new Float32Array(2) };
 let shown = 0, last = now();
 function frame() {
   M.tick();
@@ -408,50 +449,64 @@ function frame() {
   const th = M.heard(), active = !!N && intro.classList.contains('gone');
   if (active) {
     events.sort((a, b) => a.t - b.t); while (events.length && events[0].t <= th) events.shift().fn();
-    stepMiracles(tn);
     candPulse = Math.max(0, candPulse - dt * 1.6);
   }
+  if (L.W) stepWater(tn, dt);
   litShown += (lit - litShown) * Math.min(1, dt * .8);
-  flare = Math.max(0, flare - dt * .25);
+  flare = Math.max(0, flare - dt * .3);
   shown += ((active ? 1 : .55) - shown) * Math.min(1, dt * 1.2);
-  const fin = finT && night?.won ? clamp((tn - finT) / 4, 0, 1) : 0;
-  // the court's lights: lit in turn as the score climbs toward the target, and all flaring a little with each Arc
-  U.wake.fill(0);
-  if (active) LIGHTS.forEach((i, k) => { const v = Math.max(ease(clamp(litShown * 8 - k, 0, 1)), flare * .7, fin);
-    U.wake[i] = v * (i < 3 ? .85 + .15 * Math.sin(tn * 9 + i * 2) * Math.sin(tn * 5.3 + i) : 1); });
-  // screen lights: the candles, Arcs, miracles
-  U.L.fill(0); let li = 0;
-  const light = (x, y, r, i, c) => { if (li >= 8) return; U.L.set([x, y, r, i], li * 4); U.LC.set(c, li * 3); li++; };
-  if (active && candN > 0) light(L.cand.x, L.cand.y - L.cand.w * .12, 26 + 7 * candN, .1 * candN, [.95, .62, .34]);
-  for (const f of flights) { const u = clamp((tn - f.t0) / f.dur, 0, 1); if (u < 1) { const p = O.qpt(f, ease(u)); light(p[0], p[1], 14 + 6 * f.tier, .6 + .2 * f.tier, [1, .9, .7]); } }
-  if (mir.cur) for (const it of mir.cur.items) { const p = mirPos(it, tn - mir.cur.t0); if (p && p.a > 0) light(p.x, p.y, mir.cur.kind === 'stars' ? 10 : 16, .5 * p.a, [1, .8, .55]); }
-  const bf = active && M.T0 ? (th - M.T0) / M.BAR : 3;
-  U.ring.set([L.ring.x, L.ring.y, L.ring.rx, L.ring.ry]); U.app.set([L.app.x, L.app.y, L.app.h]);
+  const fin = finT && night?.won ? clamp((tn - finT) / 3, 0, 1) : 0, glow = 1 + .5 * flare + .4 * fin;
+  const bf = active && M.T0 ? (th - M.T0) / M.BAR : 3, sweep = (((bf + 3) % 4 + 4) % 4) * Math.PI / 2;
+  const V = active ? circleState(th, tn, sweep) : null;
+  // lights on the water
+  U.LP.fill(0); U.LC.fill(0); let li = 0;
+  const light = (x, y, h, r, i, warm, cool, direct) => { if (li >= C.NL || i <= 0) return; U.LP.set([x, y, h, r], li * 4); U.LC.set([i, warm, cool, direct], li * 4); li++; };
+  if (active) {
+    const ch = O.candleH(L.cand.w);
+    for (let i = 0; i < candN; i++) { const [x, y] = O.candlePos(L.cand.x, L.cand.y, L.cand.w, i);
+      light(x, y + O.bob(tn, i), ch + 4, 7, (.5 + .08 * Math.sin(tn * 11 + i * 1.7)) * (1 + .4 * famP.pull) * glow, 1, 0, 1); }
+    light(L.ring.x + Math.cos(sweep) * L.ring.rx, L.ring.y + Math.sin(sweep) * L.ring.ry, 3, 6, .85, .25, 0, 1);   // the light going round
+    V.slots.forEach((o, s) => {
+      const p = L.slots[s];
+      if (o.lit) light(p.x, p.y + L.mh / 2, 4, L.mw * .3, .3 * glow, .7, 0, .5);
+      if (s === 3 && o.home) light(p.x, p.y + L.mh / 2, 2, L.mw * .35, .2, .9, 0, 0);
+    });
+    for (const l of lanterns) { const up = l.up ? Math.max(0, tn - l.up) : 0; light(l.x, l.y, 9 + Math.min(40, 26 * up * up), 12, .5 * lanternA(l, tn) * glow * Math.max(0, 1 - up / 1.6), .95, 0, 1); }   // a rising lantern's picture fades as it leaves the water
+    for (const d of drops) { const u = tn - d.t; if (u >= 0 && u < .8) light(d.x, d.y, 2, 6, .7 * (1 - u / .8), .35, 0, 0); }
+  }
+  // rings on the water
+  U.RP.fill(0); ripples = ripples.filter(r => tn - r.t < 7);
+  ripples.slice(-C.NR).forEach((r, i) => U.RP.set([r.x, r.y, r.t, r.a], i * 4));
+  // Arcs: the bow drawn out from the candles, whole for a moment once it arrives, then fading
+  U.AR.fill(0);
+  flights = flights.filter(f => tn - f.t0 < f.dur + 3.8);
+  flights.forEach((f, j) => {
+    const u = clamp((tn - f.t0) / f.dur, 0, 1), head = ease(u), after = Math.max(0, tn - f.t0 - f.dur), len = .35 + .08 * f.tier;
+    const close = ease(clamp(after / .6, 0, 1)), tail = Math.max(0, head - len) * (1 - close), wdt = 2.6 + 1.3 * Math.min(f.tier, 4);
+    const alpha = clamp(u * 6, 0, 1) * (1 - clamp((after - 1.4) / 2.2, 0, 1)) * (.8 + .1 * Math.min(f.tier, 3)), m = wdt * 3 + 50;
+    U.AR.set([f.x0, f.y0, f.cx, f.cy, f.x1, f.y1, tail, head, alpha, wdt, f.dark ? 1 : 0, 1 - close,
+      Math.min(f.x0, f.cx, f.x1) - m, Math.min(f.y0, f.cy, f.y1) - m, Math.max(f.x0, f.cx, f.x1) + m, Math.max(f.y0, f.cy, f.y1) + m], j * 16);
+  });
+  // the cards' pictures in the water
+  U.SL.fill(0); U.SS.fill(0);
+  if (V) V.slots.forEach((o, s) => { if (!o.card) return; U.SL.set([o.x, o.y, L.mw, L.mh], s * 4); U.SS.set([1, o.lit ? 1 : 0, 0, 0], s * 4); });
+  U.ring.set([L.ring.x, L.ring.y, L.ring.rx, L.ring.ry]); U.bands.set([L.bar + (L.wide ? 90 : 60), L.handTop]);
   const song = night ? night.song - 1 : 0;
-  C.draw({ time: tn, shown, hy: L.hy, S: L.S, cx: L.cx, dusk: active ? clamp((song + litShown) / 4 * .9 + fin * .1, 0, 1) : 0,
-    lift: active ? .1 * ease(clamp(litShown * 8 - 4, 0, 1)) + .01 * Math.sin(tn) : 0, ocul: fin, sweep: (((bf + 3) % 4 + 4) % 4) * Math.PI / 2,
-    gold: active && (R.HOMES.includes(slots[3]) || (R.HOMES.includes(committed[3]?.card) && busy(3))) ? 1 : 0, ring: U.ring, glo: U.glo, wake: U.wake, L: U.L, LC: U.LC, app: U.app });
+  C.draw({ time: tn, shown, pitch: L.pitch, tanV: L.tanV, dusk: active ? clamp(song / 3 * .8 + litShown * .08 + fin * .1, 0, 1) : 0,
+    wind: Math.min(1, famP.away * .9), warm: Math.min(1, famP.home * .8 + (V?.slots[3].home ? .25 : 0) + flare * .5 + fin * .5),
+    ring: U.ring, RP: U.RP, LP: U.LP, LC: U.LC, AR: U.AR, SL: U.SL, SS: U.SS, bands: U.bands });
   g2.clearRect(0, 0, L.W, L.H);
   if (active) {
-    drawOverlay(tn, th, bf);
+    drawOverlay(tn, V);
     const cur = Math.max(0, Math.floor(bf)); if (playing && (cur !== stripAt || stripDirty)) { stripAt = cur; stripDirty = false; paintStrip(cur); }
   }
   requestAnimationFrame(frame);
 }
-function mirPos(it, t) {
-  t -= it.d; if (t < 0) return null;
-  if (mir.cur.kind === 'stars') { const y = it.y + it.vy * t; if (y > it.land) { if (!it.landed) { it.landed = 1; glints.push({ x: it.x + it.vx * (it.land - it.y) / it.vy, y: it.land, t: now() }); } return null; }
-    return { x: it.x + it.vx * t, y, a: 1, tx: it.x + it.vx * (t - .12), ty: it.y + it.vy * (t - .12) }; }
-  const y = it.y - L.S * .18 * t - 4 * t * t, a = clamp(1 - (it.y - y) / (it.y - L.top + 10), 0, 1);
-  return { x: it.x + Math.sin(t * 1.3 + it.d * 5) * 6, y, a };
-}
-function drawOverlay(tn, th, bf) {
-  const g = g2;
-  // the glints falling stars left in the water
-  for (const p of glints) { const a = .35 + .3 * Math.sin(tn * 2 + p.x); g.fillStyle = `rgba(255,237,199,${a})`; g.fillRect(p.x - 1, p.y, 2, 1); }
-  // the circle; an empty slot shows the ghost it will play
+const lanternA = (l, t) => Math.min(1, (t - l.born) * 1.5) * (l.up ? 1 - clamp((t - l.up - 2.5) / 2.5, 0, 1) : 1);
+/* what each slot shows: the card laid or playing, or the ghost an empty one will play */
+function circleState(th, tn, sweep) {
   const mark = playing ? nextFree() : -1, next = playing ? upcoming(4) : [];
-  const V = { ring: L.ring, mw: L.mw, mh: L.mh, sweep: (((bf + 3) % 4 + 4) % 4) * Math.PI / 2, names, t: tn, slots: [] };
+  const V = { ring: L.ring, mw: L.mw, mh: L.mh, sweep, names, t: tn, slots: [] };
   for (let s = 0; s < 4; s++) {
     const c = committed[s], held = busy(s), on = held && th >= T(c.n);
     const o = { x: L.slots[s].x, y: L.slots[s].y, card: held ? c.card : slots[s], lit: on && !!c.card };
@@ -460,20 +515,20 @@ function drawOverlay(tn, th, bf) {
     if (!held && playing) o.closing = clamp(1 - (lockAt(s) - th - margin()) / .7, 0, 1);
     if (s === mark) o.mark = true;
     if (s === 3 && playing && !slots[3] && !held && canPlace(3)) { o.mark = true; o.markSun = true; }
+    if (s === 3) o.home = R.HOMES.includes(slots[3]) || (R.HOMES.includes(c?.card) && held);
     V.slots.push(o);
   }
+  return V;
+}
+function drawOverlay(tn, V) {
+  const g = g2;
+  for (const l of lanterns) { const up = l.up ? Math.max(0, tn - l.up) : 0; O.lantern(g, l.x, l.y, 26 * up * up, lanternA(l, tn), tn, l.seed); }
   O.circle(g, V);
-  O.candles(g, L.cand.x, L.cand.y, L.cand.w, candN, candPulse, tn, candFx);
-  if (heldShown > 0) O.text(g, String(heldShown), L.cand.x, L.cand.y + 12, 12, '#ffedc7', 400, 1);   // the points held so far
-  // Arcs in flight: up from the candles into the sky, fading as they arrive
-  for (const f of flights) { const u = clamp((tn - f.t0) / f.dur, 0, 1), fd = clamp((tn - f.t0 - f.dur) / .8, 0, 1); if (fd < 1) O.arc(g, f, ease(u), Math.max(fd, u > .8 ? (u - .8) * 4 : 0)); }
-  flights = flights.filter(f => tn - f.t0 < f.dur + .8);
+  O.candles(g, L.cand.x, L.cand.y, L.cand.w, candN, candPulse, tn, candFx, famP.pull);
+  if (heldShown > 0) O.text(g, String(heldShown), L.cand.x, L.cand.y + 13, 12, '#ffedc7', 400, 1);   // the points held so far
   // points popping up over the slots
   for (const p of pops) { const u = (tn - p.t0) / 1.4; if (u < 1) { g.save(); g.globalAlpha = 1 - u * u; O.text(g, p.txt, p.x, p.y - 26 * ease(u), p.big ? 17 : 13, p.col, 400, 1); g.restore(); } }
   pops = pops.filter(p => tn - p.t0 < 1.4);
-  // miracles
-  if (mir.cur) for (const it of mir.cur.items) { const p = mirPos(it, tn - mir.cur.t0); if (!p) continue;
-    if (mir.cur.kind === 'stars') O.streak(g, p.tx, p.ty, p.x, p.y, .9); else O.lantern(g, p.x, p.y, p.a); }
 }
 
 /* ---------- nights and songs ---------- */
@@ -505,6 +560,7 @@ function startSong() {
 /* a song ends: on the Arc that reaches its target, or when its phrases run out (the tide comes in) */
 function songEnd(kind) {
   playing = false; finT = now(); slots = [null, null, null, null];
+  if (kind === 'win') { for (const l of lanterns) l.up = finT + Math.random() * 1.2; ripple(L.ring.x, L.ring.y, 1.4); }   // the lanterns lift off the water
   for (const el of [handEl, wishEl]) el.classList.add('off');
   night.total += scoreShown; night.won = kind === 'win';
   if (kind !== 'win') lit = 0;
@@ -531,7 +587,7 @@ function toIntro() {
   M.stop(); run++; playing = false; finT = 0; N = null; night = null; endEl.hidden = true; say.clear();
   intro.classList.remove('gone'); hud.classList.remove('on'); paintHand(); paintWishes(); paintBest();
 }
-const paintCount = () => { if (N) $('#count').textContent = tr('song', { n: N.song, m: R.SONGS.length }); };
+const paintCount = () => { if (N) scoreEl.querySelector('.song').textContent = tr('song', { n: N.song, m: R.SONGS.length }); };
 const paintBest = () => { const el = $('#best'); el.hidden = !save.best; el.textContent = tr('best', { s: fmt(save.best) }); };
 $('#again').onclick = () => { M.stop(); startNight(); };
 $('#toNights').onclick = toIntro;

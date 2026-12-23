@@ -2,7 +2,7 @@
 
 **Status: prototype, step 3.** Built in [`src/arcane/`](../../src/arcane/index.html): nights of four songs scored as card points × mult with the echo, ghost bars, the progression strip, wishes as bonuses, questions and chains, the Moon as a second home, and the Star, Chariot, Questions and Moon as unlocks. Minor Arcana, enhancements, Midnight and the rest are design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (an Arc is *łuk*, tension *napięcie*, a candle *świeca*). Id `arcane`, save key `calmwell:arcane`.
 
-*Music.* You are a magician's apprentice in a drowned court at dusk. Your master's arcana are chords. You lay cards on a ritual circle while the band plays. Each step away from home builds tension and lights a candle, and on the circle's gold slot you let it go. The progression you played becomes an **Arc**, a spell of light, and it scores: the cards you laid give **points**, and the way the phrase comes home gives **mult**. A night is a few **songs**, each with a score to reach. Between songs you choose a **Minor Arcanum**, a charm that bends the rules for the rest of the night. Playing unlocks new cards, Arcs and rules for later nights.
+*Music.* You are a magician's apprentice on still water at dusk. Your master's arcana are chords. You lay cards on a ritual circle while the band plays. Each step away from home builds tension and lights a candle, and on the circle's gold slot you let it go. The progression you played becomes an **Arc**, a spell of light, and it scores: the cards you laid give **points**, and the way the phrase comes home gives **mult**. A night is a few **songs**, each with a score to reach. Between songs you choose a **Minor Arcanum**, a charm that bends the rules for the rest of the night. Playing unlocks new cards, Arcs and rules for later nights.
 
 ## Why this game
 
@@ -16,14 +16,14 @@ Functional harmony is a small rule system about tension and release: where a cho
 2. **Gentle failure.** Missing a song's target ends the night quietly. The score is kept, and everything unlocked stays.
 3. **Tension is power.** Stepping away from home in the direction music flows builds tension. The more tension, the higher the mult.
 4. **Compose, don't loop.** Every bar you fill scores. Repeating a phrase scores less each time.
-5. **Every point has a reason.** The score, the target and a log of what scored are always on screen. The band and the court agree with the numbers.
+5. **Every point has a reason.** The score, the target and a log of what scored are always on screen. The band and the water agree with the numbers.
 6. **One thing at a time.** Cards and rules open one by one as you play.
 7. **Learn the real rules.** Cards show the real numeral beside their arcana name, and the book names each Arc as musicians do.
 8. **The music never stops.** From the first second of a night, pad, bass and a soft groove keep time, whether you play or not.
 
 ## Words on screen
 
-Fancy names belong to things you play and see: the arcana, the named Arcs, the court, the Minor Arcana, wishes, the World. Rules use as few words as possible, all of them plain, and each means one thing:
+Fancy names belong to things you play and see: the arcana, the named Arcs, the Minor Arcana, wishes, the World. Rules use as few words as possible, all of them plain, and each means one thing:
 
 | Word | Means |
 | --- | --- |
@@ -43,7 +43,7 @@ Fancy names belong to things you play and see: the arcana, the named Arcs, the c
 | --- | --- | --- |
 | **Puzzle** | symbols and rules | arcana as chords, the flow of tension, Arcs, chains |
 | **Strategy** | limits and goals | a dealt hand, the circle, a song's target and phrases, the echo, Minor Arcana |
-| **Framing** | fantasy and hook | an apprentice's rite in a drowned neoclassical court; its lights and miracles as rewards |
+| **Framing** | fantasy and hook | an apprentice's rite on still water at dusk; light on the water as the reward |
 
 ## The arcana
 
@@ -83,7 +83,7 @@ The Fool is the apprentice (the card back). The World turns over at the end of a
 
 ## The circle
 
-The **circle** has four slots, one for each bar of a phrase, lying on the water before the apprentice. A light sweeps round it clockwise once a phrase (about 11 seconds at 88 BPM) and plays each slot as it passes. Bars 1 to 3 run from three o'clock round to nine, and bar 4, the **gold slot**, is at the top. The band treats the gold bar as the phrase's strongest downbeat, so an Arc lands where the music is strongest: one chord both ends a phrase and starts the next, as in a turnaround.
+The **circle** has four slots, one for each bar of a phrase, lying on the water. A light sweeps round it clockwise once a phrase (about 11 seconds at 88 BPM) and plays each slot as it passes. Bars 1 to 3 run from three o'clock round to nine, and bar 4, the **gold slot**, is at the top. The band treats the gold bar as the phrase's strongest downbeat, so an Arc lands where the music is strongest: one chord both ends a phrase and starts the next, as in a turnaround.
 
 - **Tap a card** and it goes to the next free bar ahead of the light, so a phrase is laid in the order it plays. A small mark shows where the next card will go.
 - **Tap the Sun** and it goes to the gold slot, if that is still open and empty. Otherwise it goes to the next free bar like any card.
@@ -108,7 +108,7 @@ A real hand, dealt from the night's **deck**:
 
 ## Tension: candles
 
-Tension flows one way: **Home → Away → Pull → Home**. Each point of tension is a **candle**: five stand in a shallow arc before the apprentice, and each step forward lights one. You hear it as the band leaning forward. Each lit candle is +1 mult when the Arc lands, and its flame lifts into the Arc.
+Tension flows one way: **Home → Away → Pull → Home**. Each point of tension is a **candle**: five float in a shallow arc in the middle of the circle, and each step forward lights one. You hear it as the band leaning forward. Each lit candle is +1 mult when the Arc lands, and its flame lifts into the Arc.
 
 - **+1 tension:** each laid card that steps **forward** lights a candle:
   - away from the Sun or the Moon to any other card;
@@ -126,9 +126,9 @@ Tension also sets an Arc's **grade**, which is what you see and hear:
 | Tension | Grade | You see and hear |
 | --- | --- | --- |
 | 0 to 1 | **Plain** | a low arc |
-| 2 | **Good** | a high arc; the court flares brighter; the band steps up |
-| 3 to 4 | **Great** | a soaring arc; the band at its fullest; a miracle |
-| 5 or more | **Radiant** | only through a chain or enhancements: the whole court flares |
+| 2 | **Good** | a longer, brighter arc; the band steps up |
+| 3 to 4 | **Great** | a wide arc that rains light; the band at its fullest |
+| 5 or more | **Radiant** | only through a chain or enhancements: every light on the water flares |
 
 Three slots can give three tension, so Great is the best a single phrase can do.
 
@@ -184,7 +184,7 @@ Before the Lovers on gold is open, it is just an unresolved phrase.
 
 ## Named Arcs
 
-The court knows a set of named Arcs: real progressions, read backward from the gold slot. Each has a mult, goes into the book and is how you learn the names. When a phrase matches several (the long way also ends in a Landing), it takes the one with the highest mult. The first time you play one, it goes into the book with its name, its numerals and the name musicians use.
+There is a set of named Arcs: real progressions, read backward from the gold slot. Each has a mult, goes into the book and is how you learn the names. When a phrase matches several (the long way also ends in a Landing), it takes the one with the highest mult. The first time you play one, it goes into the book with its name, its numerals and the name musicians use.
 
 | Arc | Cards | Numerals | Musicians call it | Lands on | Mult |
 | --- | --- | --- | --- | --- | --- |
@@ -202,7 +202,7 @@ The court knows a set of named Arcs: real progressions, read backward from the g
 | **Old road** | Hermit → Star → Sun | ♭VII–IV–I | Mixolydian cadence | Sun | 3 |
 | **Rock landing** | Lovers → Star → Sun | V–IV–I | the blues ending | Sun | 3 |
 
-The two homes are the same notes heard two ways. The Moon (Em) is G major's relative minor. There's no B major among the cards, so a Moon Arc can't use the classical V–i; it lands on the modal cadences instead, which are softer and suit a drowned court. Lovers → Moon is a deceptive cadence heard from G, or a minor landing heard from E minor; the game counts it as landing on the Moon.
+The two homes are the same notes heard two ways. The Moon (Em) is G major's relative minor. There's no B major among the cards, so a Moon Arc can't use the classical V–i; it lands on the modal cadences instead, which are softer and suit the night water. Lovers → Moon is a deceptive cadence heard from G, or a minor landing heard from E minor; the game counts it as landing on the Moon.
 
 The High Priestess and the Hermit can't follow each other: they're a tritone apart, the one move that would sound wrong. The slot refuses the card, which shakes.
 
@@ -210,7 +210,7 @@ The High Priestess and the Hermit can't follow each other: they're a tritone apa
 
 ## Every Arc does something
 
-When an Arc lands, the candles' flames lift and fly up into the sky as one Arc of light. The court's lights flare with it, more for a brighter Arc, and a short flourish plays. Its **name** and score show over the court for about a bar: "The long way · ii–V–I · 240". An unnamed Arc goes by its grade: "Good Arc · I–IV–V · 105".
+When an Arc lands, the candles' flames lift and a bow of light is drawn across the sky in the water, and rings run out from the circle; a brighter Arc reaches further. A short flourish plays. Its **name** and score show over the circle for about a bar: "The long way · ii–V–I · 240". An unnamed Arc goes by its grade: "Good Arc · I–IV–V · 105".
 
 ## The progression strip
 
@@ -218,10 +218,10 @@ A row of numerals in family colours above the hand: **the last eight slots playe
 
 ## Nights, songs and wishes
 
-**A night is one run.** It is four songs played back to back over the same court, with the music running between them.
+**A night is one run.** It is four songs played back to back on the same water, with the music running between them.
 
 - **A song** is eight phrases (32 bars, about a minute and a half at 88 BPM) with a target score: 300, 600, 900, then 1 200. Targets rise once Minor Arcana help.
-- When the score reaches the target, the song ends on that Arc: the music lands, the court lights fully and the next song opens.
+- When the score reaches the target, the song ends on that Arc: the music lands, the lanterns lift off the water and the next song opens.
 - **Between songs** you choose one of three rewards while the bed plays:
   - a Minor Arcanum;
   - a card added to the deck or taken out;
@@ -234,7 +234,7 @@ A row of numerals in family colours above the hand: **the last eight slots playe
 - **Gentle failure.** If a song's phrases run out below its target, the tide comes in. The music lands, the lights dim and the night ends. Its score and anything unlocked during it are kept.
 - When the fourth song is done, the World card turns over, and the night's score goes into the book.
 
-**Wishes are side goals and guides.** Each song shows two or three wishes in a row under the top bar. Hover or tap a token to see its name. A granted wish adds its bonus to the score with a line in the log ("Wish: an Amen +60") and lights part of the court. New players can play toward the wishes alone; players who know the Arcs play for score, and the wishes fall in along the way.
+**Wishes are side goals and guides.** Each song shows two or three wishes under the top bar on the right: a column with their names on wide screens, a row of tokens on narrow ones (tap one for its name). A granted wish adds its bonus to the score with a line in the log ("Wish: an Amen +60") and sets a lantern on the water. New players can play toward the wishes alone; players who know the Arcs play for score, and the wishes fall in along the way.
 
 - An Arc grants **every open wish it matches**, once each.
 - Wishes are mostly about a named Arc, a grade or what a phrase contains. Whole-phrase wishes are rare, so the phrase stays the player's own.
@@ -328,55 +328,52 @@ Tension is heard as it builds: each candle adds a little to the arp's density an
 
 As the score climbs toward a song's target, voices join the bed in turn: a low crackle, a water shimmer, a low bell each phrase, a glass note, a wooden tick, a hum. Moon Arcs sound darker: the pad drops its brightness and the bell rings lower.
 
-Enhancements sound as themselves. An Arc has its own swell and bell, and each miracle has its own voice.
+Enhancements sound as themselves. An Arc has its own swell and bell; lanterns and the rain of light have their own voices.
 
 ## Look
 
-Calmwell's dither and fog. The court at **dusk**: deep plum, violet shade, a last line of rose on the horizon only, not over the whole sky. One fixed view from a raised causeway across the pools to the rotunda, the court mirrored in the water.
+Calmwell's dither and fog, with a smooth bloom over the grain wherever there is light, as in Hearth. **The water** fills the screen: one still sheet at dusk seen from above at an angle, with no shore, building or horizon. As in Shoal, the sky exists only in its picture: the afterglow far off at the top, rose and peach gathered ahead; plum to the sides; night blue overhead, near you. Slow banks of cloud drift through it, their sunset edges lit. No stars. Song by song the dusk deepens toward night, so the lights you make count for more.
 
-The court, after Shore's Drowned court but **neoclassical** rather than Greek:
+Nothing is scenery; everything on the water belongs to the game:
+- **The circle** is a faint ring of light on the water. The light that plays it runs round as a bright point with a short tail.
+- **Cards** stand on the water like small tarot cards, their pictures hanging below them; the one playing glows.
+- **The candles** float on little rafts in the middle of the circle.
+- **Every light has its picture in the water**, stretched toward you and broken by the ripples: candles, the light going round, the card playing, lanterns, Arcs.
 
-- still pools at one height, paved courts and causeways between them;
-- colonnades standing in the water, with statues in niches;
-- a domed **rotunda** with an oculus on a raised terrace, and a **portico** with a pediment;
-- **balustraded** causeways, urns, an **obelisk**;
-- the tall **arched windows** of a ruined orangery;
-- violet braziers.
+**The water answers.** A slow swell always moves it, and rings run out wherever something touches it:
+- a card laid or taken back, and each slot as its bar begins;
+- an Arc landing, wider for a brighter Arc;
+- a finger on the water anywhere, just to see it ring;
+- now and then a drop somewhere on its own.
 
-As the score climbs toward a song's target, the court's lights come on one by one (braziers, fountain, lanterns, urns, obelisk, statues), and granted wishes light their part too. Every Arc makes them all flare for a moment. Reaching the target lights everything, and the next song starts from a dimmer court as the dusk deepens toward night.
+Each bar, the water also answers its card's family:
 
-**The court plays the chords.** Each bar, the court answers its card's family:
-
-| Family | The court's answer |
+| Family | The water's answer |
 | --- | --- |
-| Home | the braziers and pools glow warm; the Moon lays moonlight on the water |
-| Away | wind on the water, rising motes |
-| Pull | light gathers into the candles before the apprentice |
-| Colour | mist, old stone lit violet |
+| Home | a warm pool of light inside the circle |
+| Away | wind: a ruffle runs over the mirror in patches |
+| Pull | the candles burn brighter |
+| Colour | mist on the water |
 
-**Miracles** come with Great and Radiant Arcs and granted wishes, one at a time and in turn:
+**Arcs** are drawn across the sky in the water. The candles' flames lift, and a bow of light runs from the middle of the circle out past its side and far off toward the afterglow; it hangs whole for a moment, then fades. A brighter Arc is wider and reaches further; a Moon Arc is silver. A Great Arc **rains light**: drops fall from its bow and ring where they touch the water.
 
-| Miracle | What happens |
-| --- | --- |
-| Falling stars | they streak into the pools, and their light stays in the water |
-| Lanterns | they lift off the water and drift up past the rotunda |
-| Aurora | plum and violet curtains over the portico |
-| Statues | the statues in the niches hum the chord for a phrase |
+**Lanterns** show the way to the target. A granted wish, and each quarter of the target reached, sets a paper lantern on the water between two slots; it drifts out, slows and stays for the song. When the song is won they lift off together, their pictures fading as they rise.
 
 **Layout:**
-- The scene fills the screen.
-- The top bar shows the book, Names and the song.
-- Under it, on the left, the score against the target, the phrases left and the score log; on the right, the wishes.
-- The circle lies low in the scene, on the water before the apprentice.
-- The progression strip runs above the hand.
-- The hand is a row of large cards at the bottom, with the Sun at its end.
-- Cards, the circle, the strip and the numbers are drawn sharp over the dither.
+- The water fills the screen. Shade in the dither under the top bar and behind the hand keeps text readable without panels.
+- The top bar holds the book, Names and settings.
+- Under it on the left, the score: the song, the score against the target with a bar toward it, the phrases left, and under them the log of what scored.
+- On the right, the wishes.
+- On wide screens these stand beside the circle; on narrow ones above it, with a shorter log.
+- The Arc's name over the circle, then the circle itself, as large as the screen allows, with the candles in its middle.
+- The progression strip under the circle, then the hand: a row of large cards with the Sun at its end.
+- Cards, the circle, candles, lanterns, the strip and the numbers are drawn sharp over the dither.
 
 ## Prototype plan
 
 Built step by step, each step playable:
 
-1. **The tutorial nights (built).** The court at dusk, the circle, the dealt hand with a fixed Sun, the Sun, Lovers, Star and Chariot, tension and grades, named Arcs, wishes as the only goal, miracles, the Rules book, the music bed and band, English and Polish. Code is split by concern under `src/arcane/`: the page, strings, rules, music (Arc's band on Loom's sounds), the court (WebGL), the sharp overlay and the game.
+1. **The tutorial nights (built).** The scene at dusk, the circle, the dealt hand with a fixed Sun, the Sun, Lovers, Star and Chariot, tension and grades, named Arcs, wishes as the only goal, the Rules book, the music bed and band, English and Polish. Code is split by concern under `src/arcane/`: the page, strings, rules, music (Arc's band on Loom's sounds), the water (WebGL), the sharp overlay and the game.
 2. **Scoring and the first nights (built).**
    - Points × mult, the echo, the score log, the target and phrases left.
    - Family colours; ghost bars; the progression strip.
@@ -396,7 +393,7 @@ Things to watch in play rather than settle on paper:
 - the echo's steps, and whether four phrases is the right window;
 - the tempo (84 to 90): whether the half-beat lock still feels fair;
 - whether eight phrases a song and four songs a night feel right in length;
-- whether the screen holds the strip, the log and the wishes without crowding the court;
+- whether the screen holds the strip, the log and the wishes without crowding the circle, on phones especially;
 - chains: a chain of three can clear a whole song (805 in a test run against 300). Targets may need to rise once Questions open, or questions pay less.
 
 ## Relation to other games
@@ -406,7 +403,7 @@ Things to watch in play rather than settle on paper:
 - **[Neumes](Neumes.md)** is a rule-cracking puzzle about notation. Arcane's rules are harmony, learned through what scores.
 - **[Lull](Lull.md):** mechanics locked at first and taught in play, and a book that grows.
 - **[Umbra](Umbra.md):** events as rewards.
-- **[Shore](Shore.md):** the Drowned court, the source of the setting.
+- **[Shoal](Shoal.md)** and **[Hearth](Hearth.md):** the look. Shoal's mirror sea, with the sky only in the water, and its palette; Hearth's smooth bloom over the dither.
 
 ## Risks
 
@@ -425,7 +422,7 @@ Things to watch in play rather than settle on paper:
 - **The candles' cap.** Default: five. Alternatives: no cap, or carried tension halved at each question.
 - **The echo's match.** Default: the same four chords. Alternative: also a near repeat, such as the same last three.
 - **Rewards.** Default: choose one of three after each song. Alternative: a shop with a currency earned from score over the target, as in Balatro.
-- **Framing.** Default: a rite that wakes a court, with no adversary, because composing is making. Alternatives:
+- **Framing.** Default: a rite on the water that fills the night with light, with no adversary, because composing is making. Alternatives:
   - an academy trial before the master;
   - a duel with a rival apprentice, trading phrases as question and answer;
   - quiet practice alone.
@@ -434,9 +431,9 @@ Things to watch in play rather than settle on paper:
 ## Next step ideas (for review)
 
 - **Stakes:** a night can be played deeper, with higher targets and harsher Midnights, once finished.
-- **Wishes heard, not read:** the court hums a wish under the music, and its token shows only once granted.
+- **Wishes heard, not read:** a wish is hummed under the music, and its token shows only once granted.
 - **Growing wishes:** a wish comes back with one more rule each time ("an Amen", "an Amen with the Moon", "an Amen after a question").
-- **Other courts:** other keys and moods, such as a canyon observatory in D, or an island archive in minor.
+- **Other waters:** other keys and moods, such as a frozen lake in D, or a flooded archive in minor.
 - **The high pass:** a secondary dominant (the Lovers of the Lovers, V/V) as a rare card that changes key for a song's last Arcs.
 - **Saved songs:** each song kept to play back; export as audio or into Loom.
 - **An answering duel** as a side mode: the master plays a question, you answer it.

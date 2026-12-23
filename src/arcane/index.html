@@ -14,16 +14,17 @@
 <script src="i18n.js"></script>
 <script src="rules.js"></script>
 <script src="music.js"></script>
-<script src="court.js"></script>
+<script src="water.js"></script>
 <script src="overlay.js"></script>
 <style>
-/* IDEA: an apprentice lays tarot cards that are chords on a ritual circle while the music plays; a Sun on the gold slot
-   lands the phrase as a named Arc of light that scores chips × mult; a night is four songs, each with a target.
-   PICTURE: the court at dusk as a dithered WebGL scene (court.js); circle, laid cards, ghosts, candles, points and Arcs sharp on
-   a 2D canvas over it (overlay.js); the hand, score, log, strip, wishes and the Arc's name in the DOM.
+/* IDEA: an apprentice lays tarot cards that are chords on a ritual circle on still water while the music plays; a Sun on the gold
+   slot lands the phrase as a named Arc of light that scores points × mult; a night is four songs, each with a target.
+   PICTURE: the water at dusk as a dithered WebGL mirror with a smooth bloom (water.js): the sky only in it, every light's picture
+   broken by the ripples, Arcs drawn across it; circle, cards, candles and lanterns sharp on a 2D canvas over it (overlay.js);
+   the hand, score, ledger, strip, wishes and the Arc's name in the DOM.
    SOUND: Loom's instruments (../loom), Arcane's own band (music.js).
-   LAYOUT: HUD top; score and log on the left, wishes on the right under it; the court; the circle on the water;
-   the progression strip; the hand; the line at the bottom. */
+   LAYOUT: top bar; the score and ledger left, the wishes right (beside the circle when wide, above it when narrow); the Arc's name;
+   the circle on the water; the progression strip; the hand; the line at the bottom. */
 #ov{z-index:0}
 #best{margin-top:2.2vh;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--rule)}
 #best[hidden]{display:none}
@@ -36,21 +37,23 @@
   padding:0 10px;opacity:0;pointer-events:none;transition:opacity 1s}
 #hand .card+.card{margin-left:var(--ovl,8px)}
 #hand .card.sun{margin-left:14px}
-#hand .card{transition:transform .18s,opacity .18s;box-shadow:-4px 0 10px #0006}
-#hand .card:hover{transform:translateY(-8px)}
+#hand .card{transition:transform .18s,opacity .18s,box-shadow .18s;box-shadow:-4px 0 10px #0008}
+#hand .card:hover{transform:translateY(-8px);box-shadow:-4px 0 10px #0008,0 0 18px color-mix(in srgb,var(--c) 30%,transparent)}
 #hand .card.lifted{opacity:.35}
 #hand .card.fresh{animation:deal .45s ease-out}
 @keyframes deal{from{transform:translateY(30px);opacity:0}}
 #hud.on~#hand{opacity:1;pointer-events:auto}
 #hud.on~#hand.off{opacity:0;pointer-events:none}
-.card{--c:var(--ink);width:var(--cw,62px);height:var(--ch,88px);padding:calc(var(--ch,88px)*.08) 3px calc(var(--ch,88px)*.07);display:flex;flex-direction:column;align-items:center;justify-content:space-between;
-  background:var(--panel);border:1px solid var(--c);color:var(--ink);letter-spacing:0;text-transform:none;touch-action:none;font-size:inherit;white-space:normal;flex:none;position:relative}
-.card:hover,.card:focus-visible{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
-.card:active,.card[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:#ffedc7}
+.card{--c:var(--ink);width:var(--cw,62px);height:var(--ch,88px);padding:calc(var(--ch,88px)*.1) 4px calc(var(--ch,88px)*.08);display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  background:linear-gradient(180deg,#19121400 40%,color-mix(in srgb,var(--c) 14%,transparent)),#130e10;border:1px solid var(--c);border-radius:4px;color:#e6d8bb;
+  letter-spacing:0;text-transform:none;touch-action:none;font-size:inherit;white-space:normal;flex:none;position:relative}
+.card::before{content:'';position:absolute;inset:3px;border:1px solid var(--c);border-radius:2px;opacity:.28;pointer-events:none}   /* the inner frame */
+.card:hover,.card:focus-visible{border-color:var(--c)}
+.card:active,.card[aria-pressed=true]{color:#e6d8bb;border-color:#ffedc7}
 .card .num{font-size:calc(var(--ch,88px)*.24);line-height:1;font-weight:300;letter-spacing:.04em}
 .card svg{width:calc(var(--ch,88px)*.3);height:calc(var(--ch,88px)*.3);fill:none;stroke:var(--c);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 .card .nm{font-size:max(9px,calc(var(--ch,88px)*.072));letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.15;text-align:center}
-.card .pt{position:absolute;top:3px;left:5px;font-size:max(9px,calc(var(--ch,88px)*.075));line-height:1;color:var(--c);letter-spacing:.02em}   /* the card's points */
+.card .pt{position:absolute;top:6px;left:7px;font-size:max(9px,calc(var(--ch,88px)*.075));line-height:1;color:var(--c);letter-spacing:.02em}   /* the card's points */
 .card .ch{font-size:max(11px,calc(var(--ch,88px)*.1));color:var(--rule);line-height:1;margin-top:-2px}
 .f-home{--c:#eda85c}.f-away{--c:#5fb3a0}.f-pull{--c:#e0664f}.f-colour{--c:#a07ad0}
 .shake{animation:shake .32s}
@@ -59,8 +62,8 @@
 #drag[hidden]{display:none}
 /* a new card, shown as a discovery */
 #disc{position:fixed;left:50%;top:calc(18% + env(safe-area-inset-top));--ch:150px;--cw:105px;transform:translate(-50%,0) scale(.9);opacity:0;z-index:3;pointer-events:none;
-  width:var(--cw);height:var(--ch);padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid #eda85c;
-  transition:opacity .9s,transform .9s;box-shadow:0 0 30px #eda85c33}
+  width:var(--cw);height:var(--ch);padding:14px 6px 12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  background:linear-gradient(180deg,#19121400 40%,#eda85c24),#130e10;border:1px solid #eda85c;border-radius:5px;transition:opacity .9s,transform .9s;box-shadow:0 0 40px #eda85c44}
 #disc[hidden]{display:none}
 #disc.in{opacity:1;transform:translate(-50%,0) scale(1)}#disc.out{opacity:0;transform:translate(-50%,-14px) scale(1)}
 #disc .num{font-size:36px;font-weight:300;line-height:1}
@@ -93,11 +96,17 @@
 #world svg{width:52px;height:52px;fill:none;stroke:#eda85c;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
 #world .nm{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 /* wishes: tokens under the top bar; hover or tap one for its name */
-#wishes{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 58px);display:flex;justify-content:flex-end;gap:8px;z-index:2;opacity:0;pointer-events:none;transition:opacity 1s}
+#wishes{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 62px);display:flex;justify-content:flex-end;gap:8px;z-index:2;opacity:0;pointer-events:none;transition:opacity 1s}
 #hud.on~#wishes,#hud.on~#score,#hud.on~#log,#hud.on~#strip{opacity:1;pointer-events:auto}
 #hud.on~.off{opacity:0!important;pointer-events:none!important}
-.wish{position:relative;height:auto;min-height:34px;padding:5px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(23,18,14,.78);
-  border:1px solid rgba(217,204,176,.4);letter-spacing:0;text-transform:none;transition:border-color .6s,box-shadow .6s,opacity .6s}
+.wish{position:relative;height:auto;min-height:34px;padding:5px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(16,12,14,.72);
+  border:1px solid rgba(217,204,176,.3);border-radius:3px;letter-spacing:0;text-transform:none;transition:border-color .6s,box-shadow .6s,opacity .6s}
+.wish .nm{display:none}
+/* wide screens: the wishes are a column of rows beside the circle, each with its name */
+@media (min-width:700px){#wishes{flex-direction:column;align-items:stretch;gap:6px;width:min(26vw,250px)}
+  .wish{flex-direction:row;justify-content:flex-start;gap:10px;padding:6px 10px;text-align:left}
+  .wish .nm{display:block;flex:1;min-width:0;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);line-height:1.35;white-space:normal}
+  .wish .bonus{font-size:11px}.wish .tip{display:none}}
 .wish .pic{display:flex;align-items:center;gap:3px}
 .wish .pic i{display:flex;--c:var(--ink)}
 .wish svg{width:18px;height:18px;fill:none;stroke:var(--c);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
@@ -109,15 +118,20 @@
 .wish.done .bonus{color:#eda85c}
 .wish .tip{left:auto;right:0;transform:none}   /* the wishes sit at the right: tips open leftward */
 /* the score against the song's target, the phrases left, and the log of what scored */
-#score{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 56px);z-index:2;opacity:0;transition:opacity 1s;pointer-events:none;
-  display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;max-width:150px;text-shadow:0 1px 4px #000c}
-#score b{font-weight:300;font-size:26px;letter-spacing:.04em;color:#ffedc7;line-height:1.1}
+#score{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 60px);z-index:2;opacity:0;transition:opacity 1s;pointer-events:none;
+  display:flex;flex-direction:column;gap:4px;width:min(40vw,170px);text-shadow:0 1px 4px #000c,0 0 12px #0b080a}
+#score .song{font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted)}
+#hud #brand{text-shadow:0 0 8px #0b080acc,0 0 2px #0b080a99}
+#score .row{display:flex;align-items:baseline;gap:6px}
+#score b{font-weight:300;font-size:30px;letter-spacing:.03em;color:#ffedc7;line-height:1;font-variant-numeric:tabular-nums}
 #score .t{font-size:12px;letter-spacing:.06em;color:var(--muted)}
 #score.won b{color:#eda85c}
-#score .left{flex-basis:100%;display:flex;gap:4px;margin-top:5px}
+#score .bar{position:relative;height:2px;margin-top:3px;background:rgba(217,204,176,.16)}   /* the way to the target */
+#score .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#b8612a,#eda85c);box-shadow:0 0 8px #eda85c99;transition:width 1.2s ease-out}
+#score .left{display:flex;gap:4px;margin-top:3px}
 #score .left i{width:6px;height:6px;border:1px solid rgba(217,204,176,.5);border-radius:50%}
 #score .left i.on{background:#d9ccb0;border-color:#d9ccb0}
-#log{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 104px);z-index:1;list-style:none;margin:0;padding:0;opacity:0;transition:opacity 1s;
+#log{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 130px);z-index:1;list-style:none;margin:0;padding:0;opacity:0;transition:opacity 1s;
   pointer-events:none;font-size:11px;letter-spacing:.06em;line-height:1.45;color:var(--muted);text-shadow:0 1px 3px #000,0 0 8px #000a;max-width:min(46vw,240px)}
 #log li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #log li.sum{color:#ffedc7}
@@ -126,7 +140,7 @@
 #log li:nth-last-child(n+5){opacity:.55}
 /* the progression strip: the last eight bars, the current one, the next three */
 #strip{position:fixed;left:0;right:0;display:flex;justify-content:center;gap:3px;z-index:1;opacity:0;transition:opacity 1s;pointer-events:none}
-#strip i{--c:var(--rule);position:relative;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid var(--c);background:rgba(23,18,14,.7);
+#strip i{--c:var(--rule);position:relative;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid var(--c);border-radius:2px;background:rgba(16,12,14,.72);
   font-style:normal;font-size:11px;letter-spacing:.02em;color:var(--ink)}
 #strip i.none{border-color:transparent;background:none}
 #strip i b{font-weight:400}
@@ -149,11 +163,12 @@
 /* an Arc's name, for about a bar after it lands */
 #arcName{position:fixed;left:0;right:0;text-align:center;z-index:1;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity 1.2s,transform 1.2s}
 #arcName.on{opacity:1;transform:none;transition:opacity .35s,transform .6s}
-#arcName b{display:block;font-weight:300;font-size:clamp(24px,5vw,38px);letter-spacing:.14em;text-transform:uppercase;color:#ffedc7;text-shadow:0 0 18px #eda85c88,0 2px 6px #000c}
+#arcName b{display:block;font-weight:300;font-size:clamp(22px,4.6vw,38px);letter-spacing:.16em;padding-left:.16em;text-transform:uppercase;color:#ffedc7;text-shadow:0 0 18px #eda85c88,0 2px 6px #000c;line-height:1.15}
+#arcName b::after{content:'';display:block;width:90px;height:1px;margin:7px auto 0;background:linear-gradient(90deg,#eda85c00,#eda85c,#eda85c00)}
 #arcName.t2 b,#arcName.t3 b{text-shadow:0 0 28px #eda85ccc,0 2px 6px #000c}
 #arcName span{display:block;margin-top:4px;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);text-shadow:0 1px 4px #000}
 @media (min-width:600px){#hand{bottom:calc(36px + env(safe-area-inset-bottom))}}
-@media (max-width:480px){#count{display:none}.wish{padding:4px 6px}#wishes{gap:5px}#strip i{width:22px;height:24px;font-size:10px}#strip{gap:2px}#log li:nth-last-child(n+6){display:none}}
+@media (max-width:480px){.wish{padding:4px 6px}#wishes{gap:5px}#strip i{width:22px;height:24px;font-size:10px}#strip{gap:2px}#score b{font-size:26px}}
 </style>
 </head>
 <body data-game="arcane">
@@ -163,12 +178,11 @@
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Arcane</b></a>
-  <span class="count" id="count"></span>
   <button id="bookB" data-t="book" data-t-title="bookTitle"></button>
   <button id="names" data-t="names" data-t-title="namesTitle" aria-pressed="false"></button>
   <button id="cog" class="gear"></button>
 </header>
-<div id="score" aria-live="off"><b>0</b><span class="t"></span><span class="left"></span></div>
+<div id="score" aria-live="off"><span class="song"></span><span class="row"><b>0</b><span class="t"></span></span><span class="bar"><i></i></span><span class="left"></span></div>
 <ol id="log" aria-hidden="true"></ol>
 <div id="wishes" aria-label="wishes"></div>
 <div id="strip" aria-hidden="true"></div>

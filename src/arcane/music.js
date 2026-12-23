@@ -10,7 +10,7 @@
      q        a question (the Lovers on the gold slot): the band holds its breath (end 'drop')
      voices   the voices the score has woken so far: 'crackle' | 'shimmer' | 'hum' | 'bell' | 'wood' | 'glass'
      fin      the song's last bar: the music lands on its own and stops
-   Own voices (pad, Arc bells, granted wishes, miracles) run through Loom's tracks, so mute, volumes and the room apply. */
+   Own voices (pad, Arc bells, granted wishes, lanterns, the rain of light) run through Loom's tracks, so mute, volumes and the room apply. */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.music = (() => {
 const S = Loom.sound, TH = Loom.theory, A = Calmwell.audio, R = Arcane.rules;
@@ -143,7 +143,7 @@ function wakeSound(when, card) {
   const t = R.CARDS[card].tones;
   [0, 1, 2, 3].forEach(k => tone(bellsOut(), arpM(t, k + 2), when + k * .16, { dur: .4, rel: .9, pk: .022, harm: [[1, 1], [2, .2], [3, .05]] }));
 }
-/* miracles: falling stars (glass falling), lanterns (low notes drifting up) */
+/* the rain of light (glass falling, kind "stars"), lanterns (low notes drifting up) */
 function miracleSound(when, kind, card) {
   const t = R.CARDS[card].tones;
   if (kind === 'stars') [7, 6, 5, 4, 3].forEach((n, k) => tone(bellsOut(), arpM(t, n), when + k * .19 + Math.random() * .05, { dur: .12, rel: .5, pk: .016, harm: [[1, 1], [2.01, .2], [3.13, .07]] }));
