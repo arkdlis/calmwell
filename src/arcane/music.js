@@ -6,9 +6,9 @@
      notches  the bow: each notch thickens the arp and brightens the pad
      end      'build' | 'fill' | 'drop' | null: the bar's second half leads into the next phrase
      arc      a tier (0..3) when an Arc lands on this bar's downbeat
-     voices   the woken wonders' voices: 'crackle' | 'shimmer' | 'hum' | 'bell' | 'wood' | 'glass'
+     voices   the granted wishes' voices: 'crackle' | 'shimmer' | 'hum' | 'bell' | 'wood' | 'glass'
      fin      the night's last bar: the music lands on its own and stops
-   Own voices (pad, Arc bells, wonders, miracles) run through Loom's tracks, so mute, volumes and the room apply. */
+   Own voices (pad, Arc bells, granted wishes, miracles) run through Loom's tracks, so mute, volumes and the room apply. */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.music = (() => {
 const S = Loom.sound, TH = Loom.theory, A = Calmwell.audio, R = Arcane.rules;
@@ -135,7 +135,7 @@ function arcSound(when, tier) {
   const ms = [79, 83, 86, 91, 95];
   for (let k = 0; k <= Math.min(4, tier + 1); k++) tone(bellsOut(), ms[k], when + k * .11, { dur: .3, rel: .7, pk: .03 * (1 - k * .08) });
 }
-/* a wonder wakes: a soft rising arpeggio of the chord that plays, an octave above the band */
+/* a wish is granted: a soft rising arpeggio of the chord that plays, an octave above the band */
 function wakeSound(when, card) {
   const t = R.CARDS[card].tones;
   [0, 1, 2, 3].forEach(k => tone(bellsOut(), arpM(t, k + 2), when + k * .16, { dur: .4, rel: .9, pk: .022, harm: [[1, 1], [2, .2], [3, .05]] }));
@@ -146,7 +146,7 @@ function miracleSound(when, kind, card) {
   if (kind === 'stars') [7, 6, 5, 4, 3].forEach((n, k) => tone(bellsOut(), arpM(t, n), when + k * .19 + Math.random() * .05, { dur: .12, rel: .5, pk: .016, harm: [[1, 1], [2.01, .2], [3.13, .07]] }));
   else [0, 1, 2, 3].forEach(k => tone(S._T[2].p[k % 2], arpM(t, k) - 12, when + k * .42, { att: .15, dur: .5, rel: .8, pk: .016, harm: [[1, 1], [2, .3], [3, .1]] }));
 }
-/* each woken wonder's voice, once a bar */
+/* each granted wish adds a voice, once a bar */
 function voices(list, n, s, w, t) {
   for (const v of list) {
     if (v === 'crackle' && Math.random() < .22) crackle(w + Math.random() * SX);
@@ -204,20 +204,6 @@ function finale(w, t) {
   [0, 1, 2, 3, 4].forEach(k => S.play('arp', arpM(t, k), w + k * .13, {}));
   S.play('lead', 79, w + .02, { dur: BAR * 1.2 });
 }
-/* the night's song once more, quickly: every played chord as a strum of the keys, with a bell on each Arc */
-function replay(seq, onDone) {
-  const my = run, step = .26, t0 = ac().currentTime + .2; let pv = null;
-  seq.forEach((x, i) => {
-    const t = R.CARDS[x.card].tones, v = voice(t, pv), w = t0 + i * step; pv = v;
-    S.play('chords', v, w, { dur: step * 1.6, accent: i % 4 == 0 });
-    S.play('arp', arpM(t, 2 + (i % 3)), w + .02, {});
-    if (x.arc != null) tone(bellsOut(), 91 - (x.arc < 2 ? 5 : 0), w, { dur: .2, rel: .6, pk: .02 });
-  });
-  const end = t0 + seq.length * step;
-  const v = voice(R.CARDS.sun.tones, pv); padChord(v, end, BAR * 1.5, true); S.play('chords', v, end, { dur: BAR, accent: true });
-  S.play('bass', rootM(R.CARDS.sun.tones), end, { dur: BAR });
-  setTimeout(() => { if (my == run) onDone?.(); }, (end - ac().currentTime + 1.2) * 1000);
-}
 /* a short note for a tap (placing a card): quiet, in the key */
 function tick1(card, ok = true) {
   if (!S.ac) return; const t = R.CARDS[card].tones;
@@ -225,7 +211,7 @@ function tick1(card, ok = true) {
 }
 
 return {
-  init, start, stop, tick, heard, replay, tick1,
+  init, start, stop, tick, heard, tick1,
   wake: (card, at) => S.ac && wakeSound(Math.max(at, S.ac.currentTime + .02), card),
   miracle: (kind, card, at) => S.ac && miracleSound(Math.max(at, S.ac.currentTime + .02), kind, card),
   get BAR() { return BAR; }, get SX() { return SX; }, get T0() { return T0; }, get playing() { return playing; },

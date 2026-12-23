@@ -1,5 +1,5 @@
 /* Arcane overlay: everything that reads as interface, drawn sharp on a 2D canvas over the dithered court.
-   The circle and its slots, the cards laid on it, the bow, the wonders' sigils, the Arcs in flight, miracles, the mosaic.
+   The circle and its slots, the cards laid on it, the bow, the Arcs in flight, miracles.
    Card pictures are SVG paths in a 24-unit box, shared by the DOM hand (svg) and this canvas (Path2D). */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.overlay = (() => {
@@ -90,28 +90,6 @@ function bow(g, x, y, w, notches, pulse) {
   g.restore();
 }
 
-/* a wonder's sigil: the figure it wishes for as card pictures, or an Arc with its tier; pips for how many times */
-function sigil(g, wd, x, y, o) {
-  const wish = wd.wish, a = o.alpha ?? 1; if (a <= 0) return;
-  g.save(); g.globalAlpha = a;
-  const s = 15, gap = 5;
-  let items = wish.k === 'fig' ? R.FIGURES.find(f => f.id === wish.f).seq : null;
-  const wd0 = items ? items.length * s + (items.length - 1) * gap : 26, w = wd0 + 14, h = s + 12;
-  g.fillStyle = 'rgba(23,18,14,.78)'; g.fillRect(x - w / 2, y - h / 2, w, h);
-  g.lineWidth = 1; g.strokeStyle = o.aim ? '#ffedc7' : 'rgba(217,204,176,.45)'; g.strokeRect(x - w / 2 + .5, y - h / 2 + .5, w - 1, h - 1);
-  if (items) items.forEach((id, i) => { const ix = x - wd0 / 2 + s / 2 + i * (s + gap); icon(g, id, ix, y, s, famCol(id), 1.2);
-    if (i < items.length - 1) { g.beginPath(); g.moveTo(ix + s / 2 + 1, y); g.lineTo(ix + s / 2 + gap - 1, y); g.strokeStyle = 'rgba(217,204,176,.6)'; g.stroke(); } });
-  else {
-    g.beginPath(); g.moveTo(x - 11, y + 5); g.quadraticCurveTo(x, y - 9 - 2 * wish.t, x + 11, y + 5); g.lineWidth = 1.4; g.strokeStyle = '#eda85c'; g.stroke();
-    for (let i = 0; i <= wish.t; i++) { g.beginPath(); g.arc(x - wish.t * 3 + i * 6, y + 6, 1.4, 0, TAU); g.fillStyle = '#ffedc7'; g.fill(); }
-  }
-  if (wd.times > 1) for (let i = 0; i < wd.times; i++) { g.beginPath(); g.arc(x - (wd.times - 1) * 4 + i * 8, y + h / 2 + 6, 2.2, 0, TAU);
-    if (i < wd.times - wd.need) { g.fillStyle = '#eda85c'; g.fill(); } else { g.lineWidth = 1; g.strokeStyle = '#eda85c'; g.stroke(); } }
-  if (o.aim) { g.beginPath(); g.moveTo(x - 5, y - h / 2 - 7); g.lineTo(x, y - h / 2 - 3); g.lineTo(x + 5, y - h / 2 - 7); g.lineWidth = 1.4; g.strokeStyle = '#ffedc7'; g.stroke(); }
-  if (o.names && o.label) text(g, o.label, x, y - h / 2 - 10, 10, 'rgba(184,168,136,.85)', 400, 1.5);
-  g.restore();
-}
-
 /* an Arc in flight: a bright head along a quadratic path, with a fading trail. u 0..1 the flight, f the fade after */
 const qpt = (A, u) => { const v = 1 - u; return [v * v * A.x0 + 2 * v * u * A.cx + u * u * A.x1, v * v * A.y0 + 2 * v * u * A.cy + u * u * A.y1]; };
 function arc(g, A, u, f) {
@@ -135,22 +113,5 @@ function lantern(g, x, y, a) {
   g.save(); g.globalAlpha = a; g.fillStyle = '#eda85c'; g.fillRect(x - 2.5, y - 3.5, 5, 7); g.fillStyle = '#ffedc7'; g.fillRect(x - 1, y - 1.5, 2, 3); g.restore();
 }
 
-/* the finale's mosaic: every Arc of the night laid in light on the water, as the song's shape */
-function mosaic(g, arcs, box, k) {
-  const n = arcs.length; if (!n) return;
-  const cols = Math.min(n, Math.max(4, Math.ceil(Math.sqrt(n * box.w / box.h)))), rows = Math.ceil(n / cols);
-  const cw = box.w / cols, ch = Math.min(box.h / rows, cw * .7);
-  const y0 = box.y + (box.h - ch * rows) / 2;
-  arcs.forEach((A, i) => {
-    const a = clamp(k * n - i, 0, 1); if (a <= 0) return;
-    const cx = box.x + (i % cols + .5) * cw, cy = y0 + (Math.floor(i / cols) + .75) * ch, w = cw * .38, hh = ch * (.18 + .14 * A.tier);
-    g.save(); g.globalAlpha = a * .9;
-    g.beginPath(); g.moveTo(cx - w, cy); g.quadraticCurveTo(cx, cy - hh * 2, cx + w, cy); g.lineWidth = 1 + A.tier * .6;
-    g.strokeStyle = A.figs.includes('longway') ? '#ffedc7' : A.figs.includes('amen') ? '#a7a05a' : A.figs.includes('landing') ? '#d08a78' : '#b8a888'; g.stroke();
-    g.beginPath(); g.arc(cx + w, cy, 1.6, 0, TAU); g.fillStyle = '#eda85c'; g.fill();
-    g.restore();
-  });
-}
-
-return { ICON, FAM, famCol, svg, icon, text, mini, circle, bow, sigil, arc, qpt, streak, lantern, mosaic };
+return { ICON, FAM, famCol, svg, icon, text, mini, circle, bow, arc, qpt, streak, lantern };
 })();

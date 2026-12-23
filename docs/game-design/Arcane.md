@@ -1,8 +1,8 @@
 # Arcane
 
-**Status: prototype, step 1.** The tutorial nights (1–4) are built in [`src/arcane/`](../../src/arcane/index.html); later steps are design for review (see Prototype plan). It replaces the Arc walk design, whose prototype proved the music and is kept in git history. Numbers here are starting values to tune in play. Polish title: Arkana (the bow is *cięciwa*, an Arc *łuk*, a wonder *dziwo*). Id `arcane`, save key `calmwell:arcane`.
+**Status: prototype, step 1.** The tutorial nights (1–4) are built in [`src/arcane/`](../../src/arcane/index.html); later steps are design for review (see Prototype plan). It replaces the Arc walk design, whose prototype proved the music and is kept in git history. Numbers here are starting values to tune in play. Polish title: Arkana (the bow is *cięciwa*, an Arc *łuk*). Id `arcane`, save key `calmwell:arcane`.
 
-*Music.* You are a magician's apprentice in a drowned court at dusk. Your master's arcana are chords: you lay cards on a ritual circle while the music plays, drawing tension up like a bow, and on the circle's gold slot you let it go. The release becomes an **Arc**, a spell of light. The court's sleeping wonders each wish for a particular progression: play it, and the wonder wakes. Any other Arc still gathers light, and enough light wakes a wonder too. When every wonder is awake, the night is done.
+*Music.* You are a magician's apprentice in a drowned court at dusk. Your master's arcana are chords: you lay cards on a ritual circle while the music plays, drawing tension up like a bow, and on the circle's gold slot you let it go. The release becomes an **Arc**, a spell of light named by the progression it played. Each night the court has a short list of **wishes**, each asking for a particular Arc: play it, and the wish is granted. When every wish is granted, the night is done.
 
 ## Why this game
 
@@ -13,7 +13,7 @@ Functional harmony is a small rule system about tension and release (where a cho
 ## Pillars
 
 1. **Nothing sounds bad.** Weak play sounds plain, never wrong.
-2. **No failing.** No clock, no lives. Every Arc brings the end of the night closer.
+2. **No failing.** No clock, no lives; the music waits as long as you like. Only Arcs played by the rules move the night on, so a night is won by understanding, not by waiting.
 3. **Tension is power.** Stepping away from home, in the direction music flows, draws the bow; the tighter the bow, the brighter the Arc.
 4. **The music is the scoreboard.** How well you play is heard in the band and seen in the Arc and the court's glow.
 5. **One thing at a time.** Each night adds one idea. The first is a single Arc, played again and again.
@@ -26,8 +26,8 @@ Functional harmony is a small rule system about tension and release (where a cho
 | Layer | What it is | In Arcane |
 | --- | --- | --- |
 | **Puzzle** | symbols and rules | arcana as chords, the flow of tension, figures |
-| **Strategy** | limits and goals | a small hand, the circle, wishes that compete for your cards, wonders' gifts |
-| **Framing** | fantasy and hook | an apprentice's rite in a drowned neoclassical court; wonders and miracles as rewards |
+| **Strategy** | limits and goals | a dealt hand, the circle, wishes that compete for your cards, gifts |
+| **Framing** | fantasy and hook | an apprentice's rite in a drowned neoclassical court; its lights and miracles as rewards |
 
 ## The arcana
 
@@ -55,12 +55,13 @@ The Fool is the apprentice (the card back). The World is the finale.
 
 ## The circle
 
-The **circle** has four slots, one for each bar of a phrase, lying on the water before the apprentice. A light sweeps round it clockwise once a phrase (about 12 seconds at 76 BPM) and plays each slot as it passes. Bars 1 to 3 run from three o'clock round to nine, and bar 4, the **gold slot**, is at the top.
+The **circle** has four slots, one for each bar of a phrase, lying on the water before the apprentice. A light sweeps round it clockwise once a phrase (about 11 seconds at 84 BPM) and plays each slot as it passes. Bars 1 to 3 run from three o'clock round to nine, and bar 4, the **gold slot**, is at the top.
 
-- **Tap the Sun** and it goes to the next gold slot.
-- **Tap any other card** and it goes to the next free bar before the gold slot (bar 1, then 2, then 3), so a phrase is laid in the order it plays. A small mark always shows where the next card will go.
-- **Drag** a card to put it on a particular slot. **Tap** a placed card to take it back.
-- A slot **locks half a beat before its bar**, when the bass starts walking into the chord, so what you hear coming is what plays. A locking slot visibly closes. Slots about to lock are skipped by the mark.
+- **Tap a card** and it goes to the next free bar ahead of the light, so a phrase is laid in the order it plays. A small mark shows where the next card will go.
+- **Tap the Sun** and it goes to the gold slot, if that is still open and empty; otherwise it goes to the next free bar like any card (a phrase may start at home).
+- When every bar ahead is taken, a tap **replaces** the next one, and the card that was there goes back to the hand. A tap never fails.
+- **Drag** a card to put it on a particular slot, replacing what is there. **Tap** a placed card to take it back into the hand. A short drag that lands on no slot counts as a tap.
+- A slot **locks half a beat before its bar**, when the bass starts walking into the chord, so what you hear coming is what plays. A locking slot visibly closes. Slots about to lock are skipped.
 - **An empty slot holds:** the last chord plays again. Nothing is lost by waiting.
 - When the light leaves a slot, its card is spent and the slot is free for the next phrase. You are always filling the bars ahead of the light.
 
@@ -68,9 +69,13 @@ This works like the ATB gauge in Final Fantasy XIII, but gently: the music sets 
 
 ## The hand
 
-- **Nights 1 to 4:** every card you have is always in hand and never runs out.
-- **From night 5:** cards come from a small **deck**. The hand holds four, and each spent card draws a new one at once. When the deck runs out, spent cards are shuffled back in. A first deck: 3 Lovers, 3 Stars, 3 Chariots.
-- **The Sun is always in hand**, as an extra card that is never used up. You can always come home. What is scarce is the other cards.
+A real hand, dealt from each night's **deck**:
+
+- The hand holds five cards (three on night 1, where every card is a Lovers). A played card is **spent** when its slot locks, and a new one is drawn as its bar plays. A card taken back or replaced on the circle returns to the hand.
+- When the deck runs out, spent cards are shuffled back in.
+- Each deck leans toward its night's lesson. Night 2: 4 Lovers, 4 Stars; night 3: 5 and 5; night 4: 4 Lovers, 3 Stars, 4 Chariots.
+- **The Sun is not dealt.** It sits at the end of the hand, always there and never spent: you can always come home. What is scarce is the way there.
+- Cards in hand are sorted by their order on the bow, and overlap like a held fan when the row is too wide for the screen.
 - **Shuffle** (from night 8): twice a night, put any cards back and draw again.
 
 ## The bow: tension is power
@@ -89,14 +94,14 @@ Tension flows one way: **Rest → Lift → Lean → Rest**. You see it as the **
 
 When the Sun stands on the gold slot, the Arc **lands**, and the bow decides its brightness:
 
-| Notches | Tier | Light | You see and hear |
-| --- | --- | --- | --- |
-| 0 to 1 | **Plain** | 1 | a low arc |
-| 2 | **Good** | 2 | a high arc; light runs over the pools; the band steps up |
-| 3 to 4 | **Great** | 3 to 4 | a soaring arc; the band at its fullest; a miracle |
-| 5 or more | **Radiant** | 5+ | an answer or a refrain at full draw: the whole court flares |
+| Notches | Tier | You see and hear |
+| --- | --- | --- |
+| 0 to 1 | **Plain** | a low arc |
+| 2 | **Good** | a high arc; the court flares brighter; the band steps up |
+| 3 to 4 | **Great** | a soaring arc; the band at its fullest; a miracle |
+| 5 or more | **Radiant** | an answer or a refrain at full draw: the whole court flares |
 
-Light = notches (at least 1). Three bars can give three notches, so Great is the best a single phrase can do. Radiant needs more: an answer, a Seventh or Suspended, or a refrain.
+Three bars can give three notches, so Great is the best a single phrase can do. Radiant needs more: an answer, a Seventh or Suspended, or a refrain.
 
 For example:
 - I–I–V–I is Plain;
@@ -125,7 +130,7 @@ An Arc whose four cards repeat the previous phrase exactly is Plain, and a line 
 
 ## Figures
 
-Figures are the progressions the court knows: real ones, read backward from the gold slot. They're what wonders wish for, what the book collects, and how you learn the names. An Arc counts as the longest figure it ends with. The first time you play one, it goes into the book with its name, its numerals and the name musicians use.
+Figures are the progressions the court knows: real ones, read backward from the gold slot. They're what wishes ask for, what names an Arc, what the book collects, and how you learn the names. An Arc is named by the longest figure it ends with. The first time you play one, it goes into the book with its name, its numerals and the name musicians use.
 
 | Figure | Cards | Numerals | Musicians call it | From night |
 | --- | --- | --- | --- | --- |
@@ -146,42 +151,31 @@ The High Priestess and the Hermit can't follow each other: they're a tritone apa
 
 **The refrain** (from night 10): the first Great Arc of a night becomes its refrain. Its cards are marked on the circle's rim, and its music is remembered: motif, rhythm and arrangement. Played again after something different, it returns as the same music with +2 notches. Played twice in a row, it's only a repeat. That is song form, contrast then return, as a rule you can play.
 
-## The night: wonders, wishes and light
+## The night: Arcs and wishes
 
-**Wonders are the night's goal.** Parts of the court are asleep: the braziers, the fountain, the statues, the moon pool. **When every wonder is awake, the night ends.** There are two ways to wake one:
+**Every Arc does something.** When it lands it flies up from the bow into the sky, the court's lights flare with it (more for a brighter Arc), a short flourish plays, and its **name** shows over the court for about a bar: its figure and numerals, with its tier once the bow is taught ("The long way · ii–V–I · Great Arc"). An Arc with no figure is named by its tier, or shows its numerals before the bow is taught.
 
-- **Its wish (the fast way).** Each wonder shows a sigil: the figure it wishes for. Land an Arc that contains it (a ii–V–I contains a Landing), and the wonder wakes at once. A sigil with two marks needs granting twice, in any order.
-- **Light (the sure way).** Every Arc's light pours into the court as a glow, climbing toward the next sleeping wonder. When the glow reaches it (about 8 light), that wonder wakes anyway. That way no night can stall, even when the hand won't make a wish.
+**Wishes are the night's goal.** A row of tokens under the top bar shows what the court wishes for tonight: a figure as its card pictures, or a brightness as an arc with dots. Pips under a token show how many times it must be granted. Hover or tap a token to see its name ("Landing · V–I", "A Good Arc or brighter").
 
-The light from an Arc that grants a wish still goes into the glow. A woken wonder:
-
-- calls a miracle;
-- adds its own voice to the music for the rest of the night;
-- from night 8, gives a **gift** for the rest of the night, such as "Amens draw a notch" from the fountain, or "one more card in hand" from the urns. This is the Balatro joker part: wake the right wonder early and play to its gift.
-
-**Aiming:** one Arc grants one wish. If it matches more than one, tap a wonder before the landing to aim at it; otherwise it goes to the wonder that has waited longest. The Arc flies to the wonder it grants, or over the court into the glow.
+- An Arc grants **every open wish it matches**, once each: a Great ii–V–I can grant "the long way" and "a Great Arc" together. A ii–V–I also contains a Landing.
+- A granted wish lights its token, rings a rising chord, calls a miracle, lights more of the court and adds a voice to the band.
+- **When every wish is granted, the night ends.**
+- **Only matching Arcs count.** There is no other way to fill a wish, so the night moves on only when you play by the rules. Other Arcs still sound, show their name and light the court for a moment.
+- From night 8, some wishes give a **gift** for the rest of the night, such as "Amens draw a notch" or "one more card in hand". This is the Balatro joker part: grant the right wish early and play to its gift.
 
 **Wishes, in turn:**
 
 | Kind | Example | From night |
 | --- | --- | --- |
 | Figure | "An Amen." | 1 |
-| Brightness | "A Great Arc." | 3 |
+| Brightness | "A Good Arc or brighter." | 3 |
 | Two phrases in a row | "A Landing, then an Amen." | 5 |
 | Card | "An Arc with the Moon in it." | 7 |
 | Shape | "The refrain after something new." | 10 |
 
-Each wish fits its wonder's character:
-- the fountain wants an **Amen**, a soft blessing;
-- the statues want **the long way**, a slow procession;
-- the moon pool wants a **false door**, a trick of reflection;
-- the portico wants a **question and its answer**, like two voices across it.
-
-**Stars:** in the finale, each wonder woken by its wish shines as a star over the rotunda. It's the night's soft rating and a reason to play a night again. Good play is always better: a bright Arc wakes wonders sooner either way.
-
 ### Miracles and the finale
 
-Waking a wonder or landing a Great or Radiant Arc calls a **miracle**, one at a time and in turn:
+Granting a wish or landing a Great or Radiant Arc calls a **miracle**, one at a time and in turn:
 
 | Miracle | What happens |
 | --- | --- |
@@ -190,44 +184,43 @@ Waking a wonder or landing a Great or Radiant Arc calls a **miracle**, one at a 
 | Aurora | plum and violet curtains over the portico |
 | Statues | the statues in the niches hum the chord for a phrase |
 
-**The finale,** when the last wonder wakes:
+**The finale,** when the last wish is granted:
 1. The music lands on its own: the bass walks home and a long G swells.
-2. The water draws back from the court's floor and shows a **mosaic**: every Arc of the night laid in light, as the song's shape.
-3. The night's song plays back once, quickly, as the rotunda's oculus opens to the sky and the stars come out.
-4. The World card turns over, and the next night opens.
+2. Every light in the court comes on, the rotunda's oculus opens to the sky and the stars come out.
+3. The World card turns over, and the next night opens.
 
 ## Nights: the progression
 
 Each night is a short level that adds **one idea**, as Lull opens its mechanics one at a time. The rules of later nights are off until their night: before night 6 the Lovers on the gold slot is just an open phrase, for instance. Nights run two to three minutes.
 
-| Night | Title | The new idea | Wonders: wishes |
+| Night | Title | The new idea | Wishes |
 | --- | --- | --- | --- |
-| 1 | **First light** | the Sun, the Lovers; the circle, the gold slot, the lock | 3 braziers: Landing |
-| 2 | **Two ways home** | the Star; Amen | fountain: Amen; obelisk: Landing |
-| 3 | **The bow** | notches and brightness; light that wakes wonders; stars | urns: a Good Arc; lanterns: Amen; obelisk: Landing ×2 |
-| 4 | **The long way** | the Chariot; turning back | statues: the long way; braziers: a Great Arc |
-| 5 | **The hand** | the deck, a hand of four; repeats are Plain | gate: a Landing, then an Amen; statues: the long way; urns: Amen |
-| 6 | **Question and answer** | questions, carried bows, Radiant | portico: an Answer |
-| 7 | **The moon pool** | the Moon; false door; the Wheel | moon pool: false door; colonnade: the Wheel; fountain: an Arc with the Moon |
-| 8 | **Gifts of the court** | gifts; Shuffle | wonders with gifts |
-| 9 | **Colours of a chord** | Seventh, Suspended | statues: the long way with a Seventh |
-| 10 | **The refrain** | the refrain; shape wishes | rotunda: the refrain after something new |
+| 1 | **First light** | the Sun, the Lovers; the circle, the gold slot, the lock | Landing ×3 |
+| 2 | **Two ways home** | the Star; Amen | Amen ×2; Landing |
+| 3 | **The bow** | notches and brightness | a Good Arc ×2; Amen; Landing ×2 |
+| 4 | **The long way** | the Chariot; turning back | the long way ×2; a Great Arc; Amen |
+| 5 | **Two in a row** | wishes for two phrases; repeats are Plain | a Landing, then an Amen; the long way; Amen |
+| 6 | **Question and answer** | questions, carried bows, Radiant | an Answer |
+| 7 | **The moon pool** | the Moon; false door; the Wheel | false door; the Wheel; an Arc with the Moon |
+| 8 | **Gifts of the court** | gifts; Shuffle | wishes with gifts |
+| 9 | **Colours of a chord** | Seventh, Suspended | the long way with a Seventh |
+| 10 | **The refrain** | the refrain; shape wishes | the refrain after something new |
 | 11–13 | **Far colours** | the High Priestess, the Hanged Man, the Hermit; their figures | |
 
-After night 13 come **open nights**: all cards and rules, and a court with new wishes each time. Any finished night can be played again.
+After night 13 come **open nights**: all cards and rules, and new wishes each time. Any finished night can be played again.
 
 ## Teaching
 
 Each lesson is one line, shown when it matters and kept until done, as in Lull.
 
-**Night 1**, about a minute at 66 BPM:
-1. The music is playing, the circle holds the Sun, and the gold slot is lit with the Sun on it. "Tap the Lovers." They go on bar 1, and the bars after hold them.
-2. The bass climbs, the Sun lands, an Arc flies to a brazier and it wakes. "The Lovers lean toward the Sun. On the gold slot, it lands."
+**Night 1**, under a minute at 84 BPM:
+1. The music is playing, and the gold slot holds the Sun. The hand is three Lovers. "Tap the Lovers." They go on the next bar, and the bars after hold them.
+2. The bass climbs, the Sun lands, an Arc flies and "Landing" shows over the court; the wish's first pip fills. "The Lovers lean toward the Sun. On the gold slot, it lands: a Landing."
 3. Next phrase: "A slot closes just before its bar. Listen for the bass climbing, and play before it."
-4. After the second brazier, the gold slot is left empty. "Tap the Sun: it goes to the gold slot."
-5. The third brazier wakes, then the finale: "First light."
+4. After the second Landing, the gold slot is left empty. "Tap the Sun: it goes to the gold slot."
+5. The third Landing grants the wish, then the finale: "First light."
 
-Later nights open with the new card or rule shown as a small card, as Lull's discoveries are, and one line. If the player does nothing, the circle holds and the music keeps playing. After a while, the line comes back.
+Later nights open with the new card or rule shown as a small card, as Lull's discoveries are, and one line. Night 2 adds one line on the wishes: tap one to see its name. If the player does nothing, the circle holds and the music keeps playing. After a while, the line comes back.
 
 ## The book
 
@@ -245,7 +238,7 @@ The engine from the Arc prototype stays:
 - A lead motif made bar by bar to fit the chords.
 - Builds, fills and drops between phrases.
 
-Nights 1 to 4 are at 66 BPM, then 76.
+Nights 1 and 2 are at 84 BPM, night 3 at 88 and night 4 at 90; later nights stay in the 80s.
 
 **The music never stops.** From the first second of a night a bed plays: a warm pad, the bass and a soft hand-drum groove. Empty slots hold, so silence never happens. On top, the band follows your Arcs (pillar 4):
 
@@ -263,11 +256,7 @@ The band reacts to how this Arc compares with the last:
 
 The bow is heard while it draws: each notch adds a little to the arp's density and the pad's brightness, and going slack drops them back.
 
-Each woken wonder adds a voice to the bed for the rest of the night:
-- the braziers, a low crackle;
-- the fountain, a water shimmer;
-- the statues, a hum;
-- the obelisk, a low bell each phrase; the urns, a wooden tick; the lanterns, a glass note.
+Each granted wish adds a voice to the bed for the rest of the night, in turn: a low crackle, a water shimmer, a low bell each phrase, a glass note, a wooden tick, a hum.
 
 Modifiers sound as themselves. An Arc has its own swell and bell, and each miracle has its own voice.
 
@@ -284,7 +273,7 @@ The court, after Shore's Drowned court but **neoclassical** rather than Greek:
 - the tall **arched windows** of a ruined orangery;
 - violet braziers.
 
-As wonders wake, the dusk deepens toward night and stars come out over the rotunda. The finale opens the sky.
+As wishes are granted, the court's lights come on one by one (braziers, fountain, lanterns, urns, obelisk, statues), the dusk deepens toward night and stars come out over the rotunda. Every Arc makes them all flare for a moment. The finale lights everything and opens the sky.
 
 **The court plays the chords.** Each bar, the court answers its card's family:
 
@@ -295,13 +284,13 @@ As wonders wake, the dusk deepens toward night and stars come out over the rotun
 | Lean | light gathers into the **bow** over the apprentice |
 | Colour | mist, moonlight, old stone lit violet |
 
-On a landing the bow releases, and the Arc flies over the water: to the wonder it grants, or into the glow climbing toward the next wonder. Its height and brightness are its tier.
+On a landing the bow releases, and the Arc flies up over the water into the sky, its name showing over the court. Its height and brightness are its tier.
 
 **Layout:**
 - The scene fills the screen.
 - The circle lies low in the scene, on the water before the apprentice.
-- The hand is a row of cards at the bottom, with the Sun at its end.
-- Wonders show in the scene with their sigils. The glow climbing toward the next wonder is the only gauge, and it's drawn in the scene, not as a bar.
+- The hand is a row of large cards at the bottom, with the Sun at its end.
+- The wishes sit in a row under the top bar.
 - The book and Names sit in the top bar, and the line at the bottom.
 - Cards and the circle are drawn sharp over the dither.
 
@@ -310,36 +299,36 @@ On a landing the bow releases, and the Arc flies over the water: to the wonder i
 Built step by step, each step playable:
 
 1. **The tutorial nights (1–4).**
-   - The court at dusk, the circle and the always-full hand.
+   - The court at dusk, the circle and the dealt hand.
    - The Sun, Lovers, Star and Chariot.
    - The bow and its tiers.
-   - Wonders, figure and brightness wishes, light, stars.
+   - Named Arcs; figure and brightness wishes.
    - Miracles (falling stars and lanterns) and the finale.
    - The Rules part of the book.
    - The music bed and the band.
    - English and Polish.
    - Code is split by concern under `src/arcane/`: the page, strings, rules, music (Arc's band on Loom's sounds), the court (WebGL), the sharp overlay and the game.
-   - **Built.** As played now: the bow is drawn from night 3, though Arcs vary in brightness (and the band follows) from night 1; light wakes wonders from night 3; night 1 keeps the Sun on the gold slot until two braziers wake. Night 3 adds one line on aiming. The finale lays the mosaic over the water rather than draining it.
+   - **Built.** As played now: the bow is drawn from night 3, though Arcs vary in brightness (and the band follows) from night 1; night 1 keeps the Sun on the gold slot until two Landings are granted.
 2. **The core loop (5–7):** the deck, questions and answers, the Moon, false door, the Wheel, and the Figures part of the book.
 3. **Depth (8–10):** gifts, Shuffle, modifiers, the refrain.
 4. **Far colours (11–13), then open nights.**
 
 Things to watch in play rather than settle on paper:
-- the light needed per wonder;
-- whether early phrases feel slow (fewer bars, or a faster tempo, if so);
-- whether wishes beat plain light clearly enough to be worth chasing;
-- the sizes of decks and hands.
+- the tempo (84 to 90 now): whether the half-beat lock still feels fair;
+- whether a dealt hand keeps a wish out of reach for too long;
+- the sizes of decks and hands, and how many times each wish asks.
 
 ## Relation to other games
 
 - **[Loom](Loom.md)** shares the sound and generators. Loom composes loops; Arcane plays progressions.
 - **[Neumes](Neumes.md)** is a rule-cracking puzzle about notation. Arcane's rules are harmony, learned through what wins.
 - **[Lull](Lull.md):** mechanics locked at first and taught in play, and a book that grows.
-- **[Umbra](Umbra.md):** light gathering toward a finale, and events as rewards.
+- **[Umbra](Umbra.md):** events as rewards.
 - **[Shore](Shore.md):** the Drowned court, the source of the setting.
 
 ## Risks
 
+- **A night can run long** when the deck keeps a wish's cards away. Decks lean toward the night's wishes; a mulligan or Shuffle may be needed earlier than night 8.
 - **Wishes may turn into lookup.** "I need a long way: do I have the Chariot?" Small decks and two or three wishes at once should make it a choice rather than a check.
 - **The early nights may be too thin.** Night 1 is almost a demo. It has to be short and the Arc a delight to watch.
 - **Phone space:** the scene, circle and hand together. The circle must be compact, and tapping must stay reliable near a lock.
@@ -352,16 +341,17 @@ Things to watch in play rather than settle on paper:
   - a duel with a rival apprentice, trading phrases as question and answer;
   - quiet practice alone.
 - **The Lovers or the Magician for V?** Default: the Lovers, for the pull toward the Sun. The Magician reads more powerful, and it is the apprentice's own card.
-- **The Sun always in hand.** Default: yes. Alternative: a card like the rest, which makes landings scarce and the hand tenser.
 - **Numbers.** Default: none on screen; brightness shows by the Arc, the band and the glow. Alternative: a small notch count on the bow.
+- **How many wishes an Arc grants.** Default: every open wish it matches, once each. Alternative: one per Arc, the player choosing which, as the earlier build did.
+- **Wishes in the scene.** Default: a list of tokens; the court only lights up. The earlier build tied each wish to a wonder in the court (a brazier, the fountain), which made a night readable as places waking, but cluttered the scene.
 - **Should the Figures book open things?** Default: no, the nights open mechanics, and the book is a record. Alternative, as in Lull: a full page of figures opens a card or modifier.
 
 ## Next step ideas (for review)
 
-- **Wishes heard, not read** (later nights): a wonder hums its wish under the music, and its sigil shows only once granted.
-- **Growing wishes:** a wonder asks again with one more rule each time ("an Amen", "an Amen with the Moon", "an Amen after a question").
+- **Wishes heard, not read** (later nights): the court hums a wish under the music, and its token shows only once granted.
+- **Growing wishes:** a wish comes back with one more rule each time ("an Amen", "an Amen with the Moon", "an Amen after a question").
 - **Between nights:** choose one of three cards or modifiers for the deck, as in Balatro's shop.
 - **Other courts:** other keys and moods, such as a canyon observatory in D, or an island archive in minor.
 - **The high pass:** a secondary dominant (the Lovers of the Lovers, V/V) as a rare card that changes key for a night's last Arcs.
-- **Saved nights:** each night's song kept with its mosaic, to play back; export as audio or into Loom.
+- **Saved nights:** each night's song kept to play back; export as audio or into Loom.
 - **An answering duel** as a side mode: the master plays a question, you answer it.

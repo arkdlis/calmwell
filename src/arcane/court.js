@@ -1,7 +1,7 @@
 /* Arcane court: the drowned neoclassical court at dusk, as a dithered WebGL2 scene drawn at the pixel grid and enlarged.
    One fixed view from a causeway across the pools to the rotunda; the court is mirrored in the water.
    World units: x right, y up, the waterline at y = 0; screen = (cx + x*S, hy - y*S).
-   Scene objects that wonders light (wake[i], 0..1): 0-2 braziers, 3 fountain, 4 obelisk, 5 urns, 6 lanterns, 7 statues.
+   Scene objects that light up as wishes are granted (wake[i], 0..1): 0-2 braziers, 3 fountain, 4 obelisk, 5 urns, 6 lanterns, 7 statues.
    lights: up to 8 screen-space glows (x, y, radius, intensity) with colours (Arcs, the bow, miracles). */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.court = (() => {

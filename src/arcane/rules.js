@@ -1,4 +1,4 @@
-/* Arcane rules: the arcana as chords of G major, the bow (tension), figures, tiers, wishes and the nights.
+/* Arcane rules: the arcana as chords of G major, the bow (tension), figures, tiers, wishes, decks and the nights.
    Pure logic: no DOM, no audio; runs in Node too (globalThis.Arcane.rules). */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.rules = (() => {
@@ -43,35 +43,31 @@ function figures(eff) {
 const TIERS = ['plain', 'good', 'great', 'radiant'];
 const tierOf = n => n >= 5 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : 0;
 
-/* a wish: {k:'fig', f} or {k:'tier', t}; n: how many times it must be granted */
+/* a wish: {k:'fig', f} or {k:'tier', t} */
 function grants(wish, arc) {
   if (wish.k === 'fig') return arc.figs.includes(wish.f);
   if (wish.k === 'tier') return arc.tier >= wish.t;
   return false;
 }
 
-/* where the wonders stand in the court: scene objects they light (court.js indices) */
-const WONDERS = {
-  brazierL: { sc: [0] }, brazierC: { sc: [1] }, brazierR: { sc: [2] }, braziers: { sc: [0, 1, 2] },
-  fountain: { sc: [3] }, obelisk: { sc: [4] }, urns: { sc: [5] }, lanterns: { sc: [6] }, statues: { sc: [7] }
-};
-const LIGHT = 8;   // light that wakes the next sleeping wonder
+/* a night: its cards (the deck it deals from, the hand size), its wishes (n: how many times each must be granted)
+   and the pages of the book it opens. The Sun is never dealt: it sits beside the hand, always. */
 const NIGHTS = [
-  { n: 1, id: 'first', bpm: 66, cards: ['lovers'], autoSun: 2,
-    wonders: [{ w: 'brazierL', wish: { k: 'fig', f: 'landing' } }, { w: 'brazierC', wish: { k: 'fig', f: 'landing' } }, { w: 'brazierR', wish: { k: 'fig', f: 'landing' } }],
+  { n: 1, id: 'first', bpm: 84, cards: ['lovers'], deck: { lovers: 6 }, hand: 3, autoSun: 2,
+    wishes: [{ k: 'fig', f: 'landing', n: 3 }],
     pages: ['circle'] },
-  { n: 2, id: 'two', bpm: 66, cards: ['lovers', 'star'],
-    wonders: [{ w: 'fountain', wish: { k: 'fig', f: 'amen' } }, { w: 'obelisk', wish: { k: 'fig', f: 'landing' } }],
+  { n: 2, id: 'two', bpm: 84, cards: ['lovers', 'star'], deck: { lovers: 4, star: 4 }, hand: 5,
+    wishes: [{ k: 'fig', f: 'amen', n: 2 }, { k: 'fig', f: 'landing' }],
     pages: ['star'] },
-  { n: 3, id: 'bow', bpm: 66, cards: ['lovers', 'star'], bow: true, light: true, stars: true,
-    wonders: [{ w: 'urns', wish: { k: 'tier', t: 1 } }, { w: 'lanterns', wish: { k: 'fig', f: 'amen' } }, { w: 'obelisk', wish: { k: 'fig', f: 'landing' }, times: 2 }],
-    pages: ['bow', 'light'] },
-  { n: 4, id: 'long', bpm: 66, cards: ['lovers', 'star', 'chariot'], bow: true, light: true, stars: true,
-    wonders: [{ w: 'statues', wish: { k: 'fig', f: 'longway' } }, { w: 'braziers', wish: { k: 'tier', t: 2 } }],
+  { n: 3, id: 'bow', bpm: 88, cards: ['lovers', 'star'], deck: { lovers: 5, star: 5 }, hand: 5, bow: true,
+    wishes: [{ k: 'tier', t: 1, n: 2 }, { k: 'fig', f: 'amen' }, { k: 'fig', f: 'landing', n: 2 }],
+    pages: ['bow'] },
+  { n: 4, id: 'long', bpm: 90, cards: ['lovers', 'star', 'chariot'], deck: { lovers: 4, star: 3, chariot: 4 }, hand: 5, bow: true,
+    wishes: [{ k: 'fig', f: 'longway', n: 2 }, { k: 'tier', t: 2 }, { k: 'fig', f: 'amen' }],
     pages: ['longway'] }
 ];
-const PAGES = ['circle', 'star', 'bow', 'light', 'longway'];
+const PAGES = ['circle', 'star', 'bow', 'longway'];
 const pageNight = p => NIGHTS.find(n => n.pages.includes(p)).n;
 
-return { CARDS, fam, step, FIGURES, figures, TIERS, tierOf, grants, WONDERS, LIGHT, NIGHTS, PAGES, pageNight };
+return { CARDS, fam, step, FIGURES, figures, TIERS, tierOf, grants, NIGHTS, PAGES, pageNight };
 })();
