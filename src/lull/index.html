@@ -1017,7 +1017,7 @@ function push(){                                // pushed while it rests: a stir
 function dozeOff(){yawnT=now();Snd.yawn(pan(P.x));hint('h.dozed',8);}
 function onPush(){}
 const patTop=()=>4+(bondStep()>=3?1:0)+(isNight()&&bloomed('moon')?1:0);   // it trusts you, or sleeps by a moonbloom: more steps before it turns cross
-function wake(){wokeUntil=Date.now()+30*60e3;push();emit({type:'wake'});}   // woken at night; left alone, it drops off again
+function wake(){wokeUntil=Date.now()+30*60e3;if(S.nap){S.worn=false;S.nap=false;drowsyUntil=0;}push();emit({type:'wake'});}   // a nap taken at night ends when it is woken: it is awake, not still napping   // woken at night; left alone, it drops off again
 function bodyMoment(from,to){
   const t=now(),p=pan(P.x);
   if(to==='winded'&&from==='lively'){yawnT=t;Snd.yawn(p);nextYawn=t+rand(18,30);hint('h.winded',600);}
