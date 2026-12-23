@@ -12,13 +12,13 @@ One doc per game: a snapshot of how it works now, with light reasoning, plus unb
 | Shire | Experience | [Shire.md](Shire.md) (prototype) |
 | Hearth | Experience | [Hearth.md](Hearth.md) (prototype) |
 | Lull | Experience | [Lull.md](Lull.md) (prototype) |
-| Tide | Experience | [Tide.md](Tide.md) (prototype, not in the launcher) |
+| Tide | Experience | [Tide.md](Tide.md) (in the launcher) |
 | Mandala | Music | [Mandala.md](Mandala.md) |
 | Ripples | Music | [Ripples.md](Ripples.md) |
 | Duets | Music | [Duets.md](Duets.md) |
 | Resonance | Music | [Resonance.md](Resonance.md) |
 | Neumes | Music | [Neumes.md](Neumes.md) (prototype) |
-| Arcane | Music | [Arcane.md](Arcane.md) (prototype, not in the launcher) |
+| Arcane | Music | [Arcane.md](Arcane.md) (in the launcher) |
 | Grove | Puzzles | [Grove.md](Grove.md) |
 | Umbra | Puzzles | [Umbra.md](Umbra.md) |
 | Nonogram | Puzzles | [Nonogram.md](Nonogram.md) |

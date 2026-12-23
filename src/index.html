@@ -167,6 +167,8 @@ const GAMES=[
  {id:'threads',m:2,path:'threads/'},
  {id:'origami',m:19,path:'origami/'},
  {id:'lull',m:20,zoom:1,path:'lull/'},
+ {id:'arcane',m:21,path:'arcane/'},
+ {id:'tide',m:22,zoom:1,path:'tide/'},
  {id:'breakout',m:1,path:'breakout/'}
 ];
 const gname=g=>tr('game.'+g.id+'.name');
@@ -179,8 +181,8 @@ const NOTES=[196,246.94,277.18,293.66,369.99,440,493.88,554.37];
    Experiences). Browsing runs through them as one loop: Featured → Experiences → Music → Puzzles → Featured. */
 const CATS=[
  {id:'featured',g:['breath','lull','shore','loom','ripples','umbra','grove']},
- {id:'experiences',g:['breath','lull','hearth','shore','shoal','soar','shire']},
- {id:'music',g:['loom','mandala','ripples','duets','resonance','neumes']},
+ {id:'experiences',g:['breath','lull','tide','hearth','shore','shoal','soar','shire']},
+ {id:'music',g:['loom','mandala','ripples','duets','resonance','neumes','arcane']},
  {id:'puzzles',g:['umbra','grove','nonogram','sweeper','chain','threads','origami','breakout']}
 ];
 const SEQ=CATS.flatMap((c,ci)=>c.g.map((id,k)=>({c:ci,k,g:gi(id)})));   // every stop of the loop: category, place in it, game
@@ -213,6 +215,8 @@ const GLYPH={
  18:`<circle cx="4.5" cy="14" r="2.5"/><path d="M12 5v15M9.5 9h5M9.5 12.5h5"/><path d="M16.5 19.5 21.5 5.5M17.7 13.7h3.4M18.7 10.9h3"/>`,
  19:`<path d="M3 15h18l-3.500 4.500h-11z" stroke-linejoin="round"/><path d="M12 3.500 6.500 15h11z" stroke-linejoin="round"/><path d="M12 3.500V15M9.300 9.500h5.400" opacity=".5"/>`,
  20:`<path d="M3 16h18" opacity=".55"/><path d="M6 19.500h12" opacity=".3"/><circle cx="12" cy="9" r="3.600"/><path d="M8 7.500 5 6M16 7.500 19 6" opacity=".7"/><path d="M10.800 9.200v.1M13.200 9.200v.1" stroke-width="2"/>`,
+ 21:`<circle cx="12" cy="13" r="7.5"/><circle cx="12" cy="13" r="4.5" opacity=".45"/><path d="M4.5 13h-1.5M21 13h-1.5M12 5.5V4" opacity=".6"/><path d="M5 7.500C9 1.500 16 1.500 19 5.500" stroke-linecap="round"/>${dot(12,13,1.3)}${dot(12,5.5,1.1)}`,
+ 22:`<path d="M3 7h18" opacity=".35"/><path d="M3 11c3-2.500 6 2.500 9 0s6 2.500 9 0"/><path d="M3 15.500c3-2.500 6 2.500 9 0s6 2.500 9 0" opacity=".6"/><path d="M3 20c3-2.500 6 2.500 9 0s6 2.500 9 0" opacity=".3"/>${dot(16.500,4,1)}`,
  11:`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" opacity=".45"/><path d="M12 3v1.8M21 12h-1.8M12 21v-1.8M3 12h1.8M15.2 8.8l2.4-2.4"/>${dot(12,12,1.3)}`
 };
 let tiles=[];
@@ -1116,6 +1120,35 @@ vec3 m20(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   float inside=smoothstep(.6,.45,length(vec2(u.x*.8,u.y)));
   return mix(col,o,inside);
 }
+/* 21 Arcane: a ritual circle at dusk: two rings, a turning ring of marks and a gold slot at the top; now and then a bow of light is loosed from the slot. */
+vec3 m21(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  vec2 p=u-vec2(0.,.04);float r=length(p),a=atan(p.x,-p.y);
+  vec3 o=col*.55+GLOW*.05*exp(-r*r*6.);
+  float ln=e*1.1;
+  o+=CREAM*.5*(1.-smoothstep(0.,ln,abs(r-.38)))+CREAM*.3*(1.-smoothstep(0.,ln,abs(r-.25)));
+  float tk=step(.5,fract((a+t*.06)*12./TAU))*(1.-smoothstep(0.,ln*1.5,abs(r-.31)));
+  o+=CREAM*.35*tk;
+  float slot=exp(-pow(length(p-vec2(0.,-.38))/.04,2.));o=mix(o,WGOLD,slot);
+  float k=fract(t*.12),fl=smoothstep(0.,.1,k)*(1.-smoothstep(.55,.95,k));
+  vec2 q=p-vec2(0.,-.38);float ay=.26*sin(PI*clamp(q.x/.5+.5,0.,1.));
+  float onArc=exp(-pow((q.y+ay*.9+.04)/(e*1.2),2.))*step(abs(q.x),.5*smoothstep(0.,.6,k)*1.6);
+  o+=mix(GLOW,WGOLD,.4)*onArc*fl;
+  float inside=smoothstep(.6,.45,length(vec2(u.x*.8,u.y)));
+  return mix(col,o,inside);
+}
+/* 22 Tide: a dark shore at dusk: the sea at the top, a line of foam that runs up the sand and draws back, a swirl left in the sand. */
+vec3 m22(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
+  float sh=-.1+.12*sin(t*.5)+.015*sin(u.x*9.+t);
+  vec3 o=col*.6;
+  if(u.y<sh)o=mix(o,col*.4+GLOW*.04,.7)+CREAM*.04*noise(vec2(u.x*6.+t*.3,u.y*14.));
+  else{o+=GLOW*.05*exp(-(u.y-sh)*6.);
+    vec2 s=u-vec2(.15,.22);float r=length(s),a=atan(s.y,s.x);
+    o+=CREAM*.35*(1.-smoothstep(0.,e*1.2,abs(r-.04-.012*a)))*step(r,.2);}
+  o+=CREAM*.55*(1.-smoothstep(0.,e*2.,abs(u.y-sh)));
+  o+=CREAM*.2*(1.-smoothstep(0.,e*2.,abs(u.y-sh-.06+.02*sin(u.x*20.))))*step(sh,u.y);
+  float inside=smoothstep(.6,.45,length(vec2(u.x*.8,u.y)));
+  return mix(col,o,inside);
+}
 vec3 motif(float id,vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   if(id<.5)return m0(u,e,t,F,col,bay,dc);if(id<1.5)return m1(u,e,t,F,col,bay,dc);if(id<2.5)return m2(u,e,t,F,col,bay,dc);
   if(id<3.5)return m3(u,e,t,F,col,bay,dc);if(id<4.5)return m4(u,e,t,F,col,bay,dc);if(id<5.5)return m5(u,e,t,F,col,bay,dc);
@@ -1126,7 +1159,9 @@ vec3 motif(float id,vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   if(id<16.5)return m16(u,e,t,F,col,bay,dc);if(id<17.5)return m17(u,e,t,F,col,bay,dc);
   if(id<18.5)return m18(u,e,t,F,col,bay,dc);
   if(id<19.5)return m19(u,e,t,F,col,bay,dc);
-  return m20(u,e,t,F,col,bay,dc);
+  if(id<20.5)return m20(u,e,t,F,col,bay,dc);
+  if(id<21.5)return m21(u,e,t,F,col,bay,dc);
+  return m22(u,e,t,F,col,bay,dc);
 }
 
 void main(){

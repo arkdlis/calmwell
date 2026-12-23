@@ -1,6 +1,6 @@
 # Tide
 
-**Status: prototype** (`src/tide/`), not in the launcher yet. Polish name: Przypływ. Called Tideline while it was a design.
+**Status: prototype** (`src/tide/`). Polish name: Przypływ. Called Tideline while it was a design.
 
 *Experience.* You draw on a dark shore at dusk with **generative brushes**: lines that stream along your stroke, watercolour washes, rings, coral, a web, patchwork, flow-field grains and roots. You also have **tools that work with what is there**: they smear, swirl, comb, stretch, ripple, sort, shatter, mirror and copy it. Each brush comes from a technique used by generative artists, and each one grows from what is already drawn. Every minute and a half a **tide** sweeps up the shore. It carries colour up and back, wears the picture away, and leaves foam and things at its edge, made from the colour it took. Between tides, wind, rain, crabs, a gull, a snail, passing clouds, rogue waves, eddies and rolling seaweed change the picture too. Nothing stays and nothing can be undone. What you enjoy is making the picture, watching the shore change it, and making something new from what is left. The ambient sound is made from what is on the shore, so the picture can be heard as well as seen.
 

@@ -1,6 +1,6 @@
 # Arcane
 
-**Status: prototype, step 1.** The tutorial nights (1–4) are built in [`src/arcane/`](../../src/arcane/index.html), not in the launcher; later steps are design for review (see Prototype plan). It replaces the Arc walk design, whose prototype proved the music and is kept in git history. Numbers here are starting values to tune in play. Polish title: Arkana (the bow is *cięciwa*, an Arc *łuk*, a wonder *dziwo*). Id `arcane`, save key `calmwell:arcane`.
+**Status: prototype, step 1.** The tutorial nights (1–4) are built in [`src/arcane/`](../../src/arcane/index.html); later steps are design for review (see Prototype plan). It replaces the Arc walk design, whose prototype proved the music and is kept in git history. Numbers here are starting values to tune in play. Polish title: Arkana (the bow is *cięciwa*, an Arc *łuk*, a wonder *dziwo*). Id `arcane`, save key `calmwell:arcane`.
 
 *Music.* You are a magician's apprentice in a drowned court at dusk. Your master's arcana are chords: you lay cards on a ritual circle while the music plays, drawing tension up like a bow, and on the circle's gold slot you let it go. The release becomes an **Arc**, a spell of light. The court's sleeping wonders each wish for a particular progression: play it, and the wonder wakes. Any other Arc still gathers light, and enough light wakes a wonder too. When every wonder is awake, the night is done.
 
@@ -318,7 +318,7 @@ Built step by step, each step playable:
    - The Rules part of the book.
    - The music bed and the band.
    - English and Polish.
-   - Not in the launcher. Code is split by concern under `src/arcane/`: the page, strings, rules, music (Arc's band on Loom's sounds), the court (WebGL), the sharp overlay and the game.
+   - Code is split by concern under `src/arcane/`: the page, strings, rules, music (Arc's band on Loom's sounds), the court (WebGL), the sharp overlay and the game.
    - **Built.** As played now: the bow is drawn from night 3, though Arcs vary in brightness (and the band follows) from night 1; light wakes wonders from night 3; night 1 keeps the Sun on the gold slot until two braziers wake. Night 3 adds one line on aiming. The finale lays the mosaic over the water rather than draining it.
 2. **The core loop (5–7):** the deck, questions and answers, the Moon, false door, the Wheel, and the Figures part of the book.
 3. **Depth (8–10):** gifts, Shuffle, modifiers, the refrain.
