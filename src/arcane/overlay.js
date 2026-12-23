@@ -12,7 +12,7 @@ const ICON = {
   moon: 'M15 3.5a8.5 8.5 0 1 0 5.5 14.5a7 7 0 1 1-5.5-14.5z',
   world: 'M12 2.5c4.4 0 6.5 4.2 6.5 9.5s-2.1 9.5-6.5 9.5-6.5-4.2-6.5-9.5 2.1-9.5 6.5-9.5zM13.6 6a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0M12 7.6v6.4M9 10l3 1.5 3-1.5M12 14l-2.5 4.5M12 14l2.5 4.5'
 };
-const FAM = { rest: '#eda85c', lift: '#a7a05a', lean: '#d08a78', colour: '#a8627f' };
+const FAM = { rest: '#eda85c', lift: '#5fb3a0', lean: '#e0664f', colour: '#a07ad0' };   // gold, sea green, ember red, violet
 const famCol = id => FAM[R.fam(id)] || '#d9ccb0';
 const svg = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg>`;
 const P2 = {}; const path = id => P2[id] || (P2[id] = new Path2D(ICON[id]));
@@ -41,7 +41,15 @@ function mini(g, id, x, y, w, h, o = {}) {
   g.restore();
 }
 
-/* the circle: V has ring {x,y,rx,ry}, slots [{x,y}], mw, mh, and per slot: card, lit, closing (0..1), locked, mark, auto */
+/* a ghost bar: the chord an empty slot will play, numeral and picture only, faint */
+function ghostCard(g, id, x, y, w, h, lit) {
+  const c = R.CARDS[id]; g.save(); g.globalAlpha *= lit ? .6 : .32;
+  text(g, c.num, x, y - h * .14, Math.round(h * .3), '#d9ccb0', 300, 1);
+  icon(g, id, x, y + h * .24, h * .3, famCol(id), 1.1);
+  g.restore();
+}
+
+/* the circle: V has ring {x,y,rx,ry}, slots [{x,y}], mw, mh, and per slot: card, lit, ghost, ghostLit, closing (0..1), mark */
 function circle(g, V) {
   const { ring, mw, mh } = V;
   g.save();
@@ -52,11 +60,11 @@ function circle(g, V) {
   g.beginPath(); g.arc(sx, sy, 3.5, 0, TAU); g.fillStyle = '#ffedc7'; g.fill();
   V.slots.forEach((s, i) => {
     const gold = i === 3, x = s.x, y = s.y, w = mw, h = mh;
-    if (s.card) mini(g, s.card, x, y, w, h, { lit: s.lit, alpha: s.auto && !s.lit ? .8 : 1, names: V.names });
+    if (s.card) mini(g, s.card, x, y, w, h, { lit: s.lit, names: V.names });
     else {
+      if (s.ghost) ghostCard(g, s.ghost, x, y, w, h, s.ghostLit);   // the ghost it plays: last phrase's chord, faint
       g.setLineDash([3, 4]); g.lineWidth = gold ? 1.4 : 1; g.strokeStyle = gold ? 'rgba(237,168,92,.75)' : 'rgba(217,204,176,.35)';
       g.strokeRect(x - w / 2 + .5, y - h / 2 + .5, w - 1, h - 1); g.setLineDash([]);
-      if (s.held && V.names) text(g, R.CARDS[s.held].chord, x, y, 11, 'rgba(184,168,136,.6)', 400, 1);
     }
     if (gold) { g.lineWidth = 1.4; g.strokeStyle = '#eda85c'; g.strokeRect(x - w / 2 - 3.5, y - h / 2 - 3.5, w + 7, h + 7); }
     // closing: the frame's top and bottom draw in from the sides; locked, a solid bar under it

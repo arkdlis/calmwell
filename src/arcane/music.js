@@ -1,13 +1,14 @@
 /* Arcane music: the band on Loom's sound engine (../loom/sound.js), as Arc's prototype played it.
    A scheduler in sixteenths, a little ahead of the clock. The game decides each bar when it locks: commit(n) is called
    half a beat before bar n (when the bass starts walking into it) and returns {card, h, notches, end, arc, voices, fin}.
-     card     the chord that plays (an empty slot is already resolved to the held chord)
+     card     the chord that plays (an empty slot is already resolved to its ghost)
+     ghost    an empty slot: it plays with the bed only (h 0)
      h        the band: 0 the bed (pad, bass, soft hand drum), 1 + felt keys, arp, reed lead, 2 fuller drums and arp, lead lifted
      notches  the bow: each notch thickens the arp and brightens the pad
      end      'build' | 'fill' | 'drop' | null: the bar's second half leads into the next phrase
      arc      a tier (0..3) when an Arc lands on this bar's downbeat
-     voices   the granted wishes' voices: 'crackle' | 'shimmer' | 'hum' | 'bell' | 'wood' | 'glass'
-     fin      the night's last bar: the music lands on its own and stops
+     voices   the voices the score has woken so far: 'crackle' | 'shimmer' | 'hum' | 'bell' | 'wood' | 'glass'
+     fin      the song's last bar: the music lands on its own and stops
    Own voices (pad, Arc bells, granted wishes, miracles) run through Loom's tracks, so mute, volumes and the room apply. */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.music = (() => {
@@ -146,7 +147,7 @@ function miracleSound(when, kind, card) {
   if (kind === 'stars') [7, 6, 5, 4, 3].forEach((n, k) => tone(bellsOut(), arpM(t, n), when + k * .19 + Math.random() * .05, { dur: .12, rel: .5, pk: .016, harm: [[1, 1], [2.01, .2], [3.13, .07]] }));
   else [0, 1, 2, 3].forEach(k => tone(S._T[2].p[k % 2], arpM(t, k) - 12, when + k * .42, { att: .15, dur: .5, rel: .8, pk: .016, harm: [[1, 1], [2, .3], [3, .1]] }));
 }
-/* each granted wish adds a voice, once a bar */
+/* the voices that join the bed as the score climbs toward the target */
 function voices(list, n, s, w, t) {
   for (const v of list) {
     if (v === 'crackle' && Math.random() < .22) crackle(w + Math.random() * SX);

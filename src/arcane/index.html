@@ -18,15 +18,15 @@
 <script src="overlay.js"></script>
 <style>
 /* IDEA: an apprentice lays tarot cards that are chords on a ritual circle while the music plays; a Sun on the gold slot
-   lands the phrase as a named Arc of light, and the night's wishes ask for particular Arcs. PICTURE: the court at dusk as a
-   dithered WebGL scene (court.js); circle, laid cards, bow and Arcs sharp on a 2D canvas over it (overlay.js); the hand,
-   wishes and the Arc's name in the DOM. SOUND: Loom's instruments (../loom), Arcane's own band (music.js).
-   LAYOUT: HUD top, wishes under it, the court, the circle on the water, the hand, the line at the bottom. */
+   lands the phrase as a named Arc of light that scores chips × mult; a night is four songs, each with a target.
+   PICTURE: the court at dusk as a dithered WebGL scene (court.js); circle, laid cards, ghosts, bow, points and Arcs sharp on
+   a 2D canvas over it (overlay.js); the hand, score, log, strip, wishes and the Arc's name in the DOM.
+   SOUND: Loom's instruments (../loom), Arcane's own band (music.js).
+   LAYOUT: HUD top; score and log on the left, wishes on the right under it; the court; the circle on the water;
+   the progression strip; the hand; the line at the bottom. */
 #ov{z-index:0}
-#nightsL{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:2.6vh;max-width:680px}
-#nightsL[hidden]{display:none}
-#nightsL button{font-size:11px;letter-spacing:.18em;padding:0 12px 0 calc(12px + .18em)}
-#nightsL button.done{border-color:var(--rule);color:var(--glow)}
+#best{margin-top:2.2vh;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--rule)}
+#best[hidden]{display:none}
 #names[aria-pressed=true]{background:var(--ink)}
 #bookB.new{border-color:var(--glow);color:var(--glow);animation:glowB 2.4s ease-in-out infinite}
 @keyframes glowB{50%{box-shadow:0 0 14px #eda85c66}}
@@ -51,7 +51,7 @@
 .card svg{width:calc(var(--ch,88px)*.3);height:calc(var(--ch,88px)*.3);fill:none;stroke:var(--c);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 .card .nm{font-size:max(9px,calc(var(--ch,88px)*.072));letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.15;text-align:center}
 .card .ch{font-size:max(11px,calc(var(--ch,88px)*.1));color:var(--rule);line-height:1;margin-top:-2px}
-.f-rest{--c:#eda85c}.f-lift{--c:#a7a05a}.f-lean{--c:#d08a78}.f-colour{--c:#a8627f}
+.f-rest{--c:#eda85c}.f-lift{--c:#5fb3a0}.f-lean{--c:#e0664f}.f-colour{--c:#a07ad0}
 .shake{animation:shake .32s}
 @keyframes shake{20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
 #drag{position:fixed;left:0;top:0;z-index:6;pointer-events:none;opacity:.92}
@@ -81,6 +81,8 @@
 
 /* the end of a night: the World turns over */
 #end{gap:12px}
+#world[hidden]{display:none}
+#endTxt{white-space:pre-line}
 #world{width:96px;height:140px;position:relative;perspective:600px;margin:4px 0 6px}
 #world .face{position:absolute;inset:0;border:1px solid #eda85c;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
   backface-visibility:hidden;transition:transform 1.4s cubic-bezier(.3,.1,.2,1)}
@@ -90,21 +92,52 @@
 #world svg{width:52px;height:52px;fill:none;stroke:#eda85c;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
 #world .nm{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 /* wishes: tokens under the top bar; hover or tap one for its name */
-#wishes{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 58px);display:flex;justify-content:center;gap:10px;z-index:2;opacity:0;pointer-events:none;transition:opacity 1s}
-#hud.on~#wishes{opacity:1;pointer-events:auto}
-#hud.on~#wishes.off{opacity:0;pointer-events:none}
+#wishes{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 58px);display:flex;justify-content:flex-end;gap:8px;z-index:2;opacity:0;pointer-events:none;transition:opacity 1s}
+#hud.on~#wishes,#hud.on~#score,#hud.on~#log,#hud.on~#strip{opacity:1;pointer-events:auto}
+#hud.on~.off{opacity:0!important;pointer-events:none!important}
 .wish{position:relative;height:auto;min-height:34px;padding:5px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(23,18,14,.78);
   border:1px solid rgba(217,204,176,.4);letter-spacing:0;text-transform:none;transition:border-color .6s,box-shadow .6s,opacity .6s}
 .wish .pic{display:flex;align-items:center;gap:3px}
 .wish .pic i{display:flex;--c:var(--ink)}
-.wish .pic i.f-rest{--c:#eda85c}.wish .pic i.f-lift{--c:#a7a05a}.wish .pic i.f-lean{--c:#d08a78}
 .wish svg{width:18px;height:18px;fill:none;stroke:var(--c);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
 .wish svg.tier{width:26px;stroke:#eda85c;stroke-width:1.6}
 .wish em{font-style:normal;color:var(--muted);font-size:11px}
 .wish u{text-decoration:none;color:#ffedc7;font-size:10px;line-height:1;letter-spacing:2px;margin-left:2px}
-.wish .pips{display:flex;gap:5px}
-.wish .pips i{width:5px;height:5px;border-radius:50%;border:1px solid #eda85c}
-.wish .pips i.on{background:#eda85c}
+.wish .bonus{font-size:10px;letter-spacing:.08em;color:var(--muted);line-height:1}
+.wish u.n{font-size:13px;color:var(--ink);letter-spacing:.04em;margin:0}
+.wish.done .bonus{color:#eda85c}
+.wish:last-child .tip{left:auto;right:0;transform:none}
+/* the score against the song's target, the phrases left, and the log of what scored */
+#score{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 56px);z-index:2;opacity:0;transition:opacity 1s;pointer-events:none;
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;max-width:150px;text-shadow:0 1px 4px #000c}
+#score b{font-weight:300;font-size:26px;letter-spacing:.04em;color:#ffedc7;line-height:1.1}
+#score .t{font-size:12px;letter-spacing:.06em;color:var(--muted)}
+#score.won b{color:#eda85c}
+#score .left{flex-basis:100%;display:flex;gap:4px;margin-top:5px}
+#score .left i{width:6px;height:6px;border:1px solid rgba(217,204,176,.5);border-radius:50%}
+#score .left i.on{background:#d9ccb0;border-color:#d9ccb0}
+#log{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 104px);z-index:1;list-style:none;margin:0;padding:0;opacity:0;transition:opacity 1s;
+  pointer-events:none;font-size:11px;letter-spacing:.06em;line-height:1.45;color:var(--muted);text-shadow:0 1px 3px #000,0 0 8px #000a;max-width:min(46vw,240px)}
+#log li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log li.sum{color:#ffedc7}
+#log li.bad{color:#c98f7f}
+#log li.wl{color:#eda85c}
+#log li:nth-last-child(n+5){opacity:.55}
+/* the progression strip: the last eight bars, the current one, the next three */
+#strip{position:fixed;left:0;right:0;display:flex;justify-content:center;gap:3px;z-index:1;opacity:0;transition:opacity 1s;pointer-events:none}
+#strip i{--c:var(--rule);position:relative;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid var(--c);background:rgba(23,18,14,.7);
+  font-style:normal;font-size:11px;letter-spacing:.02em;color:var(--ink)}
+#strip i.none{border-color:transparent;background:none}
+#strip i b{font-weight:400}
+#strip i.g{opacity:.38;border-style:dashed}
+#strip i.next{opacity:.7}
+#strip i.next.g{opacity:.3}
+#strip i.cur{box-shadow:0 0 0 1px #ffedc7,0 0 10px #ffedc766;color:#ffedc7}
+#strip i.gold{margin-right:7px}
+#strip i.arc::after{content:'';position:absolute;left:-2px;right:-2px;bottom:-5px;height:2px;background:#eda85c}
+#strip i.gold.arc::after{right:0}
+#strip i em{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font-style:normal;font-size:9px;color:#eda85c;letter-spacing:.04em;white-space:nowrap}
+#strip i.lost{border-color:#c98f7f}
 .wish.done{border-color:#eda85c;opacity:.55}
 .wish.got{animation:got 1.6s ease-out}
 @keyframes got{0%{box-shadow:0 0 22px 2px #eda85caa;border-color:#ffedc7}100%{box-shadow:0 0 0 0 #eda85c00}}
@@ -118,7 +151,7 @@
 #arcName.t2 b,#arcName.t3 b{text-shadow:0 0 28px #eda85ccc,0 2px 6px #000c}
 #arcName span{display:block;margin-top:4px;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);text-shadow:0 1px 4px #000}
 @media (min-width:600px){#hand{bottom:calc(36px + env(safe-area-inset-bottom))}}
-@media (max-width:480px){#count{display:none}.wish{padding:4px 7px}#wishes{gap:6px}}
+@media (max-width:480px){#count{display:none}.wish{padding:4px 6px}#wishes{gap:5px}#strip i{width:22px;height:24px;font-size:10px}#strip{gap:2px}#log li:nth-last-child(n+6){display:none}}
 </style>
 </head>
 <body data-game="arcane">
@@ -133,7 +166,10 @@
   <button id="names" data-t="names" data-t-title="namesTitle" aria-pressed="false"></button>
   <button id="cog" class="gear"></button>
 </header>
+<div id="score" aria-live="off"><b>0</b><span class="t"></span><span class="left"></span></div>
+<ol id="log" aria-hidden="true"></ol>
 <div id="wishes" aria-label="wishes"></div>
+<div id="strip" aria-hidden="true"></div>
 <div id="arcName" aria-live="polite"><b></b><span></span></div>
 <div id="hand"></div>
 <div id="drag" hidden></div>
@@ -144,7 +180,7 @@
   <h1 data-g="name"></h1>
   <p class="desc" data-g="desc"></p>
   <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="howB" data-t="how"></button></div>
-  <div id="nightsL" hidden></div>
+  <p id="best" hidden></p>
   <p class="hint" data-t="headphones"></p>
 </main>
 <section class="panel" id="how" hidden data-t-label="how">
@@ -162,7 +198,7 @@
   <div id="world"></div>
   <h2 id="endTitle"></h2>
   <p id="endTxt"></p>
-  <div class="acts"><button id="again" data-t="again"></button><button id="next" class="primary" data-t="next"></button><button id="toNights" data-t="nights"></button></div>
+  <div class="acts"><button id="again" class="primary" data-t="again"></button><button id="toNights" data-t="toMenu"></button></div>
 </section>
 <p id="nogl" data-t="nogl"></p>
 <script src="game.js"></script>
