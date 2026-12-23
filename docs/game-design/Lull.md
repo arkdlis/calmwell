@@ -33,12 +33,14 @@ There are no activity buttons. The gestures work anywhere, at any time. Each lea
 | --- | --- | --- | --- |
 | **Tap close to it** | Touch and let go quickly. Counts on release | Sparkles and a tickly sound | some |
 | **Tap away from it** | The same, further off | A short dry note, higher the higher you tap, and a small mark that waits; a run of them is a rhythm | a little, when it sings |
-| **Drag** | Move the finger | A few bubbles, scattered off the path and drifting away (the screen's edges turn them back, so it can reach every one); it darts after them and pops them with a pluck | most |
-| **Slow drag** | Move the finger slowly | A pale fading trail and no bubbles: it rocks the creature. Awake, it sways along under your finger with a soft hum; asleep or napping, it rocks it on the water | none |
-| **Flick** | A short stroke let go while still moving fast | An ember: a ball of fire that flies, falls, bounces off the sides and the top, pops bubbles it meets and goes out with a hiss and steam when it touches the water | some, when it fetches |
+| **Drag** | Move the finger. Bubbles start after a quarter of a second, so a quick stroke is a flick, never both | A few bubbles, scattered off the path and drifting away (the screen's edges turn them back, so it can reach every one); it darts after them and pops them with a pluck | most |
+| **Rock** | Drag while it sleeps or naps | A pale fading trail and no bubbles: it rocks the creature on the water, with a soft hum | none |
+| **Flick** | A stroke under a quarter of a second, let go while still moving fast (a longer one is a drag, however fast it ends) | An ember: a ball of fire that flies, falls, bounces off the sides and the top, pops bubbles it meets and goes out with a hiss and steam when it touches the water | some, when it fetches |
 | **Hold** | Stay still. Grows while held, as in Mandala. A hold that drifts slowly stays a hold and its light follows; only a quick move turns it into a drag | Warm light spreading from the finger | none |
 
-The meaning comes from the creature's answer. The first visit teaches tap, drag and hold one at a time; the rhythm and the flick are left to find, and the book of discoveries hints at them. While it sleeps, any drag leaves the pale trail instead of bubbles, and a flick is only a drag. Rocking an awake creature is no pestering, so a cross one keeps cooling, and a tired one drifts into a nap as soon as with a warm hand.
+One touch is one gesture: a tap, a hold, a flick or a drag. Only a sleeping creature is rocked; awake, every drag blows bubbles, however slowly.
+
+The meaning comes from the creature's answer. The first visit teaches tap, drag and hold one at a time; the rhythm and the flick are left to find, and the book of discoveries hints at them. While it sleeps, any drag leaves the pale trail instead of bubbles, and a flick is only a drag.
 
 **A rhythm.** After about a second without a beat (or eight beats), it sings the rhythm back with the same timing and pitches, and each mark lights up as it sings it. The notes are its chord stacked in thirds, from G up to G (G, B, D, F♯, A, C♯, E, G), so no rhythm can clash. They spread over the middle 70% of the room's height, where fingers go; the edges play the end notes. It stops to listen while you tap. How it sings depends on how it feels: calm, in a soft low voice (a second song in a row makes it glad); glad, bright, ending with a giggle and a loop; sad, low and slower; cross, grumbled back with puffs. A song is no pestering, so the temper keeps cooling while you play, and each song thaws it a little more: it turns round bit by bit to watch the marks, its frown softens, from the second song it chirps, curious, and more of each song's end is sung in its own voice. It comes round slowly, never at once as with a bell. Startled, it only watches. Tired, it sings slower. Worn out or asleep, it does not sing.
 
@@ -86,7 +88,7 @@ Tiredness must read as the creature's own act, not as the game stopping. It come
 | **Lively** | Bright, quick; drooping bit by bit as energy runs low | Full, getting slower |
 | **Winded** | Puffs, yawns, misses a catch. It wants a nap: a warm hand held still near it for a few seconds lulls it into one, or it takes one by itself after about 20 seconds left alone (cross too: it sulks itself to sleep, and wakes calm) | Slow and short |
 | **Drowsy** (about 12 seconds) | Spent, even mid-play, or settling into a nap: it glides to a stop and hangs there, wings slowing, lids heavy; a big yawn; it drifts down to its nap spot as its eyes close and settles on the water with a sigh | None to play: sparkles fade, bubbles drift past, a mumble |
-| **Worn out** or **napping** | Asleep on the water, dim, breathing slowly. A slow drag rocks it, with a soft hum and a pale trail | See below |
+| **Worn out** or **napping** | Asleep on the water, dim, breathing slowly. A drag rocks it, with a soft hum and a pale trail | See below |
 | **Recovering** | Glow returns bit by bit, a stretch and a shake | A happy chirp: it comes to you |
 
 ### Waking it before it has rested
@@ -303,8 +305,8 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 - **Is Sad reached often enough?** It only comes from being left alone once Moods is open. It may need another cause.
 - **A small return moment.** Should something be there besides the gift, such as a leaf on the water to play with? Not in the plan yet.
 - **Rest times.** To be playtested.
-- **A drag that is slow or fast.** By day, under about 200 px/s is rocking and blows no bubbles, so a hand that drifts while warming never sets off a chase. A player who drags very slowly in the first lesson gets no bubbles; the threshold may need to be lower. At night only a fast drag close to it pushes it.
-- **Rocking an awake creature.** It sways along and hums, helps a nap and is no pestering, but does not comfort. Alternative: it soothes like a warm hand.
+- **Rocking only asleep.** By day a drag always blows bubbles, so one touch cannot be rocking, bubbles and a flick in turn. Alternative: rocking an awake creature too (a slow drag sways it along and hums, no bubbles); it was cut because it made a slow drag silent and mixed with the other gestures. At night only a fast drag close to it pushes a sleeper.
+- **Flick or drag.** A touch is a flick only if it ends within a quarter of a second, and bubbles wait for that quarter. Alternative: bubbles at once, and a flick that clears the bubbles it began with.
 - **Close or away.** A tap within about three of its widths is a tickle, further off a beat. On a phone that is about 100 px; it may need to scale with the screen, or be a little wider for a glad creature that swoops around.
 - **Teaching the rhythm and the flick.** Left to find, with the book's locked names (Fetch!, Echo) as the hints. Alternative: one line the first time on a later visit, or the creature shows it (it taps out a rhythm, or nudges an ember).
 - **The book as a tree.** Seven pages by theme, each opened by one page before it. Alternatives: a page opens when most of its page before is full, or two pages are needed for the night garden (Garden and Night).
@@ -319,7 +321,7 @@ Each step is playable and tested before the next. Placeholders first. The scene,
 - **Locked feelings.** Sad opens with Moods, so the first days are simpler. More could be locked (glad's game of catch, the night's stars).
 - **Bond pace.** How much a day can add, and whether coming back on a new day should count.
 - **How much play with a glad creature costs.** Now 1.5 times as much, and being glad tires it a little by itself.
-- **Numbers to playtest:** play costs (dragging empties it in about 5 minutes calm, 2 glad); it gets up at 80% energy; the first wish 15 to 30 seconds after arriving, then one every 70 to 130 seconds; sad after 4 minutes alone; a patience step back every 20 seconds alone (9 when worn out); 12 seconds drowsy (landing at 10); full patience after an hour away; a fast drag (one close to it pushes it) over about 900 px/s; two touches close to it within 8 s wake it at night (at least 1.2 s apart); a flick is a stroke under 0.45 s let go faster than about 850 px/s; a rhythm ends after 1.1 s without a beat; a nap after 4 s of a warm hand or about 20 s alone when winded; 3 s of rocking settles a stir; a slow drag under about 200 px/s; 4 s of a warm hand puts a creature woken at night back to sleep.
+- **Numbers to playtest:** play costs (dragging empties it in about 5 minutes calm, 2 glad); it gets up at 80% energy; the first wish 15 to 30 seconds after arriving, then one every 70 to 130 seconds; sad after 4 minutes alone; a patience step back every 20 seconds alone (9 when worn out); 12 seconds drowsy (landing at 10); full patience after an hour away; a fast drag (one close to it pushes it) over about 900 px/s; two touches close to it within 8 s wake it at night (at least 1.2 s apart); a flick is a stroke under 0.25 s let go faster than about 850 px/s, and bubbles start after the same 0.25 s; a rhythm ends after 1.1 s without a beat; a nap after 4 s of a warm hand or about 20 s alone when winded; 3 s of rocking settles a stir; 4 s of a warm hand puts a creature woken at night back to sleep.
 
 ## Next step ideas (for review)
 
