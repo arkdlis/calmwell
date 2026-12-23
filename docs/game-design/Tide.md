@@ -2,7 +2,7 @@
 
 **Status: prototype** (`src/tide/`), not in the launcher yet. Polish name: Przypływ. Called Tideline while it was a design.
 
-*Experience.* You draw on a dark shore at dusk with **generative brushes**: lines that stream along your stroke, watercolour washes, rings, coral, a web, patchwork. You also have **tools that work with what is there**: smear, swirl, comb, halo and mosaic. Each brush comes from a technique used by generative artists, and each one grows from what is already drawn. Every minute and a half a **tide** sweeps up the shore. It carries colour up and back, wears the picture away, and leaves foam and things at its edge, made from the colour it took. Between tides, wind, rain, crabs, a gull, a snail and passing clouds change the picture too. Nothing stays and nothing can be undone. What you enjoy is making the picture, watching the shore change it, and making something new from what is left. The ambient sound is made from what is on the shore, so the picture can be heard as well as seen.
+*Experience.* You draw on a dark shore at dusk with **generative brushes**: lines that stream along your stroke, watercolour washes, rings, coral, a web, patchwork, flow-field grains and roots. You also have **tools that work with what is there**: they smear, swirl, comb, stretch, ripple, sort, shatter, mirror and copy it. Each brush comes from a technique used by generative artists, and each one grows from what is already drawn. Every minute and a half a **tide** sweeps up the shore. It carries colour up and back, wears the picture away, and leaves foam and things at its edge, made from the colour it took. Between tides, wind, rain, crabs, a gull, a snail, passing clouds, rogue waves, eddies and rolling seaweed change the picture too. Nothing stays and nothing can be undone. What you enjoy is making the picture, watching the shore change it, and making something new from what is left. The ambient sound is made from what is on the shore, so the picture can be heard as well as seen.
 
 ## Why this game
 
@@ -43,36 +43,47 @@ The shore is one picture that everything works on: paint, the wetness of the san
 
 Each brush is one technique, simplified so it can be used with a finger. Drag is the main gesture. Tap makes a small version. Resting the finger still at the end of a stroke lets the brush grow more where it can, up to about one and a half times.
 
+**Size and option.** Under the tools sit two short rows of steps for the chosen tool; each tool remembers its own. Size: makers go from their base size to twice and three times it; movers go from their base size to about a quarter, a half and almost the whole of the screen's short side, so one Swirl or Comb can transform the whole picture. Patchwork, Mosaic and Shatter have no size (the rectangle sets it). The option is one more choice per tool, given in the tables below. The caption under the tray names the tool and its option.
+
 ### Makers: they lay colour
 
 | Brush | Touch | What it makes | Source |
 | --- | --- | --- | --- |
-| **Current** | Drag | A wide bundle of lines that swell and thin as they go. Each line trails your stroke at its own pace and turns only so fast, so a quick gesture leaves the lines behind, and turns open into wide curves. They bulge around marks they meet and pass under each other. After you lift they stream on along the flow and along the edges of other marks, never crossing, until they thin out. | Flow fields and Fidenza, Tyler Hobbs |
-| **Wash** | Drag or scrub | Soft, translucent blots of many faint layers, darker where they pool at the edge. Each blot wets the sand, pushes the paint under it out towards its rim and lets it bleed, so a wash over a drawing softens and stains it. | Polygon-deformation watercolour, Tyler Hobbs |
-| **Echo** | Draw a line or a loop | Rings spread out from the stroke at the pace of your gesture, like rings around a stone. No ring crosses a mark, so they flow around what is drawn. | Offset curves and gesture replay, Zach Lieberman |
-| **Coral** | Tap, then hold | A ring grows and folds into a crowded frill for as long as you hold and a couple of seconds after, without crossing itself. It runs along the edges of marks and wraps around them. Dragging while you hold steers it. | Differential growth, Anders Hoff |
-| **Swarm** | Tap, or drag for more | Releases slow drifting circles, barely visible. Where two overlap, a faint line joins their centres, and the lines build up into a web. The circles linger over drawn marks, take a little of their colour, and gather around what the sea left. | *Process* series, Casey Reas |
-| **Patchwork** | Drag out a rectangle | The rectangle splits into cells, and the cells into smaller cells, each filled with stripes, dots, rings, a halftone or a solid colour, in shades of the chosen pigment. Over something drawn a cell leans a little toward the colour underneath. | Recursive subdivision and pattern fills, Manolo Gamboa Naon |
+| **Current** | Drag | *Option: hairlines, mixed, ribbons.* A wide bundle of lines that swell and thin as they go. Each line trails your stroke at its own pace and turns only so fast, so a quick gesture leaves the lines behind, and turns open into wide curves. They bulge around marks they meet and pass under each other. After you lift they stream on along the flow and along the edges of other marks, never crossing, until they thin out. | Flow fields and Fidenza, Tyler Hobbs |
+| **Wash** | Drag or scrub | *Option: dry edges, soft, bleeding (how much it wets and pushes).* Soft, translucent blots of many faint layers, darker where they pool at the edge. Each blot wets the sand, pushes the paint under it out towards its rim and lets it bleed, so a wash over a drawing softens and stains it. | Polygon-deformation watercolour, Tyler Hobbs |
+| **Echo** | Draw a line or a loop | *Option: ring spacing, tight to wide. Size: how far the rings reach.* Rings spread out from the stroke at the pace of your gesture, like rings around a stone. No ring crosses a mark, so they flow around what is drawn. | Offset curves and gesture replay, Zach Lieberman |
+| **Coral** | Tap, then hold | *Option: tight folds, loose lobes, or a fan that grows unevenly into fingers.* A ring grows and folds into a crowded frill for as long as you hold and a couple of seconds after, without crossing itself. It runs along the edges of marks and wraps around them. Dragging while you hold steers it. | Differential growth, Anders Hoff |
+| **Swarm** | Tap, or drag for more | *Option: few long-lived circles, some, or many short-lived small ones.* Releases slow drifting circles, barely visible. Where two overlap, a faint line joins their centres, and the lines build up into a web. The circles linger over drawn marks, take a little of their colour, and gather around what the sea left. | *Process* series, Casey Reas |
+| **Patchwork** | Drag out a rectangle | *Option: fine, medium or coarse cells.* The rectangle splits into cells, and the cells into smaller cells, each filled with stripes, dots, rings, a halftone or a solid colour, in shades of the chosen pigment. Over something drawn a cell leans a little toward the colour underneath. | Recursive subdivision and pattern fills, Manolo Gamboa Naon |
+| **Drift** | Tap, or drag | *Option: dust, threads, streams (how long each grain travels).* Your stroke bends the shore's hidden flow, then releases grains that trace it for a while, so the flow shows as fine streaks. Along the edge of a mark they turn to follow it. | Flow fields, Tyler Hobbs |
+| **Roots** | Tap, then hold; drag to plant more | *Option: sparse, bushy, tangled.* Filaments grow from the press, branch and thin, and stop short of each other and of other lines, bending away from marks. Holding grows them longer. | Hyphae, Anders Hoff; *Substrate*, Jared Tarbell |
 
 ### Movers: they work with what is there
 
-They take no pigment. The first three move paint; the other two remake it.
+They take no pigment (the pigments dim while one is chosen). Six move paint while you touch; six remake it when you lift. Most show their reach as a faint dotted circle while you hold.
 
-| Tool | Touch | What it does |
-| --- | --- | --- |
-| **Smear** | Drag | Your finger drags the paint along, like a finger through wet paint. |
-| **Swirl** | Press and hold, or circle | Twists the paint around your finger, faster the longer you hold. Circling sets the direction. |
-| **Comb** | Drag | Pulls everything into combed, wavy bands, as in paper marbling. |
-| **Halo** | Brush over marks | The edges of marks under the brush ring outward in their own colours, like contour lines around islands on a map. A faint circle shows the brush's reach while you drag. Resting at the end gives more rings. |
-| **Mosaic** | Drag out a rectangle | The rectangle splits into tiles, set from the middle outward. Each tile is cut from another patch of the picture nearby, turned or mirrored, with a thin gap of bare sand around it: a mosaic made of your own picture. |
+| Tool | Touch | Option | What it does |
+| --- | --- | --- | --- |
+| **Smear** | Drag | Wet, dry | Your finger drags the paint along. Wet smears further and wets the sand so it bleeds; dry smears less and stays sharp. |
+| **Swirl** | Press and hold, or circle | Vortex, pair, spiral | Twists the paint around your finger, faster the longer you hold. Circling sets the direction. A pair is two vortices turning against each other; a spiral also draws the paint inward. |
+| **Comb** | Drag | Fine, medium, coarse tines | Pulls everything into combed, wavy bands, as in paper marbling. |
+| **Flow** | Press and hold, drag | Along, across, churn | The paint under your finger slides along the shore's hidden flow, across it, or churns in small eddies. At the largest size it warps the whole picture. |
+| **Ripple** | Tap, or hold | Fine, medium, long waves | Rings of wavy distortion spread from your finger, like a stone dropped into the picture, and keep spreading for a moment after you lift. |
+| **Lens** | Press and hold | Bulge, pinch, pulse | The paint swells outward from your finger, draws inward, or breathes in and out. |
+| **Sort** | Drag across marks | Light, hue, gather | The colours under the brush sort themselves along the drag, by lightness or by hue, inside each run of paint (pixel sorting). Gather sorts by how much paint there is, so the paint slides to the end of the stroke. |
+| **Halo** | Brush over marks | Three, six, ten rings | The edges of marks under the brush ring outward in their own colours, like contour lines around islands on a map. Resting at the end gives a few more rings. |
+| **Mosaic** | Drag out a rectangle | Shuffle inside, from nearby, from anywhere | The rectangle splits into tiles, set from the middle outward. Each tile is cut from another patch of the picture, turned or mirrored, with a thin gap of bare sand around it: a mosaic made of your own picture. |
+| **Shatter** | Drag out a rectangle | Small, medium, large shards | The rectangle cracks into irregular shards, each nudged and turned a little and slightly lighter or darker, with thin cracks of bare sand between: broken glass. |
+| **Mirror** | Press at the centre, drag to turn the axis | One axis, six-fold, eight-fold | On release the disc around the press is reflected across the axis, or folded into a kaleidoscope. Dotted lines show the axes while you drag. |
+| **Clone** | Press on what to copy, drag to where it goes | Copy, trail, move | What was under the press is laid where you lift, with a soft edge, shown under your finger while you drag. Trail leaves fading copies along the way; Move lifts the original too. |
 
 Halo is Echo's answer to what is already drawn. Echo makes new rings in your pigment; Halo makes rings from the marks that are there.
 
 **Pigments:** five light ones (cream, glow, ember, rose, olive) and three dark ones (plum, slate, moss). The dark ones are muted dusk shades, so they sit in the same picture as the light ones instead of standing out. They are deep enough to cut into the light ones and still read on the sand.
 
-The tray shows icons in two columns, drawn sharp at full resolution: the six makers, the five movers, then the pigments, light on the left and dark on the right. The selected brush's name hangs under the tray without changing its width. On a landscape phone the three groups sit side by side. Each stroke has its own seed, so the same gesture never quite repeats.
+The tray shows icons in three columns, drawn sharp at full resolution: the eight makers, the twelve movers, the size and option steps, then the pigments. The selected brush's name hangs under the tray without changing its width. On a landscape phone the three groups sit side by side. Each stroke has its own seed, so the same gesture never quite repeats.
 
-Simulated brushes (Current, Coral, Swarm) have a fixed budget each, and the oldest growth settles first.
+Simulated brushes (Current, Coral, Swarm, Drift, Roots) have a fixed budget each, and the oldest growth settles first.
 
 ## The tide
 
@@ -108,16 +119,19 @@ The more the tide took, the more things it leaves, up to six. The foam is paint,
 
 ## Between tides
 
-Something happens every 20 to 40 seconds, never the same thing twice in a row, and not just before a tide. The first time each one happens a line names it ("A gust of wind.").
+Something happens every 20 to 40 seconds (for play-testing, `?evgap=` sets the gap and `?ev=gull,rogue` plays these events first), never the same thing twice in a row, and not just before a tide. The first time each one happens a line names it ("A gust of wind.").
 
 | Event | What happens |
 | --- | --- |
-| **Wind** | A gust sweeps across the shore in a band and smears everything in it, a little, in its direction. Grains of sand fly with it, and things roll along. A breath of wind crosses from one side to the other. |
+| **Wind** | A gust sweeps across the shore in a band and smears everything in it, a little, in its direction. Grains of sand fly with it, and things roll along. A strong gust often lifts a strip of the picture or two and drops a faded copy a little further on. A breath of wind crosses from one side to the other. |
 | **Rain** | For about seven seconds drops fall. Each one wets the sand, pushes the paint into a small ring and lets it bleed. Soft hiss and drips. |
-| **Crabs** | Two to four crabs run sideways across in short dashes. They leave dotted tracks tinted by what they cross, drag a little paint with them, and stop at marks now and then. Tiny clicks. |
-| **Gull** | A gull walks across leaving three-toed prints, light on bare sand and dark on paint. It heads for something the sea left, pecks at it and moves it or takes it. It calls when it arrives and when it pecks. |
+| **Crabs** | Two to four crabs run sideways across in short dashes. They leave dotted tracks tinted by what they cross, drag a little paint with them, and stop at marks now and then. Now and then one digs: the sand whirls and is thrown about. A crab that digs in paint carries a pinch of its colour and drops it at its next dig on bare sand. Tiny clicks. |
+| **Gull** | A gull lands, near something the sea left if there is one, and its landing blows the paint outward. It walks about for ten to fifteen seconds leaving three-toed prints, light on bare sand and dark on paint. It pecks at a thing and usually picks it up and drags it a few seconds in a long streak of its colour. Then it takes off and its wings whirl the paint behind it. It calls when it lands, when it picks something up and when it leaves. |
 | **Snail** | A snail follows the edge of a mark for about forty seconds, leaving a faint shining trail. |
 | **Cloud** | A cloud's shadow passes over the shore. Warm paint glows under it, and the bed dims. |
+| **Rogue wave** | Out of the tide's rhythm, one narrow tongue of water rushes far up the shore at one place, drags the paint up and back, and leaves a line of foam at its reach. |
+| **Eddy** | A slow whirlpool, shown by faint foam spirals, turns a patch of the shore for about twenty seconds, drifting with the flow. Almost every other tide leaves one behind. |
+| **Seaweed** | A tangle of seaweed rolls across with the wind along a curving path, smearing a long track and dropping bits of itself. |
 
 Fish shadows move slowly in the sea at all times.
 
@@ -140,7 +154,7 @@ The ambient bed is made from the picture. About once a second the game reads a c
 
 **Placement:** where you drew sets the pan, and height up the shore sets the register for the swarm's taps, the patchwork figure and the tide's notes.
 
-**While you draw**, each brush and tool has its own quiet sound on the effects bus, as loud as the stroke is fast: a breathy rush for Current, a wet brush for Wash, a soft whistle for Echo, paper for Patchwork, a low drag for Smear, a rising whirl for Swirl (it grows as you hold), gravel for Comb, a thin whistle for Halo, paper for Mosaic. Coral bubbles faster while it grows, and each patchwork cell and mosaic tile clicks faintly as it appears.
+**While you draw**, each brush and tool has its own quiet sound on the effects bus, as loud as the stroke is fast: a breathy rush for Current, a wet brush for Wash, a soft whistle for Echo, paper for Patchwork, a low drag for Smear, a rising whirl for Swirl (it grows as you hold), gravel for Comb, a thin whistle for Halo, paper for Mosaic, a hiss for Drift, a low rustle for Roots, a low rush for Flow, a wobbling tone for Ripple, a low hum for Lens; Flow, Ripple and Lens sound while you hold. Coral bubbles faster while it grows; each patchwork cell and mosaic tile clicks faintly as it appears, and Sort, Shatter, Mirror and Clone click when they act.
 
 **The tide plays the picture.** As the wave front crosses the shore it sounds what it meets, like a music-box comb. The colour sets the timbre (light paint rings glass and bell, warm paint a flute, dark paint low wood), height sets the pitch on a G pentatonic scale, and coverage sets the loudness. A few notes a second at most. This is the one moment the image is played as a score. Afterwards there is a quiet of drips.
 
@@ -189,18 +203,19 @@ Haptics: a soft tick when a stroke starts, and a long, faint rumble as the tide 
 - **Keeping anything.** Default: nothing is saved, and the shore is new on each visit. Alternatives: a picture taken just before each tide, held in a short strip that fades too; save an image to the device; on return, find what many tides have left.
 - **Undo.** Default: none, since the game is about letting go. Alternative: an undo that works only until the next event or tide touches the stroke.
 - **The tide's direction.** Default: always up from the bottom edge. Alternatives: from a different edge each time, or at an angle, so marks are moved in new directions.
-- **How many tools.** Default: six makers and five movers, in one tray. Alternatives: start with a few and open more as tides pass; a set chosen per visit.
+- **How many tools.** Default: eight makers and twelve movers, in one tray, to be pruned after play-testing. Alternatives: start with a few and open more as tides pass; a set chosen per visit.
 - **Dark pigments.** Default: three muted dusk shades on the same dark ground. Alternative: a lighter, mid-tone wet sand, so both light and dark pigments show on bare sand.
 - **The called tide.** Default: a high tide that clears the shore. Alternatives: the next tide of the cycle, so calling only brings it sooner; a long press for a high tide.
 - **High tide.** Default: it takes everything at its height. Alternative: it wears the picture like the other tides, only harder, so dense marks can survive it.
 - **Halo's place.** Default: a mover, and Echo makes rings only from your stroke. Alternatives: Echo's rings also wake echoes from the edges they reach, as Halo does but fainter; Halo as a maker that rings marks in the chosen pigment.
 - **Mosaic's sources.** Default: tiles come from patches near the rectangle, preferring painted ones. Alternatives: only from inside the rectangle (a shuffle); from anywhere on the shore; a tile keeps its source's place but is turned (a rotated grid).
-- **Tray.** Default: two columns at the left edge. Alternatives: a mirrored tray for the left-handed; one button that opens the tray, leaving the whole shore to draw on.
+- **Size steps.** Default: three for makers (1x to 3x), four for movers (up to almost the whole short side). Alternatives: a fourth, huge step for makers; a two-finger pinch to set the size.
+- **More options per tool.** Default: one option per tool. Alternatives: a second one where it earns it, such as Current's scatter or Drift's grain count.
+- **Tray.** Default: three columns at the left edge. Alternatives: a mirrored tray for the left-handed; one button that opens the tray, leaving the whole shore to draw on.
 - **Play-test first.** Whether the brushes feel like one shore, whether the movers are fun, whether the events and the tide feel like gifts or losses, and how it runs on a phone.
 
 ## Next step ideas (for review)
 
-- **Roots:** branching filaments that grow from a point and avoid each other (hyphae, Anders Hoff; Substrate, Jared Tarbell).
 - **Moon phase:** the real moon sets how high the tides reach today.
 - **More visitors:** a heron that stands still for a while; jellyfish stranded by a tide that glow faintly; birds that land on things the sea left.
 - **Bioluminescence:** at night the tide's foam and the glow pigment light up in the water.
