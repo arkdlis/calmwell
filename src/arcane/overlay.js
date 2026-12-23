@@ -10,6 +10,7 @@ const ICON = {
   star: 'M12 2.5l1.9 6.6 6.6-1.9-4.7 4.8 4.7 4.8-6.6-1.9-1.9 6.6-1.9-6.6-6.6 1.9 4.7-4.8-4.7-4.8 6.6 1.9zM4 20.5h.01M20 3.5h.01M19.5 20h.01',
   chariot: 'M12.5 16a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0M9 12.5v7M5.5 16h7M4 10h16M6 10V4.5h12V10M18 10l2.5 9.5M15 19.5h6',
   moon: 'M15 3.5a8.5 8.5 0 1 0 5.5 14.5a7 7 0 1 1-5.5-14.5z',
+  questions: 'M8.5 8.5a3.5 3.5 0 1 1 5.2 3c-1.2.7-1.7 1.4-1.7 2.8M12 18.5h.01M3.5 20.5Q12 15.5 20.5 20.5',
   world: 'M12 2.5c4.4 0 6.5 4.2 6.5 9.5s-2.1 9.5-6.5 9.5-6.5-4.2-6.5-9.5 2.1-9.5 6.5-9.5zM13.6 6a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0M12 7.6v6.4M9 10l3 1.5 3-1.5M12 14l-2.5 4.5M12 14l2.5 4.5'
 };
 const FAM = { rest: '#eda85c', lift: '#5fb3a0', lean: '#e0664f', colour: '#a07ad0' };   // gold, sea green, ember red, violet
@@ -101,14 +102,14 @@ function bow(g, x, y, w, notches, pulse) {
 /* an Arc in flight: a bright head along a quadratic path, with a fading trail. u 0..1 the flight, f the fade after */
 const qpt = (A, u) => { const v = 1 - u; return [v * v * A.x0 + 2 * v * u * A.cx + u * u * A.x1, v * v * A.y0 + 2 * v * u * A.cy + u * u * A.y1]; };
 function arc(g, A, u, f) {
-  const tier = A.tier, len = .3 + .1 * tier, from = Math.max(0, u - len), n = 24;
+  const tier = A.tier, len = .3 + .1 * tier, from = Math.max(0, u - len), n = 24, rgb = A.dark ? '214,224,255' : '255,237,199';   // a Moon Arc is moonlight
   g.save(); g.lineCap = 'round';
   for (let i = 0; i < n; i++) {
     const a0 = from + (u - from) * i / n, a1 = from + (u - from) * (i + 1) / n, p0 = qpt(A, a0), p1 = qpt(A, a1), k = (i + 1) / n;
     g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]);
-    g.lineWidth = (1 + 1.4 * tier) * k + .5; g.strokeStyle = `rgba(255,237,199,${(.15 + .75 * k) * (1 - f)})`; g.stroke();
+    g.lineWidth = (1 + 1.4 * tier) * k + .5; g.strokeStyle = `rgba(${rgb},${(.15 + .75 * k) * (1 - f)})`; g.stroke();
   }
-  if (f === 0) { const p = qpt(A, u); g.beginPath(); g.arc(p[0], p[1], 2.5 + tier, 0, TAU); g.fillStyle = '#fff6e0'; g.fill(); }
+  if (f === 0) { const p = qpt(A, u); g.beginPath(); g.arc(p[0], p[1], 2.5 + tier, 0, TAU); g.fillStyle = A.dark ? '#eef2ff' : '#fff6e0'; g.fill(); }
   g.restore();
 }
 

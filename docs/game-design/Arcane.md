@@ -1,6 +1,6 @@
 # Arcane
 
-**Status: prototype, step 2.** Built in [`src/arcane/`](../../src/arcane/index.html): nights of four songs scored as chips × mult with the echo, ghost bars, the progression strip, wishes as bonuses, and the Star and Chariot as unlocks. Chains, the Moon, Minor Arcana and the rest are design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (the bow is *cięciwa*, an Arc *łuk*). Id `arcane`, save key `calmwell:arcane`.
+**Status: prototype, step 3.** Built in [`src/arcane/`](../../src/arcane/index.html): nights of four songs scored as chips × mult with the echo, ghost bars, the progression strip, wishes as bonuses, questions and chains, the Moon as a second home, and the Star, Chariot, Questions and Moon as unlocks. Minor Arcana, enhancements, the tide and the rest are design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (the bow is *cięciwa*, an Arc *łuk*). Id `arcane`, save key `calmwell:arcane`.
 
 *Music.* You are a magician's apprentice in a drowned court at dusk. Your master's arcana are chords. You lay cards on a ritual circle while the band plays, drawing tension up like a bow, and on the circle's gold slot you let it go. The release becomes an **Arc**, a spell of light, and it scores: the cards you laid give **chips**, and the way the phrase comes home gives **mult**. A night is a few **songs**, each with a score to reach. Between songs you choose a **Minor Arcanum**, a charm that bends the rules for the rest of the night. Playing unlocks new cards, figures and rules for later nights.
 
@@ -70,7 +70,9 @@ The Fool is the apprentice (the card back). The World turns over at the end of a
 The **circle** has four slots, one for each bar of a phrase, lying on the water before the apprentice. A light sweeps round it clockwise once a phrase (about 11 seconds at 88 BPM) and plays each slot as it passes. Bars 1 to 3 run from three o'clock round to nine, and bar 4, the **gold slot**, is at the top. The band treats the gold bar as the phrase's strongest downbeat, so an Arc lands where the music is strongest: one chord both ends a phrase and starts the next, as in a turnaround.
 
 - **Tap a card** and it goes to the next free bar ahead of the light, so a phrase is laid in the order it plays. A small mark shows where the next card will go.
-- **Tap the Sun** and it goes to the gold slot, if that is still open and empty. Otherwise it goes to the next free bar like any card. **The Moon** does the same once Moon Arcs are open.
+- **Tap the Sun** and it goes to the gold slot, if that is still open and empty. Otherwise it goes to the next free bar like any card.
+- **Tap the Moon** and it goes to the next free slot in the order they play, the gold slot included. So it fills bar 1 of a Wheel when the phrase is still empty and lands on the gold slot once bars 1 to 3 are laid.
+- **The Lovers** go on the gold slot only by dragging, since a tap there would turn a planned landing into a question.
 - When every bar ahead is taken, a tap **replaces** the next one, and the card that was there goes back to the hand. A tap never fails.
 - **Drag** a card to put it on a particular slot, replacing what is there. **Tap** a placed card to take it back into the hand. A short drag that lands on no slot counts as a tap.
 - A slot **locks half a beat before its bar**, when the bass starts walking into the chord, so what you hear coming is what plays. A locking slot visibly closes. Slots about to lock are skipped.
@@ -101,6 +103,7 @@ Tension flows one way: **Rest → Lift → Lean → Rest**. You see it as the **
   - **turn back** (the Lovers to a Lift, or the Chariot to the Star). This is the classical rule; rock and blues do it all the time, and inside a Rock landing it doesn't count. The book says both;
   - play **the Sun before the gold slot**, which is coming home early.
 - **Colour cards** add a notch when they're played toward their own figure.
+- The bow holds at most **five notches**, so a long chain tops out at Radiant.
 
 The bow also sets an Arc's **brightness**, which is what you see and hear:
 
@@ -155,9 +158,11 @@ When the light passes the gold slot, **what stands there decides the phrase**:
 
 The card has to arrive on the gold slot: a phrase that comes home early and holds the Sun into the gold slot rests without an Arc.
 
-**Chains.** A question begins a chain, and each further question extends it. When a phrase finally lands, its Arc pays for the whole chain: chips from every phrase in it, the notches carried through it, and **+2 mult for each question** answered. Theory calls one question and its answer a period, and two of those a double period. So a chain is capped at four phrases (three questions and a landing), sixteen bars, a typical song section. A fourth question in a row is unresolved.
+**Chains.** A question begins a chain, and each further question extends it. The phrase after a question starts again from home, as the answer of a period does: its first bar steps from the Sun, so the Sun there is not early and the Star there draws a notch. When a phrase finally lands, its Arc pays for the whole chain: chips from every phrase in it, the notches carried through it, and **+2 mult for each question** answered. Theory calls one question and its answer a period, and two of those a double period. So a chain is capped at four phrases (three questions and a landing), sixteen bars, a typical song section. A fourth question in a row is unresolved.
 
-A chain differs from a sloppy phrase by two rules you can see. Each phrase in it ends on a real open ending, the Lovers on gold. And the bow never goes slack along the way. A slack in the middle of a chain drops its notches, but the chain still holds its chips. An unresolved gold drops everything. That is push-your-luck: each question raises the stakes, and the landing cashes them.
+A chain differs from a sloppy phrase by two rules you can see. Each phrase in it ends on a real open ending, the Lovers on gold. And the bow never goes slack along the way. A slack in the middle of a chain drops its notches, but the chain still holds its chips. An unresolved gold drops everything. That is push-your-luck: each question raises the stakes, and the landing cashes them. A chain is as fresh as its stalest phrase: the Arc takes the lowest echo of its phrases.
+
+For example: the Star, the Chariot, the Lovers, the Lovers on gold (a question: 45 chips, 3 notches held), then the Sun, the Star, the Lovers, the Sun. The answer draws two more notches: 75 chips × (Landing 2 + bow 5 + 1 question 2) = 675, against 240 + 120 for two Arcs that land the Sun on both gold slots.
 
 Before the Lovers on gold is open, it is just an unresolved phrase.
 
@@ -248,7 +253,7 @@ What you open stays open for every later night. Unlocks come from playing, and e
 | **The Star** | Amen; the echo | three Landings |
 | **The Chariot** | the long way | a Good Arc |
 | **Rewards** | the first Minor Arcana between songs | the first song finished |
-| **Questions** | the Lovers on gold; chains | a Great Arc |
+| **Questions** | the Lovers on gold; chains | a Great Arc, once the Chariot is open |
 | **The Moon** | Moon Arcs; False door, Moon's Amen, the rising; the Wheel, the old song | the first night finished |
 | **Enhancements** | Seventh, Suspended, Gilded as rewards | a chain of two |
 | **The refrain** | refrains | five different figures in the book |
@@ -362,7 +367,11 @@ Built step by step, each step playable:
    - Songs and nights with gentle failure; wishes as bonuses.
    - Unlocks of the Star and Chariot.
    - As played now: no tide twist yet, and a song pauses a moment before the next starts.
-3. **Questions, chains and the Moon:** Moon Arcs and their figures, the Wheel and the old song.
+3. **Questions, chains and the Moon (built).**
+   - The Lovers on gold as a question, chains of up to four phrases with +2 mult a question, open brackets in the strip.
+   - The Moon dealt as a second home, with False door, Moon's Amen and the rising; its Arcs fly as moonlight and ring lower.
+   - The Wheel and the old song.
+   - Unlocks of Questions and the Moon; wishes for answers, Radiant Arcs and Moon figures.
 4. **Between songs:** Minor Arcana, deck changes, enhancements, the tide's twists.
 5. **The refrain and the far colours.**
 
@@ -371,7 +380,8 @@ Things to watch in play rather than settle on paper:
 - the echo's steps, and whether four phrases is the right window;
 - the tempo (84 to 90): whether the half-beat lock still feels fair;
 - whether eight phrases a song and four songs a night feel right in length;
-- whether the screen holds the strip, the log and the wishes without crowding the court.
+- whether the screen holds the strip, the log and the wishes without crowding the court;
+- chains: a chain of three can clear a whole song (805 in a test run against 300). Targets may need to rise once Questions open, or questions pay less.
 
 ## Relation to other games
 
@@ -395,6 +405,8 @@ Things to watch in play rather than settle on paper:
 - **A ghost on the gold slot.** Default: it resolves the music but lands no Arc. Alternative: it lands a Plain Arc when the player laid at least one bar, which forgives a forgotten Sun.
 - **When a song ends.** Default: on the Arc that reaches the target. Alternative: it plays out all eight phrases, and the score over the target carries into the night's total.
 - **Lovers → Moon.** Default: a Moon Arc (False door). Alternative: a deceptive cadence that lands a small Arc and keeps a chain going, as a question does.
+- **Tapping the Moon.** Default: the next free slot in play order, the gold slot included. Alternative: like the Sun, straight to an open gold slot, with bar 1 by dragging.
+- **The bow's cap.** Default: five notches. Alternatives: no cap, or carried notches halved at each question.
 - **The echo's match.** Default: the same four chords. Alternative: also a near repeat, such as the same last three.
 - **Rewards.** Default: choose one of three after each song. Alternative: a shop with a currency earned from score over the target, as in Balatro.
 - **Framing.** Default: a rite that wakes a court, with no adversary, because composing is making. Alternatives:

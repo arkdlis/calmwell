@@ -1,5 +1,5 @@
 /* Arcane: the page. Nights of four songs, the circle and its locks, ghost bars, the dealt hand, scoring (chips × mult × echo)
-   with its log and the progression strip, wishes as bonuses, unlocks, Arcs and their names, miracles, teaching and the book.
+   with its log and the progression strip, questions and chains, the Moon as a second home, wishes as bonuses, unlocks, Arcs and their names, miracles, teaching and the book.
    Rules in rules.js, the band in music.js, the court in court.js, the sharp layer in overlay.js.
    Times: the music's clock (audio time); "heard" is that minus the output latency, and everything seen follows it. */
 (() => {
@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const R = Arcane.rules, M = Arcane.music, C = Arcane.court, O = Arcane.overlay;
 const tr = Calmwell.i18n(Arcane.STRINGS);
 const say = Calmwell.line($('#line'));
-const save = Calmwell.load('arcane', { cards: null, seen: [], best: 0, nights: 0, landings: 0 });
+const save = Calmwell.load('arcane', { cards: null, rules: [], seen: [], best: 0, nights: 0, landings: 0 });
 if (!save.cards) save.cards = ['lovers'].concat(save.open >= 2 ? ['star'] : [], save.open >= 4 ? ['chariot'] : []);   // players of the tutorial nights keep their cards
 delete save.open; delete save.done;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = x => x * x * (3 - 2 * x);
@@ -32,7 +32,7 @@ if (!C.init(cv)) { $('#nogl').style.display = 'grid'; intro.remove(); cv.remove(
 
 /* ---------- the night (four songs) and the song's state ---------- */
 let night = null, N = null, playing = false, run = 0;
-let slots, committed, ghost, phrase, history, band, nextBand, lastTier, score, scoreShown, done, leftShown, wishes, hand, deck, discard, events;
+let slots, committed, ghost, phrase, chain, history, band, nextBand, lastTier, score, scoreShown, done, leftShown, wishes, hand, deck, discard, events;
 let flights = [], pops = [], mir = { queue: [], cur: null, n: 0 }, glints = [], bowN = 0, bowPulse = 0, heldShown = 0, finPending = null, finT = 0;
 let said = {}, idle = 0, placedPhrase = false, flare = 0, lit = 0, litShown = 0, stripDirty = true, uid = 0;
 slots = [null, null, null, null]; committed = [null, null, null, null]; events = [];
@@ -41,9 +41,9 @@ const at = (t, fn) => events.push({ t, fn });
 
 function reset() {
   slots = [null, null, null, null]; committed = [null, null, null, null]; ghost = [null, null, null, null];
-  phrase = { eff: [], laid: [], notches: 0, chips: 0 }; history = []; band = 0; nextBand = 0; lastTier = -1;
+  phrase = { eff: [], laid: [], notches: 0, chips: 0 }; chain = null; history = []; band = 0; nextBand = 0; lastTier = -1;
   score = 0; scoreShown = 0; done = 0; leftShown = R.PHRASES;
-  wishes = R.wishesFor(N.cards, N.song);
+  wishes = R.wishesFor(N.open, N.song);
   deck = shuffle(R.deckOf(N.cards)); discard = []; hand = [];
   for (let i = 0; i < R.HAND; i++) draw();
   events = []; flights = []; pops = []; mir = { queue: [], cur: null, n: 0 }; glints = [];
@@ -68,10 +68,12 @@ const busy = s => { const c = committed[s]; return !!c && M.heard() < T(c.n + 1)
 const canPlace = s => s >= 0 && playing && !busy(s) && lockAt(s) - M.heard() > margin();
 const ahead = () => [0, 1, 2].filter(canPlace).sort((a, b) => nextOcc(a) - nextOcc(b));
 const nextFree = () => ahead().find(s => !slots[s]) ?? -1;
-/* where a tap goes: the Sun to an open, empty gold slot; anything else to the next free bar ahead of the light,
-   or, with every bar ahead taken, onto the next one (the card there goes back to the hand) */
+/* where a tap goes: the Sun to an open, empty gold slot; the Moon (once it is a home) to the next free slot in the order
+   they play, the gold slot included; anything else to the next free bar ahead of the light, or, with every bar ahead
+   taken, onto the next one (the card there goes back to the hand) */
 function tapSlot(id) {
   if (id === 'sun' && canPlace(3) && !slots[3]) return 3;
+  if (id === 'moon' && N.moon) { const f = [0, 1, 2, 3].filter(canPlace).sort((a, b) => nextOcc(a) - nextOcc(b)).find(s => !slots[s]); if (f != null) return f; }
   const a = ahead(); return a.find(s => !slots[s]) ?? a[0] ?? -1;
 }
 /* the bars still to come, as they would sound now: laid cards, or ghosts (what the slot played last phrase;
@@ -91,7 +93,7 @@ function commit(n) {
   slots[s] = null; committed[s] = { card, eff, n, ghost: gh }; ghost[s] = eff; stripDirty = true;
   if (card && card !== 'sun') { discard.push(card); at(T(n), () => { draw(); paintHand(); }); }
   if (s === 0) {
-    band = nextBand; phrase = { eff: [], laid: [], notches: 0, chips: 0 };
+    band = nextBand; phrase = { eff: [], laid: [], notches: chain ? chain.notches : 0, chips: 0 };   // a question's bow carries on
     if (!placedPhrase && n > 4) { if (++idle >= 3) { idle = 0; at(T(n), () => sayOpening(true)); } } else idle = 0;
     placedPhrase = false;
     if (said.landed && !said.lock) { said.lock = 1; at(T(n), () => say(tr('say.lock'))); }
@@ -105,25 +107,34 @@ function commit(n) {
   if (s < 3) {
     let up = false;
     if (card) {
-      const st = R.step(prev, eff);
-      if (st.k === 'notch') { phrase.notches++; up = true; }
+      const st = R.step(s === 0 && chain ? 'sun' : prev, eff);   // the answer to a question starts again from home
+      if (st.k === 'notch' && phrase.notches < R.BOW_MAX) { phrase.notches++; up = true; }
       else if (st.k === 'slack') {
         const had = phrase.notches; phrase.notches = 0;
         if (had > 0 && !said[st.why]) { said[st.why] = 1; at(T(n), () => say(tr(st.why === 'early' ? 'say.early' : 'say.back'))); }
       }
     }
     out.notches = phrase.notches;
-    const v = phrase.notches, ch = phrase.chips;
+    const v = phrase.notches, ch = phrase.chips + (chain ? chain.chips : 0);
     at(T(n), () => { bowN = v; heldShown = ch; if (up) bowPulse = 1; });
     return out;
   }
-  // the gold slot decides the phrase
+  // the gold slot decides the phrase: an Arc on a home, a question on the Lovers, or unresolved
   done++;
-  const echo = N.echo ? R.echoOf(history, phrase.eff) : 1;
+  const echo = N.echo ? R.echoOf(history, phrase.eff) : 1;   // a chain is as fresh as its stalest phrase
   history.push(phrase.eff.join()); if (history.length > 4) history.shift();
-  if (card === 'sun' && phrase.eff[2] !== 'sun') {
-    const A = R.score({ laid: phrase.laid, eff: phrase.eff, notches: phrase.notches, echo });
-    out.arc = A.tier; out.end = A.tier > lastTier ? (lastTier < 0 && A.tier === 0 ? 'fill' : 'build') : A.tier < lastTier ? 'drop' : 'fill';
+  let kind = R.goldOf(phrase.eff, !!card, N), tooLong = false;
+  if (kind === 'question' && (chain ? chain.q : 0) + 1 >= R.CHAIN_MAX) { kind = null; tooLong = true; }
+  if (kind === 'question') {
+    const c = chain || (chain = { q: 0, laid: [], chips: 0, echo: 1, golds: [] });
+    c.q++; c.laid.push(...phrase.laid); c.chips += phrase.chips; c.echo = Math.min(c.echo, echo); c.notches = phrase.notches; c.golds.push(n);
+    out.q = true; out.end = 'drop';                                   // the band holds its breath
+    const q = c.q, ch = c.chips, v = c.notches; at(T(n), () => ask(q, ch, v));
+  } else if (kind) {
+    const c = chain; chain = null;
+    const A = R.score({ laid: (c ? c.laid : []).concat(phrase.laid), eff: phrase.eff, notches: phrase.notches, echo: c ? Math.min(c.echo, echo) : echo, q: c ? c.q : 0 });
+    A.golds = c ? c.golds : [];
+    out.arc = A.tier; out.dark = A.dark; out.end = A.tier > lastTier ? (lastTier < 0 && A.tier === 0 ? 'fill' : 'build') : A.tier < lastTier ? 'drop' : 'fill';
     nextBand = A.tier >= 2 ? 2 : A.tier; lastTier = A.tier;
     const got = wishes.filter(w => !w.got && R.grants(w, A));   // an Arc grants every wish it matches, once each
     for (const w of got) w.got = true;
@@ -131,12 +142,13 @@ function commit(n) {
     score += A.total + bonus; out.score = A.total + bonus;
     at(T(n), () => land(A, got, bonus));
   } else {
-    const lost = phrase.chips, why = card ? (card === 'sun' ? 'held' : 'open') : 'empty';
+    const c = chain; chain = null;
+    const lost = phrase.chips + (c ? c.chips : 0), why = tooLong ? 'long' : card ? (R.HOMES.includes(card) ? 'held' : 'open') : 'empty';
     out.lost = true;
-    at(T(n), () => noArc(lost, why));
+    at(T(n), () => noArc(lost, why, c ? c.golds : []));
   }
   if (score >= N.target) finPending = 'win'; else if (done >= R.PHRASES) finPending = 'tide';
-  const d = done; at(T(n), () => { bowN = 0; heldShown = 0; leftShown = R.PHRASES - d; paintScore(); });
+  const d = done, q = kind === 'question'; at(T(n), () => { if (!q) { bowN = 0; heldShown = 0; } leftShown = R.PHRASES - d; paintScore(); });
   return out;
 }
 const VOICES = ['crackle', 'shimmer', 'bell', 'glass', 'wood', 'hum'];
@@ -145,12 +157,14 @@ const voiceList = () => VOICES.slice(0, Math.floor(VOICES.length * Math.min(1, s
 /* ---------- an Arc lands: it flies, it is named and scored, the court flares; matching wishes add their bonus ---------- */
 function land(A, got, bonus) {
   const b = L.bow, x1 = L.cx + (Math.random() - .5) * L.S * .7, y1 = L.top + (L.hy - L.top) * (.35 - .08 * A.tier);
-  flights.push({ x0: b.x, y0: b.y, cx: (b.x + x1) / 2, cy: Math.max(L.top, y1 - 40 - 30 * A.tier), x1, y1, t0: now(), dur: 1.3 + .12 * A.tier, tier: A.tier });
+  flights.push({ x0: b.x, y0: b.y, cx: (b.x + x1) / 2, cy: Math.max(L.top, y1 - 40 - 30 * A.tier), x1, y1, t0: now(), dur: 1.3 + .12 * A.tier, tier: A.tier, dark: A.dark });
+  for (const g of A.golds) if (M.bars()[g]) M.bars()[g].answered = true;   // the chain's bracket closes
   flare = Math.max(flare, .35 + .18 * A.tier);
   showName(A);
   pop(3, '×' + A.mult, '#ffedc7', true);
-  const lines = [[tr.n('log.chips', A.chips) + ' · ' + A.laid.map(c => R.CARDS[c].num).join(' ')],
-    ['×' + A.mult + ' · ' + (A.fig ? tr('fig.' + A.fig.id) + ' ' + A.fmult : tr('fig.none')) + (A.notches ? ' + ' + tr('notches', { n: A.notches }) : '')]];
+  const lines = [[tr.n('log.chips', A.chips) + ' · ' + (A.q ? tr('log.chain', { n: A.q + 1 }) : A.laid.map(c => R.CARDS[c].num).join(' '))],
+    ['×' + A.mult + ' · ' + (A.fig ? tr('fig.' + A.fig.id) + ' ' + A.fmult : tr('fig.none')) + (A.notches ? ' + ' + tr('notches', { n: A.notches }) : '')
+      + (A.q ? ' + ' + tr.n('log.q', A.q, { m: A.q * R.Q_MULT }) : '')]];
   if (A.echo < 1) lines.push(['×' + A.echo + ' · ' + tr('log.echo'), 'bad']);
   lines.push(['= ' + fmt(A.total), 'sum']);
   for (const w of got) lines.push([tr('log.wish', { w: wishName(w), n: w.bonus }), 'wl']);
@@ -166,24 +180,40 @@ function land(A, got, bonus) {
   if (A.echo < 1 && !said.echo) { said.echo = 1; say(tr('say.echo')); }
   // unlocks, kept for every later night
   if (A.figs.includes('landing')) save.landings++;
-  for (const u of R.UNLOCKS) if (!save.cards.includes(u.id) && u.when(save, A, N.cards)) unlock(u.id);
+  checkUnlocks('arc', A);
   Calmwell.save('arcane', save);
+  if (A.q && !said.answer) { said.answer = 1; say(tr('say.answer', { n: A.q * R.Q_MULT })); }
+  else if (A.dark && !said.dark) { said.dark = 1; say(tr('say.dark')); }
   if (!said.landed) { said.landed = 1; if (N.teach) say(tr('say.land')); }
   else if (N.teach && !said.wish && wishes.length) { said.wish = 1; say(tr('say.wish')); }
 }
-function noArc(lost, why) {
-  if (lost) { log([[tr.n('log.lost', lost), 'bad']]); pop(3, '–' + lost, '#9a8f7a'); }
-  if (why === 'empty' && lost && !said.nogold) { said.nogold = 1; say(tr('say.nogold')); }
-  if (why === 'open' && !said.open) { said.open = 1; say(tr('say.open')); }
+/* a question: no Arc yet; the chips and the bow wait for the answer */
+function ask(q, chips, notches) {
+  log([[tr.n('log.ask', chips, { q })]]); pop(3, '?', O.famCol('lovers'), true);
+  bowN = notches; heldShown = chips;
+  if (!said.ask) { said.ask = 1; say(tr('say.ask')); }
 }
-function unlock(id) {
-  save.cards.push(id); night.news.push(id);
-  discover(id); say(tr('say.unlock', { c: tr('card.' + id) }));
+function noArc(lost, why, golds) {
+  for (const g of golds) if (M.bars()[g]) M.bars()[g].broken = true;
+  if (lost) { log([[tr.n('log.lost', lost), 'bad']]); pop(3, '–' + lost, '#9a8f7a'); }
+  if (why === 'long') { if (!said.long) { said.long = 1; say(tr('say.long', { n: R.CHAIN_MAX })); } }
+  else if (golds.length && !said.broke) { said.broke = 1; say(tr('say.broke')); }
+  else if (why === 'empty' && lost && !said.nogold) { said.nogold = 1; say(tr('say.nogold')); }
+  else if (why === 'open' && !said.open) { said.open = 1; say(tr(N.questions ? 'say.openQ' : 'say.open')); }
+}
+/* unlocks, kept for every later night; cards join the deck and rules open from the next song */
+const opened = id => save.cards.includes(id) || save.rules.includes(id);
+function checkUnlocks(ev, A) { for (const u of R.UNLOCKS) if (!opened(u.id) && u.when(save, ev, A, N.open)) unlock(u); }
+const nameOf = id => R.CARDS[id] ? tr('card.' + id) : tr('rule.' + id);
+function unlock(u) {
+  (u.card ? save.cards : save.rules).push(u.id); night.news.push(u.id);
+  discover(u.id); say(tr(u.card ? 'say.unlock' : 'say.unlockRule', { c: nameOf(u.id) }));
 }
 function showName(A) {
   const tier = tr('tier.' + A.tier);
   nameEl.querySelector('b').textContent = A.fig ? tr('fig.' + A.fig.id) : tier;
-  nameEl.querySelector('span').textContent = (A.fig ? A.fig.num + ' · ' + tier : A.laid.map(c => R.CARDS[c].num).join('–')) + ' · ' + fmt(A.total);
+  nameEl.querySelector('span').textContent = (A.fig ? A.fig.num + ' · ' + tier : A.laid.map(c => R.CARDS[c].num).join('–'))
+    + (A.q ? ' · ' + tr('log.chain', { n: A.q + 1 }) : '') + ' · ' + fmt(A.total);
   nameEl.className = ''; void nameEl.offsetWidth; nameEl.className = 'on t' + A.tier;
   clearTimeout(showName.h); showName.h = setTimeout(() => { nameEl.className = ''; }, Math.max(2600, M.BAR * 1000));
 }
@@ -210,10 +240,12 @@ function paintStrip(cur) {
   for (let n = cur - 8; n <= cur + 3; n++) {
     if (n < 1) { cells.push('<i class="none"></i>'); continue; }
     const b = B[n] || next.find(x => x.n === n); if (!b) { cells.push('<i class="none"></i>'); continue; }
-    const gold = slotOf(n) === 3, end = n + 3 - slotOf(n), arc = end <= cur && B[end]?.score != null, cls = ['f-' + R.fam(b.card)];
+    const gold = slotOf(n) === 3, end = n + 3 - slotOf(n), E = end <= cur ? B[end] : null, cls = ['f-' + R.fam(b.card)];
     if (b.ghost) cls.push('g'); if (n === cur) cls.push('cur'); if (n > cur) cls.push('next'); if (gold) cls.push('gold');
-    if (arc) cls.push('arc'); if (gold && b.lost && n <= cur) cls.push('lost');
-    const sc = gold && b.score != null && n <= cur ? `<em>${fmt(b.score)}</em>` : '';
+    if (E && (E.score != null || E.answered)) cls.push('arc');
+    else if (E?.q && !E.broken) cls.push('q');                     // a chain's bracket stays open until it lands or breaks
+    if (gold && (b.lost || b.broken) && n <= cur) cls.push('lost');
+    const sc = !gold || n > cur ? '' : b.score != null ? `<em>${fmt(b.score)}</em>` : b.q ? '<em>?</em>' : '';
     cells.push(`<i class="${cls.join(' ')}"><b>${names ? R.CARDS[b.card].chord : R.CARDS[b.card].num}</b>${sc}</i>`);
   }
   stripEl.innerHTML = cells.join('');
@@ -251,6 +283,7 @@ function wishName(w) {
   if (w.k === 'fig') return tr('fig.' + w.f) + ' · ' + R.FIGURES.find(f => f.id === w.f).num;
   if (w.k === 'tier') return tr('wish.t' + w.t);
   if (w.k === 'has') return tr('wish.has', { c: tr('card.' + w.c) });
+  if (w.k === 'chain') return tr('wish.chain');
   return tr('wish.diff', { n: w.n });
 }
 function wishPic(w) {
@@ -258,6 +291,7 @@ function wishPic(w) {
   if (w.k === 'fig') return R.FIGURES.find(f => f.id === w.f).seq.map(card).join('<em>›</em>');
   if (w.k === 'has') return card(w.c);
   if (w.k === 'diff') return `<u class="n">${w.n}≠</u>`;
+  if (w.k === 'chain') return `${card('lovers')}<u class="n">?</u><em>›</em>${card('sun')}`;
   return `<svg class="tier" viewBox="0 0 28 18" aria-hidden="true"><path d="M3 15Q14 ${3 - 2 * w.t} 25 15"/></svg><u>${'•'.repeat(w.t + 1)}</u>`;
 }
 function paintWishes() {
@@ -274,7 +308,7 @@ function paintWishes() {
 /* ---------- the hand ---------- */
 let names = false;
 const cardHTML = id => { const c = R.CARDS[id] || { num: '' };
-  return `<span class="num">${c.num}</span>${O.svg(id)}<span class="nm">${tr('card.' + id)}</span>${names && c.chord ? `<span class="ch">${c.chord}</span>` : ''}`; };
+  return `<span class="num">${c.num}</span>${O.svg(id)}<span class="nm">${nameOf(id)}</span>${names && c.chord ? `<span class="ch">${c.chord}</span>` : ''}`; };
 function paintHand() {
   handEl.innerHTML = '';
   if (!N) return;
@@ -389,7 +423,7 @@ function frame() {
   const song = night ? night.song - 1 : 0;
   C.draw({ time: tn, shown, hy: L.hy, S: L.S, cx: L.cx, dusk: active ? clamp((song + litShown) / 4 * .9 + fin * .1, 0, 1) : 0,
     lift: active ? .1 * ease(clamp(litShown * 8 - 4, 0, 1)) + .01 * Math.sin(tn) : 0, ocul: fin, sweep: (((bf + 3) % 4 + 4) % 4) * Math.PI / 2,
-    gold: active && (slots[3] === 'sun' || (committed[3]?.card === 'sun' && busy(3))) ? 1 : 0, ring: U.ring, glo: U.glo, wake: U.wake, L: U.L, LC: U.LC, app: U.app });
+    gold: active && (R.HOMES.includes(slots[3]) || (R.HOMES.includes(committed[3]?.card) && busy(3))) ? 1 : 0, ring: U.ring, glo: U.glo, wake: U.wake, L: U.L, LC: U.LC, app: U.app });
   g2.clearRect(0, 0, L.W, L.H);
   if (active) {
     drawOverlay(tn, th, bf);
@@ -441,9 +475,9 @@ function startNight() {
   startSong();
 }
 function startSong() {
-  const k = night.song, cards = save.cards.slice();
-  N = { song: k, target: R.SONGS[k - 1].target, bpm: R.SONGS[k - 1].bpm, cards, echo: cards.includes('star'),
-    teach: save.nights === 0 && k === 1 && cards.length === 1 };
+  const k = night.song, cards = save.cards.slice(), rules = save.rules.slice();
+  N = { song: k, target: R.SONGS[k - 1].target, bpm: R.SONGS[k - 1].bpm, cards, open: cards.concat(rules), echo: cards.includes('star'),
+    moon: cards.includes('moon'), questions: rules.includes('questions'), teach: save.nights === 0 && k === 1 && cards.length === 1 };
   reset(); const r = ++run;
   intro.classList.add('gone'); hud.classList.add('on'); endEl.hidden = true; nameEl.className = '';
   for (const el of [handEl, wishEl, scoreEl, logEl, stripEl]) el.classList.remove('off');
@@ -474,14 +508,14 @@ function songEnd(kind) {
   } else setTimeout(() => { if (r === run) showEnd(kind); }, 4200);
 }
 function showEnd(kind) {
-  if (kind === 'win') save.nights++;
+  if (kind === 'win') { save.nights++; checkUnlocks('night'); }
   const best = night.total > save.best; save.best = Math.max(save.best, night.total);
   Calmwell.save('arcane', save); paintBookB(); paintBest();
   for (const el of [scoreEl, logEl, stripEl]) el.classList.add('off');
   $('#endTitle').textContent = tr(kind === 'win' ? 'end.done' : 'end.tide');
   $('#endTxt').textContent = [tr('end.score', { s: fmt(night.total) }) + (best ? ' · ' + tr('end.best') : ''),
     kind === 'win' ? '' : tr('end.reached', { n: night.song, m: R.SONGS.length }),
-    night.news.length ? tr('end.new', { c: night.news.map(id => tr('card.' + id)).join(', ') }) : ''].filter(Boolean).join('\n');
+    night.news.length ? tr('end.new', { c: night.news.map(nameOf).join(', ') }) : ''].filter(Boolean).join('\n');
   const w = $('#world'); w.hidden = kind !== 'win';
   w.innerHTML = `<div class="face back"></div><div class="face front">${O.svg('world')}<span class="nm">${tr('card.world')}</span></div>`;
   w.classList.remove('turn'); endEl.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('turn')));
@@ -498,7 +532,7 @@ $('#go').onclick = startNight;
 $('#names').onclick = () => { names = !names; $('#names').setAttribute('aria-pressed', String(names)); paintHand(); stripDirty = true; };
 
 /* ---------- the book ---------- */
-const unlocked = p => !R.PAGE_CARD[p] || save.cards.includes(R.PAGE_CARD[p]);
+const unlocked = p => !R.PAGE_OPEN[p] || opened(R.PAGE_OPEN[p]);
 function paintBookB() { $('#bookB').classList.toggle('new', R.PAGES.some(p => unlocked(p) && !save.seen.includes(p))); }
 function markSeen() { for (const p of R.PAGES) if (unlocked(p) && !save.seen.includes(p)) save.seen.push(p); Calmwell.save('arcane', save); paintBookB(); }
 function paintBook() {

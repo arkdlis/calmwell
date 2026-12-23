@@ -6,7 +6,8 @@
      h        the band: 0 the bed (pad, bass, soft hand drum), 1 + felt keys, arp, reed lead, 2 fuller drums and arp, lead lifted
      notches  the bow: each notch thickens the arp and brightens the pad
      end      'build' | 'fill' | 'drop' | null: the bar's second half leads into the next phrase
-     arc      a tier (0..3) when an Arc lands on this bar's downbeat
+     arc      a tier (0..3) when an Arc lands on this bar's downbeat; dark: it lands on the Moon
+     q        a question (the Lovers on the gold slot): the band holds its breath (end 'drop')
      voices   the voices the score has woken so far: 'crackle' | 'shimmer' | 'hum' | 'bell' | 'wood' | 'glass'
      fin      the song's last bar: the music lands on its own and stops
    Own voices (pad, Arc bells, granted wishes, miracles) run through Loom's tracks, so mute, volumes and the room apply. */
@@ -130,10 +131,11 @@ function crackle(when) {
   src.connect(hp).connect(g).connect(S._T[0].p[1 + (Math.random() * 2 | 0)]); src.start(when, Math.random() * 1.5, .05);
 }
 const bellsOut = () => S._T[3].p[0];
-/* the Arc: a swell into the landing (from the lock) and bells up the Sun's chord, more of them the brighter it is */
-function arcSound(when, tier) {
+/* the Arc: a swell into the landing (from the lock) and bells up the home's chord, more of them the brighter it is;
+   a Moon Arc rings lower, up E minor */
+function arcSound(when, tier, dark) {
   riser(when - SX * 2, SX * 2);
-  const ms = [79, 83, 86, 91, 95];
+  const ms = dark ? [76, 79, 83, 88, 91] : [79, 83, 86, 91, 95];
   for (let k = 0; k <= Math.min(4, tier + 1); k++) tone(bellsOut(), ms[k], when + k * .11, { dur: .3, rel: .7, pk: .03 * (1 - k * .08) });
 }
 /* a wish is granted: a soft rising arpeggio of the chord that plays, an octave above the band */
@@ -164,8 +166,8 @@ function playStep(n, s, w) {
   const B = bars[n], h = B.h, t = R.CARDS[B.card].tones, nx = bars[n + 1], ph = n & 3;
   if (s == 0) {
     S.setRoot(rootM(t));
-    pad.lp.frequency.setTargetAtTime(750 + 420 * Math.min(B.notches, 4), w, .3);
-    if (B.arc != null) arcSound(w, B.arc);
+    pad.lp.frequency.setTargetAtTime((B.dark ? 520 : 750) + 420 * Math.min(B.notches, 4), w, .3);
+    if (B.arc != null) arcSound(w, B.arc, B.dark);
     if (B.fin) { finale(w, t); return; }
     const v = voice(t, prevV); prevV = v;
     padChord(v, w, BAR * .98, ph == 0);
@@ -193,7 +195,7 @@ function playStep(n, s, w) {
   const ad = h == 0 ? (B.notches ? .1 + .08 * B.notches : 0) : Math.min(.9, [0, .42, .72][h] + .06 * B.notches);
   if (ad > 0) { const P = pat('arp', ad), L = P.bars * 16, k = (n * 16 + s) % L; for (const x of P.notes) if (x[0] == k) S.play('arp', arpM(t, x[1]), w, { accent: !!x[2] }); }
   // lead
-  if (s == 0) B.lead = leadBar(h, ph, t, B.card == 'sun' && ph == 3);
+  if (s == 0) B.lead = leadBar(h, ph, t, R.HOMES.includes(B.card) && ph == 3);
   for (const x of B.lead || []) if (x[0] == s) S.play('lead', x[1], w, { dur: x[2] * SX, accent: x[3] });
 }
 function finale(w, t) {
