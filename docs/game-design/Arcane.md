@@ -217,7 +217,7 @@ The High Priestess and the Hermit can't follow each other: they're a tritone apa
 
 ## Every Arc does something
 
-When an Arc lands, the candles' flames lift and a bow of light is drawn across the sky in the water, and rings run out from the circle; a brighter Arc reaches further. A short flourish plays. Its **name** and score show over the circle for about a bar: "The long way · ii–V–I · 240". An unnamed Arc goes by its grade: "Good Arc · I–IV–V · 105".
+When an Arc lands, the candles' flames lift and a bow of light is drawn across the sky in the water, and rings run out from the circle; a brighter Arc reaches further. A short flourish plays. Its **name**, grade, tension and score show over the circle for about a bar: "The long way · ii–V–I · Great Arc · tension 3 · 240". An unnamed Arc goes by its grade: "Good Arc · I–IV–V · tension 2 · 105". Wherever a grade is asked for (wishes, locked pages) its tension is given with it, "A Good Arc (tension 2+)", so a grade never needs a lookup.
 
 ## The progression strip
 
@@ -249,7 +249,7 @@ Above the hand, **the last two phrases and this one**, as three groups of four c
 | Kind | Example |
 | --- | --- |
 | Named Arc | "A sigh." |
-| Grade | "A Great Arc." |
+| Grade | "A Great Arc (tension 3+)." |
 | Contains | "An Arc with the Moon in it." "Three different cards." |
 | Two in a row | "A Landing, then a sigh." |
 | Chain | "An answer to a question." |

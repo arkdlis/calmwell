@@ -43,6 +43,7 @@ h1{font-weight:300;font-size:clamp(30px,6vmin,54px);letter-spacing:.38em;padding
 .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);max-height:86vh;overflow:auto;z-index:3;background:var(--panel);border:1px solid var(--edge);
   padding:26px 24px 22px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
 .panel[hidden]{display:none}
+.panel>*{flex-shrink:0}   /* a long sheet scrolls instead of squeezing its buttons */
 .panel h2{font-weight:300;font-size:13px;letter-spacing:.32em;padding-left:.32em;text-transform:uppercase}
 .panel p{font-size:13px;letter-spacing:.06em;line-height:1.75;color:var(--muted)}
 .panel .small{font-size:12px;color:var(--rule)}

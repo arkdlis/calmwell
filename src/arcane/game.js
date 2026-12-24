@@ -269,7 +269,7 @@ function plain(s) { return String(s).replace(NAMES, (m, k, id, t) => (t ?? (k ==
 function showName(A) {
   const tier = tr('tier.' + A.tier);
   nameEl.querySelector('b').textContent = A.fig ? tr('fig.' + A.fig.id) : tier;
-  nameEl.querySelector('span').textContent = (A.fig ? A.fig.num + ' · ' + tier : A.laid.map(c => R.CARDS[c].num).join('–'))
+  nameEl.querySelector('span').textContent = (A.fig ? A.fig.num + ' · ' + tier : A.laid.map(c => R.CARDS[c].num).join('–')) + ' · ' + tr('tension', { n: A.tension })
     + (A.q ? ' · ' + tr('log.chain', { n: A.q + 1 }) : '') + ' · ' + fmt(A.total);
   nameEl.className = ''; void nameEl.offsetWidth; nameEl.className = 'on t' + A.tier;
   clearTimeout(showName.h); showName.h = setTimeout(() => { nameEl.className = ''; }, Math.max(2600, M.BAR * 1000));
