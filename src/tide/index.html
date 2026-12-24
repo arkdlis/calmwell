@@ -20,7 +20,8 @@
    LAYOUT: HUD top, tray at the left, sea along the bottom with the message line over it. */
 #tray{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;
   gap:12px;opacity:0;pointer-events:none;transition:opacity 1.2s}
-#tray.on{opacity:1;pointer-events:auto}
+#tray.on{opacity:1}
+#tray.on button{pointer-events:auto}                  /* only the buttons: the shore beside them stays drawable */
 #tray .g{display:grid;gap:4px;grid-template-columns:repeat(3,42px)}
 #tray .tune{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-auto-columns:134px;gap:4px 8px;width:max-content}
 #tray .tune .x.no{display:none}
@@ -402,32 +403,52 @@ K.current={
     for(const L of st.lines)L.max=(80+rand()*200)*kk*g*(tap?.6:1)*(1+(st.m-1)*.5);}
 };
 
-/* Wash: soft blots of many faint, slightly different layers, darker where they pool (Tyler Hobbs's watercolour). The water it
-   brings pushes what is under it out to its rim and lets wet paint bleed, its own and what was there before. */
-const WASHW=[[.45,8,1],[1.1,20,1.15],[1.6,34,1.45]];   // water: wetness, bloom, wet reach
+/* Wash: a splash of water and pigment that spreads out over a second from where it lands, its edge running ahead in lobes, in
+   many faint, slightly different layers that pool darker at the rim (Tyler Hobbs's watercolour). The water it brings pushes what
+   is under it out to the spreading rim and lets wet paint bleed, its own and what was there before. */
+const WASHW=[[.45,8,1,.55],[1.1,20,1.15,.9],[1.6,34,1.45,1.3]];   // water: wetness, bloom, wet reach, seconds to spread
 /* each blob's colour: a glaze, so over paint the pigment leans toward what is under it; picking up, the water carries colour
-   from blob to blob; only picked, it is a wash of what was there */
-function addBlob(st,x,y){const seed=rand()*1e9|0,r=mulberry(seed),R=(36+r()*24)*kk*st.m,ww=WASHW[st.op];let pts=[],vs=[];
-  for(let i=0;i<10;i++){const a=i/10*TAU;pts.push(x+Math.cos(a)*R,y+Math.sin(a)*R);vs.push(.6+r()*.8);}
+   from blob to blob; only picked, it is a wash of what was there. Dragging stretches blobs along the stroke; a flick throws
+   droplets ahead. */
+function addBlob(st,x,y,sc=1,dir=null){const seed=rand()*1e9|0,r=mulberry(seed),R=(30+r()*20)*kk*st.m*sc,ww=WASHW[st.op];let pts=[],vs=[];
+  const ux=dir?dir[0]:1,uy=dir?dir[1]:0,ea=dir?1.3:1,eb=dir?.8:1;
+  for(let i=0;i<10;i++){const a=i/10*TAU,p=Math.cos(a)*R*ea,q=Math.sin(a)*R*eb;pts.push(x+ux*p-uy*q,y+uy*p+ux*q);vs.push(.6+r()*.8);}
   for(let k=0;k<2;k++)[pts,vs]=deform(pts,vs,r,.4);
+  const n=pts.length/2,spd=new Float32Array(n),sd=r()*99;   // how fast each part of the edge runs out: lobes and fingers
+  for(let i=0;i<n;i++){const a=Math.atan2(pts[2*i+1]-y,pts[2*i]-x);spd[i]=.5+.55*vnoise(Math.cos(a)*1.7+sd,Math.sin(a)*1.7)+.25*vnoise(Math.cos(a)*5+sd,Math.sin(a)*5);}
   let ur=0,ug=0,ub=0,ua=0;for(let i=0;i<9;i++){const a=i/9*TAU,d=i?R*.55:0,X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d,cv=sCov(X,Y);if(cv<.04)continue;const c=sCol(X,Y);ur+=c[0]*cv;ug+=c[1]*cv;ub+=c[2]*cv;ua+=cv;
     if(st.cm)pickup(st.r,X,Y,.25,0);}
-  let col=tint(st,st.blobs.length*.22),af=1;st.r.amt*=.8;
+  let col=tint(st,st.blobs.length*.13),af=sc<1?.9:.85;st.r.amt*=.85;
   if(st.cm===0&&ua>.05)col=mix3(col,[ur/ua,ug/ua,ub/ua],.4*Math.min(1,ua/4));
   else if(st.cm===1&&st.r.c)col=mix3(col,st.r.c,Math.min(1,st.r.amt*1.2)*.8);
-  else if(st.cm===2){if(st.r.c)col=st.r.c;af=Math.min(1,st.r.amt*1.5);}
-  st.blobs.push({seed,pts,vs,L:16,done:0,col,af,x,y,R});wetAt(x,y,R*ww[2],ww[0]);
-  if(st.pu)TM.push({t:4,x,y,a:ww[1]*kk*Math.sqrt(st.m)*[0,1,2.2][st.pu],r1:R*.9,until:clock+.7});}
-function washLayer(st,b,j){const r=mulberry(b.seed+j*7919+1);let pts=b.pts,vs=b.vs;for(let k=0;k<2;k++)[pts,vs]=deform(pts,vs,r,.3);
-  poly('paint',pts,b.col,.01*b.af);const n=pts.length;for(let i=0;i<n;i+=2){const k=(i+2)%n;line(Q.paint,pts[i],pts[i+1],pts[k],pts[k+1],.5,b.col,.018*b.af,.9);}
-  if(j===b.L-1){const g=Math.round(b.R*b.R/(14*kk*kk)),dk=b.col.map(v=>v*.7);   // granulation: pigment settles in the grain of the sand
-    for(let i=0;i<g;i++){const a=r()*TAU,d=Math.sqrt(r())*b.R*.85,X=b.x+Math.cos(a)*d,Y=b.y+Math.sin(a)*d;
+  else if(st.cm===2){if(st.r.c)col=st.r.c;af*=Math.min(1,st.r.amt*1.5);}
+  st.blobs.push({seed,pts,vs,spd,L:16,done:0,col,af,x,y,R,t0:clock,T:ww[3]*Math.sqrt(st.m*sc)*(.85+r()*.3),cur:null,ww});
+  if(st.pu&&!FLOAT)TM.push({t:4,x,y,a:ww[1]*kk*Math.sqrt(st.m*sc)*[0,1,2.2][st.pu],r1:R*.9,until:clock+ww[3]});}
+/* layer j of 16: the edge at that moment of the spread; early layers are faint, the last ones pool at the rim */
+function washLayer(st,b,j){const r=mulberry(b.seed+j*7919+1),g=(j+1)/b.L,n=b.spd.length,P=b.pts;let pts=new Array(2*n),vs=b.vs;
+  for(let i=0;i<n;i++){const f=Math.min(1,b.spd[i]/1.15),s=Math.min(f,.16+.98*g*b.spd[i]);pts[2*i]=b.x+(P[2*i]-b.x)*s;pts[2*i+1]=b.y+(P[2*i+1]-b.y)*s;}
+  for(let k=0;k<2;k++)[pts,vs]=deform(pts,vs,r,.3);b.cur=pts;
+  poly('paint',pts,b.col,.012*b.af*(.25+.75*g*g));const m=pts.length,ra=(j>=b.L-4?.034:.006)*b.af;
+  for(let i=0;i<m;i+=2){const k=(i+2)%m;line(Q.paint,pts[i],pts[i+1],pts[k],pts[k+1],.5,b.col,ra,.9);}
+  if(j%3===0)wetAt(b.x,b.y,b.R*(.3+.7*g)*b.ww[2],b.ww[0]/5);
+  if(j===b.L-1){b.cur=null;const gn=Math.round(b.R*b.R/(14*kk*kk)),dk=b.col.map(v=>v*.7);   // granulation: pigment settles in the grain of the sand
+    for(let i=0;i<gn;i++){const a=r()*TAU,d=Math.sqrt(r())*b.R*.85,X=b.x+Math.cos(a)*d,Y=b.y+Math.sin(a)*d;
       if(vnoise(X/kk*.09,Y/kk*.09+b.seed%97)>.5)dot(X,Y,.5,dk,(.1+r()*.2)*b.af);}}}
+/* the spreading rim pushes the paint under it outward, and glistens wet while it moves */
+function washFront(st,b){const P=b.cur;if(!P)return;const m=P.length/2,V=b.ww[1]*.09*kk*[0,1,2.2][st.pu];
+  for(let i=0;i<m;i+=Math.max(1,m/14|0)){const x=P[2*i],y=P[2*i+1],dx=x-b.x,dy=y-b.y,l=Math.hypot(dx,dy)||1;if(V)push(x,y,b.R*.22,dx/l*V,dy/l*V);}}
 K.wash={
   start(st){st.blobs=[];st.r=res();addBlob(st,st.x,st.y);st.bx=st.x;st.by=st.y;
-    const pr={kind:'wash',step(){let n=7;for(const b of st.blobs){while(b.done<b.L&&n>0){washLayer(st,b,b.done++);n--;}if(!n)break;}return n===0||!st.lifted;},
+    const pr={kind:'wash',step(){let n=12,any=false;
+        for(const b of st.blobs){if(b.done>=b.L)continue;any=true;const u=Math.min(1,(clock-b.t0)/b.T),want=Math.ceil(b.L*(1-(1-u)**2));
+          while(b.done<want&&n>0){washLayer(st,b,b.done++);n--;}if(st.pu&&FLOAT)washFront(st,b);}
+        return any||!st.lifted;},
+      live(){for(const b of st.blobs){const P=b.cur;if(!P)continue;const m=P.length/2,c=mix3(b.col,WWC,.5),a=.22*(1-b.done/b.L)+.06;
+          for(let i=0;i<m;i+=2)ldot(P[2*i],P[2*i+1],.6,c,a);}},
       finish(){for(const b of st.blobs)while(b.done<b.L)washLayer(st,b,b.done++);}};procs.push(pr);},
-  move(st,x,y){if(Math.hypot(x-st.bx,y-st.by)<44*kk*st.m||st.blobs.length>=40)return;st.bx=x;st.by=y;addBlob(st,x,y);},
+  move(st,x,y){const d=Math.hypot(x-st.bx,y-st.by);if(d<26*kk*st.m||st.blobs.length>=80)return;const dir=[(x-st.bx)/d,(y-st.by)/d];st.bx=x;st.by=y;addBlob(st,x,y,1,dir);
+    if(st.spd>800&&rand()<.55)for(let k=1+(rand()*2|0);k>0;k--){const a=Math.atan2(dir[1],dir[0])+(rand()-.5)*.9,dd=(55+rand()*70)*kk*st.m;   // a flick throws droplets ahead
+      addBlob(st,clamp(x+Math.cos(a)*dd,2,vc-2),clamp(y+Math.sin(a)*dd,top+2,seaY-2),.14+rand()*.2);}},
   end(st){st.lifted=true;}
 };
 
