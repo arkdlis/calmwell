@@ -154,7 +154,7 @@ An Arc scores **points × power**, less for a **repetition**.
 | twice | ×0.4 |
 | three times | ×0.2 |
 
-**When points appear.** Each laid card's points pop up as its slot locks and are **held** under the candles. Power and repetition apply when the Arc lands, and the total joins the score. If the phrase ends without an Arc and without an open ending, the held points are lost.
+**Scoring you can watch.** As each laid card's bar plays, its points fly from the card into a counter in the middle of the circle, with a soft tick that rises through the phrase; the counter **holds** them. When an Arc lands it is counted out, as in Balatro, within the bar it lands on: "40 × 3" with the Arc's own power, then each candle's flame lifts into the power, +1 at a time, then each question's +2 and each Minor Arcanum, its reason over the numbers ("tension 2", "Two of Cups +2"). Repetition and Midnight multiply in ("× 0.7"), then "= 168" sounds as a chord and flies to the score, which counts up; only then are wishes granted. If the phrase ends without an Arc and without an open ending, the held points are lost.
 
 For example, after a phrase that landed on the Sun:
 
@@ -166,7 +166,7 @@ For example, after a phrase that landed on the Sun:
 | the same again | 40 | 6, repetition ×0.7 | 168 |
 | the Moon, the Star, the Lovers, the Sun | 40 | The old song 4 + tension 3 = 7 | 280 |
 
-**The score log** in the top-left corner, under the score, shows the last few lines, each with its reason: "40 · IV ii V I", "×6 · The long way 3 + tension 3", "×0.7 · repetition", "= 168", "Wish · The sigh: +90". Over the score sit the song's target ("540 / 900") and a dot for each phrase left. The points held so far show under the candles.
+**The score log** in the top-left corner, under the score, keeps one line per Arc, written as its total arrives: "168 · The long way · 40 × 6 × 0.7", and "Wish · The sigh: +90" for a granted wish. The count over the circle is where the reasons are seen; the log is what's left of them. Over the score sit the song's target ("540 / 900") and a dot for each phrase left.
 
 ## Phrases, homes and chains
 
@@ -377,7 +377,7 @@ Nothing is scenery; everything on the water belongs to the game:
 - **Every light has its picture in the water**, stretched toward you and broken by the ripples: candles, the light going round, the card playing, lanterns, Arcs.
 
 **The water answers.** A slow swell always moves it, and rings run out wherever something touches it:
-- a card laid or taken back, and each slot as its bar begins;
+- a card laid or taken back, and each slot as its bar begins: a laid card's bar rings out hard, twice, so the circle's rhythm shows on the water;
 - an Arc landing, wider for a brighter Arc;
 - a finger on the water anywhere, just to see it ring;
 - now and then a drop somewhere on its own.

@@ -11,7 +11,7 @@ const tr = Calmwell.i18n(Arcane.STRINGS);
 const sayLine = Calmwell.line($('#line'), { html: true });
 const say = (s, o) => sayLine(rich(s), o); say.clear = sayLine.clear; say.release = sayLine.release;
 const save = Calmwell.load('arcane', { cards: null, rules: [], seen: [], best: 0, nights: 0, landings: 0, minors: [], untold: [], howSeen: 0 });
-save.minors ||= []; save.untold ||= [];
+save.minors ||= []; save.untold ||= []; save.arcs ||= save.landings ? ['landing'] : [];
 if (!save.cards) save.cards = ['lovers'].concat(save.open >= 2 ? ['star'] : [], save.open >= 4 ? ['chariot'] : []);   // players of the tutorial nights keep their cards
 delete save.open; delete save.done;
 if (save.seen.includes('bow') && !save.seen.includes('tension')) save.seen.push('tension');   // the bow's page is now Tension
@@ -39,7 +39,8 @@ if (!C.init(cv)) { $('#nogl').style.display = 'grid'; intro.remove(); cv.remove(
 let night = null, N = null, playing = false, run = 0, waiting = false;   // waiting: a song's hand is dealt and the music waits for Ready
 let slotEnh = [null, null, null, null], lastEff = null;
 let slots, committed, ghost, phrase, chain, history, band, nextBand, lastTier, score, scoreShown, done, leftShown, wishes, hand, deck, discard, events;
-let flights = [], pops = [], lanterns = [], ripples = [], drops = [], quarter = 0, famP = { home: 0, away: 0, pull: 0, colour: 0 }, nextAmb = 0, candN = 0, candPulse = 0, candFx = null, heldShown = 0, finPending = null, finT = 0;
+let flights = [], pops = [], lanterns = [], ripples = [], drops = [], quarter = 0, famP = { home: 0, away: 0, pull: 0, colour: 0 }, nextAmb = 0, candN = 0, candPulse = 0, candFx = null, heldDisp = 0, finPending = null, finT = 0;
+let flies = [], tally = null, scoreTo = 0, bump = 0;   // points flying to the counter; an Arc being counted; the score counting up
 let said = {}, idle = 0, placedPhrase = false, flare = 0, lit = 0, litShown = 0, stripDirty = true, uid = 0;
 slots = [null, null, null, null]; committed = [null, null, null, null]; events = [];
 const T = n => M.T0 + n * M.BAR;
@@ -54,7 +55,7 @@ function reset() {
   deck = shuffle(night.deck.filter(c => N.cards.includes(c.id)).map(c => ({ ...c }))); discard = []; hand = [];   // Midnight may leave the Lovers out
   for (let i = 0; i < N.hand; i++) draw();
   events = []; flights = []; pops = []; lanterns = []; drops = []; quarter = 0;
-  candN = 0; candPulse = 0; candFx = null; heldShown = 0; finPending = null; finT = 0; idle = 0; placedPhrase = false; flare = 0; lit = 0; litShown = 0; stripDirty = true;
+  candN = 0; candPulse = 0; candFx = null; heldDisp = 0; flies = []; tally = null; scoreTo = 0; bump = 0; finPending = null; finT = 0; idle = 0; placedPhrase = false; flare = 0; lit = 0; litShown = 0; stripDirty = true;
   logEl.innerHTML = ''; stripEl.innerHTML = '';
 }
 
@@ -99,7 +100,7 @@ function commit(n) {
   if (finPending) { const k = finPending; finPending = null; at(T(n), () => songEnd(k)); return { card: 'sun', h: band, tension: 0, fin: true, voices }; }
   const prev = M.bars()[n - 1].card, card = slots[s], enh = card ? slotEnh[s] : null, gh = !card, eff = card || ghost[s] || prev;
   slots[s] = null; slotEnh[s] = null; committed[s] = { card, eff, n, ghost: gh, enh }; ghost[s] = eff; stripDirty = true;
-  at(T(n), () => { famP[R.fam(eff)] = 1; const p = L.slots[s]; ripple(p.x, p.y + L.mh / 2, card ? .4 : .22); });   // the water answers the chord
+  at(T(n), () => { famP[R.fam(eff)] = 1; const p = L.slots[s], y = p.y + L.mh / 2; if (card) { ripple(p.x, y, .8); ripple(p.x, y, .45, .22); } else ripple(p.x, y, .22); });   // the water answers the chord; a laid card rings it hard
   if (card && card !== 'sun') { discard.push({ id: card, enh }); at(T(n), () => { draw(); paintHand(); }); }
   if (s === 0) {
     if (phrase.eff.length === 4) lastEff = phrase.eff;
@@ -114,7 +115,8 @@ function commit(n) {
     const pts = R.cardPoints(card, enh, night.held, !!lastEff && !lastEff.includes(card)), c = pts.reduce((a, p) => a + p.v, 0);
     phrase.laid.push(card); phrase.chips += c;
     for (const p of pts) if (p.id) phrase.bonus[p.id] = (phrase.bonus[p.id] || 0) + p.v;
-    at(T(n), () => pop(s, '+' + c, enh === 'gild' ? '#eda85c' : O.famCol(card)));
+    const to = phrase.chips + (chain ? chain.chips : 0);
+    at(T(n), () => fly(s, c, enh === 'gild' ? '#eda85c' : O.famCol(card), to));
   } else if (s < 3 && said.lock && !said.ghost && phrase.laid.length + (slots[3] ? 1 : 0) > 0) { said.ghost = 1; at(T(n), () => say(tr('say.ghost'))); }
   let up = false;
   if (card) {   // tension: a step forward, a reset, and an enhancement's own candle (on the gold slot too)
@@ -130,8 +132,8 @@ function commit(n) {
   }
   if (s < 3) {
     out.tension = phrase.tension;
-    const v = phrase.tension, ch = phrase.chips + (chain ? chain.chips : 0);
-    at(T(n), () => { setCand(v); heldShown = ch; if (up) candPulse = 1; });
+    const v = phrase.tension;
+    at(T(n), () => { setCand(v); if (up) candPulse = 1; });
     return out;
   }
   out.tension = phrase.tension;
@@ -171,7 +173,7 @@ function commit(n) {
     at(T(n), () => noArc(lost, why, c ? c.golds : []));
   }
   if (score >= N.target) finPending = 'win'; else if (done >= R.PHRASES) finPending = 'tide';
-  const d = done, q = kind === 'question'; at(T(n), () => { if (!q) { setCand(0); heldShown = 0; } leftShown = R.PHRASES - d; paintScore(); });
+  const d = done, keep = !!kind; at(T(n), () => { if (!keep) { setCand(0); heldDisp = 0; } leftShown = R.PHRASES - d; paintScore(); });   // an Arc's candles go out as it is counted
   return out;
 }
 const VOICES = ['crackle', 'shimmer', 'bell', 'glass', 'wood', 'hum'];
@@ -180,7 +182,6 @@ const voiceList = () => VOICES.slice(0, Math.floor(VOICES.length * Math.min(1, s
 /* ---------- an Arc lands: its bow is drawn across the sky in the water, it is named and scored, rings run out over the water;
    granted wishes set lanterns adrift; a Great Arc rains light ---------- */
 function land(A, got, bonus) {
-  candFx = { t: now(), from: 0, n: candN, kind: 'fly' };   // the flames lift into the Arc
   const side = Math.random() < .5 ? -1 : 1, x0 = L.cand.x, y0 = L.cand.y - O.candleH(L.cand.w) - 8;
   const x1 = L.ring.x + side * L.ring.rx * (.2 + .3 * Math.random()), y1 = L.wide ? L.bar + (L.top - L.bar) * (.55 - .12 * Math.min(A.tier, 3)) : L.top - 14 - 10 * Math.min(A.tier, 3);   // over the ledger on a phone it would hide it
   const f = { x0, y0, cx: x0 + side * L.ring.rx * (1.05 + .12 * A.tier), cy: y1 + (y0 - y1) * .3, x1, y1, t0: now(), dur: 1.2 + .12 * A.tier, tier: A.tier, dark: A.dark };
@@ -194,30 +195,12 @@ function land(A, got, bonus) {
   for (const g of A.golds) if (M.bars()[g]) M.bars()[g].answered = true;   // the chain's bracket closes
   flare = Math.max(flare, .35 + .18 * A.tier);
   showName(A);
-  pop(3, '×' + A.mult, '#ffedc7', true);
-  const lines = [[tr.n('log.chips', A.chips) + ' · ' + (A.q ? tr('log.chain', { n: A.q + 1 }) : A.laid.map(c => R.CARDS[c].num).join(' '))]];
-  for (const k in A.bonus) lines.push(['  +' + A.bonus[k] + ' · ' + (k === 'gild' ? tr('enh.gild') : tr('minor.' + k)), 'ml']);
-  lines.push(['×' + A.mult + ' · ' + (A.fig ? tr('fig.' + A.fig.id) + ' ' + A.fmult : tr('fig.none')) + (A.tension ? ' + ' + tr('tension', { n: A.tension }) : '')
-      + (A.q ? ' + ' + tr.n('log.q', A.q, { m: A.q * R.Q_MULT }) : '') + A.plus.map(p => ' + ' + tr('minor.' + p.id) + ' ' + p.v).join('')]);
-  if (A.echo < 1) lines.push(['×' + A.echo + ' · ' + tr('log.echo'), 'bad']);
-  if (A.freed) lines.push([tr('log.freed', { m: tr('minor.swordsP') }), 'ml']);
-  if (A.x !== 1) lines.push(['×' + A.x + ' · ' + tr('midnight'), 'ml']);
-  lines.push(['= ' + fmt(A.total), 'sum']);
-  for (const w of got) lines.push([tr('log.wish', { w: plain(wishName(w)), n: w.bonus }), 'wl']);
-  log(lines);
-  scoreShown += A.total + bonus; lit = Math.min(1, scoreShown / N.target); paintScore();
-  let set = got.length;                                                            // a lantern for each wish, and each quarter of the way to the target
-  while (quarter < 4 && scoreShown >= N.target * (quarter + 1) / 4) { quarter++; set++; }
-  for (let i = 0; i < set; i++) setTimeout(spawnLantern, 500 + i * 450);
-  if (got.length) {
-    const t = now(); for (const w of got) w.gotAt = t;
-    paintWishes();
-    M.wake(M.bars()[M.bars().length - 1]?.card || 'sun', M.ac().currentTime + .35); Hap.go([10, 50, 14]);
-  } else Hap.go(8);
-  if (set) M.miracle('lanterns', M.bars()[M.bars().length - 1]?.card || 'sun', M.ac().currentTime + .5);
-  if (A.echo < 1 && !said.echo) { said.echo = 1; say(tr('say.echo')); }
+  tally = { A, got, bonus, steps: tallyOf(A), t0: now() + .45, at: -1 };   // counted once the gold card's points have flown in
+  tally.dt = clamp(1.1 / tally.steps.length, .1, .22);   // all of it within the bar the Arc lands on
+  heldDisp = 0;
   // unlocks, kept for every later night
   if (A.figs.includes('landing')) save.landings++;
+  for (const id of A.figs) if (!save.arcs.includes(id)) save.arcs.push(id);   // the book's catalog of Arcs
   if (holds('pent9') && hand.length + slots.filter(c => c && c !== 'sun').length < N.hand + 2) { draw(); paintHand(); }   // the Nine of Pentacles
   checkUnlocks('arc', A);
   Calmwell.save('arcane', save);
@@ -226,6 +209,50 @@ function land(A, got, bonus) {
   if (!said.landed) { said.landed = 1; if (N.teach) say(tr('say.land')); }
   else if (N.teach && !said.wish && wishes.length) { said.wish = 1; say(tr('say.wish')); }
 }
+const arcLabel = A => (A.fig ? tr('fig.' + A.fig.id) : tr('tier.' + A.tier)) + (A.q ? ' · ' + tr('log.chain', { n: A.q + 1 }) : '');
+/* the count of an Arc, step by step: its own power, each candle's +1, the questions, the Minor Arcana; then repetition and Midnight
+   multiply, and the total. Each step: label, m (power so far), e / x (the multipliers shown so far), mul (this step's) */
+function tallyOf(A) {
+  const S = []; let m = A.fmult, e = 1, x = 1;
+  S.push({ label: (A.fig ? tr('fig.' + A.fig.id) : tr('fig.none')) + ' ' + A.fmult, m, e, x });
+  for (let i = 0; i < A.tension; i++) S.push({ label: tr('tension', { n: i + 1 }), m: ++m, e, x, candle: true });
+  for (let i = 0; i < A.q; i++) { m += R.Q_MULT; S.push({ label: tr.n('log.q', i + 1, { m: (i + 1) * R.Q_MULT }), m, e, x }); }
+  for (const p of A.plus) { m += p.v; S.push({ label: tr('minor.' + p.id) + ' +' + p.v, m, e, x, minor: true }); }
+  if (A.freed) S.push({ label: tr('log.freed', { m: tr('minor.swordsP') }), m, e, x, minor: true });
+  if (A.echo < 1) { e = A.echo; S.push({ label: tr('log.echo'), m, e, x, mul: e }); }
+  if (A.x !== 1) { x = A.x; S.push({ label: tr('midnight'), m, e, x, mul: x }); }
+  S.push({ label: '', m, e, x, total: A.total });
+  return S;
+}
+/* one step of the count: its sound; a candle's flame flies into the power */
+function tallyStep(T, i) {
+  const st = T.steps[i]; T.at = i; T.bump = 1;
+  if (st.total) { M.count(0, 'total'); flare = Math.max(flare, .3); return; }
+  if (st.mul) M.count(st.mul, 'x'); else M.count(i, 'm');
+  if (st.candle && candN > 0) { candFx = { t: now(), from: candN - 1, n: candN, kind: 'fly' }; candN--; }
+}
+/* the total arrives at the score: wishes are granted, lanterns set adrift */
+function tallyDone(T) {
+  const { A, got, bonus } = T;
+  scoreTo += A.total + bonus; bump = 1;
+  log([[fmt(A.total) + ' · ' + arcLabel(A) + ' · ' + fmt(A.chips) + ' × ' + A.mult + (A.echo < 1 ? ' × ' + A.echo : '') + (A.x !== 1 ? ' × ' + A.x : ''), 'sum']]);
+  for (const w of got) log([[tr('log.wish', { w: plain(wishName(w)), n: w.bonus }), 'wl']]);
+  let set = got.length;                                                            // a lantern for each wish, and each quarter of the way to the target
+  while (quarter < 4 && scoreTo >= N.target * (quarter + 1) / 4) { quarter++; set++; }
+  for (let i = 0; i < set; i++) setTimeout(spawnLantern, 200 + i * 450);
+  if (got.length) {
+    const t = now(); for (const w of got) w.gotAt = t;
+    paintWishes();
+    M.wake(M.bars()[M.bars().length - 1]?.card || 'sun', M.ac().currentTime + .1); Hap.go([10, 50, 14]);
+  } else Hap.go(8);
+  if (set) M.miracle('lanterns', M.bars()[M.bars().length - 1]?.card || 'sun', M.ac().currentTime + .3);
+  if (A.echo < 1 && !said.echo) { said.echo = 1; say(tr('say.echo')); }
+}
+/* a laid card's points fly from its slot into the counter in the middle of the circle */
+function fly(s, v, col, to) {
+  const p = L.slots[s]; flies.push({ x0: p.x, y0: p.y - L.mh / 2 - 6, t0: now(), v, col, to, k: s });
+}
+const counterAt = () => ({ x: L.ring.x, y: L.ring.y - L.ring.ry * .3 });
 /* the candles: put out with a wisp of smoke when tension resets (not when their flames have just lifted into an Arc) */
 function setCand(v) {
   if (v < candN && !(candFx?.kind === 'fly' && now() - candFx.t < .2)) candFx = { t: now(), from: v, n: candN, kind: 'smoke' };
@@ -234,12 +261,12 @@ function setCand(v) {
 /* a question: no Arc yet; the points and the candles wait for the answer */
 function ask(q, chips, tension) {
   log([[tr.n('log.ask', chips, { q })]]); pop(3, '?', O.famCol('lovers'), true);
-  setCand(tension); heldShown = chips;
+  setCand(tension); heldDisp = chips;
   if (!said.ask) { said.ask = 1; say(tr('say.ask')); }
 }
 function noArc(lost, why, golds) {
   for (const g of golds) if (M.bars()[g]) M.bars()[g].broken = true;
-  if (lost) { log([[tr.n('log.lost', lost), 'bad']]); pop(3, '–' + lost, '#9a8f7a'); }
+  if (lost) { log([[tr.n('log.lost', lost), 'bad']]); const c = counterAt(); pops.push({ x: c.x, y: c.y, txt: '–' + lost, col: '#9a8f7a', big: true, t0: now() }); }
   if (why === 'long') { if (!said.long) { said.long = 1; say(tr('say.long', { n: R.CHAIN_MAX })); } }
   else if (golds.length && !said.broke) { said.broke = 1; say(tr('say.broke')); }
   else if (why === 'empty' && lost && !said.nogold) { said.nogold = 1; say(tr('say.nogold')); }
@@ -270,7 +297,7 @@ function showName(A) {
   const tier = tr('tier.' + A.tier);
   nameEl.querySelector('b').textContent = A.fig ? tr('fig.' + A.fig.id) : tier;
   nameEl.querySelector('span').textContent = (A.fig ? A.fig.num + ' · ' + tier : A.laid.map(c => R.CARDS[c].num).join('–')) + ' · ' + tr('tension', { n: A.tension })
-    + (A.q ? ' · ' + tr('log.chain', { n: A.q + 1 }) : '') + ' · ' + fmt(A.total);
+    + (A.q ? ' · ' + tr('log.chain', { n: A.q + 1 }) : '');
   nameEl.className = ''; void nameEl.offsetWidth; nameEl.className = 'on t' + A.tier;
   clearTimeout(showName.h); showName.h = setTimeout(() => { nameEl.className = ''; }, Math.max(2600, M.BAR * 1000));
 }
@@ -486,6 +513,53 @@ function resize() {
   stripDirty = true; placeMinors();
 }
 
+/* ---------- the count: points flying in, an Arc counted step by step, its total flying to the score ---------- */
+const POW = '#ffb070';   // power: the candles' flames
+function stepCount(tn, dt) {
+  for (const f of flies) if (!f.done && tn - f.t0 >= .42) { f.done = true; if (f.k < 3) heldDisp = f.to; M.count(f.k, 'pt'); bump = Math.max(bump, .5); }   // the gold card's points join the Arc's count (or a question's, held)
+  flies = flies.filter(f => tn - f.t0 < .5);
+  const T = tally;
+  if (T) {
+    const last = T.steps.length - 1, when = i => T.t0 + i * T.dt + (i === last ? .12 : 0);
+    while (T.at < last && tn >= when(T.at + 1)) tallyStep(T, T.at + 1);
+    T.bump = Math.max(0, (T.bump || 0) - dt * 4);
+    if (!T.flying && tn >= when(last) + .4) { T.flying = tn; const r = scoreEl.querySelector('b').getBoundingClientRect(); T.to = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    if (T.flying && tn >= T.flying + .45) { tally = null; tallyDone(T); }
+  }
+  if (N && scoreShown < scoreTo) { scoreShown = Math.min(scoreTo, scoreShown + Math.max(1, (scoreTo - scoreShown) * dt * 5)); lit = Math.min(1, scoreShown / N.target); paintScore(); }
+  bump = Math.max(0, bump - dt * 3);
+  scoreEl.style.setProperty('--bump', bump.toFixed(3));
+}
+function drawCount(g, tn) {
+  const c = counterAt(), T = tally;
+  for (const f of flies) {   // +points on their way in
+    const u = ease(Math.min(1, (tn - f.t0) / .42)), x = f.x0 + (c.x - f.x0) * u, y = f.y0 + (c.y - f.y0) * u - Math.sin(u * Math.PI) * 26;
+    g.save(); g.globalAlpha = 1 - u * .3; O.text(g, '+' + f.v, x, y, 15, f.col, 400, 1); g.restore();
+  }
+  if (!T || T.at < 0) {   // the points held so far in this phrase (and a chain's), or an Arc's about to be counted
+    const v = T ? T.A.chips : heldDisp;
+    if (v > 0) O.text(g, fmt(v), c.x, c.y, 22 + 6 * bump, '#ffedc7', 300, 1);
+    return;
+  }
+  const st = T.steps[T.at], b = T.bump || 0;
+  if (T.flying) {   // the total, on its way to the score
+    const u = ease(Math.min(1, (tn - T.flying) / .45)), x = c.x + (T.to.x - c.x) * u, y = c.y + (T.to.y - c.y) * u;
+    g.save(); g.globalAlpha = 1 - u * u * .6; O.text(g, fmt(T.A.total), x, y, 32 - 12 * u, '#eda85c', 300, 1); g.restore(); return;
+  }
+  if (st.total) { O.text(g, '= ' + fmt(st.total), c.x, c.y, 30 + 10 * b, '#eda85c', 300, 1); return; }
+  // points × power (× repetition × Midnight), and the step's reason under it
+  const parts = [[fmt(T.A.chips), '#ffedc7'], [' × ', '#9a8f7a'], [String(st.m), POW]];
+  if (st.e < 1) parts.push([' × ' + st.e, '#c98f7f']);
+  if (st.x > 1) parts.push([' × ' + st.x, '#c9b6e4']);
+  const size = 22, hot = st.mul ? parts.length - 1 : 2;
+  g.save(); g.font = `300 ${size}px "IBM Plex Sans",sans-serif`; if ('letterSpacing' in g) g.letterSpacing = '1px';
+  const ws = parts.map(([t]) => g.measureText(t).width), wide = ws.reduce((a, w) => a + w, 0);
+  g.restore();
+  let x = c.x - wide / 2;
+  parts.forEach(([t, col], i) => { O.text(g, t, x + ws[i] / 2, c.y, size * (i === hot ? 1 + .35 * b : 1), col, 300, 1); x += ws[i]; });
+  if (st.label) O.text(g, st.label, c.x, c.y - 24, 11, st.minor ? '#c9b6e4' : '#a89a84', 400, 1);
+}
+
 /* ---------- frame ---------- */
 const U = { ring: new Float32Array(4), RP: new Float32Array(C.NR * 4), LP: new Float32Array(C.NL * 4), LC: new Float32Array(C.NL * 4),
   AR: new Float32Array(C.NA * 16), SL: new Float32Array(16), SS: new Float32Array(16), bands: new Float32Array(2) };
@@ -498,6 +572,7 @@ function frame() {
     events.sort((a, b) => a.t - b.t); while (events.length && events[0].t <= th) events.shift().fn();
     candPulse = Math.max(0, candPulse - dt * 1.6);
   }
+  if (active) stepCount(tn, dt);
   if (count && tn - count.t0 >= 3 * count.beat) { count = null; M.ac()?.resume(); paintPause(); }   // the count after a pause is over
   if (L.W) stepWater(tn, dt);
   litShown += (lit - litShown) * Math.min(1, dt * .8);
@@ -516,11 +591,12 @@ function frame() {
     light(L.ring.x + Math.cos(sweep) * L.ring.rx, L.ring.y + Math.sin(sweep) * L.ring.ry, 3, 6, .85, .25, 0, 1);   // the light going round
     V.slots.forEach((o, s) => {
       const p = L.slots[s];
-      if (o.lit) light(p.x, p.y + L.mh / 2, 4, L.mw * .3, .3 * glow, .7, 0, .5);
+      if (o.lit) light(p.x, p.y + L.mh / 2, 4, L.mw * .34, .5 * glow, .7, 0, .6);
       if (s === 3 && o.home) light(p.x, p.y + L.mh / 2, 2, L.mw * .35, .2, .9, 0, 0);
     });
     for (const l of lanterns) { const up = l.up ? Math.max(0, tn - l.up) : 0; light(l.x, l.y, 9 + Math.min(40, 26 * up * up), 12, .5 * lanternA(l, tn) * glow * Math.max(0, 1 - up / 1.6), .95, 0, 1); }   // a rising lantern's picture fades as it leaves the water
     for (const d of drops) { const u = tn - d.t; if (u >= 0 && u < .8) light(d.x, d.y, 2, 6, .7 * (1 - u / .8), .35, 0, 0); }
+    if (tally || heldDisp) { const c = counterAt(); light(c.x, c.y + 14, 3, 16, (.25 + .35 * (tally?.bump || 0)) * glow, .8, 0, .6); }   // the counter's light on the water
   }
   // rings on the water
   U.RP.fill(0); ripples = ripples.filter(r => tn - r.t < 7);
@@ -573,7 +649,7 @@ function drawOverlay(tn, V) {
   for (const l of lanterns) { const up = l.up ? Math.max(0, tn - l.up) : 0; O.lantern(g, l.x, l.y, 26 * up * up, lanternA(l, tn), tn, l.seed); }
   O.circle(g, V);
   O.candles(g, L.cand.x, L.cand.y, L.cand.w, candN, candPulse, tn, candFx, famP.pull);
-  if (heldShown > 0) O.text(g, String(heldShown), L.cand.x, L.cand.y + 13, 12, '#ffedc7', 400, 1);   // the points held so far
+  drawCount(g, tn);
   // points popping up over the slots
   for (const p of pops) { const u = (tn - p.t0) / 1.4; if (u < 1) { g.save(); g.globalAlpha = 1 - u * u; O.text(g, p.txt, p.x, p.y - 26 * ease(u), p.big ? 17 : 13, p.col, 400, 1); g.restore(); } }
   pops = pops.filter(p => tn - p.t0 < 1.4);
@@ -624,7 +700,8 @@ function songEnd(kind) {
   if (kind === 'win') { for (const l of lanterns) l.up = finT + Math.random() * 1.2; ripple(L.ring.x, L.ring.y, 1.4); }   // the lanterns lift off the water
   for (const el of [handEl, wishEl]) el.classList.add('off');
   for (const el of [minorEl]) el.classList.add('off');
-  night.total += scoreShown; night.won = kind === 'win';
+  if (tally) { const T = tally; tally = null; tallyDone(T); }   // the winning Arc's count is cut short
+  night.total += score; scoreShown = scoreTo = score; paintScore(); night.won = kind === 'win';
   if (kind !== 'win') lit = 0;
   const r = run;
   if (kind === 'win' && night.song < R.SONGS.length) {
@@ -842,7 +919,7 @@ function howPic(i) {
     <span class="row"><b>105</b><span class="t">/ 300</span></span><span class="lb">← ${L_('score')} / ${L_('target')}</span>
     <span class="bar"><i></i></span><span></span>
     <span class="left">${[...Array(8)].map((_, k) => `<i class="${k < 7 ? 'on' : ''}"></i>`).join('')}</span><span class="lb">← ${L_('left')}</span>
-    <ol><li>35 · V V V I</li><li>×3 · ${tr('fig.landing')} 2 + ${tr('tension', { n: 1 })}</li><li class="sum">= 105</li></ol><span class="lb">← ${L_('log')}</span></div>`;
+    <ol><li class="sum">105 · ${tr('fig.landing')} · 35 × 3</li></ol><span class="lb">← ${L_('log')}</span></div>`;
   if (i === 5) return `<div class="hw">${[{ k: 'fig', f: 'landing' }, { k: 'tier', t: 1 }].map(w => `<span class="wish"><span class="pic">${wishPic(w)}</span><span class="nm">${rich(wishName(w))}</span><span class="bonus">+50</span></span>`).join('')}</div>`;
   const ph = (cards, cls, lb, extra = '') => `<span class="ph ${cls}">${cards.map(([c, k]) => stripCell(c, k || '')).join('')}${extra}<span class="lb">${lb}</span></span>`;
   return `<div class="strip demo">${ph([['lovers'], ['lovers'], ['lovers'], ['sun', 'gold']], 'p0 arc', L_('past'), '<em>105</em>')}${ph([['star'], ['star'], ['lovers'], ['sun', 'gold']], 'p1 arc', L_('past'), '<em>140</em>')}${ph([['star'], ['chariot', 'cur'], ['lovers', 'next'], ['sun', 'next gold']], 'p2', L_('now') + ' · ' + L_('next'))}</div>`;

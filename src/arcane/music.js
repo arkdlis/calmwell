@@ -213,6 +213,16 @@ function finale(w, t) {
   [0, 1, 2, 3, 4].forEach(k => S.play('arp', arpM(t, k), w + k * .13, {}));
   S.play('lead', 79, w + .02, { dur: BAR * 1.2 });
 }
+/* the count as an Arc is scored: kind 'pt' a card's points arriving (k its slot), 'm' a step of power (k the step), 'x' a multiplier
+   below 1 or above (repetition, Midnight), 'total' the sum. Rising up G major's pentatonic, so it sits over any chord */
+const PENT = [0, 2, 4, 7, 9];
+function countSound(k, kind) {
+  if (!S.ac) return; const w = S.ac.currentTime + .01, H = [[1, 1], [2, .22], [3, .06]];
+  if (kind === 'total') return [79, 83, 86, 91].forEach((m, i) => tone(bellsOut(), m, w + i * .035, { dur: .12, rel: .8, pk: .02 * (1 - i * .12), harm: H }));
+  if (kind === 'x') return tone(bellsOut(), k < 1 ? 62 : 86, w, { dur: .1, rel: .4, pk: .016, harm: H });
+  const m = (kind === 'pt' ? 67 : 74) + 12 * Math.floor(k / 5) + PENT[k % 5];
+  tone(bellsOut(), Math.min(m, 98), w, { dur: .05, rel: .25, pk: kind === 'pt' ? .012 : .016, harm: H });
+}
 /* a short note for a tap (placing a card): quiet, in the key */
 function tick1(card, ok = true) {
   if (!S.ac) return; const t = R.CARDS[card].tones;
@@ -220,7 +230,7 @@ function tick1(card, ok = true) {
 }
 
 return {
-  init, start, stop, tick, heard, tick1,
+  init, start, stop, tick, heard, tick1, count: countSound,
   wake: (card, at) => S.ac && wakeSound(Math.max(at, S.ac.currentTime + .02), card),
   miracle: (kind, card, at) => S.ac && miracleSound(Math.max(at, S.ac.currentTime + .02), kind, card),
   get BAR() { return BAR; }, get SX() { return SX; }, get T0() { return T0; }, get playing() { return playing; },

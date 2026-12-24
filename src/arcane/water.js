@@ -78,7 +78,7 @@ void main(){
   vec3 n=normalize(vec3(-g.x,1.,-g.y)),rv=reflect(d,n);rv.y=abs(rv.y);
   float cv=-d.y,fr=.6+.36*pow(1.-cv,2.5);
   vec4 col=mix(vec4(.06,.5,.8,0.),sky(rv),fr);
-  col.x+=crest*.16+g.y*1.6;                   // wave faces turned toward you catch the low sky; rings show as crests and troughs
+  col.x+=crest*.22+g.y*1.6;                   // wave faces turned toward you catch the low sky; rings show as crests and troughs
   vec2 pp=p+vec2(g.x*70.,g.y*240.);           // where a picture on the water is read from, bent by the ripples
   vec3 em=vec3(0.);
   // the circle: a faint band of light on the water, and a warm pool inside it when the home chords play

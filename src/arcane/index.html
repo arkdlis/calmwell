@@ -181,7 +181,7 @@ body.held #hand,body.held #strip{opacity:.35!important}
 #score .song{font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted)}
 #hud #brand{text-shadow:0 0 8px #0b080acc,0 0 2px #0b080a99}
 #score .row{display:flex;align-items:baseline;gap:6px}
-#score b{font-weight:300;font-size:30px;letter-spacing:.03em;color:#ffedc7;line-height:1;font-variant-numeric:tabular-nums}
+#score b{font-weight:300;font-size:30px;letter-spacing:.03em;color:#ffedc7;line-height:1;font-variant-numeric:tabular-nums;transform:scale(calc(1 + var(--bump,0)*.14));transform-origin:0 70%;text-shadow:0 0 calc(var(--bump,0)*18px) #eda85c}
 #score .t{font-size:12px;letter-spacing:.06em;color:var(--muted)}
 #score.won b{color:#eda85c}
 #score .bar{position:relative;height:2px;margin-top:3px;background:rgba(217,204,176,.16)}   /* the way to the target */
