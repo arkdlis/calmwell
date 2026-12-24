@@ -211,7 +211,7 @@ function land(A, got, bonus) {
   if (!said.landed) { said.landed = 1; if (N.teach) say(tr('say.land')); }
   else if (N.teach && !said.wish && wishes.length) { said.wish = 1; say(tr('say.wish')); }
 }
-const arcLabel = A => (A.fig ? tr('fig.' + A.fig.id) : tr('tier.' + A.tier)) + (A.q ? ' · ' + tr('log.chain', { n: A.q + 1 }) : '');
+const arcLabel = A => (A.fig ? tr('fig.' + A.fig.id) : tr('tier.' + A.tier)) + (A.q ? ' · ' + tr.n('log.chain', A.q + 1) : '');
 /* the count of an Arc, step by step: its own power, each candle's +1, the questions, the Minor Arcana; then repetition and Midnight
    multiply, and the total. Each step: label, m (power so far), e / x (the multipliers shown so far), mul (this step's) */
 function tallyOf(A) {
@@ -299,7 +299,7 @@ function showName(A) {
   const tier = tr('tier.' + A.tier);
   nameEl.querySelector('b').textContent = A.fig ? tr('fig.' + A.fig.id) : tier;
   nameEl.querySelector('span').textContent = (A.fig ? A.fig.num + ' · ' + tier : A.laid.map(c => R.CARDS[c].num).join('–')) + ' · ' + tr('tension', { n: A.tension })
-    + (A.q ? ' · ' + tr('log.chain', { n: A.q + 1 }) : '');
+    + (A.q ? ' · ' + tr.n('log.chain', A.q + 1) : '');
   nameEl.className = ''; void nameEl.offsetWidth; nameEl.className = 'on t' + A.tier;
   clearTimeout(showName.h); showName.h = setTimeout(() => { nameEl.className = ''; }, Math.max(2600, M.BAR * 1000));
 }

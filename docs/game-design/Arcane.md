@@ -472,7 +472,7 @@ Things to watch in play rather than settle on paper:
 - **The multiplier's name.** Default: power (*moc*). Alternatives: brightness, which ties to the light but blurs with the grades ("a Good Arc or brighter"); plain multiplier.
 - **Arc.** Default: Arc (*łuk*), for the story arc of tension and release and the bow of light. Alternative: sequence (*sekwencja*), plainer but true of every phrase, not only those that land.
 - **New cards.** Default: once a phrase, as the gold slot locks, with a hand of six. Alternative: one for each card as its bar plays, with a hand of five, so the hand never runs low mid-phrase.
-- **The families.** Default: Home, Away, Pull, close to tonic, predominant and dominant. Alternatives for Pull: Lead, Return (clashes with turning back); for Polish *Przyciąganie*, a shorter *Ciąg*.
+- **The families.** Default: Home, Away, Pull, close to tonic, predominant and dominant. In Polish *Dom*, *Oddalenie*, *Przyciąganie*. Alternatives for Pull: Lead, Return (clashes with turning back); for Polish *Przyciąganie*, a shorter *Ciąg*.
 - **The Lovers or the Magician for V?** Default: the Lovers, for the pull toward the Sun. The Magician reads more powerful, and it is the apprentice's own card.
 
 ## Next step ideas (for review)
