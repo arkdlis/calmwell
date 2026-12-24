@@ -96,11 +96,11 @@ const tr=Calmwell.i18n({en:{
   'how.3':'Nothing can be undone. <b>Wave</b> calls a high tide now, which clears the shore. <b>Save</b> keeps a picture of the shore as it is.',
   call:'Wave',callTitle:'Call a high tide now',fold:'Fold the tray',unfold:'Open the tray',dice:'Random brush, settings and pigment',
   save:'Save',saveTitle:'Save the shore as a picture',saved:'Saved.',
-  'b.bristle':'Bristle','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.bloom':'Bloom','b.ink':'Ink drop','b.patch':'Patchwork',
+  'b.bristle':'Bristle','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.salt':'Salt','b.bloom':'Bloom','b.ink':'Ink drop','b.patch':'Patchwork',
   'b.smear':'Smear','b.swirl':'Swirl','b.comb':'Comb','b.halo':'Halo','b.mosaic':'Mosaic',
   'b.drift':'Drift','b.roots':'Roots','b.ripple':'Ripple','b.sort':'Sort','b.crackle':'Crackle','b.mirror':'Mirror','b.clone':'Clone',
   'sz.0':'Small','sz.1':'Medium','sz.2':'Large','sz.3':'Huge',
-  'o.bristle':'Round|Flat|Dry','o.wash':'Dry edges|Soft|Bleeding','o.echo':'Tight|Open|Wide','o.coral':'Folds|Lobes|Fan','o.swarm':'Few|Some|Many','o.bloom':'Soft|Cauliflower|Feathered','o.ink':'One drop|Rings|Scatter',
+  'o.bristle':'Round|Flat|Dry','o.wash':'Dry edges|Soft|Bleeding','o.echo':'Tight|Open|Wide','o.coral':'Folds|Lobes|Fan','o.swarm':'Few|Some|Many','o.salt':'Fine|Coarse|Rock salt','o.bloom':'Soft|Cauliflower|Feathered','o.ink':'One drop|Rings|Scatter',
   'o.patch':'Fine|Medium|Coarse','o.drift':'Dust|Threads|Streams','o.roots':'Sparse|Bushy|Tangled','o.smear':'Wet|Dry','o.swirl':'Vortex|Pair|Spiral',
   'o.comb':'Fine|Medium|Coarse','o.ripple':'Fine|Medium|Long','o.sort':'Light|Hue|Gather',
   'o.halo':'Three rings|Six rings|Ten rings','o.mosaic':'Shuffle inside|From nearby|From anywhere','o.crackle':'Few long cracks|Branching|Fine web',
@@ -121,11 +121,11 @@ const tr=Calmwell.i18n({en:{
   'how.3':'Niczego nie da się cofnąć. <b>Fala</b> od razu przywołuje wysoki przypływ, który oczyszcza brzeg. <b>Zapisz</b> robi zdjęcie brzegu takiego, jaki jest teraz.',
   call:'Fala',callTitle:'Przywołaj teraz wysoki przypływ',fold:'Zwiń narzędzia',unfold:'Rozwiń narzędzia',dice:'Losowy pędzel, ustawienia i farba',
   save:'Zapisz',saveTitle:'Zapisz brzeg jako obrazek',saved:'Zapisano.',
-  'b.bristle':'Włosie','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.bloom':'Wykwit','b.ink':'Kropla tuszu','b.patch':'Patchwork',
+  'b.bristle':'Włosie','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.salt':'Sól','b.bloom':'Wykwit','b.ink':'Kropla tuszu','b.patch':'Patchwork',
   'b.smear':'Smuga','b.swirl':'Zawirowanie','b.comb':'Grzebień','b.halo':'Poświata','b.mosaic':'Mozaika',
   'b.drift':'Dryf','b.roots':'Korzenie','b.ripple':'Zmarszczki','b.sort':'Sortowanie','b.crackle':'Spękanie','b.mirror':'Lustro','b.clone':'Stempel',
   'sz.0':'Mały','sz.1':'Średni','sz.2':'Duży','sz.3':'Ogromny',
-  'o.bristle':'Okrągłe|Płaskie|Suche','o.wash':'Suche krawędzie|Miękkie|Rozlane','o.echo':'Ciasne|Luźne|Szerokie','o.coral':'Fałdy|Płaty|Wachlarz','o.swarm':'Mało|Średnio|Dużo','o.bloom':'Miękki|Kalafior|Pierzasty','o.ink':'Jedna kropla|Kręgi|Rozprysk',
+  'o.bristle':'Okrągłe|Płaskie|Suche','o.wash':'Suche krawędzie|Miękkie|Rozlane','o.echo':'Ciasne|Luźne|Szerokie','o.coral':'Fałdy|Płaty|Wachlarz','o.swarm':'Mało|Średnio|Dużo','o.salt':'Drobna|Gruba|Kamienna','o.bloom':'Miękki|Kalafior|Pierzasty','o.ink':'Jedna kropla|Kręgi|Rozprysk',
   'o.patch':'Drobne|Średnie|Duże','o.drift':'Pył|Nitki|Strugi','o.roots':'Rzadkie|Krzaczaste|Splątane','o.smear':'Mokra|Sucha','o.swirl':'Wir|Para wirów|Spirala',
   'o.comb':'Gęsty|Średni|Rzadki','o.ripple':'Drobne|Średnie|Długie','o.sort':'Jasność|Odcień|Skupianie',
   'o.halo':'Trzy kręgi|Sześć kręgów|Dziesięć kręgów','o.mosaic':'W środku|Z bliska|Zewsząd','o.crackle':'Kilka długich|Rozgałęzione|Drobna siatka',
@@ -153,7 +153,7 @@ const lum=c=>.3*c[0]+.55*c[1]+.15*c[2];
 
 /* ---------- the tray: makers, movers, pigments ---------- */
 /* makers lay colour: brushes, and creatures you release that wander and draw by themselves */
-const BRUSHES=['bristle','wash','echo','coral','patch','drift','roots','ink'],CREATURES=['swarm'],MAKERS=[...BRUSHES,...CREATURES],MOVERS=['smear','swirl','comb','ripple','sort','halo','mosaic','crackle','mirror','clone','bloom'];
+const BRUSHES=['bristle','wash','echo','coral','patch','drift','roots','ink'],CREATURES=['swarm'],MAKERS=[...BRUSHES,...CREATURES],MOVERS=['smear','swirl','comb','ripple','sort','halo','mosaic','crackle','mirror','clone','bloom','salt'];
 const ICON={
   bristle:'<path d="M2.5 15c3-.6 5-5.4 9-6.4s4.6-.4 6-1.6"/><path d="M3 17.2c3.4-.8 6-4 10-5.2M4.5 12.4c2-2.6 4.6-4.6 8-5.6M14.5 11.6c1-.4 2-.6 3-1.4" opacity=".55"/>',
   wash:'<path d="M4 11.5c-.6-4 3.4-7.6 7.6-6.8s5.8 4.2 4.6 7.2-5 5.2-8.4 4.2S4.4 14 4 11.5z"/><path d="M7 11.5c0-2 2-3.6 4-3.2" opacity=".6"/>',
@@ -174,6 +174,7 @@ const ICON={
   mirror:'<path d="M10 2.5v15" stroke-dasharray="1.4 1.6"/><path d="M8 5.5c-4 0-5.4 4.4-3.2 8L8 12.4zM12 5.5c4 0 5.4 4.4 3.2 8L12 12.4z"/>',
   ink:'<circle cx="10" cy="10" r="2.2"/><path d="M10 4.2c3.4 0 5.9 2.5 5.8 5.8s-2.6 5.9-5.8 5.8S4.2 13.3 4.2 10 6.6 4.2 10 4.2z"/><path d="M10 1.8c4.8 0 8.3 3.6 8.2 8.2" opacity=".55"/>',
   bloom:'<path d="M10 3.4c1.4-.6 2.6.6 3.6.2s2.4.8 2.4 2 1.4 1.8 1 3.2.6 2.6-.6 3.4-1 2.6-2.4 2.6-2 1.4-3.4.8-2.6.4-3.4-.8-2.2-1.4-2-2.8-1.2-2.4-.2-3.4 0-2.6 1.4-3.2 2.2-1.4 3.6-1.2z"/><path d="M8.4 9.2c.6-1.4 2.6-1.6 3.4-.2" opacity=".5"/>',
+  salt:'<path d="M6 6l.6 1.6M6 6l-1.6.6M6 6l1.6-.6M6 6l-.6-1.6M13 8.5l.5 1.4M13 8.5l-1.4.5M13 8.5l1.4-.5M13 8.5l-.5-1.4M8.5 13.5l.6 1.6M8.5 13.5l-1.6.6M8.5 13.5l1.6-.6M8.5 13.5l-.6-1.6"/><circle cx="15" cy="14.5" r=".7"/><circle cx="4" cy="12" r=".6"/>',
   clone:'<circle cx="7.5" cy="8" r="4.5"/><circle cx="12.5" cy="12" r="4.5" stroke-dasharray="1.6 1.4"/>'
 };
 /* five light pigments and three dark ones: muted dusk shades, deep enough to cut into the light ones and still read on the sand */
@@ -836,25 +837,37 @@ K.roots={
    middle inside a dense, frilled edge (paint is kept: thinned where it leaves, thickened where it gathers). Only paint shows it;
    on bare sand it just wets. Soft, cauliflower (frilled) or feathered (fingers). The settling is GPU op 7, in three steps. */
 const BLO=[{g:.6,fa:.35,fq:2.5,fr:.03},{g:.42,fa:.6,fq:5,fr:.11},{g:.5,fa:.95,fq:10,fr:.05}],BLOOMS=[],BLN=32;
-function bloomAt(st,x,y,R){const o=BLO[st.op],z=rand()*97,rr=new Float32Array(BLN);
-  for(let i=0;i<BLN;i++){const a=i/BLN*TAU,c=Math.cos(a)*o.fq*.5,s=Math.sin(a)*o.fq*.5;rr[i]=R*(1-o.fa*.5+o.fa*(.65*vnoise(c+z,s)+.35*vnoise(c*2.8+z+9,s*2.8)));}
-  BLOOMS.push({x,y,R,rr,o,z,t0:clock,T:.8+Math.sqrt(R/kk)*.09,k:0,st:0});Snd.drop(x);
+function bloomAt(st,x,y,R,o=BLO[st.op],delay=0,salt=false){const z=rand()*97,rr=new Float32Array(BLN);
+  for(let i=0;i<BLN;i++){const a=i/BLN*TAU,c=Math.cos(a)*o.fq*.5,s=Math.sin(a)*o.fq*.5;rr[i]=salt?R*(.3+.7*rand()**1.6):R*(1-o.fa*.5+o.fa*(.65*vnoise(c+z,s)+.35*vnoise(c*2.8+z+9,s*2.8)));}
+  BLOOMS.push({x,y,R,rr,o,z,t0:clock+delay,T:salt?.5+rand():.8+Math.sqrt(R/kk)*.09,k:0,st:0,salt});if(!salt)Snd.drop(x);
   if(!procs.some(p=>p.kind==='bloom'))procs.push({kind:'bloom',step:bloomTick,live:bloomLive,finish(){BLOOMS.length=0;}});}
 const bloomR=(b,a)=>{let f=((a/TAU*BLN)%BLN+BLN)%BLN;const i=Math.floor(f);f-=i;return b.rr[i]*(1-f)+b.rr[(i+1)%BLN]*f;};
 function bloomTick(){const taken=[];
-  for(let j=BLOOMS.length-1;j>=0;j--){const b=BLOOMS[j],t=clock-b.t0;
-    if(t<b.T){if(b.k++%5===0)wetAt(b.x,b.y,b.R*(.3+.8*Math.min(1,t/b.T)),.22);continue;}
+  for(let j=BLOOMS.length-1;j>=0;j--){const b=BLOOMS[j],t=clock-b.t0;if(t<0)continue;
+    if(b.salt&&!b.k++)Snd.click(b.x);
+    if(t<b.T){if(!b.salt&&b.k++%5===0)wetAt(b.x,b.y,b.R*(.3+.8*Math.min(1,t/b.T)),.22);continue;}
     const E=b.R*1.6+3,bx=[b.x-E,b.y-E,b.x+E,b.y+E];if(taken.some(q=>q[0]<bx[2]&&bx[0]<q[2]&&q[1]<bx[3]&&bx[1]<q[3]))continue;taken.push(bx);
     OPS.push({mode:7,A:[b.x,b.y,0,Math.pow(b.o.g,1/3)],B:[0,0,0,0],C:[b.o.fr,b.z,0,0],R:b.rr,box:opBox(...bx)});
     if(++b.st>=3)BLOOMS.splice(j,1);}
   return BLOOMS.length>0;}
-function bloomLive(){for(const b of BLOOMS){const g=1-(1-Math.min(1,(clock-b.t0)/b.T))**2.2,n=Math.ceil(TAU*b.R/(2.5*kk));
+function bloomLive(){for(const b of BLOOMS){if(b.salt){ldot(b.x,b.y,Math.max(.5,b.R*.12),WWC,clock<b.t0?.55:.55*(1-(clock-b.t0)/b.T));continue;}const g=1-(1-Math.min(1,(clock-b.t0)/b.T))**2.2,n=Math.ceil(TAU*b.R/(2.5*kk));
   for(let i=0;i<n;i++){const a=i/n*TAU,r=bloomR(b,a)*(.15+.85*g);ldot(b.x+Math.cos(a)*r,b.y+Math.sin(a)*r,.5,WWC,.2*(1-g)+.08);}}}
 K.bloom={mover:true,
   start(st){st.R=mR(st,34*kk);st.lx=st.x;st.ly=st.y;st.n=0;},
   move(st,x,y){if(Math.hypot(x-st.lx,y-st.ly)<st.R*1.2)return;st.lx=x;st.ly=y;st.n++;bloomAt(st,x,y,st.R*(.7+rand()*.3));},
   end(st,tap){if(st.n&&!tap)return;bloomAt(st,st.x0,st.y0,st.R);
     if(st.op===2)for(let k=0;k<3;k++){const a=rand()*TAU,q=st.R*(.9+rand()*.5);bloomAt(st,st.x0+Math.cos(a)*q,st.y0+Math.sin(a)*q,st.R*(.25+rand()*.2));}}
+};
+
+/* Salt: a pinch of grains scattered over the paint. Each grain, one after another over a few seconds, draws the pigment around it
+   away into a pale star with a feathery edge (salt in wet watercolour): a tiny bloom with fine spikes. Fine, coarse or rock salt. */
+const SALT=[{n:.8,r:[4,8]},{n:.35,r:[8,14]},{n:.12,r:[14,24]}],SALTO={g:.45,fr:.18};
+function saltPinch(st,x,y,R,n){const o=SALT[st.op];n=Math.max(1,Math.round(n*o.n));
+  for(let i=0;i<n;i++){const a=rand()*TAU,d=Math.sqrt(rand())*R;bloomAt(st,x+Math.cos(a)*d,y+Math.sin(a)*d,(o.r[0]+rand()*(o.r[1]-o.r[0]))*kk,SALTO,.15+rand()*rand()*3.5,true);}}
+K.salt={mover:true,
+  start(st){st.R=mR(st,26*kk);st.lx=st.x;st.ly=st.y;st.n=0;},
+  move(st,x,y){if(Math.hypot(x-st.lx,y-st.ly)<st.R*.6)return;st.lx=x;st.ly=y;st.n++;saltPinch(st,x,y,st.R*.7,st.R*st.R/(55*kk*kk));},
+  end(st,tap){if(st.n&&!tap)return;saltPinch(st,st.x0,st.y0,st.R,st.R*st.R/(30*kk*kk));}
 };
 
 /* Ink drop: drops of ink land as on still water (suminagashi). Each spreads into a disc and pushes everything around it outward,
@@ -1136,7 +1149,7 @@ const TB={flute:[[[1,1],[2,.12],[3,.05]],.06,1.4],pad:[[[1,1],[2,.2],[3,.07]],.3
 /* the tools while they draw: [filter, frequency, Q, level] */
 const DV={bristle:['bandpass',1100,.6,.05],wash:['bandpass',650,.8,.06],echo:['bandpass',1800,4,.03],patch:['bandpass',2600,1.5,.03],
   smear:['lowpass',420,.6,.08],swirl:['bandpass',900,2.2,.05],comb:['bandpass',1300,.9,.06],halo:['bandpass',2400,5,.025],mosaic:['bandpass',2600,1.5,.03],
-  drift:['bandpass',3000,1.2,.025],roots:['lowpass',600,1,.04],bloom:['bandpass',600,.8,.05],ink:['bandpass',700,2,.03],ripple:['bandpass',500,3,.05],sort:['bandpass',1800,1,.04],crackle:['bandpass',3200,2,.03],mirror:['bandpass',1200,3,.03],clone:['bandpass',1000,1.5,.04]};
+  drift:['bandpass',3000,1.2,.025],roots:['lowpass',600,1,.04],salt:['highpass',4000,.7,.03],bloom:['bandpass',600,.8,.05],ink:['bandpass',700,2,.03],ripple:['bandpass',500,3,.05],sort:['bandpass',1800,1,.04],crackle:['bandpass',3200,2,.03],mirror:['bandpass',1200,3,.03],clone:['bandpass',1000,1.5,.04]};
 const lv=v=>1-Math.exp(-(v||0)/2);
 const Snd={ac:null,nextSum:0,warm:true,next:{bell:0,bub:0,box:0,ping:0,note:0,click:0,drop:0},boxI:0,fig:[],q:[],
   init(){
