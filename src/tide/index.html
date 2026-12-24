@@ -22,8 +22,8 @@
   gap:12px;opacity:0;pointer-events:none;transition:opacity 1.2s}
 #tray.on{opacity:1}
 #tray.on button{pointer-events:auto}                  /* only the buttons: the shore beside them stays drawable */
-#tray .g{display:grid;gap:4px;grid-template-columns:repeat(3,42px)}
-#tray .tune{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-auto-columns:134px;gap:4px 8px;width:max-content}
+#tray .g{display:grid;gap:4px;grid-template-columns:repeat(4,42px)}
+#tray .tune{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-auto-columns:180px;gap:4px 8px;width:max-content}
 #tray .tune .x.no{display:none}
 #tray .tune div{display:flex;gap:4px}
 #tray .tune button{flex:1 1 0;width:auto;height:28px}
@@ -54,8 +54,8 @@
 #tray .ps button[aria-pressed=true] i{outline:1px solid var(--ink);outline-offset:3px}
 /* the brush's name hangs under the tray and never changes its width */
 #cap{position:absolute;left:0;top:100%;margin:10px 0 0;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
-@media (max-height:780px){#tray{gap:8px}#tray .g{grid-template-columns:repeat(3,36px)}#tray button{width:36px;height:36px}#tray .top button{height:24px}#tray.min .top button{height:36px}#tray .ps button,#tray .tune button{height:24px}#tray .tune{grid-auto-columns:116px}}
-@media (max-height:640px){#tray{gap:6px;top:calc(50% + 14px)}#tray .g{grid-template-columns:repeat(3,31px);gap:3px}#tray button{width:31px;height:31px}#tray svg{width:18px;height:18px}#tray .top button,#tray .ps button,#tray .tune button{height:19px}#tray.min .top button{height:31px}#tray .tune{gap:3px 6px;grid-auto-columns:99px}#tray .tune div{gap:3px}#tray .ps i{width:12px;height:12px}#tray .tune svg,#tray .top svg{width:13px;height:13px}}
+@media (max-height:780px){#tray{gap:8px}#tray .g{grid-template-columns:repeat(4,36px)}#tray button{width:36px;height:36px}#tray .top button{height:24px}#tray.min .top button{height:36px}#tray .ps button,#tray .tune button{height:24px}#tray .tune{grid-auto-columns:156px}}
+@media (max-height:640px){#tray{gap:6px;top:calc(50% + 14px)}#tray .g{grid-template-columns:repeat(4,31px);gap:3px}#tray button{width:31px;height:31px}#tray svg{width:18px;height:18px}#tray .top button,#tray .ps button,#tray .tune button{height:19px}#tray.min .top button{height:31px}#tray .tune{gap:3px 6px;grid-auto-columns:133px}#tray .tune div{gap:3px}#tray .ps i{width:12px;height:12px}#tray .tune svg,#tray .top svg{width:13px;height:13px}}
 @media (max-height:430px){#tray{flex-direction:row;align-items:flex-start}#cap{display:none}}
 </style>
 </head>
@@ -69,7 +69,7 @@
   <button id="call" data-t="call" data-t-title="callTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
-<nav id="tray"><div class="top"><button type="button" class="chip"></button><button type="button" class="dice"></button><button type="button" class="fold"></button></div><div class="g bs"></div><div class="g ms"></div><div class="tune"><div class="sz"></div><div class="op"></div><div class="cm"></div><div class="pu"></div><div class="x x1"></div><div class="x x2"></div></div><div class="g ps"></div><p id="cap"></p></nav>
+<nav id="tray"><div class="top"><button type="button" class="chip"></button><button type="button" class="dice"></button><button type="button" class="fold"></button></div><div class="g bs"></div><div class="g cs"></div><div class="g ms"></div><div class="tune"><div class="sz"></div><div class="op"></div><div class="cm"></div><div class="pu"></div><div class="x x1"></div><div class="x x2"></div></div><div class="g ps"></div><p id="cap"></p></nav>
 <p id="line" aria-live="polite"></p>
 <div id="flash"></div>
 <main id="intro">
@@ -91,16 +91,16 @@ const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   'game.tide.name':'Tide','game.tide.kind':'Experience',
   'game.tide.desc':'Draw on the shore with brushes that grow and tools that stir. Nothing stays: the tide takes each picture, and you begin again from what it leaves.',
-  'how.1':'Pick a <b>brush</b> and a <b>pigment</b> from the tray and draw anywhere on the shore. The upper eight lay colour and grow from what is already there. The lower ten take no pigment and work with what is there: they smear, swirl, stretch, sort, crack, mirror and copy it. Under them you set the size and one more option for the chosen tool, and for a brush whether it lays its own colour or picks up what it crosses, and whether it pushes the paint. The last four pigments shift colour as you draw.',
+  'how.1':'Pick a <b>brush</b> and a <b>pigment</b> from the tray and draw anywhere on the shore. The brushes at the top lay colour and grow from what is already there. The creatures under them are released with a stroke and wander, drawing by themselves. The tools at the bottom take no pigment and work with what is there: they smear, swirl, stretch, sort, crack, mirror and copy it. Under them you set the size and one more option for the chosen tool, and for a brush whether it lays its own colour or picks up what it crosses, and whether it pushes the paint. The last four pigments shift colour as you draw.',
   'how.2':'Every minute and a half the <b>tide</b> comes in. It wets the sand, carries colour up and back, and leaves foam and things at its edge. In between, wind, rain and small visitors pass through.',
   'how.3':'Nothing can be undone. <b>Wave</b> calls a high tide now, which clears the shore. <b>Save</b> keeps a picture of the shore as it is.',
   call:'Wave',callTitle:'Call a high tide now',fold:'Fold the tray',unfold:'Open the tray',dice:'Random brush, settings and pigment',
   save:'Save',saveTitle:'Save the shore as a picture',saved:'Saved.',
-  'b.bristle':'Bristle','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.patch':'Patchwork',
+  'b.bristle':'Bristle','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.ink':'Ink drop','b.patch':'Patchwork',
   'b.smear':'Smear','b.swirl':'Swirl','b.comb':'Comb','b.halo':'Halo','b.mosaic':'Mosaic',
   'b.drift':'Drift','b.roots':'Roots','b.ripple':'Ripple','b.sort':'Sort','b.crackle':'Crackle','b.mirror':'Mirror','b.clone':'Clone',
   'sz.0':'Small','sz.1':'Medium','sz.2':'Large','sz.3':'Huge',
-  'o.bristle':'Round|Flat|Dry','o.wash':'Dry edges|Soft|Bleeding','o.echo':'Tight|Open|Wide','o.coral':'Folds|Lobes|Fan','o.swarm':'Few|Some|Many',
+  'o.bristle':'Round|Flat|Dry','o.wash':'Dry edges|Soft|Bleeding','o.echo':'Tight|Open|Wide','o.coral':'Folds|Lobes|Fan','o.swarm':'Few|Some|Many','o.ink':'One drop|Rings|Scatter',
   'o.patch':'Fine|Medium|Coarse','o.drift':'Dust|Threads|Streams','o.roots':'Sparse|Bushy|Tangled','o.smear':'Wet|Dry','o.swirl':'Vortex|Pair|Spiral',
   'o.comb':'Fine|Medium|Coarse','o.ripple':'Fine|Medium|Long','o.sort':'Light|Hue|Gather',
   'o.halo':'Three rings|Six rings|Ten rings','o.mosaic':'Shuffle inside|From nearby|From anywhere','o.crackle':'Few long cracks|Branching|Fine web',
@@ -116,16 +116,16 @@ const tr=Calmwell.i18n({en:{
 },pl:{
   'game.tide.name':'Przypływ','game.tide.kind':'Doświadczenie',
   'game.tide.desc':'Maluj na piasku pędzlami, których ślady same rosną, i narzędziami, które mieszają farbę. Nic nie trwa: przypływ zabiera każdy obraz, a ty zaczynasz od nowa z tym, co po sobie zostawi.',
-  'how.1':'Wybierz z boku <b>pędzel</b> i <b>farbę</b> i maluj w dowolnym miejscu na piasku. Osiem górnych pędzli nakłada farbę, a ich ślady rozrastają się z tego, co już jest. Dziesięć dolnych narzędzi nie używa farby, tylko przekształca to, co namalowane: rozmazuje, zawija, rozciąga, sortuje, rozbija, odbija i kopiuje. Pod spodem ustawisz rozmiar i dodatkową opcję wybranego narzędzia, a dla pędzla także to, czy maluje własnym kolorem, czy zbiera kolory, po których przechodzi, i czy przesuwa farbę. Cztery ostatnie farby zmieniają barwę w trakcie malowania.',
+  'how.1':'Wybierz z boku <b>pędzel</b> i <b>farbę</b> i maluj w dowolnym miejscu na piasku. Pędzle na górze nakładają farbę, a ich ślady rozrastają się z tego, co już jest. Stworzenia pod nimi wypuszczasz pociągnięciem: wędrują i rysują same. Narzędzia na dole nie używają farby, tylko przekształca to, co namalowane: rozmazuje, zawija, rozciąga, sortuje, rozbija, odbija i kopiuje. Pod spodem ustawisz rozmiar i dodatkową opcję wybranego narzędzia, a dla pędzla także to, czy maluje własnym kolorem, czy zbiera kolory, po których przechodzi, i czy przesuwa farbę. Cztery ostatnie farby zmieniają barwę w trakcie malowania.',
   'how.2':'Co półtorej minuty nadchodzi <b>przypływ</b>. Moczy piasek, przenosi kolory w górę plaży i z powrotem, a na granicy wody zostawia pianę i różne drobiazgi. Między przypływami zjawiają się wiatr, deszcz i mali goście.',
   'how.3':'Niczego nie da się cofnąć. <b>Fala</b> od razu przywołuje wysoki przypływ, który oczyszcza brzeg. <b>Zapisz</b> robi zdjęcie brzegu takiego, jaki jest teraz.',
   call:'Fala',callTitle:'Przywołaj teraz wysoki przypływ',fold:'Zwiń narzędzia',unfold:'Rozwiń narzędzia',dice:'Losowy pędzel, ustawienia i farba',
   save:'Zapisz',saveTitle:'Zapisz brzeg jako obrazek',saved:'Zapisano.',
-  'b.bristle':'Włosie','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.patch':'Patchwork',
+  'b.bristle':'Włosie','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.ink':'Kropla tuszu','b.patch':'Patchwork',
   'b.smear':'Smuga','b.swirl':'Zawirowanie','b.comb':'Grzebień','b.halo':'Poświata','b.mosaic':'Mozaika',
   'b.drift':'Dryf','b.roots':'Korzenie','b.ripple':'Zmarszczki','b.sort':'Sortowanie','b.crackle':'Spękanie','b.mirror':'Lustro','b.clone':'Stempel',
   'sz.0':'Mały','sz.1':'Średni','sz.2':'Duży','sz.3':'Ogromny',
-  'o.bristle':'Okrągłe|Płaskie|Suche','o.wash':'Suche krawędzie|Miękkie|Rozlane','o.echo':'Ciasne|Luźne|Szerokie','o.coral':'Fałdy|Płaty|Wachlarz','o.swarm':'Mało|Średnio|Dużo',
+  'o.bristle':'Okrągłe|Płaskie|Suche','o.wash':'Suche krawędzie|Miękkie|Rozlane','o.echo':'Ciasne|Luźne|Szerokie','o.coral':'Fałdy|Płaty|Wachlarz','o.swarm':'Mało|Średnio|Dużo','o.ink':'Jedna kropla|Kręgi|Rozprysk',
   'o.patch':'Drobne|Średnie|Duże','o.drift':'Pył|Nitki|Strugi','o.roots':'Rzadkie|Krzaczaste|Splątane','o.smear':'Mokra|Sucha','o.swirl':'Wir|Para wirów|Spirala',
   'o.comb':'Gęsty|Średni|Rzadki','o.ripple':'Drobne|Średnie|Długie','o.sort':'Jasność|Odcień|Skupianie',
   'o.halo':'Trzy kręgi|Sześć kręgów|Dziesięć kręgów','o.mosaic':'W środku|Z bliska|Zewsząd','o.crackle':'Kilka długich|Rozgałęzione|Drobna siatka',
@@ -152,7 +152,8 @@ const mix3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const lum=c=>.3*c[0]+.55*c[1]+.15*c[2];
 
 /* ---------- the tray: makers, movers, pigments ---------- */
-const MAKERS=['bristle','wash','echo','coral','swarm','patch','drift','roots'],MOVERS=['smear','swirl','comb','ripple','sort','halo','mosaic','crackle','mirror','clone'];
+/* makers lay colour: brushes, and creatures you release that wander and draw by themselves */
+const BRUSHES=['bristle','wash','echo','coral','patch','drift','roots','ink'],CREATURES=['swarm'],MAKERS=[...BRUSHES,...CREATURES],MOVERS=['smear','swirl','comb','ripple','sort','halo','mosaic','crackle','mirror','clone'];
 const ICON={
   bristle:'<path d="M2.5 15c3-.6 5-5.4 9-6.4s4.6-.4 6-1.6"/><path d="M3 17.2c3.4-.8 6-4 10-5.2M4.5 12.4c2-2.6 4.6-4.6 8-5.6M14.5 11.6c1-.4 2-.6 3-1.4" opacity=".55"/>',
   wash:'<path d="M4 11.5c-.6-4 3.4-7.6 7.6-6.8s5.8 4.2 4.6 7.2-5 5.2-8.4 4.2S4.4 14 4 11.5z"/><path d="M7 11.5c0-2 2-3.6 4-3.2" opacity=".6"/>',
@@ -171,6 +172,7 @@ const ICON={
   sort:'<path d="M4 16.5v-2.5M7 16.5v-4.5M10 16.5v-6.5M13 16.5v-8.5M16 16.5v-11"/>',
   crackle:'<path d="M3 15l4-3.5 2.5.5 3-4 2-.5 2.5-3.5"/><path d="M7 11.5l-1-3.5M9.5 12l1.5 3.5M12.5 8l-2-3M14.5 7.5l2.5 1.5" opacity=".6"/>',
   mirror:'<path d="M10 2.5v15" stroke-dasharray="1.4 1.6"/><path d="M8 5.5c-4 0-5.4 4.4-3.2 8L8 12.4zM12 5.5c4 0 5.4 4.4 3.2 8L12 12.4z"/>',
+  ink:'<circle cx="10" cy="10" r="2.2"/><path d="M10 4.2c3.4 0 5.9 2.5 5.8 5.8s-2.6 5.9-5.8 5.8S4.2 13.3 4.2 10 6.6 4.2 10 4.2z"/><path d="M10 1.8c4.8 0 8.3 3.6 8.2 8.2" opacity=".55"/>',
   clone:'<circle cx="7.5" cy="8" r="4.5"/><circle cx="12.5" cy="12" r="4.5" stroke-dasharray="1.6 1.4"/>'
 };
 /* five light pigments and three dark ones: muted dusk shades, deep enough to cut into the light ones and still read on the sand */
@@ -196,7 +198,7 @@ function ink(st,r,x,y,u,a,k=.12,dk=.01){let c=tint(st,u);if(!st.cm)return[c,a];p
 const res=()=>({c:null,amt:0});
 let brush='bristle',pig=1;
 /* each tool keeps its own size step and option; makers grow 1x to 3x, movers up to almost the whole short side */
-const NOSIZE=new Set(['patch','mosaic']),DEFOP={coral:0,smear:0,swirl:0,sort:0,mirror:0,clone:0};
+const NOSIZE=new Set(['patch','mosaic']),DEFOP={coral:0,ink:0,smear:0,swirl:0,sort:0,mirror:0,clone:0};
 /* a few tools have rows of their own, in a second column of the tray: [setting, default, icon] */
 const XI={dn:i=>[[8,8],[4,5,12,11],[3,4,8,3,13,5,5,9,11,9,4,13,9,13,13,12]][i].reduce((s,v,k,a)=>k%2?s:s+`<circle cx="${v}" cy="${a[k+1]}" r="1"/>`,''),
   gr:i=>`<path d="M2.5 8h11" style="fill:none;stroke:currentColor;stroke-width:${[1,2.2,4][i]};stroke-linecap:round"/>`};
@@ -209,7 +211,7 @@ const mR=(st,base)=>st.sz===0?base:Math.max(base,Math.min(vc,seaY-top)*[0,.14,.2
 const mkBtn=(b,where)=>{const e=document.createElement('button');e.type='button';e.dataset.b=b;
   e.innerHTML=`<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[b]}</svg>`;
   e.onclick=()=>{brush=b;paintTray();if(MOVERS.includes(b)&&!told.move){told.move=1;say(tr('say.move'));}};tray.querySelector(where).append(e);return e;};
-const bBtns=[...MAKERS.map(b=>mkBtn(b,'.bs')),...MOVERS.map(b=>mkBtn(b,'.ms'))];
+const bBtns=[...BRUSHES.map(b=>mkBtn(b,'.bs')),...CREATURES.map(b=>mkBtn(b,'.cs')),...MOVERS.map(b=>mkBtn(b,'.ms'))];
 const szBtns=[0,1,2,3].map(i=>{const e=document.createElement('button');e.type='button';e.innerHTML=`<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="${1.6+i*1.6}"/></svg>`;
   e.onclick=()=>{SET[brush].sz=i;paintTray();};tray.querySelector('.sz').append(e);return e;});
 const opBtns=[0,1,2].map(i=>{const e=document.createElement('button');e.type='button';
@@ -689,7 +691,7 @@ function moverTick(st,dt){const b=st.brush;
   st.lx=st.x;st.ly=st.y;}
 
 /* One-shot changes on the GPU (OPS): the shore is copied to the other buffer and each op is drawn there, reading the copy.
-   0 a mosaic tile, 1 a mirror or kaleidoscope, 3 a soft-edged copy of a disc laid over, 4 a disc lifted away. */
+   0 a mosaic tile, 1 a mirror or kaleidoscope, 3 a soft-edged copy of a disc laid over, 4 a disc lifted away, 6 an ink drop. */
 const OPS=[],SORTQ=[];
 const opBox=(x0,y0,x1,y1)=>{x0=clamp(Math.floor(x0),0,S);y0=clamp(Math.floor(y0),0,S);x1=clamp(Math.ceil(x1),0,S);y1=clamp(Math.ceil(y1),0,S);return[x0,y0,Math.max(0,x1-x0),Math.max(0,y1-y0)];};
 const cloneOp=(sx,sy,x,y,R,a)=>OPS.push({mode:3,A:[x,y,R,a],B:[sx,sy,0,0],C:[0,0,0,0],box:opBox(x-R,y-R,x+R,y+R)});
@@ -826,6 +828,35 @@ K.roots={
   move(st,x,y){if(Math.hypot(x-st.rx,y-st.ry)<26*kk*st.m)return;const a=Math.atan2(y-st.ry,x-st.rx);st.rx=x;st.ry=y;
     rootTip(st,x,y,a+(rand()-.5)*1.4,(1.5+rand()*.6)*kk*(1+(st.m-1)*.6));},
   end(st,tap,g){st.lifted=true;st.max=st.len+(tap?400:900)*kk*g*st.m;}
+};
+
+/* Ink drop: drops of ink land as on still water (suminagashi). Each spreads into a disc and pushes everything around it outward,
+   so what was there, earlier drops included, is squeezed into rings around it. One drop; rings (ink and clear water by turns at
+   one spot); or a scatter of drops around the press. Dragging lets drops fall along the way. The push row sets how far out the
+   shove reaches: still lays the drop over what is there. Drawn on the GPU (op 6), a few steps a drop. */
+const INKO=[{n:1,w:.08},{n:7,w:.04},{n:6,w:.09}],INKR=[1.15,4,9],DROPS=[];
+function inkDrop(st,x,y,R,water,delay){st.nd=(st.nd||0)+1;let col=tint(st,st.nd*.15),a=.82+rand()*.12;
+  if(!water&&st.cm){pickup(st.r,x,y,.6,0);const r=st.r;if(st.cm===1&&r.c)col=mix3(col,r.c,Math.min(1,r.amt*1.2)*.8);else if(st.cm===2){if(r.c){col=r.c;a*=Math.min(1,r.amt*1.5);}else water=true;}}
+  DROPS.push({x,y,R,water,col,a,t0:clock+delay,T:.3+Math.sqrt(R/kk)*.06,r:0,sd:rand()*99,reach:INKR[st.pu],w:INKO[st.op].w});
+  if(!procs.some(p=>p.kind==='ink'))procs.push({kind:'ink',step:inkTick,finish(){DROPS.length=0;}});}
+/* one step of each growing drop whose reach does not overlap another's this frame (ops in a frame all read the same copy) */
+function inkTick(){const taken=[];
+  for(let i=0;i<DROPS.length;i++){const d=DROPS[i],u=clamp((clock-d.t0)/d.T,0,1);if(u<=0)continue;
+    const r=d.R*(1-(1-u)**2.2);if(u<1&&r-d.r<d.R*.14)continue;
+    const E=r*d.reach*1.2+3,b=[d.x-E,d.y-E,d.x+E,d.y+E];if(taken.some(t=>t[0]<b[2]&&b[0]<t[2]&&t[1]<b[3]&&b[1]<t[3]))continue;taken.push(b);
+    OPS.push({mode:6,A:[d.x,d.y,r,d.r],B:[...d.col,d.water?0:d.a],C:[d.water?1:0,d.sd,d.reach,d.w],box:opBox(b[0],b[1],b[2],b[3])});
+    if(!d.r){wetAt(d.x,d.y,d.R*1.4,.5);Snd.drop(d.x);}
+    d.r=r;if(u>=1){DROPS.splice(i--,1);}}
+  return DROPS.length>0;}
+K.ink={
+  start(st){st.r=res();st.nd=0;st.lx=st.x;st.ly=st.y;st.R=(17+rand()*6)*kk*st.m;},
+  move(st,x,y){const d=Math.hypot(x-st.lx,y-st.ly),sp=st.R*(st.op===2?2.4:1.7);if(d<sp)return;st.lx=x;st.ly=y;const R=st.R*(.7+rand()*.5);
+    inkDrop(st,x,y,R*(st.op===1?.8:1),false,0);if(st.op===1)inkDrop(st,x,y,R*.55,true,.25);
+    if(st.op===2)for(let k=0;k<2;k++){const a=rand()*TAU,q=st.R*(1+rand()*1.5);inkDrop(st,x+Math.cos(a)*q,y+Math.sin(a)*q,st.R*(.25+rand()*.35),rand()<.3,.1+rand()*.4);}},
+  end(st,tap){if(!tap&&st.nd)return;const x=st.x0,y=st.y0,R=st.R*1.25;
+    if(st.op===0)inkDrop(st,x,y,R,false,0);
+    else if(st.op===1){for(let k=0;k<7;k++)inkDrop(st,x,y,R*.62,k%2===1,k*.42);}
+    else for(let k=0;k<7;k++){const a=rand()*TAU,q=k?R*(.6+rand()*1.6):0;inkDrop(st,x+Math.cos(a)*q,y+Math.sin(a)*q,R*(k?.3+rand()*.4:.8),k>0&&rand()<.3,k*.18+rand()*.15);}}
 };
 
 /* ---------- what the sea leaves: foam (as paint) and things (alive, so wind, tools and visitors can move them) ---------- */
@@ -1078,7 +1109,7 @@ const TB={flute:[[[1,1],[2,.12],[3,.05]],.06,1.4],pad:[[[1,1],[2,.2],[3,.07]],.3
 /* the tools while they draw: [filter, frequency, Q, level] */
 const DV={bristle:['bandpass',1100,.6,.05],wash:['bandpass',650,.8,.06],echo:['bandpass',1800,4,.03],patch:['bandpass',2600,1.5,.03],
   smear:['lowpass',420,.6,.08],swirl:['bandpass',900,2.2,.05],comb:['bandpass',1300,.9,.06],halo:['bandpass',2400,5,.025],mosaic:['bandpass',2600,1.5,.03],
-  drift:['bandpass',3000,1.2,.025],roots:['lowpass',600,1,.04],ripple:['bandpass',500,3,.05],sort:['bandpass',1800,1,.04],crackle:['bandpass',3200,2,.03],mirror:['bandpass',1200,3,.03],clone:['bandpass',1000,1.5,.04]};
+  drift:['bandpass',3000,1.2,.025],roots:['lowpass',600,1,.04],ink:['bandpass',700,2,.03],ripple:['bandpass',500,3,.05],sort:['bandpass',1800,1,.04],crackle:['bandpass',3200,2,.03],mirror:['bandpass',1200,3,.03],clone:['bandpass',1000,1.5,.04]};
 const lv=v=>1-Math.exp(-(v||0)/2);
 const Snd={ac:null,nextSum:0,warm:true,next:{bell:0,bub:0,box:0,ping:0,note:0,click:0,drop:0},boxI:0,fig:[],q:[],
   init(){
@@ -1351,6 +1382,8 @@ void main(){
 const OPSF=`#version 300 es
 precision highp float;uniform highp sampler2D Ct;uniform vec4 A,B,C;uniform int mode,live;uniform float S;out vec4 o;
 vec4 at(vec2 q){return texture(Ct,q/S);}
+float hsh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}
 void main(){vec2 p=gl_FragCoord.xy;vec4 o0=live==1?vec4(0):texelFetch(Ct,ivec2(p),0);
   if(mode==0){vec2 q=p-A.xy;float gr=C.y;if(q.x<gr||q.y<gr||q.x>A.z-gr||q.y>A.w-gr){o=vec4(0);return;}
     vec2 l=q/A.zw;int rot=int(C.x+.5);if((rot&4)!=0)l.x=1.-l.x;int r=rot&3;
@@ -1363,6 +1396,12 @@ void main(){vec2 p=gl_FragCoord.xy;vec4 o0=live==1?vec4(0):texelFetch(Ct,ivec2(p
     vec4 c=at(B.xy+d)*w;o=c+o0*(1.-c.a);return;}
   if(mode==4){float w=(1.-smoothstep(A.z*.6,A.z,length(p-A.xy)))*A.w;o=o0*(1.-w);return;}
   if(mode==5){o=o0*(1.-A.w);return;}
+  if(mode==6){vec2 d=p-A.xy;float L=length(d)+1e-4;vec2 u=d/L;
+    float w=1.+C.w*(vn(u*2.2+C.y)-.5)*2.+C.w*.5*(vn(u*6.+C.y*1.7)-.5)*2.;   // a slightly ragged edge
+    float rn=A.z*w,ro=A.w*w;
+    if(L<rn){if(C.x>.5){o=vec4(0);return;}float al=B.a*(.86+.14*smoothstep(rn*.7,rn,L))*(.94+.06*hsh(floor(p)));o=vec4(B.rgb*al,al);return;}
+    float L2=sqrt(max(L*L-rn*rn+ro*ro,0.));L2=mix(L2,L,smoothstep(C.z*.55,C.z,L/max(A.z,1.)));
+    o=at(A.xy+u*L2);return;}
   o=o0;}`;
 const SENSE=`#version 300 es
 precision highp float;uniform highp sampler2D Ct;out vec4 o;
