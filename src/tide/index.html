@@ -22,7 +22,8 @@
   gap:12px;opacity:0;pointer-events:none;transition:opacity 1.2s}
 #tray.on{opacity:1;pointer-events:auto}
 #tray .g{display:grid;gap:4px;grid-template-columns:repeat(3,42px)}
-#tray .tune{display:flex;flex-direction:column;gap:4px;width:134px}
+#tray .tune{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-auto-columns:134px;gap:4px 8px;width:max-content}
+#tray .tune .x.no{display:none}
 #tray .tune div{display:flex;gap:4px}
 #tray .tune button{flex:1 1 0;width:auto;height:28px}
 #tray .tune svg{width:16px;height:16px;fill:currentColor;stroke:none}
@@ -52,8 +53,8 @@
 #tray .ps button[aria-pressed=true] i{outline:1px solid var(--ink);outline-offset:3px}
 /* the brush's name hangs under the tray and never changes its width */
 #cap{position:absolute;left:0;top:100%;margin:10px 0 0;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
-@media (max-height:780px){#tray{gap:8px}#tray .g{grid-template-columns:repeat(3,36px)}#tray button{width:36px;height:36px}#tray .top button{height:24px}#tray.min .top button{height:36px}#tray .ps button,#tray .tune button{height:24px}#tray .tune{width:116px}}
-@media (max-height:640px){#tray{gap:6px;top:calc(50% + 14px)}#tray .g{grid-template-columns:repeat(3,31px);gap:3px}#tray button{width:31px;height:31px}#tray svg{width:18px;height:18px}#tray .top button,#tray .ps button,#tray .tune button{height:19px}#tray.min .top button{height:31px}#tray .tune{gap:3px;width:99px}#tray .tune div{gap:3px}#tray .ps i{width:12px;height:12px}#tray .tune svg,#tray .top svg{width:13px;height:13px}}
+@media (max-height:780px){#tray{gap:8px}#tray .g{grid-template-columns:repeat(3,36px)}#tray button{width:36px;height:36px}#tray .top button{height:24px}#tray.min .top button{height:36px}#tray .ps button,#tray .tune button{height:24px}#tray .tune{grid-auto-columns:116px}}
+@media (max-height:640px){#tray{gap:6px;top:calc(50% + 14px)}#tray .g{grid-template-columns:repeat(3,31px);gap:3px}#tray button{width:31px;height:31px}#tray svg{width:18px;height:18px}#tray .top button,#tray .ps button,#tray .tune button{height:19px}#tray.min .top button{height:31px}#tray .tune{gap:3px 6px;grid-auto-columns:99px}#tray .tune div{gap:3px}#tray .ps i{width:12px;height:12px}#tray .tune svg,#tray .top svg{width:13px;height:13px}}
 @media (max-height:430px){#tray{flex-direction:row;align-items:flex-start}#cap{display:none}}
 </style>
 </head>
@@ -67,7 +68,7 @@
   <button id="call" data-t="call" data-t-title="callTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
-<nav id="tray"><div class="top"><button type="button" class="chip"></button><button type="button" class="dice"></button><button type="button" class="fold"></button></div><div class="g bs"></div><div class="g ms"></div><div class="tune"><div class="sz"></div><div class="op"></div><div class="cm"></div><div class="pu"></div></div><div class="g ps"></div><p id="cap"></p></nav>
+<nav id="tray"><div class="top"><button type="button" class="chip"></button><button type="button" class="dice"></button><button type="button" class="fold"></button></div><div class="g bs"></div><div class="g ms"></div><div class="tune"><div class="sz"></div><div class="op"></div><div class="cm"></div><div class="pu"></div><div class="x x1"></div><div class="x x2"></div></div><div class="g ps"></div><p id="cap"></p></nav>
 <p id="line" aria-live="polite"></p>
 <div id="flash"></div>
 <main id="intro">
@@ -107,6 +108,7 @@ const tr=Calmwell.i18n({en:{
   'p.0':'Cream','p.1':'Glow','p.2':'Ember','p.3':'Rose','p.4':'Olive','p.5':'Plum','p.6':'Slate','p.7':'Moss',
   'p.8':'Dusk (glow, rose, plum)','p.9':'Sunset (cream, glow, ember)','p.10':'Shallows (cream, slate)','p.11':'Lichen (glow, olive, moss)',
   cm:'Own colour|Picks up colour|Only picked-up colour',pu:'Still|Stirs|Churns',
+  'x.dn':'Sparse|Medium|Dense','x.gr':'Fine grains|Medium grains|Coarse grains',
   'say.empty':'Draw anywhere.','say.grow':'Brushes keep growing after you lift.','say.move':'These use what is already there.',
   'say.warn':'The tide is coming in.','say.left':'The tide leaves what it took at its edge.',
   'ev.wind':'A gust of wind.','ev.rain':'Rain.','ev.crabs':'Crabs.','ev.gull':'A gull.','ev.snail':'A snail.','ev.cloud':'A cloud passes.'
@@ -131,6 +133,7 @@ const tr=Calmwell.i18n({en:{
   'p.0':'Kremowy','p.1':'Złocisty','p.2':'Rdzawy','p.3':'Różany','p.4':'Oliwkowy','p.5':'Śliwkowy','p.6':'Łupkowy','p.7':'Mszysty',
   'p.8':'Zmierzch (złocisty, różany, śliwkowy)','p.9':'Zachód (kremowy, złocisty, rdzawy)','p.10':'Płycizny (kremowy, łupkowy)','p.11':'Porost (złocisty, oliwkowy, mszysty)',
   cm:'Własny kolor|Zbiera kolory|Tylko zebrane kolory',pu:'Nie rusza|Miesza|Kotłuje',
+  'x.dn':'Rzadko|Średnio|Gęsto','x.gr':'Drobne ziarna|Średnie ziarna|Grube ziarna',
   'say.empty':'Maluj, gdzie chcesz.','say.grow':'Ślady pędzli rosną jeszcze chwilę po oderwaniu palca.','say.move':'Te przekształcają to, co już jest na piasku.',
   'say.warn':'Nadchodzi przypływ.','say.left':'Cofająca się woda zostawia to, co zabrała.',
   'ev.wind':'Podmuch wiatru.','ev.rain':'Deszcz.','ev.crabs':'Kraby.','ev.gull':'Mewa.','ev.snail':'Ślimak.','ev.cloud':'Przepływa chmura.'
@@ -193,8 +196,14 @@ const res=()=>({c:null,amt:0});
 let brush='current',pig=1;
 /* each tool keeps its own size step and option; makers grow 1x to 3x, movers up to almost the whole short side */
 const NOSIZE=new Set(['patch','mosaic','shatter']),DEFOP={coral:0,smear:0,swirl:0,sort:0,mirror:0,clone:0};
-const SET={};for(const b of [...MAKERS,...MOVERS])SET[b]={sz:0,op:DEFOP[b]??1,cm:0,pu:1};
-const nSz=b=>NOSIZE.has(b)?0:MAKERS.includes(b)?3:4,optN=b=>tr('o.'+b).split('|');
+/* a few tools have rows of their own, in a second column of the tray: [setting, default, icon] */
+const XI={dn:i=>[[8,8],[4,5,12,11],[3,4,8,3,13,5,5,9,11,9,4,13,9,13,13,12]][i].reduce((s,v,k,a)=>k%2?s:s+`<circle cx="${v}" cy="${a[k+1]}" r="1"/>`,''),
+  gr:i=>`<path d="M2.5 8h11" style="fill:none;stroke:currentColor;stroke-width:${[1,2.2,4][i]};stroke-linecap:round"/>`};
+const EXTRA={drift:[['dn',1],['gr',0]]};
+const SET={};for(const b of [...MAKERS,...MOVERS]){SET[b]={sz:0,op:DEFOP[b]??1,cm:0,pu:1};for(const [k,v] of EXTRA[b]||[])SET[b][k]=v;}
+/* the size steps multiply a maker's base size; Drift reaches much further */
+const MUL={drift:[1,2,3.5,6]};
+const nSz=b=>NOSIZE.has(b)?0:MUL[b]?MUL[b].length:MAKERS.includes(b)?3:4,optN=b=>tr('o.'+b).split('|');
 const mR=(st,base)=>st.sz===0?base:Math.max(base,Math.min(vc,seaY-top)*[0,.14,.27,.46][st.sz]);
 const mkBtn=(b,where)=>{const e=document.createElement('button');e.type='button';e.dataset.b=b;
   e.innerHTML=`<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[b]}</svg>`;
@@ -211,6 +220,8 @@ const PUI=['M2.5 8h11','M2.5 8c2-3 3.5-3 5.5 0s3.5 3 5.5 0','M2 6c1.5-2.5 2.5-2.
 const row=(cls,key,icons)=>[0,1,2].map(i=>{const e=document.createElement('button');e.type='button';e.innerHTML=`<svg viewBox="0 0 16 16" aria-hidden="true">${icons(i)}</svg>`;
   e.onclick=()=>{SET[brush][key]=i;paintTray();};tray.querySelector(cls).append(e);return e;});
 const cmBtns=row('.cm','cm',i=>CMI[i]),puBtns=row('.pu','pu',i=>`<path d="${PUI[i]}" style="fill:none;stroke:currentColor;stroke-width:1.2"/>`);
+const xRows=['.x1','.x2'].map((cls,j)=>[0,1,2].map(i=>{const e=document.createElement('button');e.type='button';
+  e.onclick=()=>{const x=EXTRA[brush]?.[j];if(x){SET[brush][x[0]]=i;paintTray();}};tray.querySelector(cls).append(e);return e;}));
 const pBtns=Array.from({length:NP},(_,i)=>{const e=document.createElement('button');e.type='button';e.innerHTML=`<i style="background:${pigBg(i)}"></i>`;
   e.onclick=()=>{pig=i;paintTray();};tray.querySelector('.ps').append(e);return e;});
 const store=Calmwell.load('tide',{min:false});
@@ -221,7 +232,7 @@ chip.onclick=()=>setMin(false);fold.onclick=()=>setMin(!store.min);
 const dice=tray.querySelector('.dice'),pick=a=>a[rand()*a.length|0];
 dice.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><circle cx="5.5" cy="5.5" r=".6"/><circle cx="10.5" cy="10.5" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="10.5" cy="5.5" r=".6"/><circle cx="5.5" cy="10.5" r=".6"/></svg>';
 dice.onclick=()=>{brush=pick([...MAKERS,...MOVERS]);const st=SET[brush];st.sz=rand()*Math.max(1,nSz(brush))|0;st.op=rand()*optN(brush).length|0;
-  st.cm=rand()*3|0;st.pu=rand()*3|0;pig=rand()*NP|0;paintTray();Snd.tick2(1);};
+  st.cm=rand()*3|0;st.pu=rand()*3|0;for(const [k] of EXTRA[brush]||[])st[k]=rand()*3|0;pig=rand()*NP|0;paintTray();Snd.tick2(1);};
 function paintTray(){
   tray.classList.toggle('min',!!store.min);
   chip.innerHTML=`<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[brush]}</svg>`+(MOVERS.includes(brush)?'':`<i style="background:${pigBg(pig)}"></i>`);
@@ -236,8 +247,11 @@ function paintTray(){
   const mk=MAKERS.includes(brush),cmN=tr('cm').split('|'),puN=tr('pu').split('|');
   cmBtns.forEach((e,i)=>{e.classList.toggle('hid',!mk);e.setAttribute('aria-pressed',String(i===st.cm));e.title=cmN[i];e.setAttribute('aria-label',e.title);});
   puBtns.forEach((e,i)=>{e.classList.toggle('hid',!mk);e.setAttribute('aria-pressed',String(i===st.pu));e.title=puN[i];e.setAttribute('aria-label',e.title);});
+  const xs=EXTRA[brush]||[],xCap=[];
+  xRows.forEach((r,j)=>{const x=xs[j];tray.querySelector(j?'.x2':'.x1').classList.toggle('no',!x);if(!x)return;const nm=tr('x.'+x[0]).split('|');if(st[x[0]]!==x[1])xCap.push(nm[st[x[0]]]);
+    r.forEach((e,i)=>{e.innerHTML=`<svg viewBox="0 0 16 16" aria-hidden="true">${XI[x[0]](i)}</svg>`;e.setAttribute('aria-pressed',String(i===st[x[0]]));e.title=nm[i];e.setAttribute('aria-label',e.title);});});
   tray.querySelector('.ps').classList.toggle('off',!mk);
-  $('#cap').textContent=[tr('b.'+brush),on[st.op],...(mk&&st.cm?[cmN[st.cm]]:[]),...(mk&&st.pu!==1?[puN[st.pu]]:[])].join(' · ');
+  $('#cap').textContent=[tr('b.'+brush),on[st.op],...(mk&&st.cm?[cmN[st.cm]]:[]),...(mk&&st.pu!==1?[puN[st.pu]]:[]),...xCap].join(' · ');
 }
 const told={};
 paintTray();tr.on(paintTray);
@@ -296,7 +310,7 @@ function initField(){FS=Math.max(4,Math.round(24*kk));FW=Math.ceil(S/FS)+2;FX=ne
 function flow(x,y){const fx=clamp(x/FS,0,FW-1.001),fy=clamp(y/FS,0,FW-1.001),i=Math.floor(fx),j=Math.floor(fy),u=fx-i,v=fy-j,k=j*FW+i;
   const vx=(FX[k]*(1-u)+FX[k+1]*u)*(1-v)+(FX[k+FW]*(1-u)+FX[k+FW+1]*u)*v,vy=(FY[k]*(1-u)+FY[k+1]*u)*(1-v)+(FY[k+FW]*(1-u)+FY[k+FW+1]*u)*v,l=Math.hypot(vx,vy)||1;
   return[vx/l,vy/l];}
-function bendField(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy);if(l<.5)return;const ux=dx/l,uy=dy/l,RB=110*kk,sg=RB*.45;
+function bendField(x0,y0,x1,y1,RB=110*kk){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy);if(l<.5)return;const ux=dx/l,uy=dy/l,sg=RB*.45;
   for(let j=Math.max(0,Math.floor((y1-RB)/FS));j<=Math.min(FW-1,Math.ceil((y1+RB)/FS));j++)for(let i=Math.max(0,Math.floor((x1-RB)/FS));i<=Math.min(FW-1,Math.ceil((x1+RB)/FS));i++){
     const d=Math.hypot(i*FS-x1,j*FS-y1);if(d>RB)continue;const w=.85*Math.exp(-d*d/(2*sg*sg)),k=j*FW+i;
     const vx=FX[k]*(1-w)+ux*w,vy=FY[k]*(1-w)+uy*w,n=Math.hypot(vx,vy)||1;FX[k]=vx/n;FY[k]=vy/n;}}
@@ -715,28 +729,31 @@ function sortJob(j){const {B}=j,w=B.bw,h=B.bh,F=IFMT!==gl.RGBA8;if(F&&!CBF)retur
 /* Drift: a stroke bends the hidden flow and releases grains that trace it for a while, so the flow shows as fine streaks;
    along the edge of a mark they turn to follow it */
 const DRIFT=[{n:1.5,life:[.3,.9],v:60,a:.45},{n:1,life:[1.2,2.8],v:75,a:.28},{n:.45,life:[3,6],v:90,a:.24}];
-function driftRelease(st,x,y,n){const o=DRIFT[st.op],R=14*kk*st.m;n=Math.round(n*o.n*st.m);st.rn=(st.rn||0)+1;const base=tint(st,st.rn*.05);
-  for(let i=0;i<n&&st.gs.length<500*st.m;i++){const a=rand()*TAU,r=Math.sqrt(rand())*R;
+/* density sets how many grains a release lets go; size sets how wide it spreads (and so how many); grain sets their width */
+const DDN=[.35,1,2.1],DGR=[{r:0,a:1,st:1.5},{r:1.1,a:.6,st:1.5},{r:2.3,a:.3,st:2}];let GRAINS=0;const DRIFTS=new Set();
+function driftRelease(st,x,y,n,tap){const o=DRIFT[st.op],R=14*kk*st.m;n=Math.round(n*o.n*DDN[st.dn]*(tap?st.m**1.5:st.m));st.rn=(st.rn||0)+1;const base=tint(st,st.rn*.05);
+  for(let i=0;i<n&&st.gs.length<500*st.m*DDN[st.dn]&&GRAINS<4000;i++){const a=rand()*TAU,r=Math.sqrt(rand())*R;GRAINS++;
     st.gs.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,life:o.life[0]+rand()*(o.life[1]-o.life[0]),v:(o.v+rand()*40)*kk,acc:0,k:0,res:res(),
       col:mix3(base,rand()<.5?WWC:base.map(q=>q*.7),rand()*.35)});}}
 /* a grain picks up the paint it crosses and carries it on, and with a push drags the paint along the flow, like blown sand */
 const DRV=[0,9,22];
-function driftStep(st,dt){const o=DRIFT[st.op],gs=st.gs;
+function driftStep(st,dt){const o=DRIFT[st.op],gs=st.gs,G=DGR[st.gr],gw=Math.max(.5,G.r*kk),gs1=G.st;
   for(let i=gs.length-1;i>=0;i--){const g=gs[i];g.life-=dt;
     if(g.life<=0||g.y>=seaY-2||g.x<1||g.x>=vc-1||g.y<1){gs.splice(i,1);continue;}
-    g.acc+=g.v*dt;const al=o.a*Math.min(1,g.life*2);
-    while(g.acc>=1.5){g.acc-=1.5;let [fx,fy]=flow(g.x,g.y);const t=(vnoise(g.x/kk*.02,g.y/kk*.02)-.5)*1.6,c=Math.cos(t),s=Math.sin(t);[fx,fy]=[fx*c-fy*s,fx*s+fy*c];
+    g.acc+=g.v*dt;const al=o.a*G.a*Math.min(1,g.life*2);
+    while(g.acc>=gs1){g.acc-=gs1;let [fx,fy]=flow(g.x,g.y);const t=(vnoise(g.x/kk*.02,g.y/kk*.02)-.5)*1.6,c=Math.cos(t),s=Math.sin(t);[fx,fy]=[fx*c-fy*s,fx*s+fy*c];
       const gr=sGrad(g.x,g.y),gl2=Math.hypot(gr[0],gr[1]);if(gl2>.15){let tx=-gr[1]/gl2,ty=gr[0]/gl2;if(tx*fx+ty*fy<0){tx=-tx;ty=-ty;}fx=fx*.4+tx*.6;fy=fy*.4+ty*.6;}
-      const nx=g.x+fx*1.5,ny=g.y+fy*1.5;let col=g.col,a=al;
+      const nx=g.x+fx*gs1,ny=g.y+fy*gs1;let col=g.col,a=al;
       if(st.cm){pickup(g.res,g.x,g.y,.15,.015);const R=g.res;if(st.cm===1){if(R.c)col=mix3(g.col,R.c,Math.min(1,R.amt*1.2)*.85);}else{col=R.c||g.col;a*=R.c?Math.min(1,R.amt*1.4):0;}}
-      if(a>.005)line(Q.paint,g.x,g.y,nx,ny,.5,col,a);if(st.pu&&++g.k%3===0)push(nx,ny,1.8*kk,fx*DRV[st.pu]*kk,fy*DRV[st.pu]*kk);g.x=nx;g.y=ny;}}
+      if(a>.005){if(gw>.5)dot(nx,ny,gw,col,a,.7);else line(Q.paint,g.x,g.y,nx,ny,.5,col,a);}
+      if(st.pu&&++g.k%3===0)push(nx,ny,1.8*kk+gw,fx*DRV[st.pu]*kk,fy*DRV[st.pu]*kk);g.x=nx;g.y=ny;}}
   return gs.length>0;}
 K.drift={
-  start(st){st.last=[st.x,st.y];st.gs=[];st.rel=0;st.lifted=false;driftRelease(st,st.x,st.y,30);
-    procs.push({kind:'drift',step(dt){return driftStep(st,dt)||!st.lifted;},finish(){st.gs.length=0;}});},
-  move(st,x,y){const l=st.last,d=Math.hypot(x-l[0],y-l[1]);if(d<3)return;bendField(l[0],l[1],x,y);st.last=[x,y];st.rel+=d;
+  start(st){st.last=[st.x,st.y];st.gs=[];st.rel=0;st.lifted=false;driftRelease(st,st.x,st.y,30);DRIFTS.add(st);
+    procs.push({kind:'drift',step(dt){const on=driftStep(st,dt)||!st.lifted;if(!on)DRIFTS.delete(st);return on;},finish(){st.gs.length=0;DRIFTS.delete(st);}});},
+  move(st,x,y){const l=st.last,d=Math.hypot(x-l[0],y-l[1]);if(d<3)return;bendField(l[0],l[1],x,y,Math.max(110,22*st.m)*kk);st.last=[x,y];st.rel+=d;
     while(st.rel>4*kk){st.rel-=4*kk;driftRelease(st,x,y,5);}},
-  end(st,tap){st.lifted=true;if(tap)driftRelease(st,st.x,st.y,70);}
+  end(st,tap){st.lifted=true;if(tap)driftRelease(st,st.x,st.y,70,true);}
 };
 
 /* Roots: filaments grow from the press, branch and thin, and stop short of each other and of other lines (hyphae, Anders Hoff;
@@ -1008,6 +1025,7 @@ function budgets(){
   let nodes=0;for(const p of procs)if(p.kind==='coral')nodes+=p.c.nodes.length;
   if(nodes>7000){const p=procs.find(p=>p.kind==='coral');if(p){p.c.held=false;p.c.until=0;}}
   const live=CIRC.filter(c=>c.life>0);if(live.length>60)live[0].life=0;
+  GRAINS=0;for(const st of DRIFTS)GRAINS+=st.gs.length;
 }
 
 /* ---------- sound ---------- */
@@ -1161,7 +1179,7 @@ cv.addEventListener('pointerdown',e=>{
   const x=e.clientX/D,y=e.clientY/D;if(y>=seaY-1)return;
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
   const S0=SET[brush],gi=pig-PIG.length;
-  const st={brush,pig,col:gi>=0?GRAD[gi][0]:PIG[pig],g:gi>=0?GRAD[gi]:null,seed:rand()*99,cm:S0.cm,pu:S0.pu,spd:0,sz:SET[brush].sz,op:SET[brush].op,m:[1,2,3][SET[brush].sz]||1,x,y,x0:x,y0:y,t0:clock,lastMove:clock,dist:0,px:e.clientX,py:e.clientY,pt:performance.now(),voice:Snd.voice(brush)};
+  const st={brush,pig,col:gi>=0?GRAD[gi][0]:PIG[pig],g:gi>=0?GRAD[gi]:null,seed:rand()*99,cm:S0.cm,pu:S0.pu,spd:0,sz:SET[brush].sz,op:SET[brush].op,dn:S0.dn,gr:S0.gr,m:(MUL[brush]||[1,2,3])[SET[brush].sz]||1,x,y,x0:x,y0:y,t0:clock,lastMove:clock,dist:0,px:e.clientX,py:e.clientY,pt:performance.now(),voice:Snd.voice(brush)};
   if(!K[brush].mover)drawn=true;
   if(GHOST.has(brush))st.trail=[[x,y,clock,0]];
   K[brush].start(st);strokes.set(e.pointerId,st);Hap.go(6);
