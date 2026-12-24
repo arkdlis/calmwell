@@ -67,16 +67,14 @@ Brushes also vary as they go: a quick gesture thins Current's lines, and every b
 
 ### Movers: they work with what is there
 
-They take no pigment (the pigments dim while one is chosen). Six move paint while you touch; six remake it when you lift. Most show their reach as a faint dotted circle while you hold.
+They take no pigment (the pigments dim while one is chosen). Four move paint while you touch; six remake it when you lift. Most show their reach as a faint dotted circle while you hold.
 
 | Tool | Touch | Option | What it does |
 | --- | --- | --- | --- |
 | **Smear** | Drag | Wet, dry | Your finger drags the paint along. Wet smears further and wets the sand so it bleeds; dry smears less and stays sharp. |
 | **Swirl** | Press and hold, or circle | Vortex, pair, spiral | Twists the paint around your finger, faster the longer you hold. Circling sets the direction. A pair is two vortices turning against each other; a spiral also draws the paint inward. |
 | **Comb** | Drag | Fine, medium, coarse tines | Pulls everything into combed, wavy bands, as in paper marbling. |
-| **Flow** | Press and hold, drag | Along, across, churn | The paint under your finger slides along the shore's hidden flow, across it, or churns in small eddies. At the largest size it warps the whole picture. |
 | **Ripple** | Tap, or hold | Fine, medium, long waves | Rings of wavy distortion spread from your finger, like a stone dropped into the picture, and keep spreading for a moment after you lift. |
-| **Lens** | Press and hold | Bulge, pinch, pulse | The paint swells outward from your finger, draws inward, or breathes in and out. |
 | **Sort** | Drag across marks | Light, hue, gather | The colours under the brush sort themselves along the drag, by lightness or by hue, inside each run of paint (pixel sorting). Gather sorts by how much paint there is, so the paint slides to the end of the stroke. |
 | **Halo** | Brush over marks | Three, six, ten rings | The edges of marks under the brush ring outward in their own colours, like contour lines around islands on a map. Resting at the end gives a few more rings. |
 | **Mosaic** | Drag out a rectangle | Shuffle inside, from nearby, from anywhere | The rectangle splits into tiles, set from the middle outward. Each tile is cut from another patch of the picture, turned or mirrored, with a thin gap of bare sand around it: a mosaic made of your own picture. |
@@ -88,7 +86,7 @@ Halo is Echo's answer to what is already drawn. Echo makes new rings in your pig
 
 **Pigments:** five light ones (cream, glow, ember, rose, olive) and three dark ones (plum, slate, moss). The dark ones are muted dusk shades, so they sit in the same picture as the light ones instead of standing out. They are deep enough to cut into the light ones and still read on the sand. Four **gradient pigments** shift colour as the brush goes and back again: Dusk (glow, rose, plum), Sunset (cream, glow, ember), Shallows (cream, slate) and Lichen (glow, olive, moss). Each brush runs the gradient its own way: along Current's lines and Roots, blob by blob in Wash, ring by ring in Echo, across Patchwork's rectangle, with age in Coral, release by release in Swarm and Drift.
 
-The tray shows icons in three columns, drawn sharp at full resolution: the eight makers, the twelve movers, the size, option, colour and push steps (the last two blank for movers), then the twelve pigments. On shorter screens the buttons shrink so the tray stays clear of the bar. The selected brush's name hangs under the tray without changing its width. Above the tools, a die picks a random tool, random settings for it and a random pigment, for finding combinations you would not try. Next to it a small button folds the tray down to one chip, the tool's icon with a corner of its pigment, so the whole shore is free to draw on; tapping the chip opens it again, and the game remembers which way it was left. On a landscape phone the three groups sit side by side. Each stroke has its own seed, so the same gesture never quite repeats.
+The tray shows icons in three columns, drawn sharp at full resolution: the eight makers, the ten movers, the size, option, colour and push steps (the last two blank for movers), then the twelve pigments. On shorter screens the buttons shrink so the tray stays clear of the bar. The selected brush's name hangs under the tray without changing its width. Above the tools, a die picks a random tool, random settings for it and a random pigment, for finding combinations you would not try. Next to it a small button folds the tray down to one chip, the tool's icon with a corner of its pigment, so the whole shore is free to draw on; tapping the chip opens it again, and the game remembers which way it was left. On a landscape phone the three groups sit side by side. Each stroke has its own seed, so the same gesture never quite repeats.
 
 Where a brush shows up a moment after the finger (Current's lines trail it, Halo and Sort act on lifting, grains, roots and swarm circles start faint), a faint dotted trail marks the stroke until the brush has made it there. Current's trail stays until every line has passed it.
 
@@ -163,7 +161,7 @@ The ambient bed is made from the picture. About once a second the game reads a c
 
 **Placement:** where you drew sets the pan, and height up the shore sets the register for the swarm's taps, the patchwork figure and the tide's notes.
 
-**While you draw**, each brush and tool has its own quiet sound on the effects bus, as loud as the stroke is fast: a breathy rush for Current, a wet brush for Wash, a soft whistle for Echo, paper for Patchwork, a low drag for Smear, a rising whirl for Swirl (it grows as you hold), gravel for Comb, a thin whistle for Halo, paper for Mosaic, a hiss for Drift, a low rustle for Roots, a low rush for Flow, a wobbling tone for Ripple, a low hum for Lens; Flow, Ripple and Lens sound while you hold. Coral bubbles faster while it grows; each patchwork cell and mosaic tile clicks faintly as it appears, and Sort, Shatter, Mirror and Clone click when they act.
+**While you draw**, each brush and tool has its own quiet sound on the effects bus, as loud as the stroke is fast: a breathy rush for Current, a wet brush for Wash, a soft whistle for Echo, paper for Patchwork, a low drag for Smear, a rising whirl for Swirl (it grows as you hold), gravel for Comb, a thin whistle for Halo, paper for Mosaic, a hiss for Drift, a low rustle for Roots, a wobbling tone for Ripple, which sounds while you hold. Coral bubbles faster while it grows; each patchwork cell and mosaic tile clicks faintly as it appears, and Sort, Shatter, Mirror and Clone click when they act.
 
 **The tide plays the picture.** As the wave front crosses the shore it sounds what it meets, like a music-box comb. The colour sets the timbre (light paint rings glass and bell, warm paint a flute, dark paint low wood), height sets the pitch on a G pentatonic scale, and coverage sets the loudness. A few notes a second at most. This is the one moment the image is played as a score. Afterwards there is a quiet of drips.
 
@@ -212,7 +210,7 @@ Haptics: a soft tick when a stroke starts, and a long, faint rumble as the tide 
 - **Keeping anything.** Default: the shore is new on each visit; Save keeps a picture of a moment. Alternatives: a picture taken just before each tide, held in a short strip that fades too; on return, find what many tides have left.
 - **Undo.** Default: none, since the game is about letting go. Alternative: an undo that works only until the next event or tide touches the stroke.
 - **The tide's direction.** Default: always up from the bottom edge. Alternatives: from a different edge each time, or at an angle, so marks are moved in new directions.
-- **How many tools.** Default: eight makers and twelve movers, in one tray, to be pruned after play-testing. Alternatives: start with a few and open more as tides pass; a set chosen per visit.
+- **How many tools.** Default: eight makers and ten movers, in one tray, pruned after play-testing (Lens and Flow were dropped as the least interesting). Alternatives: start with a few and open more as tides pass; a set chosen per visit.
 - **Dark pigments.** Default: three muted dusk shades on the same dark ground. Alternative: a lighter, mid-tone wet sand, so both light and dark pigments show on bare sand.
 - **The called tide.** Default: a high tide that clears the shore. Alternatives: the next tide of the cycle, so calling only brings it sooner; a long press for a high tide.
 - **High tide.** Default: it takes everything at its height. Alternative: it wears the picture like the other tides, only harder, so dense marks can survive it.
