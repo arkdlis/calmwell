@@ -40,7 +40,7 @@ let night = null, N = null, playing = false, run = 0, waiting = false;   // wait
 let slotEnh = [null, null, null, null], lastEff = null;
 let slots, committed, ghost, phrase, chain, history, band, nextBand, lastTier, score, scoreShown, done, leftShown, wishes, hand, deck, discard, events;
 let flights = [], pops = [], lanterns = [], ripples = [], drops = [], quarter = 0, famP = { home: 0, away: 0, pull: 0, colour: 0 }, nextAmb = 0, candN = 0, candPulse = 0, candFx = null, heldDisp = 0, finPending = null, finT = 0;
-let flies = [], tally = null, scoreTo = 0, bump = 0;   // points flying to the counter; an Arc being counted; the score counting up
+let flies = [], tally = null, scoreTo = 0, bump = 0, spent = 0, candFlies = [];   // points flying to the counter; an Arc being counted; the score counting up
 let said = {}, idle = 0, placedPhrase = false, flare = 0, lit = 0, litShown = 0, stripDirty = true, uid = 0;
 slots = [null, null, null, null]; committed = [null, null, null, null]; events = [];
 const T = n => M.T0 + n * M.BAR;
@@ -53,17 +53,18 @@ function reset() {
   score = 0; scoreShown = 0; done = 0; leftShown = R.PHRASES;
   wishes = R.wishesFor(N.open, N.song, N.target);
   deck = shuffle(night.deck.filter(c => N.cards.includes(c.id)).map(c => ({ ...c }))); discard = []; hand = [];   // Midnight may leave the Lovers out
-  for (let i = 0; i < N.hand; i++) draw();
-  events = []; flights = []; pops = []; lanterns = []; drops = []; quarter = 0;
+  for (let i = 0; i < N.hand; i++) draw(i);
+  spent = 0; events = []; flights = []; pops = []; lanterns = []; drops = []; quarter = 0;
   candN = 0; candPulse = 0; candFx = null; heldDisp = 0; flies = []; tally = null; scoreTo = 0; bump = 0; finPending = null; finT = 0; idle = 0; placedPhrase = false; flare = 0; lit = 0; litShown = 0; stripDirty = true;
   logEl.innerHTML = ''; stripEl.innerHTML = '';
 }
 
-/* ---------- the deck and the hand: a played card is spent when its bar locks, and a new one is drawn as it plays ---------- */
+/* ---------- the deck and the hand: a played card is spent when its bar locks; when the gold slot locks, the phrase's spent cards are
+   replaced from the deck, so hand and circle together always hold the hand's size ---------- */
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function draw() {
+function draw(i = 0) {   // i: its place in a deal, for the cards to come in one after another
   if (!deck.length) { deck = shuffle(discard); discard = []; }
-  if (deck.length) { const c = deck.pop(); hand.push({ id: c.id, enh: c.enh, k: ++uid, fresh: true }); }
+  if (deck.length) { const c = deck.pop(); hand.push({ id: c.id, enh: c.enh, k: ++uid, fresh: true, deal: i }); }
 }
 const back = (id, enh) => { if (id && id !== 'sun') hand.push({ id, enh, k: ++uid, fresh: true }); };
 const holds = id => !!night?.held.includes(id);   // a Minor Arcanum held this night
@@ -101,7 +102,8 @@ function commit(n) {
   const prev = M.bars()[n - 1].card, card = slots[s], enh = card ? slotEnh[s] : null, gh = !card, eff = card || ghost[s] || prev;
   slots[s] = null; slotEnh[s] = null; committed[s] = { card, eff, n, ghost: gh, enh }; ghost[s] = eff; stripDirty = true;
   at(T(n), () => { famP[R.fam(eff)] = 1; const p = L.slots[s], y = p.y + L.mh / 2; if (card) { ripple(p.x, y, .8); ripple(p.x, y, .45, .22); } else ripple(p.x, y, .22); });   // the water answers the chord; a laid card rings it hard
-  if (card && card !== 'sun') { discard.push({ id: card, enh }); at(T(n), () => { draw(); paintHand(); }); }
+  if (card && card !== 'sun') { discard.push({ id: card, enh }); spent++; }
+  if (s === 3 && spent) { const k = spent; spent = 0; at(T(n) - 2 * M.SX, () => { for (let i = 0; i < k; i++) draw(i); paintHand(); }); }   // new cards as the gold slot locks
   if (s === 0) {
     if (phrase.eff.length === 4) lastEff = phrase.eff;
     band = nextBand; phrase = { eff: [], laid: [], tension: chain ? chain.tension : 0, chips: 0, bonus: {} };   // a question's tension carries on
@@ -182,7 +184,7 @@ const voiceList = () => VOICES.slice(0, Math.floor(VOICES.length * Math.min(1, s
 /* ---------- an Arc lands: its bow is drawn across the sky in the water, it is named and scored, rings run out over the water;
    granted wishes set lanterns adrift; a Great Arc rains light ---------- */
 function land(A, got, bonus) {
-  const side = Math.random() < .5 ? -1 : 1, x0 = L.cand.x, y0 = L.cand.y - O.candleH(L.cand.w) - 8;
+  const side = Math.random() < .5 ? -1 : 1, x0 = L.cand.x, y0 = L.cand.y - L.cand.h * 1.6;
   const x1 = L.ring.x + side * L.ring.rx * (.2 + .3 * Math.random()), y1 = L.wide ? L.bar + (L.top - L.bar) * (.55 - .12 * Math.min(A.tier, 3)) : L.top - 14 - 10 * Math.min(A.tier, 3);   // over the ledger on a phone it would hide it
   const f = { x0, y0, cx: x0 + side * L.ring.rx * (1.05 + .12 * A.tier), cy: y1 + (y0 - y1) * .3, x1, y1, t0: now(), dur: 1.2 + .12 * A.tier, tier: A.tier, dark: A.dark };
   flights.push(f); if (flights.length > C.NA) flights.shift();
@@ -229,7 +231,7 @@ function tallyStep(T, i) {
   const st = T.steps[i]; T.at = i; T.bump = 1;
   if (st.total) { M.count(0, 'total'); flare = Math.max(flare, .3); return; }
   if (st.mul) M.count(st.mul, 'x'); else M.count(i, 'm');
-  if (st.candle && candN > 0) { candFx = { t: now(), from: candN - 1, n: candN, kind: 'fly' }; candN--; }
+  if (st.candle && candN > 0) { candFlies.push({ t: now(), from: candN - 1, n: candN, kind: 'fly', to: counterAt() }); candN--; }
 }
 /* the total arrives at the score: wishes are granted, lanterns set adrift */
 function tallyDone(T) {
@@ -255,7 +257,7 @@ function fly(s, v, col, to) {
 const counterAt = () => ({ x: L.ring.x, y: L.ring.y - L.ring.ry * .3 });
 /* the candles: put out with a wisp of smoke when tension resets (not when their flames have just lifted into an Arc) */
 function setCand(v) {
-  if (v < candN && !(candFx?.kind === 'fly' && now() - candFx.t < .2)) candFx = { t: now(), from: v, n: candN, kind: 'smoke' };
+  if (v < candN) candFx = { t: now(), from: v, n: candN, kind: 'smoke' };
   candN = v;
 }
 /* a question: no Arc yet; the points and the candles wait for the answer */
@@ -423,7 +425,7 @@ function paintHand() {
   hand.sort((a, b) => R.ORDER.indexOf(a.id) - R.ORDER.indexOf(b.id));
   for (const h of [...hand, { id: 'sun', k: 'sun' }]) {
     const b = document.createElement('button'); b.className = 'card f-' + R.fam(h.id) + (h.id === 'sun' ? ' sun' : '') + (h.fresh ? ' fresh' : '') + (h.enh ? ' e-' + h.enh : ''); b.dataset.k = h.k; b.dataset.id = h.id;
-    b.innerHTML = cardHTML(h.id, h.enh); b.setAttribute('aria-label', tr('card.' + h.id) + (h.enh ? ', ' + tr('enh.' + h.enh) : '')); handEl.append(b); h.fresh = false;
+    b.innerHTML = cardHTML(h.id, h.enh); b.setAttribute('aria-label', tr('card.' + h.id) + (h.enh ? ', ' + tr('enh.' + h.enh) : '')); if (h.fresh && h.deal) b.style.animationDelay = h.deal * .09 + 's'; handEl.append(b); h.fresh = false; h.deal = 0;
   }
 }
 function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
@@ -501,7 +503,7 @@ function resize() {
   const ry = Math.max(30, Math.min((room - mh) / 2, rx * .72));
   const ring = { x: W / 2, y: (top + bottom) / 2, rx, ry };
   const slotsP = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => ({ x: ring.x + a * rx, y: ring.y + b * ry }));
-  const cand = { x: W / 2, y: ring.y + ry * .22, w: Math.min(rx * .5, 140) };
+  const cand = { x: W / 2, y: ring.y + ry * .42, w: Math.min(rx * .62, 170), h: clamp(ry * .26, 16, 36) };   // under the count
   // the water's camera, tilted so that the circle's squash is what it would be lying on the water
   const tanV = .55, ndy = (H / 2 - ring.y) / (H / 2), pitch = clamp(Math.asin(clamp(ry / rx, .2, .95)) + Math.atan(ndy * tanV), Math.atan(tanV) + .1, 1.3);
   L = { W, H, bar, top, wide, ring, mw, mh, slots: slotsP, cand, handTop, stripTop, pitch, tanV };
@@ -562,7 +564,7 @@ function drawCount(g, tn) {
 
 /* ---------- frame ---------- */
 const U = { ring: new Float32Array(4), RP: new Float32Array(C.NR * 4), LP: new Float32Array(C.NL * 4), LC: new Float32Array(C.NL * 4),
-  AR: new Float32Array(C.NA * 16), SL: new Float32Array(16), SS: new Float32Array(16), bands: new Float32Array(2) };
+  AR: new Float32Array(C.NA * 16), SL: new Float32Array(16), SS: new Float32Array(16), CD: new Float32Array(20), bands: new Float32Array(2) };
 let shown = 0, last = now();
 function frame() {
   M.tick();
@@ -585,9 +587,6 @@ function frame() {
   U.LP.fill(0); U.LC.fill(0); let li = 0;
   const light = (x, y, h, r, i, warm, cool, direct) => { if (li >= C.NL || i <= 0) return; U.LP.set([x, y, h, r], li * 4); U.LC.set([i, warm, cool, direct], li * 4); li++; };
   if (active) {
-    const ch = O.candleH(L.cand.w);
-    for (let i = 0; i < candN; i++) { const [x, y] = O.candlePos(L.cand.x, L.cand.y, L.cand.w, i);
-      light(x, y + O.bob(tn, i), ch + 4, 7, (.5 + .08 * Math.sin(tn * 11 + i * 1.7)) * (1 + .4 * famP.pull) * glow, 1, 0, 1); }
     light(L.ring.x + Math.cos(sweep) * L.ring.rx, L.ring.y + Math.sin(sweep) * L.ring.ry, 3, 6, .85, .25, 0, 1);   // the light going round
     V.slots.forEach((o, s) => {
       const p = L.slots[s];
@@ -614,11 +613,14 @@ function frame() {
   // the cards' pictures in the water
   U.SL.fill(0); U.SS.fill(0);
   if (V) V.slots.forEach((o, s) => { if (!o.card) return; U.SL.set([o.x, o.y, L.mw, L.mh], s * 4); U.SS.set([1, o.lit ? 1 : 0, 0, 0], s * 4); });
+  U.CD.fill(0);   // the candles: lit ones burn brighter on the Pull chords, the newest as it lights
+  if (active) for (let i = 0; i < R.CANDLES; i++) { const [x, y] = O.candlePos(L.cand.x, L.cand.y, L.cand.w, i);
+    U.CD.set([x, y + O.bob(tn, i), L.cand.h, i < candN ? (1 + .35 * famP.pull + (i === candN - 1 ? .5 * candPulse : 0)) * (1 + .3 * flare) : 0], i * 4); }
   U.ring.set([L.ring.x, L.ring.y, L.ring.rx, L.ring.ry]); U.bands.set([L.bar + (L.wide ? 90 : 60), L.handTop]);
   const song = night ? night.song - 1 : 0;
   C.draw({ time: tn, shown, pitch: L.pitch, tanV: L.tanV, dusk: active ? clamp(song / 3 * .8 + litShown * .08 + fin * .1, 0, 1) : 0,
     wind: Math.min(1, famP.away * .9), warm: Math.min(1, famP.home * .8 + (V?.slots[3].home ? .25 : 0) + flare * .5 + fin * .5),
-    ring: U.ring, RP: U.RP, LP: U.LP, LC: U.LC, AR: U.AR, SL: U.SL, SS: U.SS, bands: U.bands });
+    ring: U.ring, RP: U.RP, LP: U.LP, LC: U.LC, AR: U.AR, SL: U.SL, SS: U.SS, CD: U.CD, bands: U.bands });
   g2.clearRect(0, 0, L.W, L.H);
   if (active) {
     drawOverlay(tn, V);
@@ -648,7 +650,8 @@ function drawOverlay(tn, V) {
   const g = g2;
   for (const l of lanterns) { const up = l.up ? Math.max(0, tn - l.up) : 0; O.lantern(g, l.x, l.y, 26 * up * up, lanternA(l, tn), tn, l.seed); }
   O.circle(g, V);
-  O.candles(g, L.cand.x, L.cand.y, L.cand.w, candN, candPulse, tn, candFx, famP.pull);
+  candFlies = candFlies.filter(f => tn - f.t < .5);
+  O.candles(g, L.cand.x, L.cand.y, L.cand.w, L.cand.h, candN, candPulse, tn, candFx ? [candFx, ...candFlies] : candFlies);
   drawCount(g, tn);
   // points popping up over the slots
   for (const p of pops) { const u = (tn - p.t0) / 1.4; if (u < 1) { g.save(); g.globalAlpha = 1 - u * u; O.text(g, p.txt, p.x, p.y - 26 * ease(u), p.big ? 17 : 13, p.col, 400, 1); g.restore(); } }
@@ -785,7 +788,7 @@ function paintMinors() {
 function reshuffle() {
   const k = hand.length; N.shuffled = true;
   deck.push(...hand.map(h => ({ id: h.id, enh: h.enh }))); hand = []; shuffle(deck);
-  for (let i = 0; i < k; i++) draw();
+  for (let i = 0; i < k; i++) draw(i);
   M.tick1('star'); Hap.go([6, 30, 6]); paintHand(); paintMinors();
 }
 function placeMinors() { if (!wishEl.isConnected) return; const r = wishEl.getBoundingClientRect(); minorEl.style.top = Math.round((r.height ? r.bottom : r.top) + 8) + 'px'; }

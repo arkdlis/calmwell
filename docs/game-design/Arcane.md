@@ -107,7 +107,8 @@ The **circle** has four slots, one for each bar of a phrase, lying on the water.
 
 A real hand, dealt from the night's **deck**:
 
-- The hand holds five cards. A played card is **spent** when its slot locks, and a new one is drawn as its bar plays. A card taken back or replaced on the circle returns to the hand.
+- The hand holds six cards. A played card is **spent** when its slot locks. New cards come once a phrase, as the gold slot locks: as many as the phrase spent, so hand and circle together hold six. They come in one after another from the deck's side. A card taken back or replaced on the circle returns to the hand.
+- Since the hand fills only once a phrase, laying ahead into the next phrase spends from what's left: a hand of six leaves room for it.
 - When the deck runs out, spent cards are shuffled back in.
 - The night's deck is built from the cards unlocked so far, about four of each, and changes between songs with rewards.
 - **The Sun is not dealt.** It sits at the end of the hand, always there and never spent: you can always come home. What is scarce is the way there. Once Moon Arcs are open, the Moon is dealt like other cards, so a dark landing has to be planned.
@@ -115,7 +116,7 @@ A real hand, dealt from the night's **deck**:
 
 ## Tension
 
-Tension flows one way: **Home → Away → Pull → Home**. Each point of tension is a **candle**: five float in a shallow arc in the middle of the circle, and each step forward lights one. You hear it as the band leaning forward. Each lit candle is +1 power when the Arc lands, and its flame lifts into the Arc.
+Tension flows one way: **Home → Away → Pull → Home**. Each point of tension is a **candle**: five float in a shallow arc low in the circle, under the count, and each step forward lights one. You hear it as the band leaning forward. Each lit candle is +1 power when the Arc lands: as the Arc is counted, its flame lifts off into the power, one candle at a time.
 
 - **+1 tension:** each laid card that steps **forward** lights a candle:
   - away from the Sun or the Moon to any other card;
@@ -315,8 +316,8 @@ Minor Arcana, Midnight's twists and wish kinds join their pools as their cards a
 In play, each lesson is one line, shown when it matters and kept until done, as in Lull.
 
 **The first song**, at 84 BPM:
-1. The music is playing, and the gold slot holds the Sun. The hand is five Lovers and the Sun. "Tap the Lovers." They go on the next slot, and their points pop up.
-2. "Tap the Sun: it goes to the gold slot." The bass climbs, the Sun lands, an Arc flies, and the log shows the sum. "On the gold slot the Sun lands: a Landing. Cards give points; the Arc and its tension give power."
+1. The song waits for Ready. The hand is six Lovers and the Sun. "Tap the Lovers." They go on the next slot.
+2. "Tap the Sun: it goes to the gold slot." Then "Press Ready": the band counts four and the circle turns. The Lovers' points fly in, the bass climbs, the Sun lands, an Arc flies, and it is counted out. "On the gold slot the Sun lands: a Landing. Cards give points; the Arc and its tension give power."
 3. Next phrase: "A slot closes just before it plays. Listen for the bass climbing, and play before it."
 4. When a ghost plays: "An empty slot plays a ghost of the last phrase. Ghosts score nothing: fill every slot."
 5. After the third Landing, the Star opens, and joins the deck from the next song.
@@ -373,7 +374,7 @@ Calmwell's dither and fog, with a smooth bloom over the grain wherever there is 
 Nothing is scenery; everything on the water belongs to the game:
 - **The circle** is a faint ring of light on the water. The light that plays it runs round as a bright point with a short tail.
 - **Cards** stand on the water like small tarot cards, their pictures hanging below them; the one playing glows.
-- **The candles** float on little rafts in the middle of the circle.
+- **The candles** float on little rafts in the circle, drawn as in Hearth, in the water's own dither: wax lit from within, brightest under the flame; a flame whose heat steps through the dither from ember to cream, swaying and flickering; light lying on the water round each, and its picture below it. An unlit candle is dark wax with a little dusk on its top. They burn brighter on the Pull chords and as one lights; put out, a thin wisp of smoke.
 - **Every light has its picture in the water**, stretched toward you and broken by the ripples: candles, the light going round, the card playing, lanterns, Arcs.
 
 **The water answers.** A slow swell always moves it, and rings run out wherever something touches it:

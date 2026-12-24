@@ -90,7 +90,7 @@ function cardPoints(c, enh, minors, fresh) {
 const SONGS = [{ target: 300, bpm: 84 }, { target: 600, bpm: 86 }, { target: 900, bpm: 88 }, { target: 1200, bpm: 90 }];
 const RICH = [300, 700, 1000, 1300];
 const targetOf = (song, rich) => rich ? RICH[song - 1] : SONGS[song - 1].target;
-const PHRASES = 8, HAND = 5;
+const PHRASES = 8, HAND = 6;
 /* the night's deck: about four of each unlocked card (more of each while there are few); each card {id, enh} */
 const perCard = n => Math.max(4, Math.ceil(10 / n));
 const deckOf = cards => cards.flatMap(id => Array(perCard(cards.length)).fill(0).map(() => ({ id, enh: null })));

@@ -106,42 +106,28 @@ function circle(g, V) {
   g.restore();
 }
 
-/* the candles: five, floating on little dark rafts in a shallow arc in the middle of the circle, one per point of tension.
-   n lit (from the left), pulse 1..0 as one lights, boost 0..1 brighter (the Pull chords); fx {t, from, n, kind}: candles from..n-1
-   just put out ('smoke') or whose flames lift into an Arc ('fly') */
+/* the candles: five, floating on little rafts in a shallow arc in the middle of the circle, one per point of tension. The candles
+   themselves are the water's (water.js, as Hearth's); here only what is thin and quick: fxs, each {t, from, n, kind, to}: candles from..n-1
+   just put out ('smoke'), or whose flames lift off to the count ('fly', to {x, y}); pulse 1..0 a ring as the newest one lights */
 const CANDLES = R.CANDLES;
 const candlePos = (x, y, w, i, k = CANDLES) => { const u = k > 1 ? i / (k - 1) * 2 - 1 : 0; return [x + u * w / 2, y - (1 - u * u) * w * .14]; };
-const candleH = w => Math.max(9, w * .12);
 const bob = (t, i) => Math.sin(t * 1.3 + i * 1.9) * .8;
-function flame(g, cx, fy, r) {
-  g.shadowColor = '#f0a050'; g.shadowBlur = 12;
-  g.beginPath(); g.ellipse(cx, fy - r * 1.1, r, r * 1.9, 0, 0, TAU); g.fillStyle = '#f6b45a'; g.fill();
-  g.shadowBlur = 0; g.beginPath(); g.ellipse(cx, fy - r * .8, r * .45, r * .9, 0, 0, TAU); g.fillStyle = '#fff4da'; g.fill();
-}
-function candles(g, x, y, w, n, pulse, t, fx, boost = 0) {
-  const h = candleH(w);
+function candles(g, x, y, w, h, n, pulse, t, fxs) {
   g.save(); g.lineCap = 'round';
-  for (let i = 0; i < CANDLES; i++) {
-    const [cx, cy0] = candlePos(x, y, w, i), lit = i < n, cy = cy0 + bob(t, i);
-    g.beginPath(); g.ellipse(cx, cy + 1, 7, 2.4, 0, 0, TAU); g.fillStyle = '#140f11'; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(230,216,187,.28)'; g.stroke();
-    g.fillStyle = lit ? '#efe4cc' : 'rgba(200,188,165,.55)'; g.fillRect(cx - 2, cy - h, 4, h);
-    const fy = cy - h - 1;
-    if (lit) {
-      const f = 1 + .12 * Math.sin(t * 11 + i * 1.7) * Math.sin(t * 7.3 + i), big = (pulse > 0 && i === n - 1 ? 1 + pulse * .6 : 1) * (1 + boost * .25);
-      flame(g, cx, fy, Math.max(2.6, w * .032) * f * big);
-    } else { g.beginPath(); g.moveTo(cx, cy - h); g.lineTo(cx, fy - 2.5); g.lineWidth = 1; g.strokeStyle = 'rgba(217,204,176,.6)'; g.stroke(); }   // an unlit wick
-    if (fx && i >= fx.from && i < fx.n) {
-      const u = t - fx.t;
-      if (fx.kind === 'smoke' && u < 1.4) {   // put out: a thin wisp rises and fades
-        g.beginPath(); g.moveTo(cx, fy); for (let k = 1; k <= 7; k++) g.lineTo(cx + Math.sin(k * 1.3 + u * 4) * 3 * k / 7, fy - k * 4 * (.4 + u));
-        g.lineWidth = 1; g.strokeStyle = `rgba(200,190,180,${.55 * (1 - u / 1.4)})`; g.stroke();
-      } else if (fx.kind === 'fly' && u < .7) {   // into the Arc: the flame lifts off and fades
-        const e = ease(u / .7); g.globalAlpha = 1 - e;
-        g.beginPath(); g.ellipse(cx + (x - cx) * e, fy - 4 - e * w * .4, 2.4, 4.4, 0, 0, TAU); g.fillStyle = CREAM; g.fill(); g.globalAlpha = 1;
-      }
+  for (const fx of fxs) for (let i = 0; i < CANDLES; i++) {
+    if (i < fx.from || i >= fx.n) continue;
+    const [cx, cy0] = candlePos(x, y, w, i), fy = cy0 + bob(t, i) - h * 1.05, u = t - fx.t;
+    if (fx.kind === 'smoke' && u < 1.4) {   // put out: a thin wisp rises and fades
+      g.beginPath(); g.moveTo(cx, fy); for (let k = 1; k <= 7; k++) g.lineTo(cx + Math.sin(k * 1.3 + u * 4) * 3 * k / 7, fy - k * 4 * (.4 + u));
+      g.lineWidth = 1; g.strokeStyle = `rgba(200,190,180,${.55 * (1 - u / 1.4)})`; g.stroke();
+    } else if (fx.kind === 'fly' && u < .45) {   // its flame lifts off into the count
+      const e = ease(u / .45), tx = fx.to ? fx.to.x : x, ty = fx.to ? fx.to.y : fy - w * .4, px = cx + (tx - cx) * e, py = fy - h * .25 + (ty - fy + h * .25) * e - Math.sin(e * Math.PI) * 14;
+      g.globalAlpha = 1 - e * e * .7; g.shadowColor = '#f0a050'; g.shadowBlur = 10;
+      g.beginPath(); g.ellipse(px, py, 2.6, 4.6, 0, 0, TAU); g.fillStyle = '#ffd08a'; g.fill(); g.shadowBlur = 0;
+      g.beginPath(); g.ellipse(px, py + 1, 1.2, 2.2, 0, 0, TAU); g.fillStyle = '#fff4da'; g.fill(); g.globalAlpha = 1;
     }
   }
-  if (pulse > 0 && n > 0) { const [cx, cy] = candlePos(x, y, w, n - 1); g.beginPath(); g.arc(cx, cy - h - 4, 5 + 14 * (1 - pulse), 0, TAU); g.lineWidth = 1; g.strokeStyle = `rgba(255,237,199,${pulse * .5})`; g.stroke(); }
+  if (pulse > 0 && n > 0) { const [cx, cy] = candlePos(x, y, w, n - 1); g.beginPath(); g.arc(cx, cy - h * 1.3, 5 + 16 * (1 - pulse), 0, TAU); g.lineWidth = 1; g.strokeStyle = `rgba(255,237,199,${pulse * .5})`; g.stroke(); }
   g.restore();
 }
 
@@ -159,5 +145,5 @@ function lantern(g, x, y, lift, a, t, seed) {
 }
 
 const qpt = (A, u) => { const v = 1 - u; return [v * v * A.x0 + 2 * v * u * A.cx + u * u * A.x1, v * v * A.y0 + 2 * v * u * A.cy + u * u * A.y1]; };
-return { ICON, FAM, famCol, svg, icon, text, card, circle, candles, candlePos, candleH, bob, lantern, qpt };
+return { ICON, FAM, famCol, svg, icon, text, card, circle, candles, candlePos, bob, lantern, qpt };
 })();

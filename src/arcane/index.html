@@ -49,8 +49,8 @@ body.held #hand,body.held #strip{opacity:.35!important}
 #hand .card{transition:transform .18s,opacity .18s,box-shadow .18s;box-shadow:-4px 0 10px #0008}
 #hand .card:hover{transform:translateY(-8px);box-shadow:-4px 0 10px #0008,0 0 18px color-mix(in srgb,var(--c) 30%,transparent)}
 #hand .card.lifted{opacity:.35}
-#hand .card.fresh{animation:deal .45s ease-out}
-@keyframes deal{from{transform:translateY(30px);opacity:0}}
+#hand .card.fresh{animation:deal .6s cubic-bezier(.2,.8,.25,1) backwards}
+@keyframes deal{from{transform:translate(28px,46px) rotate(6deg) scale(.9);opacity:0}}   /* in from the deck's side, one after another */
 #hud.on~#hand{opacity:1;pointer-events:auto}
 #hud.on~#hand.off{opacity:0;pointer-events:none}
 .card{--c:var(--ink);width:var(--cw,62px);height:var(--ch,88px);padding:calc(var(--ch,88px)*.1) 4px calc(var(--ch,88px)*.08);display:flex;flex-direction:column;align-items:center;justify-content:space-between;
