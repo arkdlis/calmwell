@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hum lab · Calmwell</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/calmwell.css">
+<link rel="stylesheet" href="hum.css">
+<script src="../shared/calmwell.js"></script>
+<script type="module" src="main.js"></script>
+<!-- Hum: the pitch lab. A prototype to find out whether voice pitch works as a game controller: the engine (engine/,
+     no DOM: detection, tracking, live input, tests) and two views over it, the Lab (every stage of the signal,
+     timing, settings, tests) and the Toy (a row of notes in your range: Scale shows what you sing, Target asks for one).
+     English only for now: a developer's page. -->
+</head>
+<body data-game="hum">
+<header id="bar">
+  <a class="back" href="../index.html" title="Back to launcher"></a>
+  <span id="brand">Hum <b>pitch lab</b></span>
+  <nav id="tabs">
+    <button type="button" data-tab="lab">Lab</button>
+    <button type="button" data-tab="toy">Toy</button>
+  </nav>
+  <span id="status"></span>
+  <button type="button" id="go" class="go">Start</button>
+  <button type="button" id="cog" class="gear" title="Settings"></button>
+</header>
+
+<div id="intro">
+  <div>
+    <h1>Hum <span>pitch lab</span></h1>
+    <p>Hum, sing or whistle, and see what the pitch engine hears: every stage of the signal, how late it is and how
+      exact. Then try it as a controller in the toy.</p>
+    <p class="fine">Sound is analysed on this device. Nothing is recorded or sent anywhere.</p>
+    <button type="button" id="begin" class="primary">Start microphone</button>
+    <button type="button" id="beginTest">Use a test tone</button>
+    <p class="fine" id="introErr" hidden></p>
+  </div>
+</div>
+
+<main>
+<!-- ============ LAB ============ -->
+<section id="lab" class="view" hidden>
+  <div class="col">
+    <div class="card">
+      <div class="head"><h2>Pitch history</h2><span id="legend" class="legend"></span></div>
+      <canvas id="hist" class="hist"></canvas>
+    </div>
+    <div class="pair">
+      <div class="card"><div class="head"><h2>Detector window</h2></div><canvas id="scope" class="scope"></canvas></div>
+      <div class="card now">
+        <div class="head"><h2>Now</h2><span id="gate" class="tag"></span></div>
+        <div class="big"><b id="nNote">–</b><span id="nCents"></span></div>
+        <dl id="nDetail" class="kv"></dl>
+        <div class="meter"><span>Level</span><div id="mLevel"><i></i><u></u></div><output id="oLevel"></output></div>
+        <div class="meter"><span>Clarity</span><div id="mClar"><i></i><u></u></div><output id="oClar"></output></div>
+      </div>
+    </div>
+    <div class="card"><div class="head"><h2>Timing</h2><span class="note">engine delays add up; device latency comes on top</span></div><dl id="timing" class="kv cols"></dl></div>
+  </div>
+  <div class="col side">
+    <details class="card" open>
+      <summary>Input</summary>
+      <div class="seg" id="source"><button type="button" data-src="mic">Microphone</button><button type="button" data-src="test">Test tone</button></div>
+      <div id="micBox"></div>
+      <div id="testBox"></div>
+      <dl id="applied" class="kv small"></dl>
+    </details>
+    <details class="card" open><summary>Detector</summary><div id="cfgDet"></div></details>
+    <details class="card" open><summary>Tracker</summary><div id="cfgTrack"></div><button type="button" id="defaults" class="small">Defaults</button></details>
+    <details class="card" open>
+      <summary>Tests</summary>
+      <div class="test"><button type="button" id="room">Measure room</button><span id="roomOut">Stay quiet for 2 s: sets the noise floor the level gate sits on.</span></div>
+      <div class="test"><button type="button" id="loop">Loopback</button><span id="loopOut">Beeps from the speaker and times when the microphone hears them. Speaker on, room quiet.</span></div>
+      <div class="test"><button type="button" id="bench">Bench</button><span id="benchOut">The engine on synthetic voices, with the settings above: precision and delay, no devices involved.</span></div>
+      <div id="benchRes"></div>
+      <div class="test"><button type="button" id="report">Copy report</button><span id="reportOut">Settings, device, timing and test results as JSON, to compare devices. No sound.</span></div>
+    </details>
+  </div>
+</section>
+
+<!-- ============ TOY ============ -->
+<section id="toy" class="view" hidden>
+  <div class="toybar">
+    <div class="seg" id="mode"><button type="button" data-mode="scale">Scale</button><button type="button" data-mode="target">Target</button></div>
+    <label class="pick">Key <select id="key"></select></label>
+    <label class="pick">Scale <select id="scale"></select></label>
+    <span class="range">
+      <button type="button" class="nudge" data-r="lo" data-d="-1">−</button><b id="rLo"></b><button type="button" class="nudge" data-r="lo" data-d="1">+</button>
+      <span>to</span>
+      <button type="button" class="nudge" data-r="hi" data-d="-1">−</button><b id="rHi"></b><button type="button" class="nudge" data-r="hi" data-d="1">+</button>
+    </span>
+    <button type="button" id="calib">Find my range</button>
+  </div>
+
+  <div id="row" class="notes"><div id="cells"></div><i id="mote"></i><i id="moteRaw"></i></div>
+
+  <div id="scaleInfo" class="toyinfo">
+    <div class="big"><b id="sNote">–</b><span id="sCents"></span></div>
+    <dl id="sDetail" class="kv"></dl>
+  </div>
+
+  <div id="targetBox" class="toyinfo" hidden>
+    <div class="big"><b id="tNote">–</b><span id="tSay"></span></div>
+    <canvas id="gauge" class="gauge"></canvas>
+    <div class="holdbar"><i id="hold"></i></div>
+    <div class="acts">
+      <button type="button" id="tPlay">Play</button>
+      <button type="button" id="tDrone">Drone</button>
+      <button type="button" id="tNext">Next</button>
+    </div>
+    <div id="cfgTarget" class="opts"></div>
+    <table id="attempts" class="attempts"></table>
+  </div>
+
+  <div class="card"><canvas id="hist2" class="hist small"></canvas></div>
+
+  <div id="calSheet" class="sheet" hidden>
+    <div>
+      <h2 id="calTitle"></h2>
+      <p id="calText"></p>
+      <div class="holdbar"><i id="calBar"></i></div>
+      <p class="big"><b id="calNote">–</b></p>
+      <div class="acts"><button type="button" id="calAgain">Again</button><button type="button" id="calSkip">Skip</button><button type="button" id="calDone" class="primary">Done</button></div>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>

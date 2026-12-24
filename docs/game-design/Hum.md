@@ -1,6 +1,6 @@
 # Hum
 
-**Status: seed, for brainstorming.** Nothing is built. Numbers and names are starting guesses. Working title; the id would be `hum`, the save key `calmwell:hum`. Where this doc says what browsers can do, it is from general knowledge and has not been tried on a device here: the first prototype exists to check it.
+**Status: seed, for brainstorming, with a pitch lab built** (`src/hum/`, reached at `hum/`, not in the launcher; see [The pitch lab](#the-pitch-lab)). The game itself is not built. Numbers and names are starting guesses. Working title; the id would be `hum`, the save key `calmwell:hum`. Where this doc says what browsers can do, it is from general knowledge and has not been tried on a device here: the first prototype exists to check it.
 
 *Music.* The first instrument is the one you already carry. You hum, sing or whistle into the microphone, and a windswept island answers: the land listens for your pitch, and the island's hollow wooden chimes answer in key. You train the link between the note you hear in your head and the note your voice makes, as you train breath in [Breath](Breath.md). The setting comes from the Mills island in [Shore](Shore.md).
 
@@ -149,7 +149,7 @@ Calmwell's dither over a fixed view of the island, in Shore's Mills palette: och
 
 Each step is playable and teaches something.
 
-1. **The pitch lab.** One page, no game. Microphone on, a big note name and a cents needle, clarity and latency shown. The goal is to find out, on real phones (iOS Safari, Android Chrome) and in a real, slightly noisy room:
+1. **The pitch lab** (built, see below). One page, no game. Microphone on, a big note name and a cents needle, clarity and latency shown. The goal is to find out, on real phones (iOS Safari, Android Chrome) and in a real, slightly noisy room:
    - how late it feels;
    - how often it jumps an octave on hummed, sung and whistled notes;
    - whether noise suppression gates a steady hum;
@@ -158,6 +158,26 @@ Each step is playable and teaches something.
 2. **Free wind.** The island with sails, mist, cloud streaks and chimes. It exists to feel good before any task is set.
 3. **Drone and Echo** with the tolerance and the home note. Islands 1 to 5.
 4. **The rest** of the ladder, Crest and Duet.
+
+## The pitch lab
+
+A developer's page to answer step 1 of the plan, in English only. It has an engine of its own modules (detection, tracking, live input, tests, no page code in them) that a game can import later, and two views over it.
+
+**Lab.** Every stage of the signal, drawn as it happens:
+
+- **Pitch history** over the last 6 s on a note grid: raw detections (bright when they pass the gate, faint when gated out), the median, the smoothed pitch, the matched note with its tolerance band, octave jumps held back, the level with its gate, and each phrase's onset with the time to its locked note. Each series can be hidden.
+- **Detector window:** the last window's waveform with the found period marked, and the detector's curve by lag with its threshold and the half and double lags where octave errors land.
+- **Now:** note and cents, raw and smoothed Hz, steadiness (σ over 300 ms), level and clarity against their gates.
+- **Timing:** what each stage adds (window, hop, median, smoothing, lock), processing and delivery time, what the browser reports for its own latency, measured onset-to-lock, and the loopback round trip.
+- **Settings** for every stage: detector (MPM or YIN), window, hop, pitch range, clarity and level gates, median, octave guard, hold, smoothing (none, average, One Euro), tolerance, hysteresis and lock time. Input: microphone with echo cancellation, noise suppression and auto gain asked on or off (the page shows what the browser actually applied), device, the context's latency hint, or a synthetic **test tone** (sine, whistle, hum, a sung "ah" with a strong second harmonic, a weak fundamental; vibrato, room noise, pulsing on and off).
+- **Tests:** *Measure room* sets the noise floor. *Loopback* beeps from the speaker and times when the microphone hears it: the round trip, and whether the game's sound leaks in. *Bench* runs the engine on synthetic voices with the current settings, with no devices involved: error in cents, octave errors before and after the tracker, CPU per frame, and the delay to a note after an onset and after jumps of 2, 5 and 12 semitones. *Copy report* puts settings, device, timing and results on the clipboard as JSON, to compare devices.
+
+**Toy.** A row of the notes of a key and scale (D major pentatonic by default) within the player's range, with a mote that rides the pitch along it and a faint tick for the raw pitch. *Find my range* measures the room, then catches a held lowest and highest note; − and + adjust either end. The key's root nearest the middle is marked as home.
+
+- **Scale:** the note being sung lights by how close it is and glows when locked; notes keep a fading trace of being hit. Note, cents, steadiness and how long it has been in tune are shown. Tapping a note plays it.
+- **Target:** one note is asked for (tap a note, or Next for a random one). A cents gauge with the tolerance band, a hold bar (hold in tolerance for 0.6 s by default; short slips don't restart it), and plain hints (higher, lower, an octave low). Play sounds the target; by default the engine ignores the microphone while it plays, so the speaker can't answer for the player (*Listen while the tone plays* turns that off, to see the leak). Drone holds the target under the voice. Any octave counts by default. Each hit records how long it took to find (from the target, and from the first sound), the mean offset and the steadiness, with averages.
+
+First numbers from the bench (engine only, defaults: MPM, 2048-sample window, 5-frame median, One Euro smoothing, ±50¢, lock after 80 ms): on clean synthetic voices under 1¢ median error and no octave errors, a few cents at 20 dB SNR; about 0.15 ms of CPU a frame on a laptop. A note is matched about 20 ms after an onset and 45 to 60 ms after a step, an octave leap about 115 ms (the octave guard), and the lock adds its 80 ms. Device input latency comes on top of all of this: the device tests decide the rest.
 
 ## Relation to other games
 
@@ -187,6 +207,17 @@ Each step is playable and teaches something.
 - **A record of the voice.** Default: range and steadiness, small and private. Alternative: none, or exported recordings (rejected for now: no recording at all keeps the trust).
 
 ## Next step ideas (for review)
+
+For the pitch lab:
+
+- **Glide:** pitch as a continuous slider, no notes: steer a mote along a drawn line (a first Follow the crest). Shows whether continuous control feels better than snapping to notes, and what smoothing it wants.
+- **Echo in the toy:** the island plays two or three notes, the player sings them back. Tests whether relative pitch (an interval from the player's own first note) is kinder than absolute targets.
+- **Adaptive tolerance:** set the tolerance from the player's own steadiness in recent hits, and see whether it feels fair.
+- **A second axis:** loudness (or the brightness of the vowel) beside pitch, as the strength of the wind. A controller with two dimensions from one voice.
+- **Hum pulses as taps:** the onset detector already marks starts; a rhythm game from short hums, with no pitch needed.
+- **Detection in the audio thread:** move the analysis into the AudioWorklet and compare delivery delay and smoothness on a phone.
+- **A shorter window for higher voices:** size the window to the current pitch, to cut the delay on high notes.
+- **Source presets:** hum, sing, whistle and instrument settings (range, clarity gate, octave guard), or picked by what the engine hears.
 
 - **Rhythm from sound:** clap or tap on the table and the watermill follows. It is easier to detect than pitch and doesn't need a clean voice.
 - **Islands in other keys and scales:** a minor island with a different chime, or a modal one.

@@ -40,7 +40,7 @@ Featured games first, in launcher order, then the rest.
 
 ## Start a new game
 
-No build step: a game is one `src/<id>/index.html` with inline CSS and JS (split into local scripts if it grows large, as Loom does).
+No build step: a game is one `src/<id>/index.html` with inline CSS and JS (split into local scripts if it grows large, as Loom does). Where parts are meant to be reused, they can be ES modules instead: Hum's pitch engine (`src/hum/engine/`) has no page code in it, so a game can import it.
 
 1. **Copy the closest game.** [`sweeper`](../../src/sweeper/index.html) or [`threads`](../../src/threads/index.html) for a flat board, [`soar`](../../src/soar/index.html) or [`umbra`](../../src/umbra/index.html) for a 3D scene. Keep the shell: the font link, the three shared files, `<body data-game="<id>">`, `#hud`, `#intro`, `#line`, `#nogl`, and the `Hap` (haptics) object, which each page carries itself.
 2. **Wire the shared parts:** `Calmwell.i18n`, `Calmwell.load` / `save`, `Calmwell.menu(gear, {app: '<id>', hap: Hap})` (a 3D game adds `pixel: '<level>', onPixel: resize`), `Calmwell.grid(level)` for the dither cell, `Calmwell.homeTitle(brand)`, `Calmwell.line(lineEl)` for messages (`{html: true}` for lines with markup the game wrote itself), and `Calmwell.panel` if there is a How to play sheet. Begin adds `gone` to `#intro` and `on` to `#hud`.
