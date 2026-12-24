@@ -64,6 +64,7 @@ Brushes also vary as they go: every brush's shade wanders slightly along the str
 | **Drift** | Tap, or drag | *Option: dust, threads, streams (how long each grain travels). Its own rows: density and grain.* Your stroke bends the shore's hidden flow, then releases grains that trace it for a while, so the flow shows as fine streaks. Along the edge of a mark they turn to follow it. Picking up, grains carry the paint they cross downstream; only picked, they show only as streaks of paint pulled out of marks. | Flow fields, Tyler Hobbs |
 | **Roots** | Tap, then hold; drag to plant more | *Option: sparse, bushy, tangled.* Filaments grow from the press, branch and thin, and stop short of each other and of other lines, bending away from marks. Holding grows them longer. Picking up, they seek out paint instead of bending away and draw its colour up their branches. | Hyphae, Anders Hoff; *Substrate*, Jared Tarbell |
 | **Ink drop** | Tap, or drag | *Option: one drop, rings (ink and clear water by turns at one spot, as in suminagashi), scatter (a few drops fall around the press).* Drops land as on still water: each spreads into a disc and pushes everything around it outward, so what was there, earlier drops included, is squeezed into thin rings around it. Dragging lets drops fall along the way. The push row sets how far the shove reaches; still lays the drop over what is there. Picking up colour tints the ink with what it lands on; only picked-up colour on bare sand drops clear water. | Suminagashi, paper marbling |
+| **Frost** | Tap, or drag | *Option: needles (long, curving, few side shoots), ferns (dense and regular), stars (small six-armed crystals, scattered).* Ice crystals grow out from the edges of the marks near the press, facing away from the paint; on bare sand they grow from the press itself. Each arm runs nearly straight and puts out side needles at about sixty degrees, shorter further along, like frost ferns on a window, with a faint haze and the odd glint. Arms stop at other crystals. | Window frost, dendrites |
 
 ### Creatures: released with a stroke, they draw by themselves
 
@@ -191,7 +192,7 @@ Following the [design system](../design-system/README.md), voices are wavetables
 The intro shows kind, name, a description ("Draw on the shore with brushes that grow and tools that stir. The sea and the weather keep changing it."), Begin, and a How to play sheet in three lines: makers and movers, the tide and the visitors, no undo, the Wave button and Save. In play the message line says, once each:
 
 - "Draw anywhere." on an empty shore.
-- "Brushes keep growing after you lift." after the first stroke of Coral, Echo, Drift or Roots.
+- "Brushes keep growing after you lift." after the first stroke of Coral, Echo, Drift, Roots or Frost.
 - "These use what is already there." when a mover is first picked.
 - "The tide is coming in." at the first warning.
 - "The tide leaves what it took at its edge." after the first tide.
