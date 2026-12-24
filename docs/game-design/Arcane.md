@@ -19,7 +19,7 @@ Functional harmony is a small rule system about tension and release: where a cho
 5. **Every point has a reason.** The score, the target and a log of what scored are always on screen. The band and the water agree with the numbers.
 6. **One thing at a time.** Cards and rules open one by one as you play.
 7. **Learn the real rules.** Cards show the real numeral beside their arcana name, and the book names each Arc as musicians do.
-8. **The music never stops.** From the first second of a night, pad, bass and a soft groove keep time, whether you play or not.
+8. **The music never stops while a song plays.** From the count-in to the song's last bar, pad, bass and a soft groove keep time, whether you play or not. It waits only for you: before a song, and while paused.
 
 ## Words on screen
 
@@ -228,6 +228,8 @@ Above the hand, **the last two phrases and this one**, as three groups of four c
 **A night is one run.** It is four songs played back to back on the same water, with the music running between them.
 
 - **A song** is eight phrases (32 bars, about a minute and a half at 88 BPM) with a target score: 300, 600, 900, then 1 200. Targets rise once Minor Arcana help.
+- **A song waits for Ready.** The hand is dealt and the circle is still, so the target, the wishes and the hand can be read, and the first phrase laid, the gold slot included. Ready plays a count of four on the rim, the light running up to the gold slot, and the song opens on the Sun there.
+- **Pause** is in the top bar (or P or Space), with Resume, How to play, Book and Leave the night. The book, settings and How to play also hold the song while open, and leaving the page pauses it. Everything timed stops with the music. On Resume a count of three shows over the circle, then the music goes on where it stopped.
 - When the score reaches the target, the song ends on that Arc: the music lands, the lanterns lift off the water and the next song opens.
 - **Between songs** you choose one of three rewards while the bed plays:
   - a Minor Arcanum;
@@ -327,7 +329,7 @@ Minor Arcana are offered only once everything they name can be played (the Four 
 
 One book, in the top bar from the first night, glowing while something in it is new.
 
-- **Rules:** one short page per mechanic, unlocked as it opens. Locked pages show their title dimmed and what opens them ("Opens after three Landings (V–I)"). It can be read at any time, even mid-song while the music plays.
+- **Rules:** one short page per mechanic, unlocked as it opens. Locked pages show their title dimmed and what opens them ("Opens after three Landings (V–I)"). It can be read at any time; mid-song it holds the song, as a pause does.
 - **Arcs:** the named Arcs found, each with its cards, numerals, power and musicians' name, and a button to hear it. Arcs not found yet show a numeral hint ("…–V–I") once their cards are open.
 - **Minor Arcana** seen so far (any offered as a reward), listed on their page with what they do, and the best night score.
 - Pages for Minor Arcana, Enhancements and Midnight open with them.
@@ -343,7 +345,7 @@ The engine from the Arc prototype stays:
 
 Tempo starts at 84 BPM and rises a little with each song of a night, up to about 90.
 
-**The music never stops.** From the first second of a night a bed plays: a warm pad, the bass and a soft hand-drum groove. Ghost bars keep the progression moving. On top, the band follows your Arcs:
+**The music never stops while a song plays.** From the count-in a bed plays: a warm pad, the bass and a soft hand-drum groove. Ghost bars keep the progression moving. On top, the band follows your Arcs:
 
 | After | Band |
 | --- | --- |
@@ -395,7 +397,7 @@ Each bar, the water also answers its card's family:
 
 **Layout:**
 - The water fills the screen. Shade in the dither under the top bar and behind the hand keeps text readable without panels.
-- The top bar holds the book, Names and settings.
+- The top bar holds pause (while a song plays), the book, Names and settings.
 - Under it on the left, the score: the song, the score against the target with a bar toward it, the phrases left, and under them the log of what scored.
 - On the right, the wishes.
 - On wide screens these stand beside the circle; on narrow ones above it, with a shorter log.

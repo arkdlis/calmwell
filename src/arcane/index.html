@@ -30,6 +30,13 @@
 #best{margin-top:2.2vh;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--rule)}
 #best[hidden]{display:none}
 #names[aria-pressed=true]{background:var(--ink)}
+/* Ready, over the circle while a song waits; the pause */
+#ready{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;min-width:132px;box-shadow:0 0 24px #eda85c44}
+#ready[hidden]{display:none}
+#pauseB svg{stroke-width:1.6}
+#pause .acts{margin-top:4px}
+#pause .p-leave{margin-top:6px;opacity:.75}
+body.held #hand,body.held #strip{opacity:.35!important}
 #bookB.new{border-color:var(--glow);color:var(--glow);animation:glowB 2.4s ease-in-out infinite}
 @keyframes glowB{50%{box-shadow:0 0 14px #eda85c66}}
 
@@ -261,6 +268,7 @@
 <header id="hud">
   <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
   <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Arcane</b></a>
+  <button id="pauseB" class="gear" hidden data-t-label="pause" data-t-title="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
   <button id="bookB" data-t="book" data-t-title="bookTitle"></button>
   <button id="names" data-t="names" data-t-title="namesTitle" aria-pressed="false"></button>
   <button id="cog" class="gear"></button>
@@ -272,6 +280,7 @@
 <div id="strip" class="strip" aria-hidden="true"></div>
 <div id="arcName" aria-live="polite"><b></b><span></span></div>
 <div id="hand"></div>
+<button id="ready" class="primary" hidden data-t="ready"></button>
 <div id="drag" hidden></div>
 <div id="disc" hidden></div>
 <p id="line" aria-live="polite"></p>
@@ -295,6 +304,11 @@
   <p class="sub" data-t="bookTitle"></p>
   <div id="pages"></div>
   <button class="close" data-t="close"></button>
+</section>
+<section class="panel" id="pause" hidden data-t-label="paused">
+  <h2 data-t="paused"></h2>
+  <div class="acts"><button class="p-resume primary" data-t="resume"></button><button class="p-how" data-t="how"></button><button class="p-book" data-t="book"></button></div>
+  <button class="p-leave" data-t="leave"></button>
 </section>
 <section class="panel" id="reward" hidden>
   <h2></h2>

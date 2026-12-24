@@ -11,6 +11,7 @@
      voices   the voices the score has woken so far: 'crackle' | 'shimmer' | 'hum' | 'bell' | 'wood' | 'glass'
      fin      the song's last bar: the music lands on its own and stops
      enh      the laid card's enhancement: 'sev' (its seventh), 'sus' (a sus4 resolving halfway), 'gild' (a bell on the downbeat)
+   start({bpm, commit, countIn}): countIn plays a bar of four rim clicks before bar 0. stop() forgets the bars.
    Own voices (pad, Arc bells, granted wishes, lanterns, the rain of light) run through Loom's tracks, so mute, volumes and the room apply. */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.music = (() => {
@@ -83,11 +84,12 @@ function start(o) {
   S.stop(); run++; releasePad(ac().currentTime);
   bpm = o.bpm; BAR = 60 / bpm * 4; SX = BAR / 16; S.setTempo(bpm);
   commit = o.commit; bars = []; prevV = null; tpl = newTpl(); pats = {};
-  T0 = ac().currentTime + .4; nextX = 0; playing = true;
+  T0 = ac().currentTime + .4 + (o.countIn ? BAR : 0); nextX = 0; playing = true;
+  if (o.countIn) for (let k = 0; k < 4; k++) S.play('drums', 6, T0 - BAR + k * BAR / 4, { accent: k === 0 });   // a count of four on the rim
   bars[0] = { ...commit(0), t: T0 };
   S.setRoot(rootM(R.CARDS[bars[0].card].tones));
 }
-function stop() { playing = false; run++; S.stop(); releasePad(ac()?.currentTime || 0); }
+function stop() { playing = false; run++; bars = []; S.stop(); releasePad(ac()?.currentTime || 0); }
 
 function tick() {
   if (!playing || !S.ac) return;

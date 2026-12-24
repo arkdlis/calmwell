@@ -30,13 +30,13 @@ const Hap = { on: true, lab: null, last: 0,
 const cv = $('#gl'), ov = $('#ov'), g2 = ov.getContext('2d'), probe = $('#probe'), hud = $('#hud'), intro = $('#intro'), handEl = $('#hand'), endEl = $('#end');
 const minorEl = $('#minors'), rewardEl = $('#reward');
 const wishEl = $('#wishes'), nameEl = $('#arcName'), scoreEl = $('#score'), logEl = $('#log'), stripEl = $('#strip');
-Calmwell.menu($('#cog'), { app: 'arcane', hap: Hap, pixel: 'fine', onPixel: () => resize() });
+Calmwell.menu($('#cog'), { app: 'arcane', hap: Hap, pixel: 'fine', onPixel: () => resize(), onToggle: v => v ? hold('menu') : release('menu') });
 Calmwell.homeTitle($('#brand'));
-Calmwell.panel($('#bookB'), $('#book'), v => { if (v) { paintBook(); markSeen(); } });
+const openBook = Calmwell.panel($('#bookB'), $('#book'), v => { if (v) { paintBook(); markSeen(); hold('book'); } else release('book'); });
 if (!C.init(cv)) { $('#nogl').style.display = 'grid'; intro.remove(); cv.remove(); return; }
 
 /* ---------- the night (four songs) and the song's state ---------- */
-let night = null, N = null, playing = false, run = 0;
+let night = null, N = null, playing = false, run = 0, waiting = false;   // waiting: a song's hand is dealt and the music waits for Ready
 let slotEnh = [null, null, null, null], lastEff = null;
 let slots, committed, ghost, phrase, chain, history, band, nextBand, lastTier, score, scoreShown, done, leftShown, wishes, hand, deck, discard, events;
 let flights = [], pops = [], lanterns = [], ripples = [], drops = [], quarter = 0, famP = { home: 0, away: 0, pull: 0, colour: 0 }, nextAmb = 0, candN = 0, candPulse = 0, candFx = null, heldShown = 0, finPending = null, finT = 0;
@@ -55,7 +55,7 @@ function reset() {
   for (let i = 0; i < N.hand; i++) draw();
   events = []; flights = []; pops = []; lanterns = []; drops = []; quarter = 0;
   candN = 0; candPulse = 0; candFx = null; heldShown = 0; finPending = null; finT = 0; idle = 0; placedPhrase = false; flare = 0; lit = 0; litShown = 0; stripDirty = true;
-  logEl.innerHTML = '';
+  logEl.innerHTML = ''; stripEl.innerHTML = '';
 }
 
 /* ---------- the deck and the hand: a played card is spent when its bar locks, and a new one is drawn as it plays ---------- */
@@ -69,11 +69,11 @@ const holds = id => !!night?.held.includes(id);   // a Minor Arcanum held this n
 
 /* ---------- the circle: which bar each slot plays next, and whether it can still take a card ---------- */
 const slotOf = n => (n + 3) & 3;                      // bar 0 is a gold bar holding the Sun, so the light starts at the top
-function nextOcc(s) { const n0 = M.bars().length; return n0 + ((s - slotOf(n0)) + 4) % 4; }
+function nextOcc(s) { const n0 = M.bars().length || 1; return n0 + ((s - slotOf(n0)) + 4) % 4; }
 const lockAt = s => T(nextOcc(s)) - (N?.twist === 'early' ? 6 : 2) * M.SX;   // half a beat before its bar (Midnight: a beat earlier still)
 const margin = () => .12 + (M.ac()?.outputLatency || 0);
 const busy = s => { const c = committed[s]; return !!c && M.heard() < T(c.n + 1); };
-const canPlace = s => s >= 0 && playing && !busy(s) && lockAt(s) - M.heard() > margin();
+const canPlace = s => s >= 0 && playing && !held() && (waiting || !busy(s) && lockAt(s) - M.heard() > margin());
 const ahead = () => [0, 1, 2].filter(canPlace).sort((a, b) => nextOcc(a) - nextOcc(b));
 const nextFree = () => ahead().find(s => !slots[s]) ?? -1;
 /* where a tap goes: the Sun to an open, empty gold slot; the Moon (once it is a home) to the next free slot in the order
@@ -348,6 +348,7 @@ function stepWater(t, dt) {
 function sayOpening(again) {
   if (N.teach && !said.placed) return say(tr('say.lovers'), { keep: true });
   if (N.teach && said.sunAsk && !said.sunDone) return say(tr('say.sun'), { keep: true });
+  if (N.teach && waiting) return say(tr('say.readyNow'), { keep: true });
   if (again) say(tr(said.lock ? 'say.idle' : 'say.lock'));
 }
 function discover(id) {
@@ -408,13 +409,13 @@ function place(s, k, id) {
   ripple(L.slots[s].x, L.slots[s].y + L.mh / 2, .5);
   if (N.teach && id !== 'sun' && !said.placed) { said.placed = 1; say.release(); if (!said.sunAsk) { said.sunAsk = 1; say(tr('say.sun'), { keep: true }); } }
   said.placed = 1;
-  if (id === 'sun' && s === 3 && said.sunAsk && !said.sunDone) { said.sunDone = 1; say.release(); }
+  if (id === 'sun' && s === 3 && said.sunAsk && !said.sunDone) { said.sunDone = 1; say.release(); if (waiting) say(tr('say.readyNow'), { keep: true }); }
   return true;
 }
 /* tap, or drag onto a chosen slot; a short drag that lands on no slot counts as a tap (a finger slips) */
 let drag = null;
 handEl.addEventListener('pointerdown', e => {
-  const el = e.target.closest('.card'); if (!el || !playing) return;
+  const el = e.target.closest('.card'); if (!el || !playing || held()) return;
   e.preventDefault(); drag = { el, id: el.dataset.id, k: el.dataset.k, x: e.clientX, y: e.clientY, on: false, pid: e.pointerId };
   el.setPointerCapture?.(e.pointerId);
 });
@@ -479,6 +480,7 @@ function resize() {
   L = { W, H, bar, top, wide, ring, mw, mh, slots: slotsP, cand, handTop, stripTop, pitch, tanV };
   stripEl.style.top = Math.round(stripTop) + 'px';
   nameEl.style.top = Math.round(nameTop) + 'px';
+  $('#ready').style.top = Math.round(ring.y) + 'px';
   logEl.style.top = Math.round(bar + (wide ? 92 : 70)) + 'px'; logEl.dataset.n = logLines;
   while (logEl.children.length > logLines) logEl.firstChild.remove();
   stripDirty = true; placeMinors();
@@ -496,12 +498,13 @@ function frame() {
     events.sort((a, b) => a.t - b.t); while (events.length && events[0].t <= th) events.shift().fn();
     candPulse = Math.max(0, candPulse - dt * 1.6);
   }
+  if (count && tn - count.t0 >= 3 * count.beat) { count = null; M.ac()?.resume(); paintPause(); }   // the count after a pause is over
   if (L.W) stepWater(tn, dt);
   litShown += (lit - litShown) * Math.min(1, dt * .8);
   flare = Math.max(0, flare - dt * .3);
   shown += ((active ? 1 : .55) - shown) * Math.min(1, dt * 1.2);
   const fin = finT && night?.won ? clamp((tn - finT) / 3, 0, 1) : 0, glow = 1 + .5 * flare + .4 * fin;
-  const bf = active && M.T0 ? (th - M.T0) / M.BAR : 3, sweep = (((bf + 3) % 4 + 4) % 4) * Math.PI / 2;
+  const bf = active && M.T0 && !waiting ? (th - M.T0) / M.BAR : waiting ? 0 : 3, sweep = (((bf + 3) % 4 + 4) % 4) * Math.PI / 2;
   const V = active ? circleState(th, tn, sweep) : null;
   // lights on the water
   U.LP.fill(0); U.LC.fill(0); let li = 0;
@@ -543,7 +546,7 @@ function frame() {
   g2.clearRect(0, 0, L.W, L.H);
   if (active) {
     drawOverlay(tn, V);
-    const cur = Math.max(0, Math.floor(bf)); if (playing && (cur !== stripAt || stripDirty)) { stripAt = cur; stripDirty = false; paintStrip(cur); }
+    const cur = Math.max(0, Math.floor(bf)); if (playing && !waiting && (cur !== stripAt || stripDirty)) { stripAt = cur; stripDirty = false; paintStrip(cur); }
   }
   requestAnimationFrame(frame);
 }
@@ -553,11 +556,11 @@ function circleState(th, tn, sweep) {
   const mark = playing ? nextFree() : -1, next = playing ? upcoming(4) : [];
   const V = { ring: L.ring, mw: L.mw, mh: L.mh, sweep, names, t: tn, slots: [] };
   for (let s = 0; s < 4; s++) {
-    const c = committed[s], held = busy(s), on = held && th >= T(c.n);
+    const c = committed[s], held = busy(s) && !(c.n === 0 && slots[s]), on = held && th >= T(c.n);
     const o = { x: L.slots[s].x, y: L.slots[s].y, card: held ? c.card : slots[s], enh: held ? c.enh : slotEnh[s], lit: on && !!c.card };
     if (!o.card) o.ghost = held ? c.eff : next.find(x => slotOf(x.n) === s)?.card;
     if (!o.card && held) o.ghostLit = on;
-    if (!held && playing) o.closing = clamp(1 - (lockAt(s) - th - margin()) / .7, 0, 1);
+    if (!held && playing && !waiting) o.closing = clamp(1 - (lockAt(s) - th - margin()) / .7, 0, 1);
     if (s === mark) o.mark = true;
     if (s === 3 && playing && !slots[3] && !held && canPlace(3)) { o.mark = true; o.markSun = true; }
     if (s === 3) o.home = R.HOMES.includes(slots[3]) || (R.HOMES.includes(c?.card) && held);
@@ -574,6 +577,11 @@ function drawOverlay(tn, V) {
   // points popping up over the slots
   for (const p of pops) { const u = (tn - p.t0) / 1.4; if (u < 1) { g.save(); g.globalAlpha = 1 - u * u; O.text(g, p.txt, p.x, p.y - 26 * ease(u), p.big ? 17 : 13, p.col, 400, 1); g.restore(); } }
   pops = pops.filter(p => tn - p.t0 < 1.4);
+  // the counts: four beats before a song, three after a pause
+  const th = M.heard(), into = (th - (M.T0 - M.BAR)) / (M.BAR / 4);
+  const k = count ? 3 - Math.floor((tn - count.t0) / count.beat) : playing && !waiting && M.T0 && th < M.T0 && into >= 0 ? 4 - Math.floor(into) : 0;
+  if (k > 0) { const f = count ? ((tn - count.t0) / count.beat) % 1 : into % 1; g.save(); g.globalAlpha = 1 - f * f * .8;
+    O.text(g, String(k), L.ring.x, L.ring.y - L.ring.ry * .35, 56 + 14 * (1 - f), '#ffedc7', 300, 2); g.restore(); }
 }
 
 /* ---------- nights and songs ---------- */
@@ -590,18 +598,19 @@ function startSong() {
   N = { song: k, target: R.targetOf(k, rules.includes('rewards')), bpm: R.SONGS[k - 1].bpm, cards, open: cards.concat(rules), echo: cards.includes('star'),
     moon: cards.includes('moon'), questions: rules.includes('questions'), teach: save.nights === 0 && k === 1 && cards.length === 1,
     twist, hand: R.HAND + (holds('pentA') ? 1 : 0) - (twist === 'small' ? 1 : 0) };
-  reset(); const r = ++run;
+  reset(); const r = ++run; unhold();
+  M.stop(); playing = true; waiting = true; readyEl.hidden = false; paintPause();   // the music waits for Ready; cards can be laid meanwhile
   intro.classList.add('gone'); hud.classList.add('on'); endEl.hidden = true; rewardEl.hidden = true; nameEl.className = '';
   for (const el of [handEl, wishEl, scoreEl, logEl, stripEl, minorEl]) el.classList.remove('off');
   paintCount(); resize(); paintHand(); paintWishes(); paintMinors(); paintScore(); night.won = false;
   M.init().then(() => {
     if (r !== run) return;
-    M.start({ bpm: N.bpm, commit }); playing = true;
     const joined = save.untold.filter(id => tr.has('say.join.' + id)); save.untold = []; Calmwell.save('arcane', save);
     setTimeout(() => {
       if (r !== run || !playing) return;
       if (N.teach) return sayOpening();
       const q = [twist ? tr('say.midnight', { t: fmt(N.target), w: tr('twist.' + twist) }) : tr('say.song', { n: k, t: fmt(N.target) })];
+      if (!save.toldReady) { save.toldReady = 1; q.push(tr('say.ready')); }
       for (const id of joined) q.push(tr('say.join.' + id));
       if (joined.includes('star')) save.toldTension = 1;
       else if (cards.includes('star') && !save.toldTension) { save.toldTension = 1; q.push(tr('say.tension')); }
@@ -611,7 +620,7 @@ function startSong() {
 }
 /* a song ends: on the Arc that reaches its target, or when its phrases run out (the tide comes in) */
 function songEnd(kind) {
-  playing = false; finT = now(); slots = [null, null, null, null];
+  playing = false; finT = now(); slots = [null, null, null, null]; unhold();
   if (kind === 'win') { for (const l of lanterns) l.up = finT + Math.random() * 1.2; ripple(L.ring.x, L.ring.y, 1.4); }   // the lanterns lift off the water
   for (const el of [handEl, wishEl]) el.classList.add('off');
   for (const el of [minorEl]) el.classList.add('off');
@@ -717,7 +726,7 @@ function showEnd(kind) {
   w.classList.remove('turn'); endEl.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('turn')));
 }
 function toIntro() {
-  M.stop(); run++; playing = false; finT = 0; N = null; night = null; endEl.hidden = true; rewardEl.hidden = true; say.clear();
+  M.stop(); run++; playing = false; unhold(); finT = 0; N = null; night = null; endEl.hidden = true; rewardEl.hidden = true; say.clear();
   intro.classList.remove('gone'); hud.classList.remove('on'); paintHand(); paintWishes(); paintMinors(); paintBest();
 }
 const paintCount = () => { if (N) scoreEl.querySelector('.song').textContent = N.twist ? tr('midnight') + ' · ' + plain(tr('twist.' + N.twist)) : tr('song', { n: N.song, m: R.SONGS.length }); };
@@ -726,6 +735,46 @@ $('#again').onclick = () => { M.stop(); startNight(); };
 $('#toNights').onclick = toIntro;
 $('#go').onclick = () => save.howSeen ? startNight() : openHow(true);   // the first night starts after How to play
 $('#names').onclick = () => { names = !names; $('#names').setAttribute('aria-pressed', String(names)); paintHand(); stripDirty = true; };
+
+/* ---------- Ready, and pausing. Pause, the book, settings and How to play hold the game: the audio clock stops, and with it the
+   circle, the locks and the band. When the last hold lets go, a count of three, then the music goes on where it stopped ---------- */
+const readyEl = $('#ready'), pauseEl = $('#pause'), pauseB = $('#pauseB'), holdBy = new Set();
+let count = null;
+const held = () => holdBy.size > 0 || !!count;
+function hold(by) {
+  if (!playing || waiting) return;
+  if (!held()) M.ac()?.suspend();
+  holdBy.add(by); count = null; paintPause();
+}
+function release(by) {
+  if (!holdBy.delete(by) || holdBy.size) return;
+  count = { t0: now(), beat: 60 / N.bpm }; paintPause();
+}
+function unhold() {   // a song or night ends: nothing holds, and the audio runs again
+  holdBy.clear(); count = null; waiting = false; readyEl.hidden = true;
+  if (M.ac()?.state === 'suspended') M.ac().resume();
+  if (!pauseEl.hidden) pauseEl.hidden = true;
+  paintPause();
+}
+function paintPause() { pauseB.hidden = !playing || waiting; document.body.classList.toggle('held', held()); }
+function ready() {
+  if (!waiting || held()) return;
+  waiting = false; readyEl.hidden = true; say.release(); paintPause();
+  const r = run; M.init().then(() => { if (r === run && playing) M.start({ bpm: N.bpm, commit, countIn: true }); });
+}
+readyEl.onclick = ready;
+const openPause = Calmwell.panel(pauseB, pauseEl, v => v ? hold('pause') : release('pause'));
+pauseEl.querySelector('.p-resume').onclick = () => openPause(false);
+pauseEl.querySelector('.p-book').onclick = () => { openBook(true); openPause(false); };
+pauseEl.querySelector('.p-how').onclick = () => { openHow(false); openPause(false); };
+pauseEl.querySelector('.p-leave').onclick = () => { holdBy.clear(); pauseEl.hidden = true; toIntro(); };
+const anyOpen = () => [...document.querySelectorAll('.panel,.cw-menu')].some(el => !el.hidden);
+addEventListener('keydown', e => {   // P or Space pauses; Space or Enter is Ready
+  if (!playing || anyOpen() || e.repeat) return;
+  if (waiting && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); return ready(); }
+  if (!waiting && (e.key === ' ' || e.key === 'p' || e.key === 'P')) { e.preventDefault(); openPause(true); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !waiting && !holdBy.size) openPause(true); });
 
 /* ---------- the book ---------- */
 const unlocked = p => !R.PAGE_OPEN[p] || opened(R.PAGE_OPEN[p]);
@@ -747,8 +796,8 @@ tr.on(() => { paintHand(); paintWishes(); paintMinors(); paintBook(); paintCount
    later it opens from the intro and closes like any panel ---------- */
 const howEl = $('#how'), HOW = 6;
 let howAt = 0, howFirst = false;
-function openHow(first) { howFirst = first; howAt = 0; paintHow(); howEl.hidden = false; howEl.querySelector('.fwd').focus({ preventScroll: true }); }
-function closeHow() { howEl.hidden = true; }
+function openHow(first) { howFirst = first; howAt = 0; paintHow(); howEl.hidden = false; hold('how'); howEl.querySelector('.fwd').focus({ preventScroll: true }); }
+function closeHow() { howEl.hidden = true; release('how'); }
 $('#howB').onclick = () => openHow(false);
 howEl.querySelector('.close').onclick = closeHow;
 addEventListener('keydown', e => { if (howEl.hidden) return;
