@@ -20,13 +20,13 @@ Drawing games were set aside before (see [ideas](_ideas.md)) for two reasons: th
 3. **One shore, not a set of stamps.** Every brush reads what is already drawn and grows from it or around it. Every tool and every event moves the same paint. Marks blend, push each other and answer each other.
 4. **The shore keeps changing.** The tide, the weather and the visitors change the picture on their own. Something happens about every half minute.
 5. **The picture is heard.** The ambient bed comes from what is on the shore. An empty shore is just surf.
-6. **Nothing to achieve and nothing to take back.** No goal, score, saving or undo.
+6. **Nothing to achieve and nothing to take back.** No goal, score or undo, and the shore is not kept between visits. A picture can be saved, as a photograph catches a moment that passes.
 
 ## How to play
 
 Choose a brush or a tool and a pigment from the tray at the left edge, then draw anywhere on the shore above the sea. Several fingers can draw at once.
 
-The bar has one button, **Wave** ("Fala" in Polish), which calls a high tide now, after a short draw-back. A high tide clears the shore. It is not called Tide, which is the game's name, nor Wash, which is a brush.
+The bar has one button, **Wave** ("Fala" in Polish), which calls a high tide now, after a short draw-back. A high tide clears the shore. It is not called Tide, which is the game's name, nor Wash, which is a brush. Beside it, **Save** writes the shore as it is on screen, without the tray and the bar, to a PNG: a faint flash, like a photograph, and "Saved." On a phone it opens the share sheet, so it can go to the photos.
 
 There is no undo and no eraser. The sea is the eraser.
 
@@ -81,7 +81,7 @@ Halo is Echo's answer to what is already drawn. Echo makes new rings in your pig
 
 **Pigments:** five light ones (cream, glow, ember, rose, olive) and three dark ones (plum, slate, moss). The dark ones are muted dusk shades, so they sit in the same picture as the light ones instead of standing out. They are deep enough to cut into the light ones and still read on the sand.
 
-The tray shows icons in three columns, drawn sharp at full resolution: the eight makers, the twelve movers, the size and option steps, then the pigments. The selected brush's name hangs under the tray without changing its width. A small button at the top folds the tray down to one chip, the tool's icon with a corner of its pigment, so the whole shore is free to draw on; tapping the chip opens it again, and the game remembers which way it was left. On a landscape phone the three groups sit side by side. Each stroke has its own seed, so the same gesture never quite repeats.
+The tray shows icons in three columns, drawn sharp at full resolution: the eight makers, the twelve movers, the size and option steps, then the pigments. The selected brush's name hangs under the tray without changing its width. Above the tools, a die picks a random tool, random settings for it and a random pigment, for finding combinations you would not try. Next to it a small button folds the tray down to one chip, the tool's icon with a corner of its pigment, so the whole shore is free to draw on; tapping the chip opens it again, and the game remembers which way it was left. On a landscape phone the three groups sit side by side. Each stroke has its own seed, so the same gesture never quite repeats.
 
 Where a brush shows up a moment after the finger (Current's lines trail it, Halo and Sort act on lifting, grains, roots and swarm circles start faint), a faint dotted trail marks the stroke until the brush has made it there. Current's trail stays until every line has passed it.
 
@@ -172,7 +172,7 @@ Following the [design system](../design-system/README.md), voices are wavetables
 
 ## Guidance
 
-The intro shows kind, name, a description ("Draw on the shore with brushes that grow and tools that stir. The sea and the weather keep changing it."), Begin, and a How to play sheet in three lines: makers and movers, the tide and the visitors, no undo and the Wave button. In play the message line says, once each:
+The intro shows kind, name, a description ("Draw on the shore with brushes that grow and tools that stir. The sea and the weather keep changing it."), Begin, and a How to play sheet in three lines: makers and movers, the tide and the visitors, no undo, the Wave button and Save. In play the message line says, once each:
 
 - "Draw anywhere." on an empty shore.
 - "Brushes keep growing after you lift." after the first stroke of Current, Coral or Echo.
@@ -202,7 +202,7 @@ Haptics: a soft tick when a stroke starts, and a long, faint rumble as the tide 
 
 - **Tide interval.** Default: about 90 s, in a cycle of low, middle, low, high. Alternatives: a setting (Slow, Normal, Quick); a cycle tied to real time, as in Lull; tides only when called.
 - **Event rate.** Default: every 20 to 40 seconds. Alternatives: rarer and bigger; more often when the shore is busy and less when it is quiet; tied to the tide cycle (rain before a high tide, crabs after a low one).
-- **Keeping anything.** Default: nothing is saved, and the shore is new on each visit. Alternatives: a picture taken just before each tide, held in a short strip that fades too; save an image to the device; on return, find what many tides have left.
+- **Keeping anything.** Default: the shore is new on each visit; Save keeps a picture of a moment. Alternatives: a picture taken just before each tide, held in a short strip that fades too; on return, find what many tides have left.
 - **Undo.** Default: none, since the game is about letting go. Alternative: an undo that works only until the next event or tide touches the stroke.
 - **The tide's direction.** Default: always up from the bottom edge. Alternatives: from a different edge each time, or at an angle, so marks are moved in new directions.
 - **How many tools.** Default: eight makers and twelve movers, in one tray, to be pruned after play-testing. Alternatives: start with a few and open more as tides pass; a set chosen per visit.
