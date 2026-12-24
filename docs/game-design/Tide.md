@@ -74,6 +74,7 @@ They take a pigment and the colour and push rows like the brushes, but once let 
 | Creature | Touch | What it does | Source |
 | --- | --- | --- | --- |
 | **Swarm** | Tap, or drag for more | *Option: few long-lived circles, some, or many short-lived small ones.* Releases slow drifting circles, barely visible. Where two overlap, a faint line joins their centres, and the lines build up into a web. The circles linger over drawn marks, take a little of their colour, and gather around what the sea left. Picking up, each circle carries the colour it lingered over into its web. | *Process* series, Casey Reas |
+| **Slime mould** | Tap, or drag to spread them | *Option: veins (few, long reach, sparse), net, mesh (many, short reach, fine).* Hundreds of tiny agents run outward, then each sniffs ahead, left and right, turns toward the strongest scent, steps and leaves scent behind. The scent spreads and fades, and they treat paint as food, so they draw vein networks that reach out and link the marks around them. Each lays a faint trace, so the busiest veins build up. They live about fifteen seconds. | Physarum (Jeff Jones; Sage Jenson) |
 
 ### Movers: they work with what is there
 
@@ -102,7 +103,7 @@ The tray shows icons in four columns, drawn sharp at full resolution: the brushe
 
 Where a brush shows up a moment after the finger (Halo and Sort act on lifting, grains, roots and swarm circles start faint), a faint dotted trail marks the stroke until the brush has made it there.
 
-Simulated brushes (Coral, Swarm, Drift, Roots) have a fixed budget each, and the oldest growth settles first.
+Simulated brushes and creatures (Coral, Swarm, Slime mould, Drift, Roots, Frost) have a fixed budget each, and the oldest growth settles first.
 
 ## The tide
 
@@ -193,7 +194,7 @@ Following the [design system](../design-system/README.md), voices are wavetables
 The intro shows kind, name, a description ("Draw on the shore with brushes that grow and tools that stir. The sea and the weather keep changing it."), Begin, and a How to play sheet in three lines: makers and movers, the tide and the visitors, no undo, the Wave button and Save. In play the message line says, once each:
 
 - "Draw anywhere." on an empty shore.
-- "Brushes keep growing after you lift." after the first stroke of Coral, Echo, Drift, Roots, Frost or Lichen.
+- "Brushes keep growing after you lift." after the first stroke of Coral, Echo, Drift, Roots, Frost, Lichen or Slime mould.
 - "These use what is already there." when a mover is first picked.
 - "The tide is coming in." at the first warning.
 - "The tide leaves what it took at its edge." after the first tide.
