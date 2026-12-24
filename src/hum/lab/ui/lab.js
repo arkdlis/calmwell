@@ -1,11 +1,11 @@
 /* The Lab view: the pitch history, the detector's window, the current reading, timing, input and engine
    settings, and the tests (room floor, loopback, bench, report). */
 
-import { DEFAULTS } from '../engine/analyser.js';
-import { VOICES } from '../engine/synth.js';
-import { hzToMidi, midiToHz, noteName, fmtCents } from '../engine/notes.js';
-import { loopback } from '../engine/loopback.js';
-import { precision, latency } from '../engine/bench.js';
+import { DEFAULTS } from '../../engine/analyser.js';
+import { VOICES } from '../../engine/synth.js';
+import { hzToMidi, midiToHz, noteName, fmtCents } from '../../engine/notes.js';
+import { loopback } from '../../engine/loopback.js';
+import { precision, latency } from '../../engine/bench.js';
 import { HistoryView, SERIES } from './history.js';
 import { drawScope } from './scope.js';
 import { controls, kv, esc } from './controls.js';

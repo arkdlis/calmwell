@@ -2,7 +2,7 @@
 
 **A puzzle game about an unknown music, where every instrument writes its part its own way.** You get a few written lines and their sound, and you work out how the writing works, as in a linguistics olympiad. Each group teaches one instrument's script from examples alone. Knots then ask for several scripts at once, so what you learned combines, as in The Witness. Along the way you learn to hear notes against home, moves between notes, and strokes in time.
 
-Kind: **Music** (last in the launcher's Music row). Size: **about 2 hours**, 45 puzzles in 11 groups. Save key `calmwell:neumes`. Code: [`src/neumes/index.html`](../../src/neumes/index.html).
+Kind: **Music** (in the launcher's Music row). Size: **about 2 hours**, 45 puzzles in 11 groups. Save key `calmwell:neumes`. Code: [`src/neumes/index.html`](../../src/neumes/index.html).
 
 Status: prototype 6, built from this doc.
 

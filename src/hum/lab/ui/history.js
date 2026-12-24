@@ -3,7 +3,7 @@
    the toy's small one share one store). */
 
 import { C, fit, FONT } from './canvas.js';
-import { noteName, pc } from '../engine/notes.js';
+import { noteName, pc } from '../../engine/notes.js';
 
 export class Store {
   constructor(seconds = 14) { this.items = []; this.seconds = seconds; }

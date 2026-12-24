@@ -2,131 +2,75 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if(!/\/$|\.html$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash)</script>   <!-- the local server serves the folder without its slash, which breaks the relative paths -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Hum lab · Calmwell</title>
+<title>Hum · Calmwell</title>
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/calmwell.css">
-<link rel="stylesheet" href="hum.css">
+<link rel="stylesheet" href="../shared/room.css">
 <script src="../shared/calmwell.js"></script>
-<script type="module" src="main.js"></script>
-<!-- Hum: the pitch lab. A prototype to find out whether voice pitch works as a game controller: the engine (engine/,
-     no DOM: detection, tracking, live input, tests) and two views over it, the Lab (every stage of the signal,
-     timing, settings, tests) and the Toy (a row of notes in your range: Scale shows what you sing, Target asks for one).
-     English only for now: a developer's page. -->
+<script type="module" src="game/main.js"></script>
+<!-- Hum: fly an airship over a valley of windmills by humming. Long, steady notes wake the mills, and the pitch sets the height.
+     The game is in game/, the pitch engine in engine/ (shared with the pitch lab, a hidden page at hum/lab/).
+     #debug in the URL gives window.__hum. -->
+<style>
+#over{pointer-events:none}
+#hud::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(96px + env(safe-area-inset-top));z-index:-1;pointer-events:none;
+  background:linear-gradient(#17120e99,#17120e85 20%,#17120e55 45%,#17120e22 72%,#17120e00)}
+#hud #brand,#hud .count{color:var(--ink);text-shadow:0 0 8px #17120ecc}#hud #brand .w{color:var(--muted)}
+#hud button{background:#17120e66}#hud button:active{background:var(--ink)}
+#line{color:var(--ink);text-shadow:0 0 10px #17120e,0 0 4px #17120e,0 0 2px #17120e;text-wrap:balance}
+#line::before{content:"";position:absolute;inset:-26px 0 -60px;z-index:-1;background:linear-gradient(#17120e00,#17120e99 45%)}
+#stick,#nub{position:fixed;left:0;top:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .3s}
+#stick{height:1px;background:var(--ink)}
+#stick.both{height:auto;background:none;border:1px solid var(--ink);border-radius:50%}
+#nub{width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--ink)}
+body.steer #stick{opacity:.4}body.steer #nub{opacity:.85}
+#acts2{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:1;pointer-events:none}
+#acts2 button{pointer-events:auto;background:#17120ecc}
+#hold{position:fixed;left:50%;bottom:calc(52px + env(safe-area-inset-bottom));width:140px;height:2px;margin-left:-70px;background:#8a795c66;opacity:0;transition:opacity .5s;pointer-events:none}
+#hold i{display:block;height:100%;background:var(--glow);transform-origin:left;transform:scaleX(0)}#hold.on{opacity:1}
+#intro{color:var(--ink);text-shadow:0 0 8px #17120e99}#intro button{text-shadow:none;background-color:#17120e88}#intro .primary{background-color:var(--bg)}#intro .primary:hover,#intro button[aria-pressed=true]{background-color:var(--ink)}#intro .kind,#intro .desc,#intro .how{color:var(--ink)}
+#routes{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:2.6vh;flex-wrap:wrap}
+#routes button{width:36px;height:36px;padding:0;letter-spacing:0;font-size:14px;background:#17120e88}#routes button[aria-pressed=true]{background:var(--ink)}
+#routeName{font-size:13px;letter-spacing:.12em;color:var(--ink);margin-top:1.4vh}
+#intro .fine{font-size:12px;letter-spacing:.05em;line-height:1.7;color:var(--ink);text-shadow:0 0 6px #17120e;margin-top:2.4vh;max-width:32em;text-wrap:balance}
+#err{font-size:13px;letter-spacing:.04em;line-height:1.6;color:var(--glow);max-width:32em;margin-top:1.6vh}
+.set{display:flex;flex-direction:column;gap:10px;width:100%;align-items:stretch}
+</style>
 </head>
 <body data-game="hum">
-<header id="bar">
-  <a class="back" href="../index.html" title="Back to launcher"></a>
-  <span id="brand">Hum <b>pitch lab</b></span>
-  <nav id="tabs">
-    <button type="button" data-tab="lab">Lab</button>
-    <button type="button" data-tab="toy">Toy</button>
-  </nav>
-  <span id="status"></span>
-  <button type="button" id="go" class="go">Start</button>
-  <button type="button" id="cog" class="gear" title="Settings"></button>
+<canvas id="gl"></canvas><canvas id="over"></canvas>
+<div id="probe"></div><div id="stick"></div><div id="nub"></div>
+<div id="hold"><i></i></div>
+<header id="hud">
+  <a class="back" href="../#lobby" data-t-label="back" data-t-title="back"></a>
+  <a id="brand" href="" data-t-title="exitTitle"><span class="w">Calmwell · </span><b data-g="name">Hum</b></a>
+  <span id="cnt" class="count"></span>
+  <button id="voiceB" data-t="voice"></button>
+  <button id="cog" class="gear"></button>
 </header>
-
-<div id="intro">
-  <div>
-    <h1>Hum <span>pitch lab</span></h1>
-    <p>Hum, sing or whistle, and see what the pitch engine hears: every stage of the signal, how late it is and how
-      exact. Then try it as a controller in the toy.</p>
-    <p class="fine">Sound is analysed on this device. Nothing is recorded or sent anywhere.</p>
-    <button type="button" id="begin" class="primary">Start microphone</button>
-    <button type="button" id="beginTest">Use a test tone</button>
-    <p class="fine" id="introErr" hidden></p>
-  </div>
-</div>
-
-<main>
-<!-- ============ LAB ============ -->
-<section id="lab" class="view" hidden>
-  <div class="col">
-    <div class="card">
-      <div class="head"><h2>Pitch history</h2><span id="legend" class="legend"></span></div>
-      <canvas id="hist" class="hist"></canvas>
-    </div>
-    <div class="pair">
-      <div class="card"><div class="head"><h2>Detector window</h2></div><canvas id="scope" class="scope"></canvas></div>
-      <div class="card now">
-        <div class="head"><h2>Now</h2><span id="gate" class="tag"></span></div>
-        <div class="big"><b id="nNote">–</b><span id="nCents"></span></div>
-        <dl id="nDetail" class="kv"></dl>
-        <div class="meter"><span>Level</span><div id="mLevel"><i></i><u></u></div><output id="oLevel"></output></div>
-        <div class="meter"><span>Clarity</span><div id="mClar"><i></i><u></u></div><output id="oClar"></output></div>
-      </div>
-    </div>
-    <div class="card"><div class="head"><h2>Timing</h2><span class="note">engine delays add up; device latency comes on top</span></div><dl id="timing" class="kv cols"></dl></div>
-  </div>
-  <div class="col side">
-    <details class="card" open>
-      <summary>Input</summary>
-      <div class="seg" id="source"><button type="button" data-src="mic">Microphone</button><button type="button" data-src="test">Test tone</button></div>
-      <div id="micBox"></div>
-      <div id="testBox"></div>
-      <dl id="applied" class="kv small"></dl>
-    </details>
-    <details class="card" open><summary>Detector</summary><div id="cfgDet"></div></details>
-    <details class="card" open><summary>Tracker</summary><div id="cfgTrack"></div><button type="button" id="defaults" class="small">Defaults</button></details>
-    <details class="card" open>
-      <summary>Tests</summary>
-      <div class="test"><button type="button" id="room">Measure room</button><span id="roomOut">Stay quiet for 2 s: sets the noise floor the level gate sits on.</span></div>
-      <div class="test"><button type="button" id="loop">Loopback</button><span id="loopOut">Beeps from the speaker and times when the microphone hears them. Speaker on, room quiet.</span></div>
-      <div class="test"><button type="button" id="bench">Bench</button><span id="benchOut">The engine on synthetic voices, with the settings above: precision and delay, no devices involved.</span></div>
-      <div id="benchRes"></div>
-      <div class="test"><button type="button" id="report">Copy report</button><span id="reportOut">Settings, device, timing and test results as JSON, to compare devices. No sound.</span></div>
-    </details>
-  </div>
-</section>
-
-<!-- ============ TOY ============ -->
-<section id="toy" class="view" hidden>
-  <div class="toybar">
-    <div class="seg" id="mode"><button type="button" data-mode="scale">Scale</button><button type="button" data-mode="target">Target</button></div>
-    <label class="pick">Key <select id="key"></select></label>
-    <label class="pick">Scale <select id="scale"></select></label>
-    <span class="range">
-      <button type="button" class="nudge" data-r="lo" data-d="-1">−</button><b id="rLo"></b><button type="button" class="nudge" data-r="lo" data-d="1">+</button>
-      <span>to</span>
-      <button type="button" class="nudge" data-r="hi" data-d="-1">−</button><b id="rHi"></b><button type="button" class="nudge" data-r="hi" data-d="1">+</button>
-    </span>
-    <button type="button" id="calib">Find my range</button>
-  </div>
-
-  <div id="row" class="notes"><div id="cells"></div><i id="mote"></i><i id="moteRaw"></i></div>
-
-  <div id="scaleInfo" class="toyinfo">
-    <div class="big"><b id="sNote">–</b><span id="sCents"></span></div>
-    <dl id="sDetail" class="kv"></dl>
-  </div>
-
-  <div id="targetBox" class="toyinfo" hidden>
-    <div class="big"><b id="tNote">–</b><span id="tSay"></span></div>
-    <canvas id="gauge" class="gauge"></canvas>
-    <div class="holdbar"><i id="hold"></i></div>
-    <div class="acts">
-      <button type="button" id="tPlay">Play</button>
-      <button type="button" id="tDrone">Drone</button>
-      <button type="button" id="tNext">Next</button>
-    </div>
-    <div id="cfgTarget" class="opts"></div>
-    <table id="attempts" class="attempts"></table>
-  </div>
-
-  <div class="card"><canvas id="hist2" class="hist small"></canvas></div>
-
-  <div id="calSheet" class="sheet" hidden>
-    <div>
-      <h2 id="calTitle"></h2>
-      <p id="calText"></p>
-      <div class="holdbar"><i id="calBar"></i></div>
-      <p class="big"><b id="calNote">–</b></p>
-      <div class="acts"><button type="button" id="calAgain">Again</button><button type="button" id="calSkip">Skip</button><button type="button" id="calDone" class="primary">Done</button></div>
-    </div>
-  </div>
-</section>
+<div id="acts2"></div>
+<p id="line" aria-live="polite"></p>
+<main id="intro">
+  <p class="kind" data-g="kind"></p>
+  <h1 data-g="name"></h1>
+  <p class="desc" data-g="desc"></p>
+  <div id="routes"></div><p id="routeName"></p>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="goHand" data-t="noMic"></button></div>
+  <p id="err" hidden></p>
+  <p class="fine" data-t="privacy"></p>
+  <p id="stats"></p>
 </main>
+<section class="panel" id="voiceP" hidden data-t-label="voice">
+  <h2 data-t="voice"></h2>
+  <ul id="howL"></ul>
+  <p id="rangeT"></p>
+  <div class="set"><button id="again" data-t="again"></button><button id="phones"></button></div>
+  <p class="small" id="phonesT" data-t="phonesNote"></p>
+  <button class="close" data-t="close"></button>
+</section>
+<p id="nogl" data-t="nogl"></p>
 </body>
 </html>

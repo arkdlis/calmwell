@@ -1,16 +1,18 @@
 /* Hum lab: wires the engine to the page. Holds the shared state (`app`): the config the Analyser and the
-   controls share, the input and toy settings (saved under calmwell:hum), the live input, the analyser, the
+   controls share, the input and toy settings (saved under calmwell:hum-lab), the live input, the analyser, the
    reading store, and the listeners that get every reading. The Lab and Toy views live in ui/. */
 
-import { Analyser, DEFAULTS } from './engine/analyser.js';
-import { LiveInput, TEST_DEFAULTS } from './engine/live.js';
-import { scaleNotes } from './engine/notes.js';
+import { Analyser, DEFAULTS } from '../engine/analyser.js';
+import { LiveInput, TEST_DEFAULTS } from '../engine/live.js';
+import { scaleNotes } from '../engine/notes.js';
 import { Store } from './ui/history.js';
 import { Lab } from './ui/lab.js';
 import { Toy } from './ui/toy.js';
+import { splitSave } from '../engine/saves.js';
 
 const $ = s => document.querySelector(s);
-const saved = Calmwell.load('hum', {});
+splitSave();
+const saved = Calmwell.load('hum-lab', {});
 
 const app = {
   cfg: { ...DEFAULTS, ...(saved.cfg || {}), notes: null },
@@ -27,7 +29,7 @@ app.input.test = { ...TEST_DEFAULTS, ...(saved.input?.test || {}) };
 let saveTimer = 0;
 app.persist = () => {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { const { notes, ...cfg } = app.cfg; Calmwell.save('hum', { cfg, input: app.input, toy: app.toy, tab: app.tab }); }, 300);
+  saveTimer = setTimeout(() => { const { notes, ...cfg } = app.cfg; Calmwell.save('hum-lab', { cfg, input: app.input, toy: app.toy, tab: app.tab }); }, 300);
 };
 
 /* the notes the tracker matches to: the toy's key and scale, in every octave */
@@ -65,7 +67,7 @@ app.live.onChunk((s, end) => {
 const push = (a, v, n) => { a.push(v); if (a.length > n) a.shift(); };
 
 /* ---------- shell ---------- */
-Calmwell.menu($('#cog'), { app: 'hum' });
+Calmwell.menu($('#cog'), { app: 'hum-lab' });
 const lab = new Lab(app), toy = new Toy(app);
 
 function status() {

@@ -2,10 +2,10 @@
    pitch along it. Scale mode lights the note being sung; Target mode asks for one note and measures how it is
    found (no timing). Range comes from "Find my range" (room, lowest, highest) or the − and + buttons. */
 
-import { scaleNotes, noteName, NAMES, fmtCents, pc, centsOff, midiToHz } from '../engine/notes.js';
-import { HoldCatcher } from '../engine/range.js';
-import { TargetTrial } from '../engine/target.js';
-import { tone } from '../engine/tone.js';
+import { scaleNotes, noteName, NAMES, fmtCents, pc, centsOff, midiToHz } from '../../engine/notes.js';
+import { HoldCatcher } from '../../engine/range.js';
+import { TargetTrial } from '../../engine/target.js';
+import { tone } from '../../engine/tone.js';
 import { HistoryView } from './history.js';
 import { controls, kv } from './controls.js';
 import { fit, C, FONT } from './canvas.js';
