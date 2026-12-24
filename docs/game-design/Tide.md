@@ -36,8 +36,8 @@ The shore is one picture that everything works on: paint, the wetness of the san
 
 - **Paint** is colour and how much of it there is. New paint lays over old paint, so a dark pigment covers a light one. Tools, the tide and events move paint and mix it.
 - **Wetness.** A wash, rain, the tide and a snail's trail wet the sand. On freshly wet sand paint bleeds a little, and smears and swirls reach further. Wet sand darkens and shines with the dusk sky, then dries over about 20 seconds.
-- **Edges.** Brushes see where existing marks begin and end. Current lines run along edges and bulge around marks, coral wraps around them, echo rings flow around them like contour lines, Halo rings them, and a snail follows them.
-- **The flow.** A hidden flow runs across the shore. Current follows it and bends it, so later currents follow earlier ones. Weed left by the sea lies along it.
+- **Edges.** Brushes see where existing marks begin and end. Coral wraps around them, echo rings flow around them like contour lines, Halo rings them, and a snail follows them.
+- **The flow.** A hidden flow runs across the shore. Drift bends it and its grains follow it, so later strokes follow earlier ones. Weed left by the sea lies along it.
 
 ## The brushes
 
@@ -47,16 +47,16 @@ Each brush is one technique, simplified so it can be used with a finger. Every b
 
 **Colour and push (makers only).** Two more rows, each brush remembering its own:
 
-- **Colour:** *own colour* (the default) lays the pigment; *picks up colour* carries the colours the brush crosses in a small reservoir and lays them mixed with its own, drifting back to the pigment over bare sand; *only picked-up colour* lays nothing of its own, only what it has picked up, so it fades out on bare sand and works like a mover that draws. Brushes that usually avoid marks (Current, Coral's edge, Roots) go into them when they pick up colour, so there is something to pick up.
-- **Push:** *still*, *stirs* (the default) or *churns*. The brush pushes the paint around it as it draws, through a flow in the sand that fades within about a third of a second: Current's lines leave a wake that combs the paint along them, Coral's frill pushes the paint before it, Roots squeeze it aside, Echo's rings ripple it outward, Swarm's circles drag it, Drift's grains blow it along the flow, each Patchwork cell nudges what is under it, and Wash's spreading rim pushes it outward harder or not at all.
+- **Colour:** *own colour* (the default) lays the pigment; *picks up colour* carries the colours the brush crosses in a small reservoir and lays them mixed with its own, drifting back to the pigment over bare sand; *only picked-up colour* lays nothing of its own, only what it has picked up, so it fades out on bare sand and works like a mover that draws. Brushes that usually avoid marks (Coral's edge, Roots) go into them when they pick up colour, so there is something to pick up.
+- **Push:** *still*, *stirs* (the default) or *churns*. The brush pushes the paint around it as it draws, through a flow in the sand that fades within about a third of a second: Bristle's hairs comb the paint along the stroke, Coral's frill pushes the paint before it, Roots squeeze it aside, Echo's rings ripple it outward, Swarm's circles drag it, Drift's grains blow it along the flow, each Patchwork cell nudges what is under it, and Wash's spreading rim pushes it outward harder or not at all.
 
-Brushes also vary as they go: a quick gesture thins Current's lines, and every brush's shade wanders slightly along the stroke.
+Brushes also vary as they go: every brush's shade wanders slightly along the stroke.
 
 ### Makers: they lay colour
 
 | Brush | Touch | What it makes | Source |
 | --- | --- | --- | --- |
-| **Current** | Drag | *Option: hairlines, mixed, ribbons.* A wide bundle of lines that swell and thin as they go. Each line trails your stroke at its own pace and turns only so fast, so a quick gesture leaves the lines behind, and turns open into wide curves. They bulge around marks they meet and pass under each other. After you lift they stream on along the flow and along the edges of other marks, never crossing, until they thin out. A quick gesture thins them. Picking up colour, they run through marks instead of around them and drag their colours out in streaks. | Flow fields and Fidenza, Tyler Hobbs |
+| **Bristle** | Drag; rest to pool | *Option: round, flat (its width turns with the direction, like a calligraphy brush), dry (few hairs, little paint).* A brush of separate hairs, each carrying its own pigment. Slow, it presses wide; fast, only the middle hairs touch and the stroke thins. As the hairs run dry the stroke breaks into dry-brush streaks, so a long stroke fades out. Resting still, the brush pools and the sand under it wets, so the pool bleeds. Picking up colour, the hairs drag the colours they cross along. The one maker you steer mark by mark: the others grow on their own. | Brush painting, sumi-e |
 | **Wash** | Drag or scrub | *Option: dry edges, soft, bleeding (how much it wets, pushes and how long it spreads).* A splash that lands and spreads out over about a second, its edge running ahead in uneven lobes that glisten wet while they move, in many faint layers that pool darker at the rim. Dragging stretches the blots along the stroke; a flick throws small droplets ahead. The spreading rim wets the sand, pushes the paint under it outward and lets it bleed, so a wash over a drawing softens and stains it. Over paint its colour leans toward what is under it, like a glaze, and pigment settles in the grain of the sand in small clumps. Picking up, the water carries colour from blob to blob. | Polygon-deformation watercolour, Tyler Hobbs |
 | **Echo** | Draw a line or a loop | *Option: ring spacing, tight to wide. Size: how far the rings reach.* Your line shows faint while you draw and is laid when you lift, with the same soft, water-smudged texture as its rings: wide where you went slowly, thin where you went fast, tapered at the ends and broken here and there like a dry brush. Rings spread out from it at the pace of your gesture, like rings around a stone. No ring crosses a mark, so they flow around what is drawn. A gradient pigment shifts ring by ring. Picking up, a ring takes the colour of the mark it runs beside; only picked, rings show only beside marks, as in Halo. | Offset curves and gesture replay, Zach Lieberman |
 | **Coral** | Tap and hold, or drag a shape | *Option: tight folds, loose lobes, or a fan that grows unevenly into fingers.* A ring, or the shape you drag, grows and folds into a crowded frill for as long as you hold and a couple of seconds after, without crossing itself. The detail is the same at every size: a bigger coral starts bigger and grows faster and further. Its outline is a smooth curve, thick where it is old and thin at new growth, and it leaves faint growth lines behind its edge, so its inside fills like agate. It runs along the edges of marks and wraps around them. Each part of the frill keeps the colour it picks up, and a gradient follows its age, so new growth shifts colour. With *churns* it grows through paint instead, folding it outward; with *only picked-up colour* as well it is a mover that draws, a frill made of the picture it pushes. | Differential growth, Anders Hoff |
@@ -84,13 +84,13 @@ They take no pigment (the pigments dim while one is chosen). Four move paint whi
 
 Halo is Echo's answer to what is already drawn. Echo makes new rings in your pigment; Halo makes rings from the marks that are there.
 
-**Pigments:** five light ones (cream, glow, ember, rose, olive) and three dark ones (plum, slate, moss). The dark ones are muted dusk shades, so they sit in the same picture as the light ones instead of standing out. They are deep enough to cut into the light ones and still read on the sand. Four **gradient pigments** shift colour as the brush goes and back again: Dusk (glow, rose, plum), Sunset (cream, glow, ember), Shallows (cream, slate) and Lichen (glow, olive, moss). Each brush runs the gradient its own way: along Current's lines and Roots, blob by blob in Wash, ring by ring in Echo, across Patchwork's rectangle, with age in Coral, release by release in Swarm and Drift.
+**Pigments:** five light ones (cream, glow, ember, rose, olive) and three dark ones (plum, slate, moss). The dark ones are muted dusk shades, so they sit in the same picture as the light ones instead of standing out. They are deep enough to cut into the light ones and still read on the sand. Four **gradient pigments** shift colour as the brush goes and back again: Dusk (glow, rose, plum), Sunset (cream, glow, ember), Shallows (cream, slate) and Lichen (glow, olive, moss). Each brush runs the gradient its own way: along Bristle's stroke and Roots, blob by blob in Wash, ring by ring in Echo, across Patchwork's rectangle, with age in Coral, release by release in Swarm and Drift.
 
 The tray shows icons in three columns, drawn sharp at full resolution: the eight makers, the ten movers, the size, option, colour and push steps (the last two blank for movers), then the twelve pigments. On shorter screens the buttons shrink so the tray stays clear of the bar. The selected brush's name hangs under the tray without changing its width. Above the tools, a die picks a random tool, random settings for it and a random pigment, for finding combinations you would not try. Next to it a small button folds the tray down to one chip, the tool's icon with a corner of its pigment, so the whole shore is free to draw on; tapping the chip opens it again, and the game remembers which way it was left. On a landscape phone the three groups sit side by side. Each stroke has its own seed, so the same gesture never quite repeats.
 
-Where a brush shows up a moment after the finger (Current's lines trail it, Halo and Sort act on lifting, grains, roots and swarm circles start faint), a faint dotted trail marks the stroke until the brush has made it there. Current's trail stays until every line has passed it.
+Where a brush shows up a moment after the finger (Halo and Sort act on lifting, grains, roots and swarm circles start faint), a faint dotted trail marks the stroke until the brush has made it there.
 
-Simulated brushes (Current, Coral, Swarm, Drift, Roots) have a fixed budget each, and the oldest growth settles first.
+Simulated brushes (Coral, Swarm, Drift, Roots) have a fixed budget each, and the oldest growth settles first.
 
 ## The tide
 
@@ -111,7 +111,7 @@ The front runs up the shore from the sea's edge and back.
 - **Under the water** paint wears away: a little in a low tide, more in a middle one, more in deeper water than near the front. At its height a high tide takes everything, including what earlier tides left.
 - It wets the sand it covers, which shines as it dries.
 
-Old current lines no longer block new ones after a tide.
+Old roots no longer block new ones after a tide.
 
 ### What it leaves
 
@@ -152,7 +152,7 @@ The ambient bed is made from the picture. About once a second the game reads a c
 | Light paint | A G drone that opens up, gaining upper partials, as the shore gets brighter. |
 | Dark paint | A low D under the drone. |
 | Warm against cool | The chord's voicing: brighter Gmaj9♯11 when the picture is warm, darker and closer to E minor when it is cool. |
-| Current | A few slow held tones. The main direction of your currents chooses the notes, which glide when it changes. |
+| Bristle | A few slow held tones. The main direction of your strokes chooses the notes, which glide when it changes. |
 | Wash | A soft pad, as loud as the amount of wash. |
 | Echo | A soft bell from time to time. |
 | Coral | Low wooden bubbling while it grows, sparser once it settles. |
@@ -161,7 +161,7 @@ The ambient bed is made from the picture. About once a second the game reads a c
 
 **Placement:** where you drew sets the pan, and height up the shore sets the register for the swarm's taps, the patchwork figure and the tide's notes.
 
-**While you draw**, each brush and tool has its own quiet sound on the effects bus, as loud as the stroke is fast: a breathy rush for Current, a wet brush for Wash, a soft whistle for Echo, paper for Patchwork, a low drag for Smear, a rising whirl for Swirl (it grows as you hold), gravel for Comb, a thin whistle for Halo, paper for Mosaic, a hiss for Drift, a low rustle for Roots, a wobbling tone for Ripple, which sounds while you hold. Coral bubbles faster while it grows; each patchwork cell and mosaic tile clicks faintly as it appears, and Sort, Shatter, Mirror and Clone click when they act.
+**While you draw**, each brush and tool has its own quiet sound on the effects bus, as loud as the stroke is fast: a papery brush for Bristle, a wet brush for Wash, a soft whistle for Echo, paper for Patchwork, a low drag for Smear, a rising whirl for Swirl (it grows as you hold), gravel for Comb, a thin whistle for Halo, paper for Mosaic, a hiss for Drift, a low rustle for Roots, a wobbling tone for Ripple, which sounds while you hold. Coral bubbles faster while it grows; each patchwork cell and mosaic tile clicks faintly as it appears, and Sort, Shatter, Mirror and Clone click when they act.
 
 **The tide plays the picture.** As the wave front crosses the shore it sounds what it meets, like a music-box comb. The colour sets the timbre (light paint rings glass and bell, warm paint a flute, dark paint low wood), height sets the pitch on a G pentatonic scale, and coverage sets the loudness. A few notes a second at most. This is the one moment the image is played as a score. Afterwards there is a quiet of drips.
 
@@ -180,7 +180,7 @@ Following the [design system](../design-system/README.md), voices are wavetables
 The intro shows kind, name, a description ("Draw on the shore with brushes that grow and tools that stir. The sea and the weather keep changing it."), Begin, and a How to play sheet in three lines: makers and movers, the tide and the visitors, no undo, the Wave button and Save. In play the message line says, once each:
 
 - "Draw anywhere." on an empty shore.
-- "Brushes keep growing after you lift." after the first stroke of Current, Coral or Echo.
+- "Brushes keep growing after you lift." after the first stroke of Coral, Echo, Drift or Roots.
 - "These use what is already there." when a mover is first picked.
 - "The tide is coming in." at the first warning.
 - "The tide leaves what it took at its edge." after the first tide.
@@ -217,7 +217,7 @@ Haptics: a soft tick when a stroke starts, and a long, faint rumble as the tide 
 - **Halo's place.** Default: a mover, and Echo makes rings only from your stroke. Alternatives: Echo's rings also wake echoes from the edges they reach, as Halo does but fainter; Halo as a maker that rings marks in the chosen pigment.
 - **Mosaic's sources.** Default: tiles come from patches near the rectangle, preferring painted ones. Alternatives: only from inside the rectangle (a shuffle); from anywhere on the shore; a tile keeps its source's place but is turned (a rotated grid).
 - **Size steps.** Default: three for makers (1x to 3x), four for movers (up to almost the whole short side). Alternatives: a fourth, huge step for makers; a two-finger pinch to set the size.
-- **More options per tool.** Default: one option per tool plus colour and push for every brush, all kept wide for testing and to be pruned. Alternatives: a second own option where it earns it, such as Current's scatter or Drift's grain count; fold colour and push into fewer, named presets.
+- **More options per tool.** Default: one option per tool plus colour and push for every brush, all kept wide for testing and to be pruned. Alternatives: a second own option where it earns it, as Drift has density and grain; fold colour and push into fewer, named presets.
 - **Coral as a mover.** Default: Coral with *churns* and *only picked-up colour* works as a mover that draws. Alternative: a mover of its own (Fold), if it is the combination people reach for.
 - **Gradient pigments.** Default: four, there and back along the stroke. Alternatives: a gradient set by speed or pressure instead of distance; pick any two pigments to blend.
 - **Tray.** Default: three columns at the left edge, which fold to one chip. Alternatives: a mirrored tray for the left-handed; fold it on its own while a stroke is drawn.
