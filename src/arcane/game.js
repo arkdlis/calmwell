@@ -202,7 +202,7 @@ function land(A, got, bonus) {
   heldDisp = 0;
   // unlocks, kept for every later night
   if (A.figs.includes('landing')) save.landings++;
-  for (const id of A.figs) if (!save.arcs.includes(id)) save.arcs.push(id);   // the book's catalog of Arcs
+  for (const id of A.figs) if (!save.arcs.includes(id)) { save.arcs.push(id); paintBookB(); }   // the book's catalog of Arcs
   if (holds('pent9') && hand.length + slots.filter(c => c && c !== 'sun').length < N.hand + 2) { draw(); paintHand(); }   // the Nine of Pentacles
   checkUnlocks('arc', A);
   Calmwell.save('arcane', save);
@@ -858,10 +858,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 
 /* ---------- the book ---------- */
 const unlocked = p => !R.PAGE_OPEN[p] || opened(R.PAGE_OPEN[p]);
-function paintBookB() { $('#bookB').classList.toggle('new', R.PAGES.some(p => unlocked(p) && !save.seen.includes(p))); }
-function markSeen() { for (const p of R.PAGES) if (unlocked(p) && !save.seen.includes(p)) save.seen.push(p); Calmwell.save('arcane', save); paintBookB(); }
+const seenKeys = () => R.PAGES.filter(unlocked).concat(save.arcs.map(a => 'arc:' + a));   // pages open, and Arcs found
+function paintBookB() { $('#bookB').classList.toggle('new', seenKeys().some(p => !save.seen.includes(p))); }
+function markSeen() { for (const p of seenKeys()) if (!save.seen.includes(p)) save.seen.push(p); Calmwell.save('arcane', save); paintBookB(); }
 function paintBook() {
   const el = $('#pages'); el.innerHTML = '';
+  el.append(arcsSection(), flowSection());
+  const rules = document.createElement('h3'); rules.className = 'part'; rules.textContent = tr('book.rules'); el.append(rules);
   for (const p of R.PAGES) {
     const s = document.createElement('section'), on = unlocked(p);
     s.className = on ? (save.seen.includes(p) ? '' : 'fresh') : 'locked';
@@ -870,11 +873,54 @@ function paintBook() {
     el.append(s);
   }
 }
+/* the catalog of Arcs, as symbols: each Arc found as its cards in the strip's colours, toward the gold slot, with its name, numerals,
+   what musicians call it, and its power. One not found yet shows only its home and a numeral hint, once its cards are open */
+function arcsSection() {
+  const sec = document.createElement('section'), open = f => f.seq.every(c => c === 'sun' || save.cards.includes(c)), fresh = id => !save.seen.includes('arc:' + id);
+  const shown = R.FIGURES.filter(open), more = R.FIGURES.length - shown.length;
+  sec.className = 'cat';
+  sec.innerHTML = `<h3>${tr('book.arcs')}</h3><p class="small">${tr('book.arcsSub')} · ${tr('book.found', { n: save.arcs.length, m: R.FIGURES.length })}</p>`
+    + shown.map(f => {
+      const got = save.arcs.includes(f.id), last = f.seq.length - 1, parts = f.num.split('–');
+      const cells = f.seq.map((c, i) => got || i === last ? stripCell(c, i === last ? 'gold' : '') : '<i class="hid">?</i>').join('');
+      const name = got ? `<b>${tr('fig.' + f.id)}</b><small>${f.num} · ${tr('fignote.' + f.id)}</small>` : `<b class="unk">${tr('book.notYet')}</b><small>…–${parts[parts.length - 1]}</small>`;
+      return `<div class="arc${got && fresh(f.id) ? ' fresh' : ''}${got ? '' : ' unk'}"><span class="strip">${cells}</span><span class="an">${name}</span><em>${tr('powerN', { n: f.mult })}</em></div>`;
+    }).join('')
+    + (more ? `<p class="small">${tr.n('book.more', more)}</p>` : '');
+  return sec;
+}
+/* the families and the way tension flows round them; the grades */
+function flowSection() {
+  const sec = document.createElement('section'), bow = t => `<svg viewBox="0 0 28 18" aria-hidden="true"><path d="M3 15Q14 ${13 - 5 * t} 25 15"/></svg>`;
+  sec.className = 'flow';
+  sec.innerHTML = `<h3>${tr('book.flow')}</h3>${flowPic()}<h3>${tr('book.grades')}</h3><div class="grades">`
+    + ['0–1', '2', '3–4', '5'].map((n, t) => `<span>${bow(t)}<b>${tr('tier.' + t)}</b><small>${tr('tension', { n })}</small></span>`).join('') + '</div>';
+  return sec;
+}
+/* Home → Away → Pull (+1 each), Pull → Home lands; Home → Pull is one step too */
+function flowPic() {
+  const P = { home: [150, 34], away: [244, 128], pull: [56, 128] }, r = 28, c = [150, 98], L_ = k => tr('how.l.' + k);
+  const arrow = (a, b, lb, bendOut, cls = '') => {
+    const [ax, ay] = P[a], [bx, by] = P[b], mx = (ax + bx) / 2, my = (ay + by) / 2, ox = mx - c[0], oy = my - c[1], ol = Math.hypot(ox, oy) || 1;
+    const qx = mx + ox / ol * bendOut, qy = my + oy / ol * bendOut;
+    const u = (x, y, X, Y) => { const d = Math.hypot(X - x, Y - y); return [x + (X - x) / d * (r + 4), y + (Y - y) / d * (r + 4)]; };
+    const [sx, sy] = u(ax, ay, qx, qy), [ex, ey] = u(bx, by, qx, qy), lx = .25 * sx + .5 * qx + .25 * ex, ly = .25 * sy + .5 * qy + .25 * ey;
+    const tx = lx + (lx - c[0]) * (bendOut < 0 ? -.05 : .14), ty = ly + (ly - c[1]) * (bendOut < 0 ? -.05 : .14);
+    return `<path class="${cls}" d="M${sx} ${sy}Q${qx} ${qy} ${ex} ${ey}" marker-end="url(#ah)"/><text x="${tx}" y="${ty + 4}" class="st ${cls}">${lb}</text>`;
+  };
+  let g = `<svg viewBox="0 0 300 176" class="hf" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L7 4L1 7"/></marker></defs>`;
+  g += arrow('home', 'away', '+1', 22) + arrow('away', 'pull', '+1', 26) + arrow('pull', 'home', L_('lands'), 22, 'land') + arrow('home', 'pull', '+1', -18, 'short');
+  for (const [f, cards] of [['home', 'I · vi'], ['away', 'IV · ii'], ['pull', 'V']]) {
+    const [x, y] = P[f];
+    g += `<circle cx="${x}" cy="${y}" r="${r}" style="stroke:${O.FAM[f]}"/><text x="${x}" y="${y - 2}" class="fn" style="fill:${O.FAM[f]}">${L_(f)}</text><text x="${x}" y="${y + 13}" class="fc">${cards}</text>`;
+  }
+  return g + '</svg>';
+}
 tr.on(() => { paintHand(); paintWishes(); paintMinors(); paintBook(); paintCount(); paintScore(); paintBest(); if (!howEl.hidden) paintHow(); stripDirty = true; });
 
 /* ---------- How to play: six still screens of the game, one idea each. Read before the first night (the last button plays);
    later it opens from the intro and closes like any panel ---------- */
-const howEl = $('#how'), HOW = 6;
+const howEl = $('#how'), HOWS = [1, 2, 't', 3, 4, 5, 6], HOW = HOWS.length;   // 't': tension, between the gold slot and scoring
 let howAt = 0, howFirst = false;
 function openHow(first) { howFirst = first; howAt = 0; paintHow(); howEl.hidden = false; hold('how'); howEl.querySelector('.fwd').focus({ preventScroll: true }); }
 function closeHow() { howEl.hidden = true; release('how'); }
@@ -889,7 +935,7 @@ howEl.querySelector('.fwd').onclick = () => {
   closeHow(); if (howFirst) { save.howSeen = 1; Calmwell.save('arcane', save); startNight(); }
 };
 function paintHow() {
-  const i = howAt + 1, last = howAt === HOW - 1;
+  const i = HOWS[howAt], last = howAt === HOW - 1;
   howEl.querySelector('.hs').innerHTML = `<div class="pic">${howPic(i)}</div><h3>${tr('how.' + i + '.t')}</h3><p>${rich(tr('how.' + i + '.b'))}</p>`;
   howEl.querySelector('.dots').innerHTML = [...Array(HOW)].map((_, k) => `<i class="${k === howAt ? 'on' : ''}"></i>`).join('');
   howEl.querySelector('.back').textContent = tr('how.prev'); howEl.querySelector('.back').style.visibility = howAt ? '' : 'hidden';
@@ -914,6 +960,10 @@ function howPic(i) {
     g += `<text x="${174}" y="${30}" class="lb gold st">${L_('gold')}</text>`;
     if (i === 2) g += `<text x="${60}" y="${128}" class="lb">${L_('ghost')}</text>`;
     return g + '</svg>';
+  }
+  if (i === 't') {   // the families, and a phrase's steps: the Sun before it, three Lovers, the Sun again
+    const st = [['sun', 'g', ''], ['lovers', '', '+1 · ' + L_('step')], ['lovers', '', '0 · ' + L_('same')], ['lovers', '', '0 · ' + L_('same')], ['sun', 'gold', L_('lands')]];
+    return `<div class="ht">${flowPic()}<div class="hrow strip">${st.map(([c, k, lb]) => `<span>${stripCell(c, k)}<small>${lb}</small></span>`).join('')}</div></div>`;
   }
   if (i === 3) return `<div class="hx"><div class="row">${mini('lovers')}${mini('lovers')}${mini('lovers')}<span class="gap"></span>${mini('sun')}</div>
     <div class="an">${rich('[[@landing]]')}</div>

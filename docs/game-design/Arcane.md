@@ -311,7 +311,7 @@ Minor Arcana, Midnight's twists and wish kinds join their pools as their cards a
 
 ## Teaching
 
-**How to play** is six still screens, one idea each, with Back and Next: the circle and its slots; the gold slot, the Sun and ghosts; scoring an Arc, worked through with three Lovers and the Sun (35 points × power 3 = 105); the song, its target and phrases left, and the log; wishes; the strip and the book. Each screen draws the part of the game it explains. The first Begin opens it, and its last button plays; it can't be closed before then. Later it opens from the intro and closes like any panel.
+**How to play** is seven still screens, one idea each, with Back and Next: the circle and its slots; the gold slot, the Sun and ghosts; tension, as the three families in a loop (Home → Away → Pull +1 each, Pull → Home lands, Home → Pull a step too) over a phrase whose steps are marked (+1 step, 0 same, lands); scoring an Arc, worked through with three Lovers and the Sun (35 points × power 3 = 105, the 1 being the one step from the Sun to the Lovers); the song, its target and phrases left, and the log; wishes; the strip and the book. Each screen draws the part of the game it explains. The first Begin opens it, and its last button plays; it can't be closed before then. Later it opens from the intro and closes like any panel.
 
 In play, each lesson is one line, shown when it matters and kept until done, as in Lull.
 
@@ -328,10 +328,11 @@ Minor Arcana are offered only once everything they name can be played (the Four 
 
 ## The book
 
-One book, in the top bar from the first night, glowing while something in it is new.
+One book, in the top bar from the first night, glowing while something in it is new. It can be read at any time; mid-song it holds the song, as a pause does. It opens on symbols, then the rules:
 
-- **Rules:** one short page per mechanic, unlocked as it opens. Locked pages show their title dimmed and what opens them ("Opens after three Landings (V–I)"). It can be read at any time; mid-song it holds the song, as a pause does.
-- **Arcs:** the named Arcs found, each with its cards, numerals, power and musicians' name, and a button to hear it. Arcs not found yet show a numeral hint ("…–V–I") once their cards are open.
+- **Arcs:** a catalog. Each named Arc found is a row: its cards as strip cells in their families' colours, read toward the gold slot; its name, numerals and musicians' name; its power. One whose cards are open but that isn't found yet shows only its home on the gold cell and a numeral hint ("…–I"); a line counts those still to open with new cards. A newly found Arc glows, and lights the book's button.
+- **Tension:** the loop of families from How to play, and the four grades as bows of light with their tension.
+- **Rules:** one short page per mechanic, unlocked as it opens. Locked pages show their title dimmed and what opens them ("Opens after three Landings (V–I)").
 - **Minor Arcana** seen so far (any offered as a reward), listed on their page with what they do, and the best night score.
 - Pages for Minor Arcana, Enhancements and Midnight open with them.
 - **Names** in the top bar adds the chord letters (D, G) to the cards, the circle and the strip.
@@ -470,6 +471,7 @@ Things to watch in play rather than settle on paper:
 - **How to play before the first night.** Default: it must be read through once. Alternative: a Skip button, with the first song's lines carrying the rest.
 - **The multiplier's name.** Default: power (*moc*). Alternatives: brightness, which ties to the light but blurs with the grades ("a Good Arc or brighter"); plain multiplier.
 - **Arc.** Default: Arc (*łuk*), for the story arc of tension and release and the bow of light. Alternative: sequence (*sekwencja*), plainer but true of every phrase, not only those that land.
+- **New cards.** Default: once a phrase, as the gold slot locks, with a hand of six. Alternative: one for each card as its bar plays, with a hand of five, so the hand never runs low mid-phrase.
 - **The families.** Default: Home, Away, Pull, close to tonic, predominant and dominant. Alternatives for Pull: Lead, Return (clashes with turning back); for Polish *Przyciąganie*, a shorter *Ciąg*.
 - **The Lovers or the Magician for V?** Default: the Lovers, for the pull toward the Sun. The Magician reads more powerful, and it is the apprentice's own card.
 
