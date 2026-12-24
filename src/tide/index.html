@@ -516,27 +516,28 @@ K.halo={mover:true,
   end(st,tap,g){senseRead();const r=haloBuild(st,g);if(r.length)playRings(r,'halo');}
 };
 
-/* Coral: a ring that grows and folds into a crowded frill while you hold, never crossing itself (differential growth). It runs
-   along the edges of what is drawn and wraps around it instead of growing over it. */
+/* Coral: a ring, or the shape you drag, grows and folds into a crowded frill while you hold, never crossing itself
+   (differential growth, Anders Hoff). It runs along the edges of what is drawn and wraps around it instead of growing over it.
+   The detail is the same at every size; a bigger coral starts bigger, grows faster and further. While it grows it leaves faint
+   growth lines behind its edge, so its inside fills like agate; its outline is thick where it is old and thin at new growth. */
 function coralStep(c){const ns=c.nodes,n=ns.length,q=c.q,R=(c.op===1?3.3:2.4)*q,R2=R*R,grid=new Map();
   for(let i=0;i<n;i++){const k=Math.floor(ns[i][0]/R)+Math.floor(ns[i][1]/R)*8192;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(i);}
-  let area=0,cx=0,cy=0;for(let i=0;i<n;i++){const a=ns[i],b=ns[(i+1)%n];area+=a[0]*b[1]-b[0]*a[1];cx+=a[0];cy+=a[1];}
-  cx/=n;cy/=n;const sg=area>0?1:-1,steer=c.held&&Math.hypot(c.fx-cx,c.fy-cy)>4*q,F=new Float32Array(n*2);
+  let area=0;for(let i=0;i<n;i++){const a=ns[i],b=ns[(i+1)%n];area+=a[0]*b[1]-b[0]*a[1];}
+  const sg=area>0?1:-1,F=new Float32Array(n*2);
   for(let i=0;i<n;i++){const p=ns[i],a=ns[(i-1+n)%n],b=ns[(i+1)%n];
     let fx=((a[0]+b[0])/2-p[0])*.3,fy=((a[1]+b[1])/2-p[1])*.3;
     const tx=b[0]-a[0],ty=b[1]-a[1],tl=Math.hypot(tx,ty)||1,nx=ty/tl*sg,ny=-tx/tl*sg;
-    let gr=.03*q*(c.op===2?.2+2.2*vnoise(p[0]/q*.09,p[1]/q*.09+c.sd)**3:1);const cv=sCov(p[0],p[1]),g=sGrad(p[0],p[1]),gl=Math.hypot(g[0],g[1]);
+    let gr=.03*q*c.gs*(c.op===2?.2+2.2*vnoise(p[0]/q*.09,p[1]/q*.09+c.sd)**3:1);const cv=sCov(p[0],p[1]),g=sGrad(p[0],p[1]),gl=Math.hypot(g[0],g[1]);
     if(c.pu<2&&cv>.45&&gl>.01){fx-=g[0]/gl*.25*q;fy-=g[1]/gl*.25*q;gr=0;}else gr+=.07*q*Math.min(1,gl*2);   // churning, it grows through paint
     if(c.cm&&cv>.04){const k=.08*cv;p[3]=p[3]?mix3(p[3],sCol(p[0],p[1]),k*2):sCol(p[0],p[1]);p[4]=Math.min(1,p[4]+k);}
     if(c.pu&&i%3===0)push(p[0],p[1],R*1.6,nx*CORV[c.pu]*q,ny*CORV[c.pu]*q);   // the frill pushes the paint before it
-    if(steer){const ex=c.fx-p[0],ey=c.fy-p[1],el=Math.hypot(ex,ey)||1,d=(nx*ex+ny*ey)/el;if(d>0)gr+=.09*q*d;}
     fx+=nx*gr;fy+=ny*gr;
     const gx=Math.floor(p[0]/R),gy=Math.floor(p[1]/R);
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const cl=grid.get(gx+dx+(gy+dy)*8192);if(!cl)continue;
       for(const j of cl){if(j===i)continue;const o=ns[j],ddx=p[0]-o[0],ddy=p[1]-o[1],dd=ddx*ddx+ddy*ddy;if(dd>R2||dd<1e-6)continue;
         const d=Math.sqrt(dd),f=(R-d)/R*.45*q;fx+=ddx/d*f;fy+=ddy/d*f;}}
     F[2*i]=fx;F[2*i+1]=fy;}
-  for(let i=0;i<n;i++){let fx=F[2*i],fy=F[2*i+1];const l=Math.hypot(fx,fy);if(l>.6*q){fx*=.6*q/l;fy*=.6*q/l;}
+  for(let i=0;i<n;i++){let fx=F[2*i],fy=F[2*i+1];const l=Math.hypot(fx,fy);if(l>.4*q){fx*=.4*q/l;fy*=.4*q/l;}
     ns[i][0]=clamp(ns[i][0]+fx,1,vc-1);ns[i][1]=clamp(ns[i][1]+fy,top*.5,seaY-1);}
   if(n>=c.max)return;
   const out=[],age=clock-c.t0;for(let i=0;i<n;i++){const p=ns[i],b=ns[(i+1)%n],l=Math.hypot(b[0]-p[0],b[1]-p[1]);out.push(p);
@@ -546,17 +547,35 @@ function coralStep(c){const ns=c.nodes,n=ns.length,q=c.q,R=(c.op===1?3.3:2.4)*q,
 /* a node is [x, y, its age at birth, colour picked up, how much]: the gradient runs with age, so new growth shifts colour */
 const CORV=[0,.004,.012];                                          // per step and node: it adds up while the frill grows
 function nodeInk(c,p){const t=tint(c.st,p[2]/3);if(!c.cm||!p[3])return[t,c.cm===2?0:1];return c.cm===1?[mix3(t,p[3],Math.min(1,p[4]*1.3)*.85),1]:[p[3],Math.min(1,p[4]*1.5)];}
-function drawCoral(c,t){const ns=c.nodes,pts=[];let r=0,g=0,b=0,aa=0;const ink=ns.map(p=>nodeInk(c,p));
-  for(let i=0;i<ns.length;i++){const p=ns[i],k=ink[i];pts.push(p[0],p[1]);r+=k[0][0];g+=k[0][1];b+=k[0][2];aa+=k[1];}
-  const n=ns.length||1;poly(t,pts,[r/n,g/n,b/n],.09*aa/n);
-  for(let i=0;i<ns.length;i++){const a=ns[i],e=ns[(i+1)%ns.length],k=ink[i];if(k[1]>.01)line(Q[t],a[0],a[1],e[0],e[1],.5,k[0],.42*k[1],.8);}}
+/* the outline, smoothed once (Chaikin) so it reads as a curve; width from the node's age: thick where old, thin at the tips */
+function drawCoral(c,t,final){const ns=c.nodes,n=ns.length,pts=[],age=clock-c.t0;let r=0,g=0,b=0,aa=0;const ink=ns.map(p=>nodeInk(c,p));
+  for(let i=0;i<n;i++){const p=ns[i],k=ink[i];pts.push(p[0],p[1]);r+=k[0][0];g+=k[0][1];b+=k[0][2];aa+=k[1];}
+  const m=n||1;poly(t,pts,[r/m,g/m,b/m],(final?.05:.07)*aa/m);
+  const q=Q[t],W=c.q*.16;
+  for(let i=0;i<n;i++){const a=ns[i],e=ns[(i+1)%n],f=ns[(i+2)%n],k=ink[i];if(k[1]<=.01)continue;
+    const w=Math.max(.5,.5+W*clamp((age-a[2])/1.6,0,1)),al=.42*k[1];
+    const x0=a[0]*.25+e[0]*.75,y0=a[1]*.25+e[1]*.75,x1=e[0]*.75+f[0]*.25,y1=e[1]*.75+f[1]*.25;
+    line(q,a[0]*.75+e[0]*.25,a[1]*.75+e[1]*.25,x0,y0,w,k[0],al,.8);line(q,x0,y0,x1,y1,w,k[0],al,.8);}}
+/* every so often the edge is laid down faint where it is, so the inside fills with growth lines */
+function coralRing(c){const ns=c.nodes,n=ns.length;if(n>=c.max)return;
+  for(let i=0;i<n;i+=1){const a=ns[i],e=ns[(i+1)%n],k=nodeInk(c,a);if(k[1]>.01)line(Q.paint,a[0],a[1],e[0],e[1],.5,k[0].map(v=>v*.85),.07*k[1],.9);}}
+/* dragging draws the shape it grows from: the outline is stretched along your path as a thin loop */
+function coralDrag(c,x,y){const ns=c.nodes,tip=c.tip,i=ns.indexOf(tip),q=c.q;if(i<0)return;
+  const dx=x-tip[0],dy=y-tip[1],l=Math.hypot(dx,dy);if(l<1.1*q)return;const ux=dx/l,uy=dy/l,w=q*.9,age=clock-c.t0,pv=ns[(i-1+ns.length)%ns.length];
+  const L=[tip[0]-uy*w,tip[1]+ux*w,age,null,0],Rr=[tip[0]+uy*w,tip[1]-ux*w,age,null,0],N=[x,y,age,null,0];
+  const left=(pv[0]-tip[0])*-uy+(pv[1]-tip[1])*ux>0;ns.splice(i,1,...(left?[L,N,Rr]:[Rr,N,L]));c.tip=N;c.max+=30;}
 K.coral={
-  start(st){const q=3.9*kk*st.m,nodes=[];for(let i=0;i<14;i++){const a=i/14*TAU;nodes.push([st.x+Math.cos(a)*2.2*q,st.y+Math.sin(a)*2.2*q,0,null,0]);}
-    const c=st.c={nodes,q,col:st.col,st,cm:st.cm,pu:st.pu,t0:clock,held:true,until:1e9,fx:st.x,fy:st.y,max:Math.round(2200*Math.sqrt(st.m)),op:st.op,sd:rand()*99};let done=false;
-    const commit=()=>{if(!done){done=true;drawCoral(c,'paint');}};
-    procs.push({kind:'coral',c,step(){if(!c.held&&clock>c.until){commit();return false;}coralStep(c);coralStep(c);act.coral+=.002;return true;},
+  start(st){const sz=st.m,q=3.9*kk*(1+(sz-1)*.2),nodes=[],r0=(sz===1?2.2:2.2+sz*1.6)*q;
+    for(let i=0;i<14+sz*6;i++){const a=i/(14+sz*6)*TAU;nodes.push([st.x+Math.cos(a)*r0,st.y+Math.sin(a)*r0,0,null,0]);}
+    const c=st.c={nodes,q,col:st.col,st,cm:st.cm,pu:st.pu,t0:clock,held:true,until:1e9,max:Math.round(1900*sz),op:st.op,sd:rand()*99,gs:1+(sz-1)*.5,
+      steps:sz<3?2:3,tip:null,ringT:clock+.35,x0:st.x,y0:st.y};let done=false;
+    const commit=()=>{if(!done){done=true;drawCoral(c,'paint',true);}};
+    procs.push({kind:'coral',c,step(){if(!c.held&&clock>c.until){commit();return false;}for(let k=0;k<c.steps;k++)coralStep(c);
+        if(clock>c.ringT){c.ringT=clock+.35;coralRing(c);}act.coral+=.002;return true;},
       live(){drawCoral(c,'live');},finish:commit});},
-  move(st,x,y){st.c.fx=x;st.c.fy=y;},
+  move(st,x,y){const c=st.c;if(!c.tip){if(Math.hypot(x-c.x0,y-c.y0)<2*c.q)return;   // the first drag picks the ring's node facing it
+      let best=null,bd=-2;for(const p of c.nodes){const d=((p[0]-c.x0)*(x-c.x0)+(p[1]-c.y0)*(y-c.y0))/((Math.hypot(p[0]-c.x0,p[1]-c.y0)*Math.hypot(x-c.x0,y-c.y0))||1);if(d>bd){bd=d;best=p;}}c.tip=best;}
+    coralDrag(c,x,y);},
   end(st,tap,g){st.c.held=false;st.c.until=clock+(tap?1:2.2)*g;}
 };
 
@@ -1052,7 +1071,7 @@ function budgets(){
   let lines=0;for(const p of procs)if(p.kind==='current')for(const L of p.lines)if(L.alive)lines++;
   if(lines>180){const p=procs.find(p=>p.kind==='current'&&p.lines.some(L=>L.alive));if(p)for(const L of p.lines)L.alive=false;}
   let nodes=0;for(const p of procs)if(p.kind==='coral')nodes+=p.c.nodes.length;
-  if(nodes>7000){const p=procs.find(p=>p.kind==='coral');if(p){p.c.held=false;p.c.until=0;}}
+  if(nodes>9000){const p=procs.find(p=>p.kind==='coral');if(p){p.c.held=false;p.c.until=0;}}
   const live=CIRC.filter(c=>c.life>0);if(live.length>60)live[0].life=0;
   GRAINS=0;for(const st of DRIFTS)GRAINS+=st.gs.length;
 }
