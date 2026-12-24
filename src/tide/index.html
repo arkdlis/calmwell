@@ -96,11 +96,11 @@ const tr=Calmwell.i18n({en:{
   'how.3':'Nothing can be undone. <b>Wave</b> calls a high tide now, which clears the shore. <b>Save</b> keeps a picture of the shore as it is.',
   call:'Wave',callTitle:'Call a high tide now',fold:'Fold the tray',unfold:'Open the tray',dice:'Random brush, settings and pigment',
   save:'Save',saveTitle:'Save the shore as a picture',saved:'Saved.',
-  'b.bristle':'Bristle','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.frost':'Frost','b.salt':'Salt','b.bloom':'Bloom','b.ink':'Ink drop','b.patch':'Patchwork',
+  'b.bristle':'Bristle','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.lichen':'Lichen','b.frost':'Frost','b.salt':'Salt','b.bloom':'Bloom','b.ink':'Ink drop','b.patch':'Patchwork',
   'b.smear':'Smear','b.swirl':'Swirl','b.comb':'Comb','b.halo':'Halo','b.mosaic':'Mosaic',
   'b.drift':'Drift','b.roots':'Roots','b.ripple':'Ripple','b.sort':'Sort','b.crackle':'Crackle','b.mirror':'Mirror','b.clone':'Clone',
   'sz.0':'Small','sz.1':'Medium','sz.2':'Large','sz.3':'Huge',
-  'o.bristle':'Round|Flat|Dry','o.wash':'Dry edges|Soft|Bleeding','o.echo':'Tight|Open|Wide','o.coral':'Folds|Lobes|Fan','o.swarm':'Few|Some|Many','o.frost':'Needles|Ferns|Stars','o.salt':'Fine|Coarse|Rock salt','o.bloom':'Soft|Cauliflower|Feathered','o.ink':'One drop|Rings|Scatter',
+  'o.bristle':'Round|Flat|Dry','o.wash':'Dry edges|Soft|Bleeding','o.echo':'Tight|Open|Wide','o.coral':'Folds|Lobes|Fan','o.swarm':'Few|Some|Many','o.lichen':'Crust|Lobed|Speckled','o.frost':'Needles|Ferns|Stars','o.salt':'Fine|Coarse|Rock salt','o.bloom':'Soft|Cauliflower|Feathered','o.ink':'One drop|Rings|Scatter',
   'o.patch':'Fine|Medium|Coarse','o.drift':'Dust|Threads|Streams','o.roots':'Sparse|Bushy|Tangled','o.smear':'Wet|Dry','o.swirl':'Vortex|Pair|Spiral',
   'o.comb':'Fine|Medium|Coarse','o.ripple':'Fine|Medium|Long','o.sort':'Light|Hue|Gather',
   'o.halo':'Three rings|Six rings|Ten rings','o.mosaic':'Shuffle inside|From nearby|From anywhere','o.crackle':'Few long cracks|Branching|Fine web',
@@ -121,11 +121,11 @@ const tr=Calmwell.i18n({en:{
   'how.3':'Niczego nie da się cofnąć. <b>Fala</b> od razu przywołuje wysoki przypływ, który oczyszcza brzeg. <b>Zapisz</b> robi zdjęcie brzegu takiego, jaki jest teraz.',
   call:'Fala',callTitle:'Przywołaj teraz wysoki przypływ',fold:'Zwiń narzędzia',unfold:'Rozwiń narzędzia',dice:'Losowy pędzel, ustawienia i farba',
   save:'Zapisz',saveTitle:'Zapisz brzeg jako obrazek',saved:'Zapisano.',
-  'b.bristle':'Włosie','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.frost':'Szron','b.salt':'Sól','b.bloom':'Wykwit','b.ink':'Kropla tuszu','b.patch':'Patchwork',
+  'b.bristle':'Włosie','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.lichen':'Porost','b.frost':'Szron','b.salt':'Sól','b.bloom':'Wykwit','b.ink':'Kropla tuszu','b.patch':'Patchwork',
   'b.smear':'Smuga','b.swirl':'Zawirowanie','b.comb':'Grzebień','b.halo':'Poświata','b.mosaic':'Mozaika',
   'b.drift':'Dryf','b.roots':'Korzenie','b.ripple':'Zmarszczki','b.sort':'Sortowanie','b.crackle':'Spękanie','b.mirror':'Lustro','b.clone':'Stempel',
   'sz.0':'Mały','sz.1':'Średni','sz.2':'Duży','sz.3':'Ogromny',
-  'o.bristle':'Okrągłe|Płaskie|Suche','o.wash':'Suche krawędzie|Miękkie|Rozlane','o.echo':'Ciasne|Luźne|Szerokie','o.coral':'Fałdy|Płaty|Wachlarz','o.swarm':'Mało|Średnio|Dużo','o.frost':'Igły|Paprocie|Gwiazdki','o.salt':'Drobna|Gruba|Kamienna','o.bloom':'Miękki|Kalafior|Pierzasty','o.ink':'Jedna kropla|Kręgi|Rozprysk',
+  'o.bristle':'Okrągłe|Płaskie|Suche','o.wash':'Suche krawędzie|Miękkie|Rozlane','o.echo':'Ciasne|Luźne|Szerokie','o.coral':'Fałdy|Płaty|Wachlarz','o.swarm':'Mało|Średnio|Dużo','o.lichen':'Skorupa|Płaty|Cętki','o.frost':'Igły|Paprocie|Gwiazdki','o.salt':'Drobna|Gruba|Kamienna','o.bloom':'Miękki|Kalafior|Pierzasty','o.ink':'Jedna kropla|Kręgi|Rozprysk',
   'o.patch':'Drobne|Średnie|Duże','o.drift':'Pył|Nitki|Strugi','o.roots':'Rzadkie|Krzaczaste|Splątane','o.smear':'Mokra|Sucha','o.swirl':'Wir|Para wirów|Spirala',
   'o.comb':'Gęsty|Średni|Rzadki','o.ripple':'Drobne|Średnie|Długie','o.sort':'Jasność|Odcień|Skupianie',
   'o.halo':'Trzy kręgi|Sześć kręgów|Dziesięć kręgów','o.mosaic':'W środku|Z bliska|Zewsząd','o.crackle':'Kilka długich|Rozgałęzione|Drobna siatka',
@@ -153,7 +153,7 @@ const lum=c=>.3*c[0]+.55*c[1]+.15*c[2];
 
 /* ---------- the tray: makers, movers, pigments ---------- */
 /* makers lay colour: brushes, and creatures you release that wander and draw by themselves */
-const BRUSHES=['bristle','wash','echo','coral','patch','drift','roots','ink','frost'],CREATURES=['swarm'],MAKERS=[...BRUSHES,...CREATURES],MOVERS=['smear','swirl','comb','ripple','sort','halo','mosaic','crackle','mirror','clone','bloom','salt'];
+const BRUSHES=['bristle','wash','echo','coral','patch','drift','roots','ink','frost','lichen'],CREATURES=['swarm'],MAKERS=[...BRUSHES,...CREATURES],MOVERS=['smear','swirl','comb','ripple','sort','halo','mosaic','crackle','mirror','clone','bloom','salt'];
 const ICON={
   bristle:'<path d="M2.5 15c3-.6 5-5.4 9-6.4s4.6-.4 6-1.6"/><path d="M3 17.2c3.4-.8 6-4 10-5.2M4.5 12.4c2-2.6 4.6-4.6 8-5.6M14.5 11.6c1-.4 2-.6 3-1.4" opacity=".55"/>',
   wash:'<path d="M4 11.5c-.6-4 3.4-7.6 7.6-6.8s5.8 4.2 4.6 7.2-5 5.2-8.4 4.2S4.4 14 4 11.5z"/><path d="M7 11.5c0-2 2-3.6 4-3.2" opacity=".6"/>',
@@ -176,6 +176,7 @@ const ICON={
   bloom:'<path d="M10 3.4c1.4-.6 2.6.6 3.6.2s2.4.8 2.4 2 1.4 1.8 1 3.2.6 2.6-.6 3.4-1 2.6-2.4 2.6-2 1.4-3.4.8-2.6.4-3.4-.8-2.2-1.4-2-2.8-1.2-2.4-.2-3.4 0-2.6 1.4-3.2 2.2-1.4 3.6-1.2z"/><path d="M8.4 9.2c.6-1.4 2.6-1.6 3.4-.2" opacity=".5"/>',
   salt:'<path d="M6 6l.6 1.6M6 6l-1.6.6M6 6l1.6-.6M6 6l-.6-1.6M13 8.5l.5 1.4M13 8.5l-1.4.5M13 8.5l1.4-.5M13 8.5l-.5-1.4M8.5 13.5l.6 1.6M8.5 13.5l-1.6.6M8.5 13.5l1.6-.6M8.5 13.5l-.6-1.6"/><circle cx="15" cy="14.5" r=".7"/><circle cx="4" cy="12" r=".6"/>',
   frost:'<path d="M10 2.5v15M3.5 6.2l13 7.6M3.5 13.8l13-7.6"/><path d="M10 5.5l-1.6-1.6M10 5.5l1.6-1.6M10 14.5l-1.6 1.6M10 14.5l1.6 1.6M5.9 7.6l-.6-2.2M5.9 7.6l-2.2.6M14.1 12.4l.6 2.2M14.1 12.4l2.2-.6M5.9 12.4l-2.2-.6M5.9 12.4l-.6 2.2M14.1 7.6l2.2.6M14.1 7.6l.6-2.2" opacity=".6"/>',
+  lichen:'<path d="M5 7.5c.5-2.6 3.4-3.6 5-2.2 1.4-1.6 4.6-.8 4.8 1.8 2 .8 2 3.6.4 4.6.6 2.2-1.4 4-3.4 3.2-1.4 1.8-4.4 1.2-4.6-1-2.2-.4-2.8-3.4-1-4.6z"/><circle cx="8" cy="9" r="1"/><circle cx="12" cy="8" r=".8"/><circle cx="11" cy="12.4" r="1.1"/>',
   clone:'<circle cx="7.5" cy="8" r="4.5"/><circle cx="12.5" cy="12" r="4.5" stroke-dasharray="1.6 1.4"/>'
 };
 /* five light pigments and three dark ones: muted dusk shades, deep enough to cut into the light ones and still read on the sand */
@@ -905,6 +906,37 @@ K.frost={
   end(st){st.lifted=true;}
 };
 
+/* Lichen: a slow, patchy growth that creeps out from the press cell by cell, fast over paint and slowly over bare sand, tinting
+   what it covers with its pigment; small cups (apothecia) dot the older parts. Crust (dense, even), lobed (grows out in rounded
+   lobes) or speckled (loose, many cups). Dragging plants more colonies. */
+const LICH=[{c:2.6,rate:120,sand:.12,lobe:0,a:.5,gap:0,cup:.012},{c:3,rate:110,sand:.2,lobe:1,a:.45,gap:0,cup:.008},{c:3.4,rate:80,sand:.3,lobe:.3,a:.6,gap:.45,cup:.05}],LV=[0,3,7];
+function lichenPlant(st,x,y){const o=LICH[st.op],c=o.c*kk*(1+(st.m-1)*.25),C={x,y,c,cells:new Set(),fr:[],max:Math.round(380*st.m*st.m**.5),n:0,acc:0,sd:rand()*99,r:res(),t0:clock};
+  const k=(i,j)=>(i+4096)*8192+(j+4096);C.key=k;C.cells.add(k(0,0));C.fr.push([0,0]);st.cols.push(C);}
+function lichenCell(st,C,i,j){const o=LICH[st.op],x=C.x+i*C.c+(rand()-.5)*C.c*.6,y=C.y+j*C.c+(rand()-.5)*C.c*.6,cv=sCov(x,y);
+  let [col,al]=ink(st,C.r,x,y,C.n/(240),o.a,.08,.004);if(cv>.05)col=mix3(col,sCol(x,y),.25*cv);   // it takes on the colour beneath
+  al*=.65+.35*vnoise(x/kk*.08,y/kk*.08+C.sd);
+  if(o.gap&&vnoise(x/kk*.2+C.sd,y/kk*.2)<o.gap)al*=.25;
+  if(al>.01)dot(x,y,C.c*(.55+rand()*.35),col,al,.35);
+  if(rand()<o.cup&&C.n>20){const R=C.c*(.6+rand()*.6);ringSt(Q.paint,x,y,R,col.map(q=>q*.7),.5);dot(x,y,R*.6,mix3(col,WWC,.3),.45);}
+  if(st.pu&&C.n%3===0){const dx=x-C.x,dy=y-C.y,l=Math.hypot(dx,dy)||1;push(x,y,C.c*2,dx/l*LV[st.pu]*kk,dy/l*LV[st.pu]*kk);}
+  C.n++;}
+function lichenStep(st,dt){const o=LICH[st.op];let any=false;
+  for(const C of st.cols){if(C.n>=C.max||!C.fr.length)continue;any=true;C.acc+=o.rate*dt*Math.min(1,.3+(clock-C.t0)*.4);
+    let tries=0;while(C.acc>=1&&C.fr.length&&tries++<200){const fi=rand()*C.fr.length|0,[i,j]=C.fr[fi],x=C.x+i*C.c,y=C.y+j*C.c;
+      const nb=[[1,0],[-1,0],[0,1],[0,-1]][rand()*4|0],ni=i+nb[0],nj=j+nb[1],k=C.key(ni,nj);
+      if(C.cells.has(k)){if(C.cells.has(C.key(i+1,j))&&C.cells.has(C.key(i-1,j))&&C.cells.has(C.key(i,j+1))&&C.cells.has(C.key(i,j-1))){C.fr[fi]=C.fr[C.fr.length-1];C.fr.pop();}continue;}
+      const nx=C.x+ni*C.c,ny=C.y+nj*C.c;if(nx<1||nx>=vc-1||ny<top||ny>=seaY-2)continue;
+      let p=o.sand+(1-o.sand)*Math.min(1,sCov(nx,ny)*2);
+      if(o.lobe){const a=Math.atan2(nj,ni);p*=1-o.lobe*.75+o.lobe*.75*vnoise(Math.cos(a)*2.2+C.sd,Math.sin(a)*2.2)*1.6;}
+      if(rand()>p)continue;C.acc--;C.cells.add(k);C.fr.push([ni,nj]);lichenCell(st,C,ni,nj);}}
+  return any;}
+K.lichen={
+  start(st){st.cols=[];st.lifted=false;st.rx=st.x;st.ry=st.y;senseRead();lichenPlant(st,st.x,st.y);
+    procs.push({kind:'lichen',step(dt){return lichenStep(st,dt)||!st.lifted;},finish(){for(const C of st.cols)C.fr.length=0;}});},
+  move(st,x,y){if(Math.hypot(x-st.rx,y-st.ry)<34*kk*st.m||st.cols.length>=8)return;st.rx=x;st.ry=y;lichenPlant(st,x,y);},
+  end(st){st.lifted=true;}
+};
+
 /* Ink drop: drops of ink land as on still water (suminagashi). Each spreads into a disc and pushes everything around it outward,
    so what was there, earlier drops included, is squeezed into rings around it. One drop; rings (ink and clear water by turns at
    one spot); or a scatter of drops around the press. Dragging lets drops fall along the way. The push row sets how far out the
@@ -1184,7 +1216,7 @@ const TB={flute:[[[1,1],[2,.12],[3,.05]],.06,1.4],pad:[[[1,1],[2,.2],[3,.07]],.3
 /* the tools while they draw: [filter, frequency, Q, level] */
 const DV={bristle:['bandpass',1100,.6,.05],wash:['bandpass',650,.8,.06],echo:['bandpass',1800,4,.03],patch:['bandpass',2600,1.5,.03],
   smear:['lowpass',420,.6,.08],swirl:['bandpass',900,2.2,.05],comb:['bandpass',1300,.9,.06],halo:['bandpass',2400,5,.025],mosaic:['bandpass',2600,1.5,.03],
-  drift:['bandpass',3000,1.2,.025],roots:['lowpass',600,1,.04],frost:['highpass',5000,1,.02],salt:['highpass',4000,.7,.03],bloom:['bandpass',600,.8,.05],ink:['bandpass',700,2,.03],ripple:['bandpass',500,3,.05],sort:['bandpass',1800,1,.04],crackle:['bandpass',3200,2,.03],mirror:['bandpass',1200,3,.03],clone:['bandpass',1000,1.5,.04]};
+  drift:['bandpass',3000,1.2,.025],roots:['lowpass',600,1,.04],lichen:['lowpass',500,1,.03],frost:['highpass',5000,1,.02],salt:['highpass',4000,.7,.03],bloom:['bandpass',600,.8,.05],ink:['bandpass',700,2,.03],ripple:['bandpass',500,3,.05],sort:['bandpass',1800,1,.04],crackle:['bandpass',3200,2,.03],mirror:['bandpass',1200,3,.03],clone:['bandpass',1000,1.5,.04]};
 const lv=v=>1-Math.exp(-(v||0)/2);
 const Snd={ac:null,nextSum:0,warm:true,next:{bell:0,bub:0,box:0,ping:0,note:0,click:0,drop:0},boxI:0,fig:[],q:[],
   init(){
@@ -1319,7 +1351,7 @@ const say=Calmwell.line(lineEl);
 
 /* ---------- input: every finger has its own stroke ---------- */
 const strokes=new Map();
-const GROWS=new Set(['coral','echo','drift','roots','frost']);
+const GROWS=new Set(['coral','echo','drift','roots','frost','lichen']);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   if(!began)return;
@@ -1355,7 +1387,7 @@ function lift(e){
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 /* a faint dotted trail where you drew, until the brush has made it there: Halo and Sort act
    when you lift, and the grains, roots and circles are thin at first */
-const GHOST=new Set(['crackle','drift','roots','frost','halo','sort','swarm']),GHOSTS=[];
+const GHOST=new Set(['crackle','drift','roots','frost','lichen','halo','sort','swarm']),GHOSTS=[];
 function ghostDraw(st,f){const T=st.trail,c=MOVERS.includes(st.brush)?CREAMC:mix3(st.col,CREAMC,.5);
   const sp=6*kk;let carry=0;
   for(let i=1;i<T.length;i++){const p=T[i-1],q=T[i];let a=.42*f;if(!st.up)a*=clamp(1-(clock-q[2]-2.5),0,1);
