@@ -26,7 +26,7 @@ Drawing games were set aside before (see [ideas](_ideas.md)) for two reasons: th
 
 Choose a brush or a tool and a pigment from the tray at the left edge, then draw anywhere on the shore above the sea. Several fingers can draw at once.
 
-The bar has one button, **Tide**, which calls a high tide now, after a short draw-back. A high tide clears the shore. In Polish the button is "Fala", since the title is already "Przypływ".
+The bar has one button, **Wave** ("Fala" in Polish), which calls a high tide now, after a short draw-back. A high tide clears the shore. It is not called Tide, which is the game's name, nor Wash, which is a brush.
 
 There is no undo and no eraser. The sea is the eraser.
 
@@ -81,7 +81,9 @@ Halo is Echo's answer to what is already drawn. Echo makes new rings in your pig
 
 **Pigments:** five light ones (cream, glow, ember, rose, olive) and three dark ones (plum, slate, moss). The dark ones are muted dusk shades, so they sit in the same picture as the light ones instead of standing out. They are deep enough to cut into the light ones and still read on the sand.
 
-The tray shows icons in three columns, drawn sharp at full resolution: the eight makers, the twelve movers, the size and option steps, then the pigments. The selected brush's name hangs under the tray without changing its width. On a landscape phone the three groups sit side by side. Each stroke has its own seed, so the same gesture never quite repeats.
+The tray shows icons in three columns, drawn sharp at full resolution: the eight makers, the twelve movers, the size and option steps, then the pigments. The selected brush's name hangs under the tray without changing its width. A small button at the top folds the tray down to one chip, the tool's icon with a corner of its pigment, so the whole shore is free to draw on; tapping the chip opens it again, and the game remembers which way it was left. On a landscape phone the three groups sit side by side. Each stroke has its own seed, so the same gesture never quite repeats.
+
+Where a brush shows up a moment after the finger (Current's lines trail it, Halo and Sort act on lifting, grains, roots and swarm circles start faint), a faint dotted trail marks the stroke until the brush has made it there. Current's trail stays until every line has passed it.
 
 Simulated brushes (Current, Coral, Swarm, Drift, Roots) have a fixed budget each, and the oldest growth settles first.
 
@@ -108,7 +110,7 @@ Old current lines no longer block new ones after a tide.
 
 ### What it leaves
 
-When the water has gone back, a **tideline** marks its farthest reach (after a high tide, along the top of the shore): a band of foam lace, plus things it carried. **The colour it took is what it leaves**: the foam and the things are tinted with colours the water passed over. What it leaves also follows the colour:
+As the water turns and runs back, a **tideline** shows where it reached, uncovered by the retreating water point by point (after a high tide, along the top of the shore): a band of foam lace, plus things it carried. **The colour it took is what it leaves**: the foam and the things are tinted with colours the water passed over. What it leaves also follows the colour:
 
 - **Shells:** small discs with rings, from warm colours.
 - **Pebbles:** tightly packed circles, from dark colours.
@@ -170,7 +172,7 @@ Following the [design system](../design-system/README.md), voices are wavetables
 
 ## Guidance
 
-The intro shows kind, name, a description ("Draw on the shore with brushes that grow and tools that stir. The sea and the weather keep changing it."), Begin, and a How to play sheet in three lines: makers and movers, the tide and the visitors, no undo and the Tide button. In play the message line says, once each:
+The intro shows kind, name, a description ("Draw on the shore with brushes that grow and tools that stir. The sea and the weather keep changing it."), Begin, and a How to play sheet in three lines: makers and movers, the tide and the visitors, no undo and the Wave button. In play the message line says, once each:
 
 - "Draw anywhere." on an empty shore.
 - "Brushes keep growing after you lift." after the first stroke of Current, Coral or Echo.
@@ -211,7 +213,7 @@ Haptics: a soft tick when a stroke starts, and a long, faint rumble as the tide 
 - **Mosaic's sources.** Default: tiles come from patches near the rectangle, preferring painted ones. Alternatives: only from inside the rectangle (a shuffle); from anywhere on the shore; a tile keeps its source's place but is turned (a rotated grid).
 - **Size steps.** Default: three for makers (1x to 3x), four for movers (up to almost the whole short side). Alternatives: a fourth, huge step for makers; a two-finger pinch to set the size.
 - **More options per tool.** Default: one option per tool. Alternatives: a second one where it earns it, such as Current's scatter or Drift's grain count.
-- **Tray.** Default: three columns at the left edge. Alternatives: a mirrored tray for the left-handed; one button that opens the tray, leaving the whole shore to draw on.
+- **Tray.** Default: three columns at the left edge, which fold to one chip. Alternatives: a mirrored tray for the left-handed; fold it on its own while a stroke is drawn.
 - **Play-test first.** Whether the brushes feel like one shore, whether the movers are fun, whether the events and the tide feel like gifts or losses, and how it runs on a phone.
 
 ## Next step ideas (for review)

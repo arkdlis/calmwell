@@ -27,6 +27,16 @@
 #tray .tune button{flex:1 1 0;width:auto;height:28px}
 #tray .tune svg{width:16px;height:16px;fill:currentColor;stroke:none}
 #tray .hid{visibility:hidden}
+/* the tray folds down to one chip: the tool and its pigment */
+#tray .top{display:flex;gap:4px}
+#tray .top button{height:28px}
+#tray .top svg{width:16px;height:16px}
+#tray .chip{display:none;position:relative}
+#tray .chip svg{width:22px;height:22px}
+#tray .chip i{position:absolute;right:4px;bottom:4px;width:8px;height:8px}
+#tray.min .chip{display:block;height:42px}
+#tray.min .top .fold{height:42px}
+#tray.min>:not(.top){display:none}
 #tray .ps.off{opacity:.3}
 #tray button{width:42px;height:42px;padding:0;background:var(--panel)}
 #tray button[aria-pressed=true]{background:var(--ink)}
@@ -37,7 +47,7 @@
 #tray .ps button[aria-pressed=true] i{outline:1px solid var(--ink);outline-offset:3px}
 /* the brush's name hangs under the tray and never changes its width */
 #cap{position:absolute;left:0;top:100%;margin:10px 0 0;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
-@media (max-height:600px){#tray{gap:8px}#tray .g{grid-template-columns:repeat(3,36px)}#tray button{width:36px;height:36px}#tray .ps button,#tray .tune button{height:24px}#tray .tune{width:116px}}
+@media (max-height:600px){#tray{gap:8px}#tray .g{grid-template-columns:repeat(3,36px)}#tray button{width:36px;height:36px}#tray .top button{height:24px}#tray.min .top button{height:36px}#tray .ps button,#tray .tune button{height:24px}#tray .tune{width:116px}}
 @media (max-height:430px){#tray{flex-direction:row;align-items:flex-start}#cap{display:none}}
 </style>
 </head>
@@ -50,7 +60,7 @@
   <button id="call" data-t="call" data-t-title="callTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
-<nav id="tray"><div class="g bs"></div><div class="g ms"></div><div class="tune"><div class="sz"></div><div class="op"></div></div><div class="g ps"></div><p id="cap"></p></nav>
+<nav id="tray"><div class="top"><button type="button" class="chip"></button><button type="button" class="fold"></button></div><div class="g bs"></div><div class="g ms"></div><div class="tune"><div class="sz"></div><div class="op"></div></div><div class="g ps"></div><p id="cap"></p></nav>
 <p id="line" aria-live="polite"></p>
 <main id="intro">
   <p class="kind" data-g="kind"></p>
@@ -73,8 +83,8 @@ const tr=Calmwell.i18n({en:{
   'game.tide.desc':'Draw on the shore with brushes that grow and tools that stir. Nothing stays: the tide takes each picture, and you begin again from what it leaves.',
   'how.1':'Pick a <b>brush</b> and a <b>pigment</b> from the tray and draw anywhere on the shore. The upper eight lay colour and grow from what is already there. The lower twelve take no pigment and work with what is there: they smear, swirl, stretch, sort, shatter, mirror and copy it. Under them you set the size and one more option for the chosen tool.',
   'how.2':'Every minute and a half the <b>tide</b> comes in. It wets the sand, carries colour up and back, and leaves foam and things at its edge. In between, wind, rain and small visitors pass through.',
-  'how.3':'Nothing can be undone. <b>Tide</b> calls a high tide now, which clears the shore.',
-  call:'Tide',callTitle:'Call a high tide now',
+  'how.3':'Nothing can be undone. <b>Wave</b> calls a high tide now, which clears the shore.',
+  call:'Wave',callTitle:'Call a high tide now',fold:'Fold the tray',unfold:'Open the tray',
   'b.current':'Current','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.patch':'Patchwork',
   'b.smear':'Smear','b.swirl':'Swirl','b.comb':'Comb','b.halo':'Halo','b.mosaic':'Mosaic',
   'b.drift':'Drift','b.roots':'Roots','b.flow':'Flow','b.ripple':'Ripple','b.lens':'Lens','b.sort':'Sort','b.shatter':'Shatter','b.mirror':'Mirror','b.clone':'Clone',
@@ -95,7 +105,7 @@ const tr=Calmwell.i18n({en:{
   'how.1':'Wybierz z boku <b>pędzel</b> i <b>barwnik</b> i rysuj w dowolnym miejscu brzegu. Sześć górnych kładzie kolor i rośnie z tego, co już jest. Dwanaście dolnych nie bierze barwnika i pracuje z tym, co narysowane: rozmazuje, skręca, rozciąga, sortuje, rozbija, odbija i kopiuje. Pod nimi ustawisz rozmiar i jeszcze jedną opcję wybranego narzędzia.',
   'how.2':'Co półtorej minuty przychodzi <b>przypływ</b>. Moczy piasek, niesie kolor w górę i z powrotem, a na swoim skraju zostawia pianę i różne rzeczy. Pomiędzy przypływami przechodzi wiatr, deszcz i mali goście.',
   'how.3':'Niczego nie da się cofnąć. <b>Fala</b> od razu wzywa wysoki przypływ, który czyści brzeg.',
-  call:'Fala',callTitle:'Wezwij teraz wysoki przypływ',
+  call:'Fala',callTitle:'Wezwij teraz wysoki przypływ',fold:'Zwiń narzędzia',unfold:'Rozwiń narzędzia',
   'b.current':'Nurt','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.patch':'Patchwork',
   'b.smear':'Rozmaz','b.swirl':'Wir','b.comb':'Grzebień','b.halo':'Poświata','b.mosaic':'Mozaika',
   'b.drift':'Dryf','b.roots':'Korzenie','b.flow':'Prąd','b.ripple':'Zmarszczka','b.lens':'Soczewka','b.sort':'Sortowanie','b.shatter':'Rozbicie','b.mirror':'Lustro','b.clone':'Klon',
@@ -168,7 +178,16 @@ const opBtns=[0,1,2].map(i=>{const e=document.createElement('button');e.type='bu
   e.onclick=()=>{SET[brush].op=i;paintTray();};tray.querySelector('.op').append(e);return e;});
 const pBtns=PIG.map((_,i)=>{const e=document.createElement('button');e.type='button';e.innerHTML=`<i style="background:${PIGHEX[i]}"></i>`;
   e.onclick=()=>{pig=i;paintTray();};tray.querySelector('.ps').append(e);return e;});
+const store=Calmwell.load('tide',{min:false});
+const chip=tray.querySelector('.chip'),fold=tray.querySelector('.fold');
+const setMin=m=>{store.min=m;Calmwell.save('tide',store);paintTray();};
+chip.onclick=()=>setMin(false);fold.onclick=()=>setMin(!store.min);
 function paintTray(){
+  tray.classList.toggle('min',!!store.min);
+  chip.innerHTML=`<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[brush]}</svg>`+(MOVERS.includes(brush)?'':`<i style="background:${PIGHEX[pig]}"></i>`);
+  chip.title=tr('b.'+brush)+' · '+tr('unfold');chip.setAttribute('aria-label',chip.title);
+  fold.innerHTML=`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${store.min?'M6 3.5l4.5 4.5L6 12.5':'M10 3.5L5.5 8l4.5 4.5'}"/></svg>`;
+  fold.title=tr(store.min?'unfold':'fold');fold.setAttribute('aria-label',fold.title);
   for(const e of bBtns){e.setAttribute('aria-pressed',String(e.dataset.b===brush));e.title=tr('b.'+e.dataset.b);e.setAttribute('aria-label',e.title);}
   pBtns.forEach((e,i)=>{e.setAttribute('aria-pressed',String(i===pig));e.title=tr('p.'+i);e.setAttribute('aria-label',e.title);});
   const st=SET[brush],ns=nSz(brush),on=optN(brush);
@@ -670,7 +689,7 @@ function makeThing(sub,x,y,col){const r=mulberry(rand()*1e9|0),s=[],K1=kk;
     case'glass':{s.push([0,0,1.4*K1,.95,0],[1.4*K1,.4*K1,.9*K1,.75,0]);break;}}
   return{sub,x,y,col:sub==='glass'?[.82,.95,.9]:col,s};}
 function thingsTick(){if(MV.length)for(const t of THINGS){const [dx,dy]=dispAt(t.x,t.y);t.x=clamp(t.x+dx,4,vc-4);t.y=clamp(t.y+dy,top,seaY-4);}}
-function thingsLive(){for(const t of THINGS){const tw=t.sub==='glass'?.6+.4*Math.sin(clock*2.3+t.x):1;for(const e of t.s)ldot(t.x+e[0],t.y+e[1],e[2],t.col,e[3]*tw,e[4]);}}
+function thingsLive(){for(const t of THINGS){if(t.hid){if(t.y>=waterAt(t.x))continue;t.hid=false;}const tw=t.sub==='glass'?.6+.4*Math.sin(clock*2.3+t.x):1;for(const e of t.s)ldot(t.x+e[0],t.y+e[1],e[2],t.col,e[3]*tw,e[4]);}}
 
 /* ---------- the tide ----------
    Every tide crosses most of the shore. Under the water the shader carries paint up with the front and back with the backwash,
@@ -691,11 +710,12 @@ function tideTick(dt){
   TD.e=u<.45?1-(1-u/.45)**2:u<.55?1:1-((u-.55)/.45)**2;TD.rise=u<.45?1:u<.55?0:-1;TD.back=vr*.05*Math.max(0,1-u*3);
   if(u<.45)for(const n of TD.notes)if(!n.done&&n.y>=seaY+(reach(n.x)-seaY)*TD.e){n.done=true;Snd.tideNote(n);}
   if(u>=.5&&!TD.dep){TD.dep=true;if(TD.kind==='high'){clearPaint();CIRC.length=0;}}   // a high tide takes everything at its height
+  if(u>=.55&&!TD.left){TD.left=true;deposit();}                    // as it turns back: what it leaves shows as the water uncovers it
   if(TD.t>=CROSS)endCross();
 }
 function callTide(){if(!began||TD.phase!=='calm')return;TD.called=true;TD.phase='warn';TD.t=0;TD.warnDur=2.5;}
 function startCross(){
-  TD.phase='cross';TD.t=0;TD.e=0;TD.dep=false;
+  TD.phase='cross';TD.t=0;TD.e=0;TD.dep=false;TD.left=false;
   TD.kind=TD.called?'high':CYCLE[TD.n%4];const tk=TK[TD.kind],span=seaY-top;
   TD.R={b:TD.kind==='high'?top-40*kk:seaY-span*tk.h,a1:(8+rand()*12)*kk,a2:(3+rand()*6)*kk,ph:rand()*TAU};
   // what the water will cross: notes to play, and the colours it may take
@@ -713,18 +733,23 @@ function deposit(){
   OCC.fill(0);                                                     // the water loosens old currents: new ones may cross them
   if(!high)for(const c of CIRC)if(c.y>lineY(c.x))c.y=Math.max(top+4,lineY(c.x)-rand()*30*kk);
   // what lay below the line is taken, or carried up to it
-  THINGS=THINGS.filter(t=>{if(t.y<lineY(t.x)-2)return true;if(high||rand()<.45)return false;t.x=clamp(t.x+gauss(rand)*14*kk,8,vc-8);t.y=lineY(t.x)+(2+rand()*6)*kk;return true;});
-  const pal=TD.pal.length?TD.pal:[CREAMC],pick=()=>pal[rand()*pal.length|0];
+  THINGS=THINGS.filter(t=>{if(t.y<lineY(t.x)-2)return true;if(high||rand()<.45)return false;t.x=clamp(t.x+gauss(rand)*14*kk,8,vc-8);t.y=lineY(t.x)+(2+rand()*6)*kk;t.hid=true;return true;});
+  const pal=TD.pal.length?TD.pal:[CREAMC],pick=()=>pal[rand()*pal.length|0],foam=TD.foam=[];
   for(let x=2;x<vc-2;x+=(3.3+rand()*2.4)*kk){const y=lineY(x)+gauss(rand)*4*kk,c=rand()<.45?CREAMC:pick();
-    if(rand()<.15)ringSt(Q.paint,x,y,(2.4+rand()*3)*kk,c,.32);else dot(x,y,.5,c,.5);}
-  const n=Math.min(6,Math.round(Math.sqrt(TD.took)*10));
+    foam.push(rand()<.15?[x,y,(2.4+rand()*3)*kk,c]:[x,y,0,c]);}
+  const n=Math.min(6,Math.round(Math.sqrt(TD.took)*10)),put=t=>{t.hid=true;THINGS.push(t);};
   for(let i=0;i<n;i++){const c=pick(),l=lum(c),sub=l<.3?'pebble':c[1]>c[0]*.95?'weed':rand()<.6?'shell':'pebble',x=8*kk+rand()*(vc-16*kk);
-    THINGS.push(makeThing(sub,x,lineY(x)+(2+rand()*6)*kk,c));}
-  if(TD.took>0&&rand()<.35){const x=8*kk+rand()*(vc-16*kk);THINGS.push(makeThing('glass',x,lineY(x)+(2+rand()*4)*kk));}
+    put(makeThing(sub,x,lineY(x)+(2+rand()*6)*kk,c));}
+  if(TD.took>0&&rand()<.35){const x=8*kk+rand()*(vc-16*kk);put(makeThing('glass',x,lineY(x)+(2+rand()*4)*kk));}
   while(THINGS.length>14)THINGS.shift();
 }
+/* where the water's edge is now: what lies above it has been uncovered */
+const waterAt=x=>TD.phase==='cross'?seaY+(reach(x)-seaY)*TD.e:1e9;
+const foamDot=(q,f)=>f[2]?ringSt(q,f[0],f[1],f[2],f[3],.32):stamp(q,f[0],f[1],.5,f[3],.5);
+function foamLive(){if(!TD.foam)return;for(const f of TD.foam)if(f[1]<waterAt(f[0]))foamDot(Q.live,f);}
+function layFoam(){if(!TD.foam)return;for(const f of TD.foam)foamDot(Q.paint,f);TD.foam=null;}
 function endCross(){
-  deposit();                                                       // once the water has gone back: foam and things at its reach
+  if(!TD.left)deposit();layFoam();                                 // the water has gone back: the foam becomes paint
   TD.phase='calm';TD.clock=0;TD.back=0;TD.e=0;TD.rise=0;
   if(TD.kind==='high'){TD.n=0;drawn=false;}else TD.n++;
   TD.called=false;Snd.drips();if(TD.kind!=='high'&&rand()<.45)procs.push(eddy());
@@ -1043,6 +1068,7 @@ cv.addEventListener('pointerdown',e=>{
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
   const st={brush,pig,col:PIG[pig],sz:SET[brush].sz,op:SET[brush].op,m:[1,2,3][SET[brush].sz]||1,x,y,x0:x,y0:y,t0:clock,lastMove:clock,dist:0,px:e.clientX,py:e.clientY,pt:performance.now(),voice:Snd.voice(brush)};
   if(!K[brush].mover)drawn=true;
+  if(GHOST.has(brush))st.trail=[[x,y,clock,0]];
   K[brush].start(st);strokes.set(e.pointerId,st);Hap.go(6);
 });
 cv.addEventListener('pointermove',e=>{
@@ -1051,6 +1077,7 @@ cv.addEventListener('pointermove',e=>{
   for(const ev of (evs.length?evs:[e])){
     const x=clamp(ev.clientX/D,0,vc-.01),y=clamp(ev.clientY/D,0,seaY-1),d=Math.hypot(x-st.x,y-st.y);
     if(d<.3)continue;st.dist+=d;st.x=x;st.y=y;st.lastMove=clock;K[st.brush].move(st,x,y);
+    if(st.trail){const l=st.trail[st.trail.length-1];if(Math.hypot(x-l[0],y-l[1])>=3*kk)st.trail.push([x,y,clock,st.dist]);}
   }
   const now=performance.now(),dt=Math.max(16,now-st.pt),sp=Math.hypot(e.clientX-st.px,e.clientY-st.py)/dt*1000;st.px=e.clientX;st.py=e.clientY;st.pt=now;
   if(!HOLD.has(st.brush))st.voice?.set(sp,st.x);
@@ -1060,10 +1087,24 @@ function lift(e){
   st.voice?.stop();
   const tap=st.dist<3*kk&&clock-st.t0<.4,g=1+Math.min(1.5,Math.max(0,clock-st.lastMove-.15))*.45;
   K[st.brush].end(st,tap,g);
+  st.up=true;if(st.trail&&!tap)GHOSTS.push({st,until:clock+1.4});
   if(act[st.brush]!==undefined){act[st.brush]+=1;actX[st.brush]=st.x0;}
   if(GROWS.has(st.brush)&&!told.grow){told.grow=1;setTimeout(()=>say(tr('say.grow')),600);}
 }
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
+/* a faint dotted trail where you drew, until the brush has made it there: Current's lines trail your finger, Halo and Sort act
+   when you lift, and the grains, roots and circles are thin at first */
+const GHOST=new Set(['current','drift','roots','halo','sort','swarm']),GHOSTS=[];
+function ghostDraw(st,f){const T=st.trail,c=MOVERS.includes(st.brush)?CREAMC:mix3(st.col,CREAMC,.5);
+  // Current: a dot stays until every line still following your path has passed it
+  let s0=-1;if(st.brush==='current'&&st.lines){s0=1e9;for(const L of st.lines)if(L.alive&&L.mode==='path')s0=Math.min(s0,L.s);if(s0===1e9)s0=-1;}
+  const sp=6*kk;let carry=0;
+  for(let i=1;i<T.length;i++){const p=T[i-1],q=T[i];let a=.42*f;if(st.brush==='current'&&st.up){if(s0<0||q[3]<s0)continue;}
+    else if(!st.up)a*=clamp(1-(clock-q[2]-2.5),0,1);
+    const l=Math.hypot(q[0]-p[0],q[1]-p[1]);for(;carry<l;carry+=sp)if(a>.01)ldot(p[0]+(q[0]-p[0])*carry/l,p[1]+(q[1]-p[1])*carry/l,.6,c,a);carry-=l;}}
+function ghostLive(){for(const st of strokes.values())if(st.trail)ghostDraw(st,1);
+  for(let i=GHOSTS.length-1;i>=0;i--){const g=GHOSTS[i],cur=g.st.brush==='current'&&g.st.lines?.some(L=>L.alive&&L.mode==='path');
+    if(!cur&&clock>g.until){GHOSTS.splice(i,1);continue;}ghostDraw(g.st,cur?1:clamp((g.until-clock)/1.2,0,1));}}
 function strokesTick(dt){for(const st of strokes.values()){if(K[st.brush].push)moverTick(st,dt);if(clock-st.lastMove>.08&&!HOLD.has(st.brush))st.voice?.set(0,st.x);}}
 const HOLD=new Set(['swirl','flow','lens','ripple']);
 $('#call').onclick=callTide;
@@ -1386,7 +1427,7 @@ function frame(){
     swarmTick(dt);thingsTick();budgets();
     for(const k in act)act[k]*=Math.exp(-dt/180);
     if(Snd.ac)Snd.tick();
-    for(const p of procs)p.live?.();swarmLive();thingsLive();patchLive();haloLive();mirrorLive();
+    for(const p of procs)p.live?.();swarmLive();thingsLive();foamLive();patchLive();haloLive();mirrorLive();ghostLive();
   }
   $('#call').disabled=!began||TD.phase!=='calm';
   gpu(dt,tn);
