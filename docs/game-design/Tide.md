@@ -75,6 +75,7 @@ They take a pigment and the colour and push rows like the brushes, but once let 
 | --- | --- | --- | --- |
 | **Swarm** | Tap, or drag for more | *Option: few long-lived circles, some, or many short-lived small ones.* Releases slow drifting circles, barely visible. Where two overlap, a faint line joins their centres, and the lines build up into a web. The circles linger over drawn marks, take a little of their colour, and gather around what the sea left. Picking up, each circle carries the colour it lingered over into its web. | *Process* series, Casey Reas |
 | **Slime mould** | Tap, or drag to spread them | *Option: veins (few, long reach, sparse), net, mesh (many, short reach, fine).* Hundreds of tiny agents run outward, then each sniffs ahead, left and right, turns toward the strongest scent, steps and leaves scent behind. The scent spreads and fades, and they treat paint as food, so they draw vein networks that reach out and link the marks around them. Each lays a faint trace, so the busiest veins build up. They live about fifteen seconds. | Physarum (Jeff Jones; Sage Jenson) |
+| **Ants** | Tap to make a nest | *Option: few, some, many.* Ants set out from a nest at the press, wandering and sniffing for paint, leaving faint footprints in the pigment. On paint an ant takes up its colour and carries it home in footprints of that colour, then goes back where it found it, so repeated trips wear trails from the marks to the nest, and the nest gathers the colours of everything around it. An ant that finds nothing turns home. They live about half a minute. | Ant foraging |
 
 ### Movers: they work with what is there
 
@@ -171,6 +172,7 @@ The ambient bed is made from the picture. About once a second the game reads a c
 | Coral | Low wooden bubbling while it grows, sparser once it settles. |
 | Swarm | Tiny glassy taps each time two circles meet. |
 | Ink drop, Bloom | A soft drip as each drop lands. |
+| Ants | A faint click when an ant finds paint. |
 | Patchwork | A slow music-box figure from the last patchwork's cells. More cells give more steps. |
 
 **Placement:** where you drew sets the pan, and height up the shore sets the register for the swarm's taps, the patchwork figure and the tide's notes.
