@@ -89,6 +89,7 @@ They take no pigment (the pigments dim while one is chosen). Four move paint whi
 | **Crackle** | Drag a line, or tap | Few long cracks, branching, fine web | A crack runs along your line and branches out through the paint, curving, like dried glaze or mud; a tap cracks outward from a point. Cracks show only in paint and stop at bare sand and at other cracks. The paint on each side slides apart a little and turns, leaving thin lines of bare sand. The size sets how far the branches run. |
 | **Mirror** | Press at the centre, drag to turn the axis | One axis, six-fold, eight-fold | On release the disc around the press is reflected across the axis, or folded into a kaleidoscope. Dotted lines show the axes while you drag. |
 | **Clone** | Press on what to copy, drag to where it goes | Copy, trail, move | What was under the press is laid where you lift, with a soft edge, shown under your finger while you drag. Trail leaves fading copies along the way; Move lifts the original too. |
+| **Bloom** | Tap, or drag | Soft, cauliflower, feathered | Drops of clean water on the paint, as in watercolour blooms. The water spreads in a ragged front, shining wet, then settles: the pigment inside is carried out and packed against the front, so each bloom dries pale in the middle inside a dense, frilled edge. Nothing is lost, only moved. On bare sand it only wets. Feathered sends out fingers and a few small drops around. |
 
 Halo is Echo's answer to what is already drawn. Echo makes new rings in your pigment; Halo makes rings from the marks that are there.
 
@@ -165,7 +166,7 @@ The ambient bed is made from the picture. About once a second the game reads a c
 | Echo | A soft bell from time to time. |
 | Coral | Low wooden bubbling while it grows, sparser once it settles. |
 | Swarm | Tiny glassy taps each time two circles meet. |
-| Ink drop | A soft drip as each drop lands. |
+| Ink drop, Bloom | A soft drip as each drop lands. |
 | Patchwork | A slow music-box figure from the last patchwork's cells. More cells give more steps. |
 
 **Placement:** where you drew sets the pan, and height up the shore sets the register for the swarm's taps, the patchwork figure and the tide's notes.

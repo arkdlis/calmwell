@@ -96,11 +96,11 @@ const tr=Calmwell.i18n({en:{
   'how.3':'Nothing can be undone. <b>Wave</b> calls a high tide now, which clears the shore. <b>Save</b> keeps a picture of the shore as it is.',
   call:'Wave',callTitle:'Call a high tide now',fold:'Fold the tray',unfold:'Open the tray',dice:'Random brush, settings and pigment',
   save:'Save',saveTitle:'Save the shore as a picture',saved:'Saved.',
-  'b.bristle':'Bristle','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.ink':'Ink drop','b.patch':'Patchwork',
+  'b.bristle':'Bristle','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.bloom':'Bloom','b.ink':'Ink drop','b.patch':'Patchwork',
   'b.smear':'Smear','b.swirl':'Swirl','b.comb':'Comb','b.halo':'Halo','b.mosaic':'Mosaic',
   'b.drift':'Drift','b.roots':'Roots','b.ripple':'Ripple','b.sort':'Sort','b.crackle':'Crackle','b.mirror':'Mirror','b.clone':'Clone',
   'sz.0':'Small','sz.1':'Medium','sz.2':'Large','sz.3':'Huge',
-  'o.bristle':'Round|Flat|Dry','o.wash':'Dry edges|Soft|Bleeding','o.echo':'Tight|Open|Wide','o.coral':'Folds|Lobes|Fan','o.swarm':'Few|Some|Many','o.ink':'One drop|Rings|Scatter',
+  'o.bristle':'Round|Flat|Dry','o.wash':'Dry edges|Soft|Bleeding','o.echo':'Tight|Open|Wide','o.coral':'Folds|Lobes|Fan','o.swarm':'Few|Some|Many','o.bloom':'Soft|Cauliflower|Feathered','o.ink':'One drop|Rings|Scatter',
   'o.patch':'Fine|Medium|Coarse','o.drift':'Dust|Threads|Streams','o.roots':'Sparse|Bushy|Tangled','o.smear':'Wet|Dry','o.swirl':'Vortex|Pair|Spiral',
   'o.comb':'Fine|Medium|Coarse','o.ripple':'Fine|Medium|Long','o.sort':'Light|Hue|Gather',
   'o.halo':'Three rings|Six rings|Ten rings','o.mosaic':'Shuffle inside|From nearby|From anywhere','o.crackle':'Few long cracks|Branching|Fine web',
@@ -121,11 +121,11 @@ const tr=Calmwell.i18n({en:{
   'how.3':'Niczego nie da się cofnąć. <b>Fala</b> od razu przywołuje wysoki przypływ, który oczyszcza brzeg. <b>Zapisz</b> robi zdjęcie brzegu takiego, jaki jest teraz.',
   call:'Fala',callTitle:'Przywołaj teraz wysoki przypływ',fold:'Zwiń narzędzia',unfold:'Rozwiń narzędzia',dice:'Losowy pędzel, ustawienia i farba',
   save:'Zapisz',saveTitle:'Zapisz brzeg jako obrazek',saved:'Zapisano.',
-  'b.bristle':'Włosie','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.ink':'Kropla tuszu','b.patch':'Patchwork',
+  'b.bristle':'Włosie','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.bloom':'Wykwit','b.ink':'Kropla tuszu','b.patch':'Patchwork',
   'b.smear':'Smuga','b.swirl':'Zawirowanie','b.comb':'Grzebień','b.halo':'Poświata','b.mosaic':'Mozaika',
   'b.drift':'Dryf','b.roots':'Korzenie','b.ripple':'Zmarszczki','b.sort':'Sortowanie','b.crackle':'Spękanie','b.mirror':'Lustro','b.clone':'Stempel',
   'sz.0':'Mały','sz.1':'Średni','sz.2':'Duży','sz.3':'Ogromny',
-  'o.bristle':'Okrągłe|Płaskie|Suche','o.wash':'Suche krawędzie|Miękkie|Rozlane','o.echo':'Ciasne|Luźne|Szerokie','o.coral':'Fałdy|Płaty|Wachlarz','o.swarm':'Mało|Średnio|Dużo','o.ink':'Jedna kropla|Kręgi|Rozprysk',
+  'o.bristle':'Okrągłe|Płaskie|Suche','o.wash':'Suche krawędzie|Miękkie|Rozlane','o.echo':'Ciasne|Luźne|Szerokie','o.coral':'Fałdy|Płaty|Wachlarz','o.swarm':'Mało|Średnio|Dużo','o.bloom':'Miękki|Kalafior|Pierzasty','o.ink':'Jedna kropla|Kręgi|Rozprysk',
   'o.patch':'Drobne|Średnie|Duże','o.drift':'Pył|Nitki|Strugi','o.roots':'Rzadkie|Krzaczaste|Splątane','o.smear':'Mokra|Sucha','o.swirl':'Wir|Para wirów|Spirala',
   'o.comb':'Gęsty|Średni|Rzadki','o.ripple':'Drobne|Średnie|Długie','o.sort':'Jasność|Odcień|Skupianie',
   'o.halo':'Trzy kręgi|Sześć kręgów|Dziesięć kręgów','o.mosaic':'W środku|Z bliska|Zewsząd','o.crackle':'Kilka długich|Rozgałęzione|Drobna siatka',
@@ -153,7 +153,7 @@ const lum=c=>.3*c[0]+.55*c[1]+.15*c[2];
 
 /* ---------- the tray: makers, movers, pigments ---------- */
 /* makers lay colour: brushes, and creatures you release that wander and draw by themselves */
-const BRUSHES=['bristle','wash','echo','coral','patch','drift','roots','ink'],CREATURES=['swarm'],MAKERS=[...BRUSHES,...CREATURES],MOVERS=['smear','swirl','comb','ripple','sort','halo','mosaic','crackle','mirror','clone'];
+const BRUSHES=['bristle','wash','echo','coral','patch','drift','roots','ink'],CREATURES=['swarm'],MAKERS=[...BRUSHES,...CREATURES],MOVERS=['smear','swirl','comb','ripple','sort','halo','mosaic','crackle','mirror','clone','bloom'];
 const ICON={
   bristle:'<path d="M2.5 15c3-.6 5-5.4 9-6.4s4.6-.4 6-1.6"/><path d="M3 17.2c3.4-.8 6-4 10-5.2M4.5 12.4c2-2.6 4.6-4.6 8-5.6M14.5 11.6c1-.4 2-.6 3-1.4" opacity=".55"/>',
   wash:'<path d="M4 11.5c-.6-4 3.4-7.6 7.6-6.8s5.8 4.2 4.6 7.2-5 5.2-8.4 4.2S4.4 14 4 11.5z"/><path d="M7 11.5c0-2 2-3.6 4-3.2" opacity=".6"/>',
@@ -173,6 +173,7 @@ const ICON={
   crackle:'<path d="M3 15l4-3.5 2.5.5 3-4 2-.5 2.5-3.5"/><path d="M7 11.5l-1-3.5M9.5 12l1.5 3.5M12.5 8l-2-3M14.5 7.5l2.5 1.5" opacity=".6"/>',
   mirror:'<path d="M10 2.5v15" stroke-dasharray="1.4 1.6"/><path d="M8 5.5c-4 0-5.4 4.4-3.2 8L8 12.4zM12 5.5c4 0 5.4 4.4 3.2 8L12 12.4z"/>',
   ink:'<circle cx="10" cy="10" r="2.2"/><path d="M10 4.2c3.4 0 5.9 2.5 5.8 5.8s-2.6 5.9-5.8 5.8S4.2 13.3 4.2 10 6.6 4.2 10 4.2z"/><path d="M10 1.8c4.8 0 8.3 3.6 8.2 8.2" opacity=".55"/>',
+  bloom:'<path d="M10 3.4c1.4-.6 2.6.6 3.6.2s2.4.8 2.4 2 1.4 1.8 1 3.2.6 2.6-.6 3.4-1 2.6-2.4 2.6-2 1.4-3.4.8-2.6.4-3.4-.8-2.2-1.4-2-2.8-1.2-2.4-.2-3.4 0-2.6 1.4-3.2 2.2-1.4 3.6-1.2z"/><path d="M8.4 9.2c.6-1.4 2.6-1.6 3.4-.2" opacity=".5"/>',
   clone:'<circle cx="7.5" cy="8" r="4.5"/><circle cx="12.5" cy="12" r="4.5" stroke-dasharray="1.6 1.4"/>'
 };
 /* five light pigments and three dark ones: muted dusk shades, deep enough to cut into the light ones and still read on the sand */
@@ -691,7 +692,7 @@ function moverTick(st,dt){const b=st.brush;
   st.lx=st.x;st.ly=st.y;}
 
 /* One-shot changes on the GPU (OPS): the shore is copied to the other buffer and each op is drawn there, reading the copy.
-   0 a mosaic tile, 1 a mirror or kaleidoscope, 3 a soft-edged copy of a disc laid over, 4 a disc lifted away, 6 an ink drop. */
+   0 a mosaic tile, 1 a mirror or kaleidoscope, 3 a soft-edged copy of a disc laid over, 4 a disc lifted away, 6 an ink drop, 7 a bloom settling. */
 const OPS=[],SORTQ=[];
 const opBox=(x0,y0,x1,y1)=>{x0=clamp(Math.floor(x0),0,S);y0=clamp(Math.floor(y0),0,S);x1=clamp(Math.ceil(x1),0,S);y1=clamp(Math.ceil(y1),0,S);return[x0,y0,Math.max(0,x1-x0),Math.max(0,y1-y0)];};
 const cloneOp=(sx,sy,x,y,R,a)=>OPS.push({mode:3,A:[x,y,R,a],B:[sx,sy,0,0],C:[0,0,0,0],box:opBox(x-R,y-R,x+R,y+R)});
@@ -828,6 +829,32 @@ K.roots={
   move(st,x,y){if(Math.hypot(x-st.rx,y-st.ry)<26*kk*st.m)return;const a=Math.atan2(y-st.ry,x-st.rx);st.rx=x;st.ry=y;
     rootTip(st,x,y,a+(rand()-.5)*1.4,(1.5+rand()*.6)*kk*(1+(st.m-1)*.6));},
   end(st,tap,g){st.lifted=true;st.max=st.len+(tap?400:900)*kk*g*st.m;}
+};
+
+/* Bloom: drops of clean water on the paint (watercolour blooms, backruns). The water spreads in a ragged front, shining wet,
+   then settles: the pigment inside is carried out along each ray and packed against the front, so the bloom dries pale in the
+   middle inside a dense, frilled edge (paint is kept: thinned where it leaves, thickened where it gathers). Only paint shows it;
+   on bare sand it just wets. Soft, cauliflower (frilled) or feathered (fingers). The settling is GPU op 7, in three steps. */
+const BLO=[{g:.6,fa:.35,fq:2.5,fr:.03},{g:.42,fa:.6,fq:5,fr:.11},{g:.5,fa:.95,fq:10,fr:.05}],BLOOMS=[],BLN=32;
+function bloomAt(st,x,y,R){const o=BLO[st.op],z=rand()*97,rr=new Float32Array(BLN);
+  for(let i=0;i<BLN;i++){const a=i/BLN*TAU,c=Math.cos(a)*o.fq*.5,s=Math.sin(a)*o.fq*.5;rr[i]=R*(1-o.fa*.5+o.fa*(.65*vnoise(c+z,s)+.35*vnoise(c*2.8+z+9,s*2.8)));}
+  BLOOMS.push({x,y,R,rr,o,z,t0:clock,T:.8+Math.sqrt(R/kk)*.09,k:0,st:0});Snd.drop(x);
+  if(!procs.some(p=>p.kind==='bloom'))procs.push({kind:'bloom',step:bloomTick,live:bloomLive,finish(){BLOOMS.length=0;}});}
+const bloomR=(b,a)=>{let f=((a/TAU*BLN)%BLN+BLN)%BLN;const i=Math.floor(f);f-=i;return b.rr[i]*(1-f)+b.rr[(i+1)%BLN]*f;};
+function bloomTick(){const taken=[];
+  for(let j=BLOOMS.length-1;j>=0;j--){const b=BLOOMS[j],t=clock-b.t0;
+    if(t<b.T){if(b.k++%5===0)wetAt(b.x,b.y,b.R*(.3+.8*Math.min(1,t/b.T)),.22);continue;}
+    const E=b.R*1.6+3,bx=[b.x-E,b.y-E,b.x+E,b.y+E];if(taken.some(q=>q[0]<bx[2]&&bx[0]<q[2]&&q[1]<bx[3]&&bx[1]<q[3]))continue;taken.push(bx);
+    OPS.push({mode:7,A:[b.x,b.y,0,Math.pow(b.o.g,1/3)],B:[0,0,0,0],C:[b.o.fr,b.z,0,0],R:b.rr,box:opBox(...bx)});
+    if(++b.st>=3)BLOOMS.splice(j,1);}
+  return BLOOMS.length>0;}
+function bloomLive(){for(const b of BLOOMS){const g=1-(1-Math.min(1,(clock-b.t0)/b.T))**2.2,n=Math.ceil(TAU*b.R/(2.5*kk));
+  for(let i=0;i<n;i++){const a=i/n*TAU,r=bloomR(b,a)*(.15+.85*g);ldot(b.x+Math.cos(a)*r,b.y+Math.sin(a)*r,.5,WWC,.2*(1-g)+.08);}}}
+K.bloom={mover:true,
+  start(st){st.R=mR(st,34*kk);st.lx=st.x;st.ly=st.y;st.n=0;},
+  move(st,x,y){if(Math.hypot(x-st.lx,y-st.ly)<st.R*1.2)return;st.lx=x;st.ly=y;st.n++;bloomAt(st,x,y,st.R*(.7+rand()*.3));},
+  end(st,tap){if(st.n&&!tap)return;bloomAt(st,st.x0,st.y0,st.R);
+    if(st.op===2)for(let k=0;k<3;k++){const a=rand()*TAU,q=st.R*(.9+rand()*.5);bloomAt(st,st.x0+Math.cos(a)*q,st.y0+Math.sin(a)*q,st.R*(.25+rand()*.2));}}
 };
 
 /* Ink drop: drops of ink land as on still water (suminagashi). Each spreads into a disc and pushes everything around it outward,
@@ -1109,7 +1136,7 @@ const TB={flute:[[[1,1],[2,.12],[3,.05]],.06,1.4],pad:[[[1,1],[2,.2],[3,.07]],.3
 /* the tools while they draw: [filter, frequency, Q, level] */
 const DV={bristle:['bandpass',1100,.6,.05],wash:['bandpass',650,.8,.06],echo:['bandpass',1800,4,.03],patch:['bandpass',2600,1.5,.03],
   smear:['lowpass',420,.6,.08],swirl:['bandpass',900,2.2,.05],comb:['bandpass',1300,.9,.06],halo:['bandpass',2400,5,.025],mosaic:['bandpass',2600,1.5,.03],
-  drift:['bandpass',3000,1.2,.025],roots:['lowpass',600,1,.04],ink:['bandpass',700,2,.03],ripple:['bandpass',500,3,.05],sort:['bandpass',1800,1,.04],crackle:['bandpass',3200,2,.03],mirror:['bandpass',1200,3,.03],clone:['bandpass',1000,1.5,.04]};
+  drift:['bandpass',3000,1.2,.025],roots:['lowpass',600,1,.04],bloom:['bandpass',600,.8,.05],ink:['bandpass',700,2,.03],ripple:['bandpass',500,3,.05],sort:['bandpass',1800,1,.04],crackle:['bandpass',3200,2,.03],mirror:['bandpass',1200,3,.03],clone:['bandpass',1000,1.5,.04]};
 const lv=v=>1-Math.exp(-(v||0)/2);
 const Snd={ac:null,nextSum:0,warm:true,next:{bell:0,bub:0,box:0,ping:0,note:0,click:0,drop:0},boxI:0,fig:[],q:[],
   init(){
@@ -1380,7 +1407,7 @@ void main(){
 }`;
 /* one-shot ops (see OPS): each writes the whole of its box, reading the shore as it was */
 const OPSF=`#version 300 es
-precision highp float;uniform highp sampler2D Ct;uniform vec4 A,B,C;uniform int mode,live;uniform float S;out vec4 o;
+precision highp float;uniform highp sampler2D Ct;uniform vec4 A,B,C;uniform int mode,live;uniform float S,rr[32];out vec4 o;
 vec4 at(vec2 q){return texture(Ct,q/S);}
 float hsh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}
@@ -1402,6 +1429,10 @@ void main(){vec2 p=gl_FragCoord.xy;vec4 o0=live==1?vec4(0):texelFetch(Ct,ivec2(p
     if(L<rn){if(C.x>.5){o=vec4(0);return;}float al=B.a*(.86+.14*smoothstep(rn*.7,rn,L))*(.94+.06*hsh(floor(p)));o=vec4(B.rgb*al,al);return;}
     float L2=sqrt(max(L*L-rn*rn+ro*ro,0.));L2=mix(L2,L,smoothstep(C.z*.55,C.z,L/max(A.z,1.)));
     o=at(A.xy+u*L2);return;}
+  if(mode==7){vec2 d=p-A.xy;float L=length(d)+1e-4;vec2 u=d/L;
+    float a=atan(u.y,u.x)/6.28318*32.;a=a<0.?a+32.:a;int i=int(a)%32;float F=mix(rr[i],rr[(i+1)%32],fract(a))*(1.+C.x*(vn(u*14.+C.y)-.5)*2.);
+    if(L>=F){o=o0;return;}
+    float t=L/F,g=A.w,J=pow(t,2./g-2.)/g;vec4 c=at(A.xy+u*F*pow(t,1./g));o=c*min(J,1./max(c.a,1e-3));return;}
   o=o0;}`;
 const SENSE=`#version 300 es
 precision highp float;uniform highp sampler2D Ct;out vec4 o;
@@ -1493,7 +1524,7 @@ const FLOAT=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_c
 const IFMT=FLOAT?gl.RGBA16F:gl.RGBA8;
 const PST=program(STAMP_VS,STAMP_FS,['S','mode']),PPL=program(POLY_VS,POLY_FS,['S','col']);
 const PE=program(VS,EVOLVE,['Ct','Mt','rw','S','dt','dry','time','kk','seaY','tOn','tE','tRise','tEr','tS','rch','mv','mw','nm']);
-const PSe=program(VS,SENSE,['Ct']),PO=program(VS,OPSF,['Ct','A','B','C','sd','mode','ns','live','S']);
+const PSe=program(VS,SENSE,['Ct']),PO=program(VS,OPSF,['Ct','A','B','C','mode','live','S','rr']);
 const PSn=program(VS,SCENE,['rw','sres','time','seaY','seaBack','tE','tOn','kk','cloudA','rch','cloud','Ct','Lt','Mt']);
 const PC=program(VS,COMP,['scene','res','sres','px','D']);
 gl.useProgram(PE.p);gl.uniform1i(PE.U.Ct,1);gl.uniform1i(PE.U.Mt,3);
@@ -1545,7 +1576,7 @@ function senseRead(){if(!fS)return;senseT=clock;const sw=Math.ceil(vc/2),sh=Math
 const MVA=new Float32Array(64),MWA=new Float32Array(64);
 function runOps(list,live){gl.useProgram(PO.p);bindTex(1,tC[cur]);gl.uniform1f(PO.U.S,S);gl.uniform1i(PO.U.live,live);gl.enable(gl.SCISSOR_TEST);
   for(const op of list){const b=op.box;if(!b[2]||!b[3])continue;gl.scissor(b[0],b[1],b[2],b[3]);gl.uniform1i(PO.U.mode,op.mode);
-    gl.uniform4f(PO.U.A,...op.A);gl.uniform4f(PO.U.B,...op.B);gl.uniform4f(PO.U.C,...op.C);gl.drawArrays(gl.TRIANGLES,0,3);}
+    if(op.R)gl.uniform1fv(PO.U.rr,op.R);gl.uniform4f(PO.U.A,...op.A);gl.uniform4f(PO.U.B,...op.B);gl.uniform4f(PO.U.C,...op.C);gl.drawArrays(gl.TRIANGLES,0,3);}
   gl.disable(gl.SCISSOR_TEST);}
 function gpu(dt,tn){
   // 1. the shore moves, bleeds and dries (only what is in view: what a turned screen hides waits as it was)
