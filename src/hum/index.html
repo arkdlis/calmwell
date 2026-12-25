@@ -50,13 +50,13 @@ body.flying #call{opacity:1;pointer-events:auto}#call.on,#call:active{background
   <p class="kind" data-g="kind"></p>
   <h1 data-g="name"></h1>
   <p class="desc" data-g="desc"></p>
-  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="goHand" data-t="noMic"></button></div>
+  <div class="acts"><button id="go" class="primary" data-t="begin"></button><button id="goHand" data-t="noMic"></button><button id="howGo" data-t="how"></button></div>
   <p id="err" hidden></p>
   <p class="fine" data-t="privacy"></p>
   <p id="stats"></p>
 </main>
-<section class="panel" id="howP" hidden data-t-label="controls">
-  <h2 data-t="controls"></h2>
+<section class="panel" id="howP" hidden >
+  <h2 id="howT"></h2>
   <ul id="howL"></ul>
   <div class="set"><button id="mic"></button><button id="phones"></button></div>
   <p class="small" id="phonesT" data-t="phonesNote"></p>

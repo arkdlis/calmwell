@@ -23,7 +23,7 @@
 
 The stick floats: it appears where the finger lands and comes along when the finger goes past its edge. The button and Space work in every mode, and the button lights up while a call is heard.
 
-The intro offers **Fly with voice** (asks for the microphone) and **Fly by hand** (never does). The Controls sheet switches the microphone on or off in mid-flight. If it is refused or disconnected, the flight goes on by hand.
+The intro offers **Fly with voice** (asks for the microphone) and **Fly by hand** (never does). **How to play** on the intro opens the rules; in flight the same sheet is **Controls**, which also switches the microphone on or off. If it is refused or disconnected, the flight goes on by hand.
 
 ## Flight
 

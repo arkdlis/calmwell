@@ -251,12 +251,14 @@ async function begin(source) {
 voice.onLost = () => { voice.hand(); snd?.setSafe(false); say(tr('lost')); paint(); };
 function paint() {
   const mic = voice.source !== 'hand';
-  $('#howL').innerHTML = tr.list('how').map(s => `<li>${s}</li>`).join('');
+  $('#howL').innerHTML = tr.list('rules').map(s => `<li>${s}</li>`).join('');
   $('#mic').textContent = tr(mic ? 'micOn' : 'micOff'); $('#mic').setAttribute('aria-pressed', String(mic));
-  $('#phones').hidden = $('#phonesT').hidden = !mic; $('#phones').textContent = tr(store.phones ? 'phonesOn' : 'phonesOff'); $('#phones').setAttribute('aria-pressed', String(store.phones));
+  const title = tr(S.fly ? 'controls' : 'how'); $('#howT').textContent = title; $('#howP').setAttribute('aria-label', title);
+  $('#mic').hidden = !S.fly; $('#phones').hidden = $('#phonesT').hidden = !S.fly || !mic; $('#phones').textContent = tr(store.phones ? 'phonesOn' : 'phonesOff'); $('#phones').setAttribute('aria-pressed', String(store.phones));
   $('#stats').textContent = store.woken ? tr('stats', { n: store.woken.toLocaleString(Calmwell.settings.lang) }) : '';
 }
-Calmwell.panel($('#howB'), $('#howP'), o => { if (o) paint(); });
+const sheet = Calmwell.panel($('#howB'), $('#howP'), o => { if (o) paint(); });
+$('#howGo').onclick = () => sheet(true);
 $('#mic').onclick = async () => { const e = await listen(voice.source === 'hand' ? 'mic' : 'hand'); if (e) say(e.name === 'NotAllowedError' ? tr('denied') : tr('noAudio', { e: e.message || e.name })); };
 $('#phones').onclick = () => { store.phones = !store.phones; save(); listen(voice.source); };
 $('#go').onclick = () => begin('mic'); $('#goHand').onclick = () => begin('hand');
