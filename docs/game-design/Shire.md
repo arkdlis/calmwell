@@ -2,7 +2,7 @@
 
 **Status: prototype, playable from start to end.** Every part is built: the intro, the road home, the house, the three levels (the woods, the meadow, the barrows, with the crows), the road home again and the end. Id `shire` (`src/shire/`), Polish name "Głusza". In the launcher under Experiences.
 
-*Experience.* A short narrative game, 15–20 minutes, played in the first person over one winter night. It feels like a dark tale told by the fire before bed: folklore and fairy tale, with dread outside and warmth to come home to. Sombre folk horror with a warm heart: black woods, fog and a figure on the road outside; candlelit windows and an empty plate waiting inside.
+*Journey.* A short narrative game, 15–20 minutes, played in the first person over one winter night. It feels like a dark tale told by the fire before bed: folklore and fairy tale, with dread outside and warmth to come home to. Sombre folk horror with a warm heart: black woods, fog and a figure on the road outside; candlelit windows and an empty plate waiting inside.
 
 It shakes up the usual Calmwell formula of sunsets and warm light. It is darker and stranger, but it stays on brand: slow, quiet, nothing lost for good, and the warmth is always within reach.
 

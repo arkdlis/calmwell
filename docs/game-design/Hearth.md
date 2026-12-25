@@ -110,7 +110,7 @@ Arek's brief: a relaxing endless hearth, as pretty and rich as possible, in the 
 
 ## Open
 - Which places to keep, and whether Arch should stay the default.
-- The Polish name "Palenisko" is new. The kind is Experience, so Hearth is the last tile in Experiences (it is not in Featured).
+- The Polish name "Palenisko" is new. The kind is Unwind (it is not in Featured).
 - Not yet tried on a real phone or tablet: frame rate, loudness balance and feel. The simulation lowers its own precision when frames run slow.
 - Needs WebGL2 with float render targets (EXT_color_buffer_float).
 

@@ -15,29 +15,29 @@ Featured games first, in launcher order, then the rest.
 | Game | Kind | What it is |
 | --- | --- | --- |
 | Breath | Practice | Guided breathing at a steady pace, plus quiet timed sits. |
-| Lull | Experience | A small light creature to play with: tap, drag, flick and hold (and tap a rhythm it sings back), and it answers by how it feels; it tires, rests, sleeps at night, makes wishes, and grows a water garden with you over days (prototype). |
-| Shore | Experience | Walk a bare island at sunset and find hidden glyphs by ear (prototype). |
+| Lull | Unwind | A small light creature to play with: tap, drag, flick and hold (and tap a rhythm it sings back), and it answers by how it feels; it tires, rests, sleeps at night, makes wishes, and grows a water garden with you over days (prototype). |
 | Loom | Music | Weave a song from five instruments around a fire. |
+| Tide | Unwind | Draw on a shore at dusk with generative brushes; the tide, the weather and visitors keep changing the picture (prototype). |
+| Shore | Journey | Walk a bare island at sunset and find hidden glyphs by ear (prototype). |
 | Arcane | Music | A card game played to music: tarot cards are chords, laid in time with the band to build tension and bring it home (prototype). |
-| Umbra | Puzzles | Link stars of one kind over a night desert to light it up. |
+| Umbra | Journey | Link stars of one kind over a night desert to light it up. |
 | Grove | Puzzles | Send swarms of seeds between drifting islands and win back the land. |
 | Nonogram | Puzzles | Fill squares to reveal a picture, using the numbers as clues. |
 | Sweeper | Puzzles | Minesweeper without the explosions. |
 | Ripples | Music | A rhythm echo game. |
-| Mandala | Music | A looping instrument: what you play comes back around and slowly fades. |
+| Mandala | Unwind | A looping instrument: what you play comes back around and slowly fades. |
 | Duets | Music | Drum along with a partner who listens. |
 | Resonance | Music | Find a note by ear while the sand on a plate draws its pattern. |
 | Neumes | Music | Work out how each instrument of an unknown music writes its part (chimes, flute, pipes, drum, wood, gong) from examples, then combine the scripts in knots (prototype). |
-| Hum | Music | Steer an airship along an endless valley and call out, by voice or by button, to wake its mills, bells, lanterns and flowers (prototype). |
+| Hum | Journey | Steer an airship along an endless valley and call out, by voice or by button, to wake its mills, bells, lanterns and flowers (prototype). |
 | Chains | Puzzles | Drag across touching orbs of one colour to clear them. |
 | Threads | Puzzles | Connect pairs of lights and cover every square. |
 | Origami | Puzzles | Fold a two-sided sheet of paper until its outline fills a dashed shape (prototype). |
-| Breakout | Puzzles | An endless, unhurried brick breaker. |
-| Shoal | Experience | Sail a small boat between endless islets at dusk, over a mirror sea (prototype). |
-| Shire | Experience | A winter night's tale: walk home through a darkening village, then light the shrines in the woods, the meadow and the barrows past the carolers (prototype). |
-| Hearth | Experience | An endless fireplace to blow on, feed and stir, in five settings (prototype). |
-| Tide | Experience | Draw on a shore at dusk with generative brushes; the tide, the weather and visitors keep changing the picture (prototype). |
-| Soar | Experience | Glide over a canyon at dusk and thread the old stone arches. |
+| Breakout | Unwind | An endless, unhurried brick breaker. |
+| Shoal | Journey | Sail a small boat between endless islets at dusk, over a mirror sea (prototype). |
+| Shire | Journey | A winter night's tale: walk home through a darkening village, then light the shrines in the woods, the meadow and the barrows past the carolers (prototype). |
+| Hearth | Unwind | An endless fireplace to blow on, feed and stir, in five settings (prototype). |
+| Soar | Journey | Glide over a canyon at dusk and thread the old stone arches. |
 
 ## Start a new game
 
@@ -45,7 +45,7 @@ No build step: a game is one `src/<id>/index.html` with inline CSS and JS (split
 
 1. **Copy the closest game.** [`sweeper`](../../src/sweeper/index.html) or [`threads`](../../src/threads/index.html) for a flat board, [`soar`](../../src/soar/index.html) or [`umbra`](../../src/umbra/index.html) for a 3D scene. Keep the shell: the font link, the three shared files, `<body data-game="<id>">`, `#hud`, `#intro`, `#line`, `#nogl`, and the `Hap` (haptics) object, which each page carries itself.
 2. **Wire the shared parts:** `Calmwell.i18n`, `Calmwell.load` / `save`, `Calmwell.menu(gear, {app: '<id>', hap: Hap})` (a 3D game adds `pixel: '<level>', onPixel: resize`), `Calmwell.grid(level)` for the dither cell, `Calmwell.homeTitle(brand)`, `Calmwell.line(lineEl)` for messages (`{html: true}` for lines with markup the game wrote itself), and `Calmwell.panel` if there is a How to play sheet. Begin adds `gone` to `#intro` and `on` to `#hud`.
-3. **Name it** in `COMMON` in `calmwell.js`: `game.<id>.name`, `.kind` and `.desc`, in English and Polish. Kinds so far: Practice, Music, Puzzles, Experience. The launcher category follows the kind (Practice and Experience share Experiences).
+3. **Name it** in `COMMON` in `calmwell.js`: `game.<id>.name`, `.kind` and `.desc`, in English and Polish. Kinds so far: Practice, Journey, Unwind, Music, Puzzles. The launcher category follows the kind (Practice sits in Unwind). Journeys are places you travel through; Unwind has nothing to solve or finish. Categories are kept even, six games each.
 4. **Add it to the launcher** (`src/index.html`): its id in its kind's category in `CATS` (and in Featured if it's curated), an entry in `GAMES` (`id`, preview number `m`, `zoom` for scene-like previews, `path`), a tile icon in `GLYPH[m]`, and a preview shader `m<m>()` with its branch in `motif()`.
 5. **Write its design doc** in `docs/game-design/<Game>.md` and add it to the table above.
 
@@ -93,7 +93,8 @@ If the screen or a button already shows it (a muted icon, a filled dot, a new bo
 | call (Duets) | zawołanie |
 | next bar | od następnego taktu (not "jedynka") |
 | brick layout (Breakout) | układ (wzór is a pattern to copy or match) |
-| Experience · Experiences | Doświadczenie · Doświadczenia |
+| Journey · Journeys | Podróż · Podróże |
+| Unwind | Wytchnienie |
 | Fresh · Keep · Kindle | Od nowa · Zachowaj · Rozpal |
 | Loom | Krosno |
 
@@ -135,7 +136,7 @@ IBM Plex Sans Light (`--font`), in widely spaced capitals for titles and control
 
 ## Screens
 
-- **Launcher:** logo intro, then a line of categories (Featured, Music, Puzzles, Experiences) and the tile row of the current one, over a living preview, with kind, name, description and Enter. Browsing runs through all categories as one loop; from Featured the kind links to the game's own category. It remembers the last game and category.
+- **Launcher:** logo intro, then a line of categories (Featured, Journeys, Unwind, Music, Puzzles) and the tile row of the current one, over a living preview, with kind, name, description and Enter. Browsing runs through all categories as one loop; from Featured the kind links to the game's own category. It remembers the last game and category. A die in the top bar picks any other game, shows it for a moment and enters it; browsing on calls it off.
 - **Game intro:** kind, name, description, Begin, and saved stats if there are any. Rules go in a How to play sheet; very short ones can sit inline. A game with many parts on screen can make it a few still screens with Back and Next, each drawing the part it explains, read once before the first play (Arcane). Over a busy scene, darken the scene behind the text so it reads. A game that is played by ear (Shore, Shire, Neumes) adds a quiet "Headphones recommended" line under the buttons (`.hint`, shared string `headphones`).
 - **Top bar:** back to the launcher, game title (returns to the game's intro), counters, a few game buttons, settings. Back and settings show on the intro too.
 - **Settings menu** (shared): fullscreen (where the browser allows it; not on iPhone), haptics, sound, effects and ambient volume, language, pixel size (3D games), reset progress. Don't duplicate these in the bar.

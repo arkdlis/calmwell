@@ -1,6 +1,6 @@
 # Umbra
 
-**Kind: Puzzles.** *Drift over a desert at night. Link stars of one kind and let them ring out to light up the dark.*
+**Kind: Journey.** *Drift over a desert at night. Link stars of one kind and let them ring out to light up the dark.*
 
 A Fantavision-inspired night drive over a dithered desert: a traveller watching mirages in the sky. Stars of three kinds rise slowly from the horizon. You drag across stars of one kind to thread them together, then let go: a pulse runs the thread, each star rings out in turn, and its light falls on the dunes. Every thread adds to a glow along the horizon. When the horizon is full, the night peaks in a finale, and a new night begins in a new key.
 

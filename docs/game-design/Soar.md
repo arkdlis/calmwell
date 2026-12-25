@@ -1,6 +1,6 @@
 # Soar
 
-*Experience.* A first-person glide, as an eagle, over a desert canyon at dusk, threading old stone arches. It is an endless free flight with no timer, no fail state and no way to crash. The pleasure is in the movement, the low sun and a soundtrack that your flying joins in with. Combos are a light layer on top: spotting a chance for a long one and keeping it going. Polish title: Wzlot.
+*Journey.* A first-person glide, as an eagle, over a desert canyon at dusk, threading old stone arches. It is an endless free flight with no timer, no fail state and no way to crash. The pleasure is in the movement, the low sun and a soundtrack that your flying joins in with. Combos are a light layer on top: spotting a chance for a long one and keeping it going. Polish title: Wzlot.
 
 ## How to play
 

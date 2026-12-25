@@ -57,7 +57,7 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 #catline{position:absolute;left:0;bottom:5px;width:0;height:1px;background:var(--ink);pointer-events:none;
   transition:transform .5s cubic-bezier(.3,.7,.2,1),width .5s cubic-bezier(.3,.7,.2,1)}
 @media (max-width:480px){#cats{gap:16px}.cat{font-size:11px;letter-spacing:.2em}}
-@media (max-width:400px){#cats{gap:12px}.cat{letter-spacing:.07em}}
+@media (max-width:400px){#cats{gap:10px}.cat{font-size:10px;letter-spacing:.05em}}
 #row{position:fixed;left:0;right:0;top:calc(94px + env(safe-area-inset-top));display:flex;gap:10px;align-items:flex-start;overflow-x:auto;scrollbar-width:none;
   padding:6px calc(14px + env(safe-area-inset-right)) 14px calc(18px + env(safe-area-inset-left))}
 #row::-webkit-scrollbar{display:none}
@@ -79,6 +79,7 @@ h1{font-weight:300;font-size:clamp(26px,5.4vmin,50px);letter-spacing:.42em;paddi
 </style>
 <header id="bar" class="fade off">
   <span id="brand">Calmwell <b data-t="bar.games"></b></span>
+  <button id="dice" class="gear" data-t-label="random"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.500 8.500h.01M12 12h.01M8.5 15.500h.01M15.500 15.500h.01" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   <button id="cog" class="gear"></button>
 </header>
 <nav id="cats" class="fade off" data-t-label="bar.cats"></nav>
@@ -125,7 +126,7 @@ const tr=Calmwell.i18n({en:{
   'intro.0':'Quiet games for a short break',
   skip:'Skip', enter:'Enter', prev:'Previous game', next:'Next game', 'bar.games':'· Games', 'bar.nav':'Games',
   hint:'← → browse · ↑ ↓ category · Enter to open', 'bar.cats':'Categories',
-  'cat.featured':'Featured', 'cat.music':'Music', 'cat.puzzles':'Puzzles', 'cat.experiences':'Experiences',
+  'cat.featured':'Featured', 'cat.journeys':'Journeys', 'cat.unwind':'Unwind', 'cat.music':'Music', 'cat.puzzles':'Puzzles', random:'Random game',
   'enter.aria':'Enter {name}', 'kind.aria':'Show {kind}',
   'lull.nudge':'It has something for you.'
 },
@@ -133,7 +134,7 @@ const tr=Calmwell.i18n({en:{
   'intro.0':'Spokojne gry na krótką przerwę',
   skip:'Pomiń', enter:'Otwórz', prev:'Poprzednia gra', next:'Następna gra', 'bar.games':'· Gry', 'bar.nav':'Gry',
   hint:'← → przeglądaj · ↑ ↓ kategoria · Enter otwiera', 'bar.cats':'Kategorie',
-  'cat.featured':'Polecane', 'cat.music':'Muzyka', 'cat.puzzles':'Łamigłówki', 'cat.experiences':'Doświadczenia',
+  'cat.featured':'Polecane', 'cat.journeys':'Podróże', 'cat.unwind':'Wytchnienie', 'cat.music':'Muzyka', 'cat.puzzles':'Łamigłówki', random:'Losowa gra',
   'enter.aria':'Otwórz: {name}', 'kind.aria':'Pokaż: {kind}',
   'lull.nudge':'Ma coś dla ciebie.'
 }});
@@ -179,12 +180,13 @@ const gi=id=>GAMES.findIndex(g=>g.id===id);
 const NOTES=[196,246.94,277.18,293.66,369.99,440,493.88,554.37];
 
 /* categories: Featured first, then the others. Every game lives in exactly one of those (Breath, a Practice, is in
-   Experiences). Browsing runs through them as one loop: Featured → Experiences → Music → Puzzles → Featured. */
+   Unwind). Browsing runs through them as one loop: Featured → Journeys → Unwind → Music → Puzzles → Featured. */
 const CATS=[
- {id:'featured',g:['breath','lull','shore','loom','arcane','umbra','grove']},
- {id:'experiences',g:['breath','lull','hearth','tide','shore','shoal','soar','shire']},
- {id:'music',g:['loom','arcane','mandala','ripples','duets','resonance','neumes','hum']},
- {id:'puzzles',g:['umbra','grove','nonogram','sweeper','chain','threads','origami','breakout']}
+ {id:'featured',g:['breath','lull','loom','tide','shore','arcane']},
+ {id:'journeys',g:['shore','shoal','soar','hum','umbra','shire']},
+ {id:'unwind',g:['breath','lull','hearth','tide','mandala','breakout']},
+ {id:'music',g:['loom','arcane','ripples','duets','resonance','neumes']},
+ {id:'puzzles',g:['grove','origami','nonogram','sweeper','chain','threads']}
 ];
 const SEQ=CATS.flatMap((c,ci)=>c.g.map((id,k)=>({c:ci,k,g:gi(id)})));   // every stop of the loop: category, place in it, game
 const L=SEQ.length;
@@ -1499,7 +1501,7 @@ function swapRow(c,dir){   // the row changes category: out against the travel, 
 }
 /* p: a stop in the loop; dir: which way the player moved (1 forward, -1 back) */
 function show(p,{sound=true,first=false,dir=1}={}){
-  p=(p+L)%L;
+  p=(p+L)%L;clearTimeout(lucky);   // browsing on calls off a random pick
   if(!first&&p===pos)return;
   const s=SEQ[p],i=s.g,newCat=!first&&s.c!==SEQ[pos].c,newGame=first||i!==cur;
   if(!first&&newGame){const vis=mxS!==null&&ease((now()-mxS)/.95)>.5?mb:ma;ma=vis;mb=GAMES[i].m;mxS=now();selT[i]=now()}
@@ -1517,6 +1519,10 @@ function show(p,{sound=true,first=false,dir=1}={}){
   if(sound)pluck(noteAt(p),.11);
 }
 const step=d=>show(pos+d,{dir:d});
+let lucky=0;                     // Random: show any other game in its own category, long enough to read its name, then enter
+$('#dice').addEventListener('click',()=>{audio();startDrone();
+  const others=GAMES.filter((g,i)=>i!==cur),id=others[Math.floor(Math.random()*others.length)].id,p=posOf(homeCat(id),id);
+  show(p,{dir:p>pos?1:-1});lucky=setTimeout(()=>enter.click(),1400)});
 function toCat(c){   // keep the game if the category has it, else its first game
   c=(c+CATS.length)%CATS.length;const from=SEQ[pos].c;if(c===from)return;
   let p=posOf(c,GAMES[cur].id);if(p<0)p=SEQ.findIndex(s=>s.c===c);

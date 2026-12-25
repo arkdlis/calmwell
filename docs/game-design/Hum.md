@@ -1,8 +1,8 @@
 # Hum
 
-**Status: prototype**, last in the launcher's Music row. Flight, calls, chains, companions and the sky's cycle are built; [note passages](#build-order) come later. The game is at `hum/`. The [pitch lab](#the-pitch-lab) stays on a hidden route, `hum/lab`. Save keys: `calmwell:hum` for the game, `calmwell:hum-lab` for the lab. Numbers are starting guesses, to tune by playing. Voice, latency and speaker leaks are still to be tried on real phones.
+**Status: prototype**, in the launcher's Journeys row. Flight, calls, chains, companions and the sky's cycle are built; [note passages](#build-order) come later. The game is at `hum/`. The [pitch lab](#the-pitch-lab) stays on a hidden route, `hum/lab`. Save keys: `calmwell:hum` for the game, `calmwell:hum-lab` for the lab. Numbers are starting guesses, to tune by playing. Voice, latency and speaker leaks are still to be tried on real phones.
 
-*Music.* You steer an airship along an endless valley at golden hour, and call out to what sleeps there. A short "hup!" sends a ring of sound ahead, and mills, bells, lanterns and flowers answer it. A held note speeds you up. It plays fully by hand too: the voice is a playful extra. The setting comes from the Mills island in [Shore](Shore.md).
+*Journey.* You steer an airship along an endless valley at golden hour, and call out to what sleeps there. A short "hup!" sends a ring of sound ahead, and mills, bells, lanterns and flowers answer it. A held note speeds you up. It plays fully by hand too: the voice is a playful extra. The setting comes from the Mills island in [Shore](Shore.md).
 
 ## Pillars
 
@@ -201,7 +201,7 @@ First numbers from the bench (engine only, defaults: MPM, 2048-sample window, 5-
 - **Without headphones.** Default: two bands. Alternative: the full mix, trusting echo cancellation.
 - **What moves the sky.** Default: only what you wake. Alternative: time as well, so a quiet flight sees the night too.
 - **Companions' help.** Default: their echoes can wake things. Alternative: they only sing.
-- **Name and row.** Default: Hum, in Music. Alternative: Experiences, now that flying leads.
+- **Name.** Default: Hum.
 - **A missed group.** Default: the chain can't be finished after that. Alternative: one miss is forgiven.
 
 ## Next step ideas (for review)

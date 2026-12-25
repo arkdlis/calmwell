@@ -1,6 +1,6 @@
 # Mandala
 
-*Music.* A looping instrument made of light. What you play comes back around and slowly fades, while each note blooms six times around a circle. There is no score, goal, timer or wrong note: you build a small piece of music, let it dissolve, and add more. Polish title: Mandala.
+*Unwind.* A looping instrument made of light. What you play comes back around and slowly fades, while each note blooms six times around a circle. There is no score, goal, timer or wrong note: you build a small piece of music, let it dissolve, and add more. Polish title: Mandala.
 
 ## How to play
 

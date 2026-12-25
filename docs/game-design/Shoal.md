@@ -2,7 +2,7 @@
 
 **Status: prototype of build steps 1, 3 and 4, and part of 2.** Sailing, the mirror sea, endless islets with huts and lighthouses, the wake and mist. The sky in the water has drifting clouds, stars and a thin moon. Four of the events are built (little shoals, flying fish, the whale, lanterns); for now one of them comes after each great fish. No fireflies or octopus yet. Patches of silver mist lie on the sea and the boat clears them; where one lifts, three small fish can be caught (needle-fish, moonfish, grouper), and now and then a great one (sunfish, eel, leviathan), the whole loop from cast to release. Great fish don't yet return in the sky. Polish title: Ławica, which like "shoal" means both a crowd of fish and a sandbank. Id `shoal`.
 
-*Experience.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. Small patches of silver mist lie on it here and there; clear one and it lifts, and fish rise where it lay. You fish with a crane, playing the fish with the boat itself.
+*Journey.* A small fast boat on an endless sea of little islands at dusk. The calm water mirrors a sky you never see directly, and strange things swim in it: fish among the stars, a whale flying, a great octopus. Sail as long as you like. Small patches of silver mist lie on it here and there; clear one and it lifts, and fish rise where it lay. You fish with a crane, playing the fish with the boat itself.
 
 ## Pillars
 
