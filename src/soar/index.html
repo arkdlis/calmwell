@@ -152,12 +152,12 @@ vec3 ramp(float v,float m){
 }
 float skyBase(vec3 d){float e=d.y,ah=.5+.5*dot(normalize(d.xz+1e-5),normalize(SUN.xz));
   return .07+.46*exp(-abs(e)*6.)*(.3+.7*ah*ah)+.1*exp(-abs(e)*1.6)*ah;}
-float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+float n2s(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float clouds(vec3 d,out float lit){                  // long bands of cloud low over the horizon, fuller on the left
   lit=0.;if(d.y<.012)return 0.;
   vec2 uv=d.xz/(d.y+.08)*1.2+vec2(time*.004,0.);
-  float n=n2(uv*vec2(1.,5.))*.55+n2(uv*vec2(2.3,11.)+3.1)*.3+n2(uv*vec2(5.,23.)+7.)*.15;
+  float n=n2s(uv*vec2(1.,5.))*.55+n2s(uv*vec2(2.3,11.)+3.1)*.3+n2s(uv*vec2(5.,23.)+7.)*.15;
   float band=smoothstep(.012,.05,d.y)*(1.-smoothstep(.15,.3,d.y));
   float side=mix(.72,1.08,smoothstep(-.35,.5,d.x));
   float s=max(dot(normalize(d.xz),normalize(SUN.xz)),0.);
@@ -183,8 +183,10 @@ layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) i
 uniform mat4 vp;out vec3 vP;out vec3 vN;out vec3 vD;out vec4 vF;flat out float vId;
 void main(){vP=aP;vN=aN;vD=aD;vF=aF;vId=aD.x;gl_Position=vp*vec4(aP,1);}`;
 /* vD: land (light reaching it, openness, -), water (depth, light), ruins (arch id or -1, tone, light), rocks and trees (0 rock, 1 leaves, 2 trunk, 3 shadow; tone; light).
-   vF: on ruins, the place on the block's face and the face's half size, for worn edges and joints */
+   vF: on ruins, the place on the block's face and the face's half size, for the joints */
 const FS_MESH=COMMON+`
+uniform sampler2D noise;
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);return textureLod(noise,(i+f*f*(3.-2.*f)+.5)/256.,0.).r;}   // smooth noise in one lookup
 uniform vec3 eye,L;uniform float mat,glow[48],zo;uniform vec4 cas[8];
 in vec3 vP;in vec3 vN;in vec3 vD;in vec4 vF;flat in float vId;out vec4 o;
 /* arches and pillars met on the way from p along d: x, z, spring or top, inner radius (minus half-width for a pillar); gives cover and distance */
@@ -235,11 +237,14 @@ void main(){
     float steep=1.-smoothstep(.68,.92,n.y),fine=1.-smoothstep(50.,200.,dist);
     float sp=n2(vP.xz*.028),h=vP.y+7.*n2(vP.xz*.014)+1.6*n2(vP.xz*.17),l=h*.15,li=floor(l),lf=l-li,l2=h*.62;
     vec2 cp=vP.xz*.21+li*vec2(3.7,1.9);                             // upright columns and cracks, shifted from bed to bed
-    float c0=n2(cp),c1=n2(cp+vec2(.35,0.)),c2=n2(cp+vec2(0.,.35));
-    vec2 fp=vP.xz*.8+floor(l2)*vec2(1.7,2.3);float d0=n2(fp);
-    vec3 b=normalize(n+vec3(c0-c1,0.,c0-c2)*1.7*steep*near+vec3(d0-n2(fp+vec2(.4,0.)),0.,d0-n2(fp+vec2(0.,.4)))*.8*steep*fine);
+    float c0=n2(cp);vec3 b=n;
+    if(steep*near>.01){
+      b+=vec3(c0-n2(cp+vec2(.35,0.)),0.,c0-n2(cp+vec2(0.,.35)))*1.7*steep*near;
+      if(fine>.01){vec2 fp=vP.xz*.8+floor(l2)*vec2(1.7,2.3);float d0=n2(fp);b+=vec3(d0-n2(fp+vec2(.4,0.)),0.,d0-n2(fp+vec2(0.,.4)))*.8*steep*fine;}
+      b=normalize(b);
+    }
     float lit=max(dot(b,L),0.)*vD.x;
-    vec2 cs=casters(vP,L,.006,1.1);lit*=1.-.9*cs.x*step(vP.y,26.);
+    if(lit>.01&&vP.y<26.)lit*=1.-.9*casters(vP,L,.006,1.1).x;
     v=.14+.58*lit+.12*(n.y*.5+.5)*vD.y;
     float band=(hash(vec2(li,3.))-.5)*.2+(hash(vec2(floor(l2),9.))-.5)*.09*near;
     band-=.13*smoothstep(.16,.02,lf)*near;band+=.07*smoothstep(.8,.97,lf)*lit;   // a dark seam under each bed, a lit lip on it
@@ -253,25 +258,27 @@ void main(){
     v-=wet*.1*flat_;
     m=(1.-smoothstep(.05,.42,lit))*.5+wet*.15;       // plum shade, ember light
   }else if(mat<1.5){                                // ruins: worn blocks
-    vec2 e2=vF.zw-abs(vF.xy);float e=min(e2.x,e2.y),wear=n2(vP.xy*1.3+vP.z),big=n2(vP.xy*.35+vP.zy*.2);
+    vec2 e2=vF.zw-abs(vF.xy);float e=min(e2.x,e2.y),big=n2(vP.xy*.22+vP.zy*.15);
     float lit=max(dot(n,L),0.)*vD.z;
-    v=.13+.6*lit+.1*(n.y*.5+.5)+.13*max(dot(n,-dir),0.);
-    v+=(vD.y-.5)*.12+(big-.5)*.1;
-    float close=1.-smoothstep(35.,130.,dist);
-    v-=.13*smoothstep(.14+.22*wear,.02,e)*close;                     // joints
-    v+=.09*smoothstep(.3,.42,e)*smoothstep(.75,.5,e)*close*(.4+lit)*step(.35,wear);   // the worn edge beside them
-    v-=.12*step(.79,wear)*close;                                     // chips
+    if(n.y>.9)lit*=smoothstep(.08,.5,e);                             // no bright slivers between the courses
+    v=.15+.55*lit+.1*(n.y*.5+.5)+.12*max(dot(n,-dir),0.);
+    v+=(vD.y-.5)*.045+(big-.5)*.07;                                  // each block a shade of its own, and broad, soft weathering
+    v-=.055*smoothstep(.3,.04,e)*(1.-smoothstep(30.,110.,dist));      // soft joints, up close only
     v*=mix(.72,1.,smoothstep(0.,9.,vP.y+3.*big));
     v+=(vId>-.5?glow[int(vId+.5)]:0.)*.42;
     m=mix(1.,.3,smoothstep(.1,.5,lit));
   }else{                                            // boulders, bushes and acacias
     float lit=max(dot(n,L),0.)*vD.z;
+    
+#ifdef CUT
     if(vId>2.5){if(vD.y*vD.z*(1.-smoothstep(120.,320.,dist))<=bay+.02)discard;o=vec4(ramp(.27,.6),1);return;}   // a soft shadow on the ground
     else if(vId>.5&&vId<1.5){                             // leaves: ragged at the edge, lit along the rim by the sun behind them
       vec2 g=vec2(floor((vP.x+vP.z)*2.6),floor(vP.y*3.2+vP.z));float leaf=hash(g),rim=1.-abs(dot(n,dir));
       if(dist<230.&&leaf<smoothstep(.45,1.,rim)*.75)discard;
       v=.17+.42*lit+.12*(leaf-.4)*near+.2*pow(rim,3.)*(.3+.7*vD.z)+.09*n.y;m=.45*(1.-lit);
-    }else{v=.13+.55*lit+.13*(n.y*.5+.5)+(vD.y-.5)*.1+.07*(n2(vP.xz*.9+vP.y)-.5);m=(1.-smoothstep(.05,.42,lit))*.5;}
+    }else
+#endif
+    {v=.13+.55*lit+.13*(n.y*.5+.5)+(vD.y-.5)*.1+.07*(n2(vP.xz*.9+vP.y)-.5);m=(1.-smoothstep(.05,.42,lit))*.5;}
   }
   float fog=smoothstep(150.,1050.,dist),hz=skyBase(vec3(dir.x,0.,dir.z));
   v=mix(v,hz,fog);m*=1.-fog;
@@ -325,7 +332,11 @@ function program(vs,fs,names){
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return{p,u};
 }
 const SKY=program(VS,FS_SKY,['sres','tn','cr','cu','cf','time']);
-const MESH=program(VS_MESH,FS_MESH,['vp','eye','L','mat','time','glow','cas','zo']);
+const MU=['vp','eye','L','mat','time','glow','cas','zo','noise'];
+const MESH=program(VS_MESH,FS_MESH,MU),CUT=program(VS_MESH,FS_MESH.replace('es\n','es\n#define CUT\n'),MU);
+const noiseT=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,noiseT);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,256,256,0,gl.RED,gl.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>Math.random()*256));
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);   // repeats by default
 const PT=program(VS_PT,FS_PT,['vp','eye','vel','time','psz','zo']);
 const CP=program(VS,FS_COMP,['res','sres','px','D','shown','dim','time','scene']);
 const tex=gl.createTexture(),fbo=gl.createFramebuffer(),rb=gl.createRenderbuffer();
@@ -358,13 +369,14 @@ const freeVao=m=>{if(!m)return;gl.deleteVertexArray(m.v);gl.deleteBuffer(m.b);if
    a vertex is place, normal, (arch id or -1, tone, light) and the place on the face with the face's half size */
 const RL=[3,3,3,4],DL=[3,3,3];
 const FACES=[[1,3,7,5],[0,4,6,2],[2,6,7,3],[4,5,7,6],[0,2,3,1]];   // corners by bits x, y, z; no bottom
-function hexa(R,P,id,tone,lit){
+const INNER=[...FACES,[0,1,5,4]];                            // the wedges of an arch show theirs, lit as their outside is: a cheat, for the glow under the arch
+function hexa(R,P,id,tone,lit,faces=FACES){
   const m=[0,0,0];for(const p of P)for(let i=0;i<3;i++)m[i]+=p[i]/8;
-  for(const F of FACES){
+  for(const F of faces){
     const a=P[F[0]],b=P[F[1]],c=P[F[2]],d=P[F[3]];
     const u=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],w=[d[0]-b[0],d[1]-b[1],d[2]-b[2]];
     let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const l=Math.hypot(...n)||1;
-    const out=n[0]*(a[0]+c[0]-2*m[0])+n[1]*(a[1]+c[1]-2*m[1])+n[2]*(a[2]+c[2]-2*m[2])<0?-1:1;n=n.map(v=>v/l*out);
+    const out=n[0]*(a[0]+c[0]-2*m[0])+n[1]*(a[1]+c[1]-2*m[1])+n[2]*(a[2]+c[2]-2*m[2])<0!==(F===INNER[5])?-1:1;n=n.map(v=>v/l*out);
     const len=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]),hu=(len(a,d)+len(b,c))/4,hv=(len(a,b)+len(d,c))/4;
     const Q=[[a,-1,-1],[b,-1,1],[c,1,1],[d,1,-1]];
     for(const i of[0,1,2,0,2,3]){const[p,s,t]=Q[i];R.push(p[0],p[1],p[2],n[0],n[1],n[2],id,tone,lit,s*hu,t*hv,hu,hv);}
@@ -383,14 +395,14 @@ function arch(R,x,z,base,a,leg,id,rng){
   for(const g of[-1,1]){
     const y0=base-4;box(R,x+g*rc,y0+2.9,z,ARCH_T+1,5.8,ARCH_D+1,0,0,id,rng(),lit);       // plinth
     const y1=y0+5.8,h=sp-.9-y1,n=Math.max(1,Math.round(h/2.1));
-    for(let i=0;i<n;i++)box(R,x+g*rc+j(.16),y1+(i+.5)*h/n,z+j(.2),ARCH_T+j(.3),h/n-.05,ARCH_D+j(.35),0,j(.05),id,rng(),lit);
+    for(let i=0;i<n;i++)box(R,x+g*rc+j(.16),y1+(i+.5)*h/n,z+j(.2),ARCH_T+j(.3),h/n,ARCH_D+j(.35),0,j(.05),id,rng(),lit);
     box(R,x+g*(rc+.1),sp-.45,z,ARCH_T+.8,.9,ARCH_D+.8,0,0,id,.8,lit);
   }
   const N=13;
   for(let i=0;i<N;i++){
-    const key=i===6,g=.004,t0=i/N*Math.PI+g,t1=(i+1)/N*Math.PI-g,r0=a-(key?.35:0),r1=a+ARCH_T+(key?.9:rng()*.45),d=(ARCH_D+(key?.9:j(.4)))/2,P=[];
+    const key=i===6,t0=i/N*Math.PI,t1=(i+1)/N*Math.PI,r0=a-(key?.35:0),r1=a+ARCH_T+(key?.9:rng()*.45),d=(ARCH_D+(key?.9:j(.4)))/2,P=[];
     for(let q=0;q<8;q++){const t=q&1?t0:t1,r=q&2?r1:r0;P.push([x+Math.cos(t)*r,sp+Math.sin(t)*r,z+(q&4?d:-d)]);}
-    hexa(R,P,id,key?.95:rng(),lit);
+    hexa(R,P,id,key?.95:rng(),lit,INNER);
   }
   rubble(R,x+(rng()<.5?-1:1)*(rc+4),z,2+(rng()*4|0),lit,rng);
 }
@@ -404,12 +416,12 @@ function drum(R,x,y,z,r0,r1,h,tone,lit){                        // eight sides; 
   for(let i=0;i<N;i++){const[ax,az]=c(i,r0),[bx,bz]=c(i+1,r0),[cx_,cz]=c(i+1,r1),[dx,dz]=c(i,r1),t=(i+1)/N*Math.PI*2,nx=Math.cos(t),nz=Math.sin(t),u=r0*Math.sin(Math.PI/N);
     const V=(px,py,pz,s,q)=>R.push(x+px,y+py,z+pz,nx,0,nz,-1,tone,lit,s*u,q*h/2,u,h/2);
     V(ax,0,az,-1,-1);V(bx,0,bz,1,-1);V(cx_,h,cz,1,1);V(ax,0,az,-1,-1);V(cx_,h,cz,1,1);V(dx,h,dz,-1,1);
-    for(const[px,pz]of[[0,0],[cx_,cz],[dx,dz]])R.push(x+px,y+h,z+pz,0,1,0,-1,tone,lit,0,0,2,2);}
+    for(const[px,pz,e]of[[0,0,0],[cx_,cz,r1],[dx,dz,r1]])R.push(x+px,y+h,z+pz,0,1,0,-1,tone,lit,e,0,r1,r1);}
 }
 function pillar(R,B,C,x,z,hgt,rng){
   const base=minH(x,z,2)-2,n=3+(rng()*3|0)+(hgt>24?2:0),dh=(hgt+2)/n,lit=shade(x,base+hgt*.6,z),whole=rng()<.6;let y=base,w=2.1;
   box(R,x,base+1.6,z,5.4,3.2,5.4,0,0,-1,.4,lit);
-  for(let i=0;i<n;i++){drum(R,x+(rng()-.5)*.35,y,z+(rng()-.5)*.35,w,w*.95,dh-.12,rng(),lit);y+=dh;w*=.95;}
+  for(let i=0;i<n;i++){drum(R,x+(rng()-.5)*.35,y,z+(rng()-.5)*.35,w,w*.95,dh,rng(),lit);y+=dh;w*=.95;}
   if(whole){box(R,x,y+.3,z,w*2+.7,.7,w*2+.7,0,0,-1,.7,lit);box(R,x,y+1.1,z,w*2+1.9,.9,w*2+1.9,0,0,-1,.9,lit);y+=1.4;}
   else{box(R,x+.2,y+.2,z,w*1.5,1.6,w*1.3,.35,.6,-1,.6,lit);rubble(R,x-5,z-3,3,lit,rng);}
   B.push([x-2.3,x+2.3,base,y+1,z-2.3,z+2.3]);C.push([x,z,y,-1.9]);
@@ -424,8 +436,8 @@ function wall(R,B,x,z,len,hgt,alongZ,rng){
       const cut=c%2?.36:.62;
       for(const[f0,f1]of[[0,cut],[cut,1]]){
         if(c===m-1&&f0>0&&rng()<.55)continue;                // a broken top
-        const o=((f0+f1)/2-.5)*seg,l=(f1-f0)*seg-.06,th=2.8+(rng()-.5)*.35;
-        box(R,alongZ?px:px+o,base+(c+.5)*ch,alongZ?pz+o:pz,alongZ?th:l,ch-.05,alongZ?l:th,0,0,-1,rng(),lit);}
+        const o=((f0+f1)/2-.5)*seg,l=(f1-f0)*seg,th=2.8+(rng()-.5)*.35;
+        box(R,alongZ?px:px+o,base+(c+.5)*ch,alongZ?pz+o:pz,alongZ?th:l,ch,alongZ?l:th,0,0,-1,rng(),lit);}
     }
     B.push(alongZ?[px-1.4,px+1.4,base,base+hh+2,pz-seg/2,pz+seg/2]:[px-seg/2,px+seg/2,base,base+hh+2,pz-1.4,pz+1.4]);
   }
@@ -461,25 +473,29 @@ function shadow(A,x,z,h,r,lit){                                // laid over the 
   const d=Math.hypot(L[0],L[2]),ux=-L[0]/d,uz=-L[2]/d,o=h*d/L[1],px=x+ux*o,pz=z+uz*o,N=10,P=[];
   const at=(a,b,t)=>{const qx=px+ux*a-uz*b,qz=pz+uz*a+ux*b;return[qx,Math.max(height(qx,qz),WL)+.22,qz,0,1,0,3,t,lit];};
   for(let i=0;i<=N;i++){const t=i/N*6.2832;P.push(at(Math.cos(t)*r*1.7,Math.sin(t)*r,0));}
+  const y=height(x,z);if(P.some(q=>Math.abs(q[1]-y)>5))return;   // not up a cliff
   const c=at(0,0,1.3);for(let i=0;i<N;i++)A.push(...c,...P[i],...P[i+1]);
 }
-function scatter(k,arches){
+function* scatter(k,arches){
   const A=[],rng=mul32(k*6151+SEED+77),z0=k*CL;
   const free=(x,z)=>!arches.some(a=>Math.abs(x-a.x)<a.a+9&&Math.abs(z-a.z)<22);
   const flat=(x,z)=>{const y=terr(x,z);return y>WL+.5&&y<20;};
-  for(let i=0;i<9;i++){                                       // boulders gather at the foot of the walls, a few lie further out
+  for(let i=0;i<9;i++){yield;                                       // boulders gather at the foot of the walls, a few lie further out
     const z=z0+rng()*CL,c=cx(z),out=rng()<.3,x=c+(rng()<.5?-1:1)*(hw(z)*(out?rng()*.8:.8)-(out?0:rng()*22));
     if(!flat(x,z)||!free(x,z))continue;
     const n=2+(rng()*4|0),big=out?1.6:2.2+rng()*2.6,lit=shade(x,terr(x,z)+3,z);
     for(let j=0;j<n;j++){const s=big*(j?.25+.4*rng():1),px=x+(j?(rng()-.5)*big*5:0),pz=z+(j?(rng()-.5)*big*5:0);
       shadow(A,px,pz,s*.5,s*1.3,lit);blob(A,px,terr(px,pz)+s*.25,pz,s*1.25,s*.85,s,0,rng(),lit,rng);}
   }
-  for(let i=0;i<8;i++){                                       // groves: along the river where there is one, sparse in the dry stretches
-    const z=z0+rng()*CL,wet=river(z)>.4;if(!wet&&rng()<.55)continue;
-    const x=wet?rx(z)+(rng()<.5?-1:1)*rw(z)*(1.15+rng()*.7):cx(z)+(rng()-.5)*1.5*hw(z),n=1+(rng()*4|0);
-    for(let j=0;j<n;j++){const px=x+(rng()-.5)*26,pz=z+(rng()-.5)*30;if(!flat(px,pz)||!free(px,pz))continue;
+  const zg=z0+30+rng()*(CL-60),wet=river(zg)>.4;               // a grove now and then, mostly by the river, with open ground between
+  if(rng()<(wet?.5:.22)){
+    let x;for(let i=0;i<6;i++){                               // a spot on open floor, not in the wall
+      x=wet?rx(zg)+(rng()<.5?-1:1)*rw(zg)*(1.4+rng()*.5):cx(zg)+(rng()-.5)*1.3*hw(zg);
+      if(flat(x,zg)&&flat(x-14,zg)&&flat(x+14,zg))break;}
+    const n=4+(rng()*4|0);
+    for(let j=0;j<n;j++){yield;const px=x+(rng()+rng()-1)*24,pz=zg+(rng()+rng()-1)*30;if(!flat(px,pz)||!free(px,pz))continue;
       const lit=shade(px,terr(px,pz)+5,pz);
-      if(rng()<.62){const h=5.5+rng()*4;shadow(A,px,pz,h*.85,h*.75,lit);acacia(A,px,pz,h,lit,rng);}
+      if(rng()<.65){const h=5.5+rng()*4;shadow(A,px,pz,h*.85,h*.75,lit);acacia(A,px,pz,h,lit,rng);}
       else{const s=.8+rng()*.9;shadow(A,px,pz,s*.5,s*1.4,lit);blob(A,px,terr(px,pz)+s*.4,pz,s*1.4,s*.8,s*1.3,1,rng(),lit,rng);}}
   }
   return A;
@@ -492,12 +508,14 @@ const L=(()=>{const v=[-.5,.42,.76],l=Math.hypot(...v);return v.map(a=>a/l);})()
 const NX=2*HALF/STEP+1,NZ=CL/STEP+1,GX=NX+2;
 /* heights of a section with a one-cell margin, kept a while: the next section's are needed for the shadows it throws back on this one */
 const fields=new Map();
-function field(k){
-  let f=fields.get(k);if(f)return f;
+const run=g=>{let r;do r=g.next();while(!r.done);return r.value;};
+function* fieldG(k){
+  if(fields.has(k))return;
   const z0=k*CL,x0=Math.round(cx(z0+CL/2)/STEP)*STEP-HALF-STEP,G=new Float32Array(GX*(NZ+2));
-  for(let j=0;j<NZ+2;j++)for(let i=0;i<GX;i++)G[j*GX+i]=terr(x0+i*STEP,z0+(j-1)*STEP);
-  fields.set(k,f={x0,z0:z0-STEP,G});return f;
+  for(let j=0;j<NZ+2;j++){for(let i=0;i<GX;i++)G[j*GX+i]=terr(x0+i*STEP,z0+(j-1)*STEP);yield;}
+  fields.set(k,{x0,z0:z0-STEP,G});
 }
+function field(k){if(!fields.has(k))run(fieldG(k));return fields.get(k);}
 function height(x,z){
   const f=field(Math.floor(z/CL)),u=clamp((x-f.x0)/STEP,0,GX-1.001),v=(z-f.z0)/STEP,i=u|0,j=v|0,a=u-i,b=v-j,g=j*GX+i,G=f.G;
   return(G[g]*(1-a)+G[g+1]*a)*(1-b)+(G[g+GX]*(1-a)+G[g+GX+1]*a)*b;
@@ -509,27 +527,23 @@ function shade(x,y,z){                                       // how much of the 
     s=Math.min(s,(h-height(x+L[0]*t,z+L[2]*t))/t*9+.35);if(s<=0)return 0;}
   return s*s*(3-2*s);
 }
-function lights(k){                                           // the same for every point of a section's land
-  const f=field(k);if(f.S)return f.S;
-  const S=f.S=new Float32Array(NX*NZ);
-  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++)S[j*NX+i]=shade(f.x0+(i+1)*STEP,f.G[(j+1)*GX+i+1]+1,k*CL+j*STEP);
-  return S;
-}
 const chunks=new Map();let archN=0;
-function makeChunk(k){
-  const z0=k*CL,nx=NX,nz=NZ,gx=GX,{x0,G}=field(k),S_=lights(k);
+const grids={};
+function* makeChunk(k){                                       // in small pieces, so that no frame waits for it
+  yield* fieldG(k);yield* fieldG(k+1);
+  const z0=k*CL,nx=NX,nz=NZ,gx=GX,{x0,G}=field(k);
   const V=new Float32Array(nx*nz*9);let o=0;
-  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+  for(let j=0;j<nz;j++){yield;for(let i=0;i<nx;i++){
     const g=(j+1)*gx+i+1,ax=G[g-1]-G[g+1],az=G[g-gx]-G[g+gx],ay=2*STEP,l=Math.hypot(ax,ay,az),x=x0+(i+1)*STEP,z=z0+j*STEP;
     const i0=Math.max(i-2,0),i1=Math.min(i+4,gx-1),dip=(G[g-i-1+i0]+G[g-i-1+i1])/2-G[g];   // sits lower than what is around it: less open sky
-    V[o++]=x;V[o++]=G[g];V[o++]=z;V[o++]=ax/l;V[o++]=ay/l;V[o++]=az/l;V[o++]=S_[j*nx+i];V[o++]=clamp(1-dip*.09,.25,1.15);V[o++]=0;
-  }
-  const grid=(nx,nz)=>{const I=new Uint16Array((nx-1)*(nz-1)*6);let o=0;
+    V[o++]=x;V[o++]=G[g];V[o++]=z;V[o++]=ax/l;V[o++]=ay/l;V[o++]=az/l;V[o++]=shade(x,G[g]+1,z);V[o++]=clamp(1-dip*.09,.25,1.15);V[o++]=0;
+  }}
+  const grid=(nx,nz)=>{if(grids[nx])return grids[nx];const I=grids[nx]=new Uint16Array((nx-1)*(nz-1)*6);let o=0;
     for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;I[o++]=a;I[o++]=a+1;I[o++]=a+nx;I[o++]=a+1;I[o++]=a+nx+1;I[o++]=a+nx;}return I;};
 
   let water=null;                                            // a flat strip along the river; the banks hide what is outside it
   let wet=false;for(let z=z0;z<=z0+CL;z+=19)if(river(z)>.05)wet=true;
-  if(wet){const A=[];for(let j=0;j<nz;j++){const z=z0+j*STEP,c=rx(z);for(let i=0;i<25;i++){const x=c-60+i*5;A.push(x,WL,z,0,1,0,WL-height(x,z),shade(x,WL+1,z),0);}}
+  if(wet){const A=[];for(let j=0;j<nz;j++){yield;const z=z0+j*STEP,c=rx(z);for(let i=0;i<25;i++){const x=c-60+i*5;A.push(x,WL,z,0,1,0,WL-height(x,z),shade(x,WL+1,z),0);}}
     water=vao(new Float32Array(A),DL,grid(25,nz));}
 
   const rng=mul32(k*7919+SEED),rj=mul32(k*4273+SEED+5),R=[],B=[],C=[],P=[],W=[],arches=[],thermals=[],streams=[];
@@ -546,13 +560,14 @@ function makeChunk(k){
   if(k===1||(k>1&&roll<.39)){                                 // a short row of arches: their heights are a melody
     const n=2+(rng()*3|0),gap=22+rng()*8,row={n,hit:0,notes:[],done:false},z1=z0+20+rng()*(CL-30-n*gap);let note=2+(rng()*4|0);
     const x0=laneX(z1);
-    for(let i=0;i<n;i++){const z=z1+i*gap;addArch(x0+cx(z)-cx(z1)+(rng()-.5)*10,z,note,row);note=clamp(note+[-2,-1,1,2][rng()*4|0],0,7);}
+    for(let i=0;i<n;i++){yield;const z=z1+i*gap;addArch(x0+cx(z)-cx(z1)+(rng()-.5)*10,z,note,row);note=clamp(note+[-2,-1,1,2][rng()*4|0],0,7);}
   }else if(k>1&&roll<.69){                                  // a single arch
     const z=z0+20+rng()*(CL-40),x=laneX(z);
     addArch(x,z,1+(rng()*6|0),{n:1,hit:0,notes:[],done:true});
   }
   const decor=rng()*3|0;
   for(let i=0;i<decor;i++){
+    yield;
     const z=z0+10+rng()*(CL-20),x=laneX(z);
     if(arches.some(a=>Math.abs(a.z-z)<25&&Math.abs(a.x-x)<30))continue;
     if(rng()<.55){if(rng()<.4)for(let c=0;c<3+(rng()*3|0);c++)pillar(R,B,C,x,z+c*10,14+rng()*10,rng);else pillar(R,B,C,x,z,16+rng()*22,rng);}
@@ -576,13 +591,17 @@ function makeChunk(k){
     }
   }
   const mk=(a,l)=>a.length?vao(new Float32Array(a),l):null;
-  return{k,t:vao(V,DL,grid(nx,nz)),w:water,r:mk(R,RL),d:mk(scatter(k,arches),DL),p:mk(P,PL),s:mk(W,PL),casters:C,arches,boxes:B,thermals,streams};
+  yield;const t=vao(V,DL,grid(nx,nz));yield;const r=mk(R,RL);yield;const d=mk(yield* scatter(k,arches),DL);yield;
+  return{k,t,w:water,r,d,p:mk(P,PL),s:mk(W,PL),casters:C,arches,boxes:B,thermals,streams};
 }
+let job=null;
 function ensureChunks(all){
-  const kc=Math.floor(S.z/CL);let made=0;
-  for(let k=kc-1;k<=kc+AHEAD;k++)if(!chunks.has(k)&&(all||made++<1)){
-    const f=all?null:[k,k+1].find(i=>!fields.has(i));       // in flight, one piece of work per frame: heights, then light, then the section itself
-    if(f!=null)field(f);else if(!all&&!fields.get(k).S)lights(k);else chunks.set(k,makeChunk(k));}
+  const kc=Math.floor(S.z/CL);
+  if(job&&(all||job.k<kc-1))job=null;
+  for(const t0=performance.now();all||performance.now()-t0<1;){   // in flight, about a millisecond of work per frame
+    if(!job){let k=kc-1;while(k<=kc+AHEAD&&chunks.has(k))k++;if(k>kc+AHEAD)break;job={k,g:makeChunk(k)};}
+    const r=job.g.next();if(r.done){chunks.set(job.k,r.value);job=null;}
+  }
   for(const [k,c] of chunks)if(k<kc-1||k>kc+AHEAD+1){for(const m of[c.t,c.w,c.r,c.d,c.p,c.s])freeVao(m);chunks.delete(k);}
   for(const k of fields.keys())if(k<kc-1||k>kc+AHEAD+3)fields.delete(k);
 }
@@ -882,17 +901,14 @@ function render(t){
   gl.bindVertexArray(null);gl.useProgram(SKY.p);
   gl.uniform2f(SKY.u.sres,sw,sh);gl.uniform2f(SKY.u.tn,ty*asp,ty);gl.uniform3fv(SKY.u.cr,r);gl.uniform3fv(SKY.u.cu,u);gl.uniform3fv(SKY.u.cf,f);gl.uniform1f(SKY.u.time,still?0:t);
   gl.drawArrays(gl.TRIANGLES,0,3);
-  gl.enable(gl.DEPTH_TEST);gl.useProgram(MESH.p);
-  gl.uniformMatrix4fv(MESH.u.vp,false,VP);gl.uniform3fv(MESH.u.eye,e);gl.uniform3fv(MESH.u.L,L);
-  gl.uniform1f(MESH.u.time,still?0:t);gl.uniform1fv(MESH.u.glow,glow);gl.uniform1f(MESH.u.zo,ZO);
+  gl.enable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,noiseT);
   const near=[];for(const ch of chunks.values())for(const c of ch.casters)if(c[1]>S.z-30&&c[1]<S.z+420)near.push(c);   // the next few arches and pillars throw shadows
-  near.sort((a,b)=>a[1]-b[1]);cas.fill(0);near.slice(0,8).forEach((c,i)=>cas.set(c,i*4));gl.uniform4fv(MESH.u.cas,cas);
-  for(const ch of chunks.values()){
-    gl.uniform1f(MESH.u.mat,0);gl.bindVertexArray(ch.t.v);gl.drawElements(gl.TRIANGLES,ch.t.n,gl.UNSIGNED_SHORT,0);
-    if(ch.w){gl.uniform1f(MESH.u.mat,2);gl.bindVertexArray(ch.w.v);gl.drawElements(gl.TRIANGLES,ch.w.n,gl.UNSIGNED_SHORT,0);}
-    if(ch.r){gl.uniform1f(MESH.u.mat,1);gl.bindVertexArray(ch.r.v);gl.drawArrays(gl.TRIANGLES,0,ch.r.n);}
-    if(ch.d){gl.uniform1f(MESH.u.mat,3);gl.bindVertexArray(ch.d.v);gl.drawArrays(gl.TRIANGLES,0,ch.d.n);}
-  }
+  near.sort((a,b)=>a[1]-b[1]);cas.fill(0);near.slice(0,8).forEach((c,i)=>cas.set(c,i*4));
+  const use=({p,u})=>{gl.useProgram(p);gl.uniformMatrix4fv(u.vp,false,VP);gl.uniform3fv(u.eye,e);gl.uniform3fv(u.L,L);gl.uniform1i(u.noise,0);
+    gl.uniform1f(u.time,still?0:t);gl.uniform1fv(u.glow,glow);gl.uniform1f(u.zo,ZO);gl.uniform4fv(u.cas,cas);};
+  const draw=(mat,u,key)=>{gl.uniform1f(u.mat,mat);for(const ch of chunks.values()){const m=ch[key];if(!m)continue;
+    gl.bindVertexArray(m.v);if(m.ib)gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0);else gl.drawArrays(gl.TRIANGLES,0,m.n);}};
+  use(MESH);draw(1,MESH.u,'r');draw(0,MESH.u,'t');draw(2,MESH.u,'w');use(CUT);draw(3,CUT.u,'d');
   gl.depthMask(false);gl.useProgram(PT.p);
   gl.uniformMatrix4fv(PT.u.vp,false,VP);gl.uniform3fv(PT.u.eye,e);gl.uniform3fv(PT.u.vel,still?[0,0,0]:f.map(v=>v*S.spd));gl.uniform1f(PT.u.time,t);gl.uniform1f(PT.u.psz,sh/270);gl.uniform1f(PT.u.zo,ZO);
   for(const ch of chunks.values()){

@@ -28,7 +28,7 @@ The guiding rule is that nothing snaps or bounces: turns, pitch, lift and speed 
 
 One wide, meandering canyon with terraced walls rising to mesas roughly 100 m high. In places a central mesa splits it into two lanes. Wide rivers come and go along the floor and reflect the sky and sun. It is big and open on purpose: there is room to roam, climb and dive.
 
-The floor rolls in long, low swells and rises in scree to the foot of the walls, which are broken into buttresses and gullies. Boulders gather below the walls, and flat-topped acacias and bushes grow in groves along the river, sparsely in the dry stretches. They are scenery you pass over: not solid, and kept clear of the arches.
+The floor rolls in long, low swells and rises in scree to the foot of the walls, which are broken into buttresses and gullies. Boulders gather below the walls, and flat-topped acacias and bushes grow in small groves, in about a third of the sections and mostly by the river, with open ground between them. They are scenery you pass over: not solid, and kept clear of the arches.
 
 ## Things to fly through
 
@@ -79,7 +79,7 @@ The sun is the centrepiece. It sits low and slightly right of the canyon's headi
 **Light and shade carry the near view.** The canyon walls throw long shadows over the floor, and arches, pillars and trees throw theirs toward you. Lit surfaces are ember, shade turns plum, so the two separate by hue as well as brightness.
 
 - **Rock** is banded in beds with dark seams, cut by upright cracks. **Sand** has wind ripples and pebbles, and darkens by the water. This detail fades with distance, so the far canyon stays simple and calm.
-- **Ruins** are masonry: piers in courses, a ring of wedge stones with a keystone, drum pillars, worn edges, fallen blocks. Low sun catches the inside of an arch, which helps to aim for it.
+- **Ruins** are masonry: piers in courses, a ring of wedge stones with a keystone, drum pillars, fallen blocks. The shapes carry the detail; the stone itself is plain, with soft joints seen only up close, so ruins don't stand out from the calmer land around them. Low sun catches the inside of an arch, which helps to aim for it.
 - **The river** reflects the sky, the canyon walls and the arches, broken up by ripples, with a thin bright line along the bank.
 - **Mist** lies on the floor in separate drifting banks, rosy in the shade and golden toward the sun. It thins out close to you, so it never hides what you are about to fly through.
 - **Speed** shows in the air: dust motes stretch into streaks as you go faster, and wind streams are flowing threads.
