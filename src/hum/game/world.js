@@ -1,96 +1,133 @@
-/* The valley of one route: a closed loop along z (everything repeats every `len` metres), centred on cx(z), with a river,
-   slopes up to the crests, a knoll under each mill, and trees, walls and houses. off = x - cx(z): where you are across it.
-   Looking along the route, positive off is to the left. Vertices are [position, normal, material]. */
+/* The endless valley: made piece by piece ahead of the ship from a seed, along z and centred on cx(z), with a river, slopes
+   up to the crests, and things asleep in it (mills, bell towers, lanterns, flower fields). It passes through stretches of
+   different character. off = x - cx(z): where you are across it; looking along the valley, positive off is to the left.
+   Vertices are [position, normal, material]. */
 
-import { mul32 } from './routes.js';
-
-export const MAT = { land: 0, white: 1, wood: 2, leaf: 3, canvas: 4, brass: 5, lamp: 6, stripe: 7 };
+export const MAT = { land: 0, white: 1, wood: 2, leaf: 3, canvas: 4, brass: 5, lamp: 6, stripe: 7, petal: 8 };
 const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-export const HUB = 12;     // a mill's hub above its foot; the great mill's is 1.5 times that
-export const scaleOf = m => m.great ? 1.5 : 1;
+export const mul32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+export const HUB = 12, BELL = 16;      // a mill's hub and a tower's bell above the foot
+export const CHUNK = 110;              // metres in one piece of land
+const CELL = 72, STRETCH = 480;        // metres for each sleeping thing, and for each stretch
 const slope = d => 2.5 + 64 * sm(16, 86, d);
 
+/* tight: how much narrower the valley is; the rest: how often each thing stands there; houses in a piece of land */
+const STRETCHES = {
+  fields:  { tight: .85, mill: .3, bell: .05, lanterns: .25, flowers: .4, houses: .5 },
+  ridge:   { tight: 1.05, mill: .75, bell: 0, lanterns: .15, flowers: .1, houses: .3 },
+  gorge:   { tight: 1.5, mill: .3, bell: 0, lanterns: .6, flowers: .1, houses: 0 },
+  village: { tight: .85, mill: .2, bell: .4, lanterns: .25, flowers: .15, houses: 6 }
+};
+const NAMES = Object.keys(STRETCHES);
+
 export class World {
-  constructor(route) {
-    this.len = route.len; this.mills = route.mills;
-    this.seed = route.n * 101 + 7; this.a = route.n * 1.7;
-    for (const m of this.mills) {
-      m.foot = Math.max(3, m.y - HUB * scaleOf(m));
-      let a = 28, b = 84;                                   // where the slope reaches that height by itself
-      for (let i = 0; i < 20; i++) { const c = (a + b) / 2; if (slope(c) < m.foot) a = c; else b = c; }
-      m.off = m.side * Math.min(62, a); m.x = this.cx(m.at) + m.off;
-    }
+  constructor(seed) { this.seed = seed; this.a = seed % 97; this.cells = new Map(); }
+
+  cx(z) { return 26 * Math.sin(z / 143 + this.a) + 6 * Math.sin(z / 52 + this.a * 2) + 20 * Math.sin(z / 340 + this.a * .7); }
+  rx(z) { return this.cx(z) + 7 * Math.sin(z / 24 + this.a); }
+
+  /* every four stretches hold each kind once, in a new order; the flight starts in open fields */
+  stretch(s) {
+    if (s <= 0) return STRETCHES.fields;
+    const rng = mul32(this.seed + (s >> 2) * 911), order = NAMES.slice();
+    for (let i = 3; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    return STRETCHES[order[s & 3]];
   }
+  tight(z) { const s = Math.floor(z / STRETCH), a = this.stretch(s - 1).tight; return a + (this.stretch(s).tight - a) * sm(0, .3, z / STRETCH - s); }
+  room(z) { return 44 / this.tight(z); }       // how far from the middle the ship can go
 
-  cx(z) { const q = z / this.len * TAU, k = this.len / 900; return k * (26 * Math.sin(q + this.a) + 7 * Math.sin(3 * q + this.a * 2)); }
-  rx(z) { return this.cx(z) + 7 * Math.sin(z / this.len * TAU * 6 + this.a); }
-  dz(a, b) { const L = this.len; return ((a - b) % L + L * 1.5) % L - L / 2; }   // the short way round from b to a
-
-  /* value noise that repeats with the loop */
+  /* value noise */
   n(x, z, f) {
-    const cells = Math.max(1, Math.round(this.len * f)), u = x * f, v = ((z / this.len) % 1 + 1) % 1 * cells;
-    const i = Math.floor(u), j = Math.floor(v); let fx = u - i, fy = v - j; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-    const h = (a, b) => { let k = (Math.imul(a, 374761393) + Math.imul(b % cells, 668265263) + this.seed * 7 + Math.round(f * 1e4)) | 0; k = Math.imul(k ^ (k >>> 13), 1274126177); k ^= k >>> 16; return (k >>> 0) / 4294967296; };
+    const u = x * f, v = z * f, i = Math.floor(u), j = Math.floor(v); let fx = u - i, fy = v - j; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const s = this.seed * 7 + Math.round(f * 1e4);
+    const h = (a, b) => { let k = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + s) | 0; k = Math.imul(k ^ (k >>> 13), 1274126177); k ^= k >>> 16; return (k >>> 0) / 4294967296; };
     const a = h(i, j), b = h(i + 1, j), c = h(i, j + 1), d = h(i + 1, j + 1);
     return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
   }
 
-  ground(x, z) {
-    const off = x - this.cx(z), d = Math.abs(off);
-    const wide = d * (.82 + .36 * this.n(off > 0 ? 3 : 90, z, .006));
+  /* the land without the knolls under things */
+  base(x, z, tight = this.tight(z)) {
+    const off = x - this.cx(z), d = Math.abs(off), k = d * tight;
+    const wide = k * (.82 + .36 * this.n(off > 0 ? 3 : 90, z, .006));
     let h = 2.5 + (slope(wide) - 2.5) * (.62 + .5 * this.n(off > 0 ? 40 : 170, z, .008));
     h *= 1 - .45 * sm(95, 230, d) * this.n(x, z, .009);      // past the crests the land falls and rolls away
-    h += (this.n(x, z, .03) - .5) * (3 + 7 * sm(20, 80, d)) + (this.n(x, z, .1) - .5) * 1.6;
-    for (const m of this.mills) {
-      const dz = this.dz(z, m.at); if (dz > 40 || dz < -40) continue;
-      const r = Math.hypot(off - m.off, dz), s = scaleOf(m); h += (m.foot - h) * sm(34 * s, 7 * s, r);
+    return h + (this.n(x, z, .03) - .5) * (3 + 7 * sm(20, 80, d)) + (this.n(x, z, .1) - .5) * 1.6;
+  }
+  ground(x, z, tight) {
+    let h = this.base(x, z, tight); const off = x - this.cx(z), c = Math.floor(z / CELL);
+    for (let i = c - 1; i <= c + 1; i++) {
+      const t = this.thing(i); if (!t || !t.flat) continue;
+      h += (t.foot - h) * sm(t.flat * 2.4 + 17, t.flat, Math.hypot(off - t.off, z - t.at));
     }
-    const r = Math.abs(x - this.rx(z));
-    return h - (h + 1.6) * (1 - sm(4, 11, r));
+    return h - (h + 1.6) * (1 - sm(4, 11, Math.abs(x - this.rx(z))));
   }
 
-  /* one lap in pieces: [{z, v: land and things on it, i, w: water}] */
-  build() {
-    const N = Math.round(this.len / 110), CL = this.len / N, NZ = 17, SZ = CL / NZ, NX = 78, SX = 6.6, out = [];
-    const rng = mul32(this.seed);
-    for (let k = 0; k < N; k++) {
-      const V = [], I = [];
-      for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
-        const z = k * CL + j * SZ, x = this.cx(z) + (i - NX / 2) * SX, e = 3;
-        const ax = this.ground(x - e, z) - this.ground(x + e, z), az = this.ground(x, z - e) - this.ground(x, z + e), l = Math.hypot(ax, 2 * e, az);
-        V.push(x, this.ground(x, z), z, ax / l, 2 * e / l, az / l, MAT.land);
+  /* the sleeping thing of cell i, or null. y: the height to aim at; foot: where it stands; flat: radius of level ground under it;
+     hit: how close a ring must pass; wall: how close the ship may come sideways */
+  thing(i) {
+    if (this.cells.has(i)) return this.cells.get(i);
+    let t = null;
+    if (i >= 2) {
+      const rng = mul32(this.seed * 31 + i * 7919), at = i * CELL + (rng() - .5) * 28, st = this.stretch(Math.floor(at / STRETCH)), k = this.tight(at), side = rng() < .5 ? 1 : -1;
+      let p = rng(), kind = 'flowers'; for (const n of ['mill', 'bell', 'lanterns', 'flowers']) { p -= st[n]; if (p < 0) { kind = n; break; } }
+      t = { kind, i, at, side, size: 1, glow: 0, spin: 0, angle: rng() * 6, awake: false, hit: 6, wall: 0, flat: 0 };
+      if (kind === 'mill') {
+        t.size = rng() < .15 ? 1.5 : 1; t.foot = 8 + rng() * 34;
+        let a = 28, b = 84; for (let n = 0; n < 16; n++) { const c = (a + b) / 2; if (slope(c) < t.foot) a = c; else b = c; }     // where the slope reaches that height by itself
+        t.off = side * Math.max(25, Math.min(62, a) / k); t.y = t.foot + HUB * t.size; t.flat = 7 * t.size; t.wall = 18 * t.size;
+      } else if (kind === 'bell') { t.foot = 7 + rng() * 7; t.off = side * (27 + rng() * 9); t.y = t.foot + BELL; t.flat = 8; t.wall = 16; }
+      else if (kind === 'lanterns') { t.off = side * rng() * 26 / k; t.foot = t.y = Math.max(28 + rng() * 32, this.base(this.cx(at) + t.off, at, k) + 18); t.hit = 8; }
+      else { t.off = side * Math.max(21, (22 + rng() * 14) / Math.max(1, k)); t.foot = Math.max(3, this.base(this.cx(at) + t.off, at, k)); t.y = t.foot + 3; t.flat = 13; t.hit = 11; }
+      t.x = this.cx(at) + t.off;
+    }
+    this.cells.set(i, t); return t;
+  }
+  things(from, to) { const out = []; for (let i = Math.floor(from / CELL); i <= Math.ceil(to / CELL); i++) { const t = this.thing(i); if (t && t.at > from && t.at < to) out.push(t); } return out; }
+  forget(z) { for (const i of this.cells.keys()) if (i * CELL < z - 300) this.cells.delete(i); }
+
+  /* one piece of land, z from its own start: {v: land and what stands on it, i, w: water}. A generator, so it can be spread over frames */
+  *make(k) {
+    const NZ = 17, SZ = CHUNK / NZ, NX = 78, SX = 6.6, z0 = k * CHUNK, V = [], I = [], H = [], row = NX + 3;
+    for (let j = -1; j <= NZ + 1; j++) { const z = z0 + j * SZ, c = this.cx(z), t = this.tight(z); for (let i = -1; i <= NX + 1; i++) H.push(this.ground(c + (i - NX / 2) * SX, z, t)); yield; }
+    for (let j = 0; j <= NZ; j++) {
+      const z = z0 + j * SZ, c = this.cx(z), bend = (this.cx(z + SZ) - this.cx(z - SZ)) / (2 * SZ);
+      for (let i = 0; i <= NX; i++) {
+        const q = (j + 1) * row + i + 1, hx = (H[q + 1] - H[q - 1]) / (2 * SX), hz = (H[q + row] - H[q - row]) / (2 * SZ) - hx * bend, l = Math.hypot(hx, 1, hz);
+        V.push(c + (i - NX / 2) * SX, H[q], j * SZ, -hx / l, 1 / l, -hz / l, MAT.land);
         if (i < NX && j < NZ) { const a = j * (NX + 1) + i, b = a + NX + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
       }
-      const W = [];
-      for (let j = 0; j < NZ; j++) {
-        const p = z => [this.rx(z) - 13, .2, z, 0, 1, 0, 0], q = z => [this.rx(z) + 13, .2, z, 0, 1, 0, 0], a = k * CL + j * SZ, b = a + SZ;
-        W.push(...p(a), ...q(a), ...p(b), ...q(a), ...q(b), ...p(b));
-      }
-      const T = new Shape();
-      const free = (x, z, r) => !this.mills.some(m => Math.hypot(x - this.cx(z) - m.off, this.dz(z, m.at)) < r);
-      for (let i = 0; i < 26; i++) {
-        const z = (k + rng()) * CL, off = (rng() < .5 ? -1 : 1) * (18 + 120 * rng()), x = this.cx(z) + off;
-        if (!free(x, z, 15)) continue;
-        const y = this.ground(x, z) - .5, s = .7 + rng() * .8;
-        if (this.n(x, z, .02) > .52) T.cone(x, y, z, 1.3 * s, 9 * s, 6, MAT.leaf);
-        else { T.cone(x, y, z, .35, 2 * s, 4, MAT.wood); T.blob(x, y + 2.6 * s, z, 2.3 * s, 1.6 * s, MAT.leaf); }
-      }
-      for (let i = 0; i < 2; i++) {                          // old field walls, down the slope
-        const z = (k + rng()) * CL, side = rng() < .5 ? -1 : 1, o = 24 + rng() * 30;
-        for (let j = 0; j < 7; j++) { const zz = z + j * 1.2, x = this.cx(zz) + side * (o + j * 4.4); if (rng() < .15 || !free(x, zz, 11)) continue; T.box(x, this.ground(x, zz) + .3, zz, 4.6, 1.7, .9, side * -.27, 0, MAT.white * .5 + 1); }
-      }
-      if (rng() < .5) {
-        const z = (k + .2 + rng() * .6) * CL, x = this.cx(z) + (rng() < .5 ? -1 : 1) * (19 + rng() * 12), a = rng() * 3;
-        if (free(x, z, 20)) { const y = this.ground(x, z); T.box(x, y + 1.4, z, 7, 5, 4.6, a, 0, MAT.white); T.roof(x, y + 3.9, z, 7.6, 2.2, 5.2, a, MAT.wood); }
-      }
-      const base = V.length / 7, extra = T.v;
-      for (let i = 0; i < extra.length; i++) V.push(extra[i]);
-      for (let i = 0; i < extra.length / 7; i++) I.push(base + i);
-      out.push({ z: k * CL, len: CL, v: new Float32Array(V), i: new Uint16Array(I), w: new Float32Array(W) });
     }
-    return out;
+    yield;
+    const W = [];
+    for (let j = 0; j < NZ; j++) {
+      const p = z => [this.rx(z0 + z) - 13, .2, z, 0, 1, 0, 0], q = z => [this.rx(z0 + z) + 13, .2, z, 0, 1, 0, 0], a = j * SZ, b = a + SZ;
+      W.push(...p(a), ...q(a), ...p(b), ...q(a), ...q(b), ...p(b));
+    }
+    const T = new Shape(), rng = mul32(this.seed + k * 6151), near = this.things(z0 - 60, z0 + CHUNK + 60).filter(t => t.flat);
+    const free = (x, z, r) => !near.some(t => Math.hypot(x - t.x, z - t.at) < r + t.flat - 7);
+    for (let i = 0; i < 26; i++) {
+      const lz = rng() * CHUNK, z = z0 + lz, off = (rng() < .5 ? -1 : 1) * (18 + 120 * rng()), x = this.cx(z) + off;
+      if (!free(x, z, 15)) continue;
+      const y = this.ground(x, z) - .5, s = .7 + rng() * .8;
+      if (this.n(x, z, .02) > .52) T.cone(x, y, lz, 1.3 * s, 9 * s, 6, MAT.leaf);
+      else { T.cone(x, y, lz, .35, 2 * s, 4, MAT.wood); T.blob(x, y + 2.6 * s, lz, 2.3 * s, 1.6 * s, MAT.leaf); }
+    }
+    yield;
+    for (let i = 0; i < 2; i++) {                            // old field walls, down the slope
+      const lz = rng() * CHUNK, side = rng() < .5 ? -1 : 1, o = 24 + rng() * 30;
+      for (let j = 0; j < 7; j++) { const l = lz + j * 1.2, z = z0 + l, x = this.cx(z) + side * (o + j * 4.4); if (rng() < .15 || !free(x, z, 11)) continue; T.box(x, this.ground(x, z) + .3, l, 4.6, 1.7, .9, side * -.27, 0, MAT.white * .5 + 1); }
+    }
+    const homes = this.stretch(Math.floor((z0 + CHUNK / 2) / STRETCH)).houses;
+    for (let i = 0; i < Math.floor(homes + rng()); i++) {
+      const lz = rng() * CHUNK, z = z0 + lz, x = this.cx(z) + (rng() < .5 ? -1 : 1) * (19 + rng() * (homes > 1 ? 32 : 12)), a = rng() * 3, s = .85 + rng() * .4;
+      if (free(x, z, 17)) { const y = this.ground(x, z); T.box(x, y + 1.4 * s, lz, 7 * s, 5 * s, 4.6 * s, a, 0, MAT.white); T.roof(x, y + 3.9 * s, lz, 7.6 * s, 2.2 * s, 5.2 * s, a, MAT.wood); }
+    }
+    const base = V.length / 7;
+    for (const v of T.v) V.push(v);
+    for (let i = 0; i < T.v.length / 7; i++) I.push(base + i);
+    return { v: new Float32Array(V), i: new Uint16Array(I), w: new Float32Array(W) };
   }
 }
 
@@ -155,6 +192,38 @@ export function sailShape() {
     for (const r of [2, 4.1, 6.2, 8.4]) S.bar(p(r, 0, -.15), p(r, 2, .2), .2, MAT.wood);
   }
   S.box(0, 0, -.2, 1, 1, .7, 0, .78, MAT.wood);
+  return new Float32Array(S.v);
+}
+
+/* a whitewashed bell tower with an open belfry; its bell hangs at BELL and swings apart */
+export function towerShape() {
+  const S = new Shape();
+  S.box(0, 3, 0, 5, 18, 5, 0, 0, MAT.white); S.box(0, 12.2, 0, 5.8, .6, 5.8, 0, 0, MAT.wood);
+  for (const x of [-2.2, 2.2]) for (const z of [-2.2, 2.2]) S.box(x, 15.2, z, .9, 5.6, .9, 0, 0, MAT.white);
+  S.box(0, 18.2, 0, 5.8, .6, 5.8, 0, 0, MAT.wood); S.lathe(0, 18.5, 0, [[0, 4], [3.6, .05]], 4, MAT.wood, { turn: .5 });
+  S.box(0, 3, -2.6, 1, 1.8, .2, 0, 0, MAT.wood); S.box(0, 8.5, -2.6, 1, 1.8, .2, 0, 0, MAT.wood);
+  return new Float32Array(S.v);
+}
+export function bellShape() {                              // hung from the origin
+  const S = new Shape();
+  S.lathe(0, -3, 0, [[0, 1.75], [.5, 1.35], [1.7, 1], [2.5, .7], [3, .1]], 10, MAT.brass);
+  return new Float32Array(S.v);
+}
+export function lanternShape() {
+  const S = new Shape();
+  S.lathe(0, 0, 0, [[-1.7, .8], [-.9, 1.5], [.9, 1.5], [1.7, .8]], 8, MAT.lamp);
+  S.lathe(0, 1.6, 0, [[0, .95], [.5, .3]], 8, MAT.wood); S.lathe(0, -2, 0, [[0, .5], [.4, .9]], 8, MAT.wood);
+  return new Float32Array(S.v);
+}
+/* a round patch of flowers, full grown; the game draws it small while it sleeps */
+export function flowersShape() {
+  const S = new Shape(), rng = mul32(5);
+  for (let i = 0; i < 90; i++) {
+    const a = rng() * TAU, r = 13 * Math.sqrt(rng()), x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1.4 + rng() * 1.5, w = .55 + rng() * .5;
+    S.quad([x - .1, -.4, z], [x + .1, -.4, z], [x + .1, h, z], [x - .1, h, z], MAT.leaf);
+    S.quad([x - w, h + .15, z], [x, h - .1, z - w], [x + w, h + .15, z], [x, h + .5, z + w], MAT.petal);
+    S.quad([x - w, h, z], [x + w, h, z], [x + w * .6, h + w * 1.1, z + .2], [x - w * .6, h + w * 1.1, z + .2], MAT.petal);
+  }
   return new Float32Array(S.v);
 }
 

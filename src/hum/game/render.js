@@ -1,8 +1,9 @@
 /* The picture: the valley, mills and airship drawn at twice the dither grid, averaged down and mapped through Shore's
    Mills ramps. Every pass writes three numbers: brightness, how far toward the olive ramp, how far toward the night ramp.
-   day = [sunlight, dusk, glow, sky]. What must read at a glance (the voice, rings, height marks) is drawn sharp by overlay.js. */
+   day = [sunlight, dusk, glow, sky]. What must read at a glance (aim, calls, marks) is drawn sharp by overlay.js.
+   Along the valley everything is drawn relative to `org`, which moves up now and then, so an endless flight keeps its precision. */
 
-import { millShape, sailShape, shipShape, propShape, PROPS, HUB, scaleOf } from './world.js';
+import { millShape, sailShape, towerShape, bellShape, lanternShape, flowersShape, shipShape, propShape, PROPS, HUB, BELL, CHUNK } from './world.js';
 
 const SS = 2, SUN = norm([-.42, .1, .9]), L = norm([-.72, .5, -.34]);   // the sun you see is ahead; the light comes more from behind, so fronts read
 
@@ -81,7 +82,8 @@ void main(){
     else if(vM<4.5)v=v*.85+.16+.12*max(dot(n,-dir),0.)+wake*.08;   // canvas
     else if(vM<5.5){vec3 h=normalize(Ld-dir);v=v*.55+.08+.45*pow(max(dot(n,h),0.),14.)*(.3+.7*day.x);}   // brass
     else if(vM<6.5){v=.45+.5*lamp;dif=1.;}                 // the lamp
-    else v=v*.7+.07+.1*max(dot(n,-dir),0.);                // the darker gores
+    else if(vM<7.5)v=v*.7+.07+.1*max(dot(n,-dir),0.);      // the darker gores
+    else v=v*.4+.12+.5*wake;                               // petals
     c=vec3(v,max(.8*(1.-smoothstep(.04,.4,dif)),mx)*(1.-.7*day.y),day.y*(1.-.9*smoothstep(0.,.3,dif)));
     if(vM>5.5&&vM<6.5)c.yz=vec2(0.);
   }
@@ -137,9 +139,10 @@ export class Renderer {
     this.tex = gl.createTexture(); this.fbo = gl.createFramebuffer(); this.rb = gl.createRenderbuffer();
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
-    this.mill = this.vao(millShape()); this.sail = this.vao(sailShape()); this.ship = this.vao(shipShape()); this.prop = this.vao(propShape());
+    for (const [k, f] of Object.entries({ mill: millShape, sail: sailShape, tower: towerShape, bell: bellShape, lantern: lanternShape, flowers: flowersShape })) this[k] = this.vao(f());
+    this.ship = this.vao(shipShape()); this.prop = this.vao(propShape());
     this.motes = this.vao(new Float32Array(Array.from({ length: 150 * 4 }, Math.random)), [4]);
-    this.chunks = []; this.MC = new Float32Array(48);
+    this.chunks = new Map(); this.job = null; this.org = 0; this.MC = new Float32Array(48);
   }
 
   program(vs, fs, names) {
@@ -163,11 +166,16 @@ export class Renderer {
     return { v, b, ib, n: idx ? idx.length : data.length / per };
   }
 
-  setWorld(world) {
-    const gl = this.gl;
-    for (const c of this.chunks) for (const m of [c.land, c.river]) { gl.deleteVertexArray(m.v); gl.deleteBuffer(m.b); if (m.ib) gl.deleteBuffer(m.ib); }
-    this.world = world;
-    this.chunks = world.build().map(c => ({ z: c.z, len: c.len, land: this.vao(c.v, [3, 3, 1], c.i), river: this.vao(c.w) }));
+  /* keeps the land around z: drops what is behind and makes what is missing ahead, a little each frame (all of it at once with `now`) */
+  stream(world, z, now = false) {
+    const gl = this.gl, from = Math.floor((z - 90) / CHUNK), to = Math.floor((z + 640) / CHUNK), t0 = performance.now(); this.world = world;
+    for (const [k, c] of this.chunks) if (k < from) { for (const m of [c.land, c.river]) { gl.deleteVertexArray(m.v); gl.deleteBuffer(m.b); if (m.ib) gl.deleteBuffer(m.ib); } this.chunks.delete(k); }
+    for (;;) {
+      if (!this.job) { let k = from; while (k <= to && this.chunks.has(k)) k++; if (k > to) return; this.job = { k, it: world.make(k) }; }
+      const { value: c, done } = this.job.it.next();
+      if (done) { this.chunks.set(this.job.k, { land: this.vao(c.v, [3, 3, 1], c.i), river: this.vao(c.w) }); this.job = null; }
+      if (!now && performance.now() - t0 > 1.5) return;
+    }
   }
 
   resize() {                                  // re-lay out only
@@ -183,6 +191,7 @@ export class Renderer {
 
   /* where a point in the world is on the page, or null behind the camera */
   project(x, y, z) {
+    z -= this.org;
     const m = this.VP, w = m[3] * x + m[7] * y + m[11] * z + m[15];
     if (w < 1) return null;
     return { x: (.5 + .5 * (m[0] * x + m[4] * y + m[8] * z + m[12]) / w) * this.W, y: (.5 - .5 * (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) * this.H, k: this.H * this.fl / 2 / w };
@@ -191,6 +200,8 @@ export class Renderer {
   /* v: {t, eye, at, fov, day, aur, mist: [amount, ceiling], lamp, wind, shown, veil,
          ship: {x, y, z, yaw, pitch, roll, props: [a, b]}} */
   draw(v) {
+    if (v.ship.z - this.org > 12000) this.org = Math.floor(v.ship.z / CHUNK) * CHUNK;
+    const org = this.org; v.eye[2] -= org; v.at[2] -= org;
     const gl = this.gl, w = this.world, sw = this.sw * SS, sh = this.sh * SS, asp = sw / sh, ty = Math.tan(v.fov / 2);
     const f = norm(v.at.map((a, i) => a - v.eye[i])), r = norm(cross(f, [0, 1, 0])), u = cross(r, f), e = v.eye, n = 1, fr = 1100;
     const P = new Float32Array(16); this.fl = 1 / ty; P[0] = 1 / ty / asp; P[5] = 1 / ty; P[10] = (fr + n) / (n - fr); P[11] = -1; P[14] = 2 * fr * n / (n - fr);
@@ -204,32 +215,34 @@ export class Renderer {
 
     const U = this.mesh.u; gl.enable(gl.DEPTH_TEST); common(this.mesh);
     gl.uniformMatrix4fv(U.vp, false, VP); gl.uniform3fv(U.eye, e); gl.uniform3fv(U.Ld, L); gl.uniform1f(U.lamp, v.lamp); gl.uniform2fv(U.mist, v.mist);
-    const near = w.mills.map(m => ({ m, z: v.ship.z + w.dz(m.at, v.ship.z) }));
-    this.MC.fill(0); near.slice(0, 12).forEach(({ m, z }, i) => { this.MC[i * 4] = m.x; this.MC[i * 4 + 1] = z; this.MC[i * 4 + 2] = m.glow; });
+    const things = w.things(e[2] + org - 30, e[2] + org + 600);
+    this.MC.fill(0); things.slice(0, 12).forEach((m, i) => { this.MC[i * 4] = m.x; this.MC[i * 4 + 1] = m.at - org; this.MC[i * 4 + 2] = m.glow; });
     gl.uniform4fv(U.MC, this.MC); gl.uniform1f(U.wake, 0);
     const mesh = (m, M) => { gl.uniformMatrix4fv(U.M, false, M); gl.bindVertexArray(m.v); if (m.ib) gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); else gl.drawArrays(gl.TRIANGLES, 0, m.n); };
-    const lap = Math.floor((e[2] - 100) / w.len);
     for (const water of [0, 1]) {
       gl.uniform1f(U.water, water);
-      for (let l = lap; l <= lap + 2; l++) for (const c of this.chunks) {
-        const z = c.z + l * w.len; if (z + c.len < e[2] - 40 || z > e[2] + 640) continue;
-        mesh(water ? c.river : c.land, move(0, 0, l * w.len));
-      }
+      for (const [k, c] of this.chunks) { const z = k * CHUNK - org; if (z + CHUNK > e[2] - 10 && z < e[2] + 640) mesh(water ? c.river : c.land, move(0, 0, z)); }
     }
     gl.uniform1f(U.water, 0);
-    for (const { m, z } of near) for (const zz of [z, z + w.len]) {
-      if (zz < e[2] - 30 || zz > e[2] + 600) continue;
-      const s = scaleOf(m), M = mul(move(m.x, m.foot, zz, s), rotY(-m.side * .35));
-      gl.uniform1f(U.wake, m.glow);
-      mesh(this.mill, M); mesh(this.sail, mul(M, mul(move(0, HUB, -3.4), rotZ(m.angle))));
+    for (const m of things) {
+      const M = mul(move(m.x, m.foot, m.at - org, m.size), rotY(-m.side * .35)), g = m.glow;
+      gl.uniform1f(U.wake, g);
+      if (m.kind === 'mill') { mesh(this.mill, M); mesh(this.sail, mul(M, mul(move(0, HUB, -3.4), rotZ(m.angle)))); }
+      else if (m.kind === 'bell') { mesh(this.tower, M); mesh(this.bell, mul(M, mul(move(0, BELL + 1.8, 0), rotZ(m.spin * .7 * Math.sin(m.angle))))); }
+      else if (m.kind === 'flowers') { const k = .22 + .9 * g; mesh(this.flowers, mul(M, new Float32Array([1, 0, 0, 0, 0, k, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]))); }
+      else {                                             // five lanterns, which light up and rise one after another
+        gl.uniform1f(U.lamp, -.45 + 1.45 * g);
+        for (let i = 0; i < 5; i++) { const a = i * 2.4 + m.i, up = (m.rise || 0) * (.6 + .18 * i); mesh(this.lantern, move(m.x + Math.cos(a) * (2 + 1.5 * i) + Math.sin(v.t * .5 + i) * .6, m.y + (i - 2) * 2.3 + up + Math.sin(v.t * .7 + a) * .5, m.at - org + Math.sin(a) * 4)); }
+        gl.uniform1f(U.lamp, v.lamp);
+      }
     }
     gl.uniform1f(U.wake, 0);
-    const s = v.ship, M = mul(move(s.x, s.y, s.z), mul(rotY(s.yaw), mul(rotX(-s.pitch), rotZ(s.roll))));
+    const s = v.ship, M = mul(move(s.x, s.y, s.z - org), mul(rotY(s.yaw), mul(rotX(-s.pitch), rotZ(s.roll))));
     mesh(this.ship, M);
     PROPS.forEach((p, i) => mesh(this.prop, mul(M, mul(move(...p), rotZ(s.props[i])))));
 
     gl.useProgram(this.pt.p); const Q = this.pt.u;
-    gl.uniformMatrix4fv(Q.vp, false, VP); gl.uniform3fv(Q.eye, e); gl.uniform3f(Q.mid, s.x, s.y, s.z); gl.uniform1f(Q.time, v.t); gl.uniform1f(Q.psz, sh / 480); gl.uniform1f(Q.wind, v.wind);
+    gl.uniformMatrix4fv(Q.vp, false, VP); gl.uniform3fv(Q.eye, e); gl.uniform3f(Q.mid, s.x, s.y, s.z - org); gl.uniform1f(Q.time, v.t); gl.uniform1f(Q.psz, sh / 480); gl.uniform1f(Q.wind, v.wind);
     gl.bindVertexArray(this.motes.v); gl.drawArrays(gl.POINTS, 0, this.motes.n);
 
     gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height);

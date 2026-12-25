@@ -6,12 +6,20 @@
    await live.useMic({deviceId, ec, ns, agc}) -> the track's applied settings (what the browser really did)
    live.useTest(params) / live.setTest(params)  the synthetic source instead (see TEST_DEFAULTS)
    live.onChunk(fn(samples, endFrame))      -> unsubscribe; endFrame is on the context's sample clock
+   live.listenBelow(hz | null)              filters what is heard (the game's own sound stays above it, see game/sound.js)
    live.out                                 master bus (follows Calmwell's mute and volumes): .effects for tones
    live.info()                              sample rate, context latencies, track settings */
 
 import { VOICES } from './synth.js';
 
 export const TEST_DEFAULTS = { voice: 'hum', midi: 57, vibCents: 0, vibHz: 5.5, noise: 0, pulse: false, monitor: false };
+
+/* a 48 dB/octave filter (Butterworth, four biquads; Web Audio takes their Q in dB) -> {input, output, set(hz)} */
+export function steep(ac, type, hz) {
+  const f = [.5098, .6013, .9, 2.5629].map(q => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = hz; b.Q.value = 20 * Math.log10(q); return b; });
+  for (let i = 1; i < 4; i++) f[i - 1].connect(f[i]);
+  return { input: f[0], output: f[3], set(v) { for (const b of f) b.frequency.value = v; } };
+}
 
 export class LiveInput {
   constructor() { this.subs = new Set(); this.ac = null; this.source = null; this.stream = null; this.test = null; }
@@ -28,11 +36,19 @@ export class LiveInput {
       numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers'
     });
     node.port.onmessage = e => { for (const fn of this.subs) fn(e.data.samples, e.data.end); };
+    this.inlet = node;
     const sink = ac.createGain(); sink.gain.value = 0;   // keeps the node pulled by the graph; nothing is heard
     node.connect(sink).connect(ac.destination);
     this.out = Calmwell.audio.master(ac, { suspendHidden: false });
     if (ac.state !== 'running') await ac.resume();
     return ac;
+  }
+
+  /* listen only below `hz` (null: everything): sources connect through a steep low-pass. Call before useMic or useTest */
+  listenBelow(hz) {
+    if (this.inlet !== this.node) this.inlet.disconnect();
+    this.inlet = this.node; if (!hz) return;
+    const c = steep(this.ac, 'lowpass', hz); c.output.connect(this.node); this.inlet = c.input;
   }
 
   async close() {
@@ -57,7 +73,7 @@ export class LiveInput {
     const stream = this.stream = await navigator.mediaDevices.getUserMedia({ audio });
     this.track = stream.getAudioTracks()[0];
     this.source = this.ac.createMediaStreamSource(stream);
-    this.source.connect(this.node);
+    this.source.connect(this.inlet);
     return this.trackSettings();
   }
 
@@ -79,7 +95,7 @@ export class LiveInput {
     noise.buffer = buf; noise.loop = true;
     lfo.connect(depth).connect(osc.detune);
     osc.connect(sum); noise.connect(nGain).connect(sum);
-    sum.connect(gate); gate.connect(this.node); gate.connect(mon).connect(this.out.effects);
+    sum.connect(gate); gate.connect(this.inlet); gate.connect(mon).connect(this.out.effects);
     osc.start(); lfo.start(); noise.start();
     this.test = { osc, lfo, depth, nGain, gate, mon, nodes: [osc, lfo, noise, depth, nGain, sum, gate, mon], p: {}, timer: 0 };
     this.source = gate;

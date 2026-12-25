@@ -1,289 +1,208 @@
-/* Hum, the game: the flight, the mills and the shell. The parts: voice.js (what is heard), routes.js (where mills stand),
-   world.js (the valley and the solids), render.js (the dithered picture), overlay.js (the sharp marks), sound.js.
-   The airship always drifts along the route. The pitch, within the player's own range, sets the height it slowly makes for;
-   a steady sound turns the propellers, adds speed, and fills the ring of a mill the ship is level with. */
+/* Hum, the game: an endless flight along a sleeping valley. The parts: world.js (the valley, made ahead of the ship, and the
+   solids), voice.js (calls, from the microphone or the button), render.js (the dithered picture), overlay.js (the sharp
+   marks), sound.js. The ship flies along the valley by itself and the stick moves it across and up; its place is kept as
+   (z along, off across, y up), so rings of sound and the aim follow the valley's bends too.
+   A call sends a ring ahead as it starts, and speeds the ship up while it is held. */
 
 import { Voice } from './voice.js';
-import { makeRoute, FIXED, Y } from './routes.js';
 import { World, clamp, sm } from './world.js';
 import { Renderer } from './render.js';
 import { Overlay } from './overlay.js';
 import { Sound } from './sound.js';
 import { TEXT } from './text.js';
-import { HoldCatcher } from '../engine/range.js';
-import { noteName } from '../engine/notes.js';
+import { nearest, scaleNotes } from '../engine/notes.js';
 import { splitSave } from '../engine/saves.js';
 
 const $ = s => document.querySelector(s), now = () => performance.now() / 1000;
 const tr = Calmwell.i18n(TEXT);
 splitSave();
-const store = Calmwell.load('hum', { route: 1, range: null, phones: false, best: 0 });
+const old = Calmwell.load('hum', {}), store = { woken: old.woken || 0, phones: !!old.phones };
 const save = () => Calmwell.save('hum', store);
 
 /* ---------- feel, to tune by playing ---------- */
-const DRIFT = 5, LIFT = 4.5;            // metres a second: always, and added by a steady voice
-const PULL = 1.5, VY = 13;              // how fast the ship makes for the voice's height, and its fastest climb
-const STEER = 11, WIDE = 32;            // sideways speed, and how far from the middle it can go
-const REACH = 36;                       // how near a mill has to be, sideways
-const FROM = 85, PAST = -12;            // the stretch of the route where a mill can be woken: metres before and after it
-const FREE_S = 25;                      // seconds of sound that end route 1
-const HAND = { lo: 50, hi: 69 };        // the range when flying by hand
+const CRUISE = 19, BOOST = 25;          // metres a second: always, and added at full boost
+const HOLD_S = .25, COAST_S = 2.5;      // a call this long starts to speed the ship up; the longest it coasts at speed afterwards
+const ACROSS = 27, UP = 19, EASE = 3.2; // steering: top speeds, and how quickly it gets there
+const CLEAR = 10, CEIL = 82;            // lowest above the ground, and highest above the river
+const RING_V = 95, RING_S = 2.2, RING_GAP = .3;   // a ring's speed over the ship's, how long it lasts, the least time between two
+const SEE = 185;                        // how far ahead a thing can be marked
+const LEAN = .011;                      // how much steering turns the aim
+const NOTES = scaleNotes(2, 'pentatonic', 36, 100), OWN = [62, 64, 66, 69, 71, 74, 76, 78, 81];   // by hand, the note follows the height
 
 const Hap = { on: true, ok: () => matchMedia('(pointer:coarse)').matches && 'vibrate' in navigator, go(p) { if (this.on && 'vibrate' in navigator) navigator.vibrate(p); } };
 const R = new Renderer($('#gl'));
 if (!R.gl) { $('#nogl').style.display = 'grid'; $('#intro').remove(); throw new Error('no WebGL2'); }
-const O = new Overlay($('#over')), voice = new Voice(), say = Calmwell.line($('#line'));
-let snd = null, route, world;
+const O = new Overlay($('#over')), voice = new Voice(), say = Calmwell.line($('#line')), touch = matchMedia('(pointer:coarse)').matches;
+const world = new World(1 + Math.floor(Math.random() * 1e6));
+let snd = null;
 
-const S = { phase: 'intro', t0: 0, z: 0, off: 0, offV: 0, y: 40, vy: 0, ty: 40, vty: 40, spd: DRIFT, yaw: 0, turn: .3, props: [0, 1], day: [1, 0, 1, .95], aur: 0, mist: .5, top: 26,
-  look: 0, free: 0, rest: 0, ringAt: 0, ringN: 0, was: false, cal: null, room: null, focus: null };
-const seen = {}, once = k => { if (!seen[k]) { seen[k] = true; say(tr(k)); } };
-const byHand = () => voice.source === 'toy';
-const range = () => byHand() ? HAND : S.cal?.range || store.range || HAND;
+const S = { fly: false, began: 0, z: 0, off: 0, vo: 0, y: 44, vy: 0, boost: 0, coast: 0, turn: 2, yaw: 0, props: [0, 1], cam: [0, 46], target: null, rings: [], ringAt: -9, called: false, held: false, woke: 0 };
+const seen = {}, once = k => { if (seen[k]) return; seen[k] = true; say(tr(k + (voice.source !== 'hand' && k !== 'steer' ? '' : touch ? k === 'steer' ? '' : 'Hand' : 'Keys'))); };
 
-function setRoute(n) {
-  store.route = n; route = makeRoute(n, range()); world = new World(route); R.setWorld(world); O.trail = [];
-  Object.assign(S, { z: S.z % route.len, free: 0, focus: null, ringN: 0 });
-  if (S.phase !== 'intro') S.z = 0;
-  count(); paintRoutes();
+/* ---------- calls ---------- */
+const note = () => voice.midi != null ? nearest(voice.midi, NOTES) : OWN[clamp(Math.round((S.y - 14) / (CEIL - 18) * (OWN.length - 1)), 0, OWN.length - 1)];
+
+function call(t) {
+  if (t - S.ringAt < RING_GAP) return;
+  S.ringAt = t; snd.call(); Hap.go(8);
+  S.rings.push({ z: S.z + 12, off: S.off, y: S.y - 1, ko: S.vo * LEAN, ky: S.vy * LEAN, age: 0, midi: note(), target: S.target });
 }
-const awake = () => route.mills.filter(m => m.awake).length;
-const progress = () => route.mills.length ? awake() / route.mills.length : clamp(S.free / FREE_S, 0, 1);
-function count() { $('#cnt').textContent = route?.mills.length ? tr('count', { n: awake(), of: route.mills.length }) : ''; }
-
-/* ---------- phases: intro, room (quiet), low, high, fly, end ---------- */
-function acts(...list) {
-  $('#acts2').replaceChildren(...list.map(([key, fn, primary]) => { const b = document.createElement('button'); b.textContent = tr(key); if (primary) b.className = 'primary'; b.onclick = fn; return b; }));
+function wake(m, r, t) {
+  m.awake = true; O.burst(t, m.x, m.y, m.at); snd.wake(m.kind, r.midi, clamp((S.off - m.off) / 40, -.7, .7)); Hap.go([10, 60, 14]);
+  store.woken++; S.woke++; if (S.woke === 2) once('hold'); if (store.woken % 5 === 0) save();
 }
-function setPhase(p) {
-  if (p !== 'end') O.trail = [];
-  S.phase = p; S.t0 = now(); $('#hold').classList.toggle('on', p === 'low' || p === 'high');
-  const line = (k) => say(tr(k), { keep: true });
-  if (p === 'room') { S.room = []; line('room'); acts(); }
-  if (p === 'low') { S.cal = { first: null, range: null, catcher: new HoldCatcher({ holdMs: 1100, spread: 90 }) }; line('low'); acts(['skip', skipRange]); }
-  if (p === 'high') { S.cal.catcher = new HoldCatcher({ holdMs: 1100, spread: 90 }); line('high'); acts(['skip', skipRange]); }
-  if (p === 'fly') { acts(); say(tr(byHand() ? 'freeHand' : route.mills.length ? 'start' : 'fit')); }
-  if (p === 'end') { say(tr(route.mills.length ? 'end' : 'end1'), { keep: true }); snd?.finale(route.mills.length ? route.mills.map(m => m.midi) : [62, 69, 74]); }
-}
-function takeRange(lo, hi) {
-  if (hi < lo) [lo, hi] = [hi, lo];
-  if (hi - lo < 7) { const c = (hi + lo) / 2; lo = c - 3.5; hi = c + 3.5; }          // room for a few heights, still close to what was sung
-  S.cal = null; store.range = { lo, hi }; save(); setRoute(store.route); setPhase('fly'); paintVoice();
-}
-/* without two notes: an ordinary range around whatever was heard */
-function skipRange() { const c = S.cal, lo = c?.range?.lo ?? (c?.first != null ? c.first - 4 : 48); takeRange(lo, lo + 14); }
-
-voice.listeners.add(r => {
-  if (S.phase === 'room') {
-    S.room.push(r.db);
-    if (now() - S.t0 > 1.8 && S.room.length > 60) {
-      const a = S.room.sort((x, y) => x - y); voice.cfg.floorDb = clamp(a[Math.floor(a.length * .4)] + 2, -78, -38);
-      setPhase(S.after || 'low'); S.after = null;
-    }
-    return;
-  }
-  if (S.phase !== 'low' && S.phase !== 'high') return;
-  const c = S.cal; if (voice.on && c.first == null) c.first = voice.midi;
-  if (now() - S.t0 < 1) return;                                                       // time to read, and to stop the last note
-  const h = c.catcher.feed(voice.on ? r : { tEnd: r.tEnd, voiced: false, smooth: null });
-  $('#hold i').style.transform = `scaleX(${h.progress})`;
-  if (h.done == null) return;
-  Hap.go(12); $('#hold i').style.transform = 'scaleX(0)';
-  if (S.phase === 'low') { c.range = { lo: h.done, hi: h.done + 14 }; snd.chime(h.done, .05); setPhase('high'); }
-  else if (h.done - c.range.lo < 4 && !c.retried) { c.retried = true; setPhase('high'); say(tr('higher'), { keep: true }); }
-  else { snd.chime(h.done, .05); takeRange(c.range.lo, h.done); }
-});
-voice.onLost = () => { voice.hand(); S.cal = null; setRoute(store.route); setPhase('fly'); say(tr('lost')); paintVoice(); };
-
-let starting = false;
-async function begin(source) {
-  if (starting) return; starting = true; $('#err').hidden = true;
-  try {
-    const ac = await voice.open();
-    if (source === 'mic') await voice.mic({ headphones: store.phones }); else if (source === 'test') voice.test({ midi: 55, voice: 'hum' }); else voice.hand();
-    if (!snd) snd = new Sound(ac, voice.live.out, m => voice.expect(m));
-  } catch (e) {
-    console.warn(e); $('#err').hidden = false; $('#err').textContent = e.name === 'NotAllowedError' ? tr('denied') : tr('noAudio', { e: e.message || e.name });
-    starting = false; return;
-  }
-  starting = false;
-  $('#intro').classList.add('gone'); $('#hud').classList.add('on'); S.began = now(); S.phase = 'fly'; keepAwake();
-  setRoute(store.route); save(); paintVoice();
-  if (byHand()) setPhase('fly');
-  else { S.after = store.range && route.mills.length ? 'fly' : 'low'; setPhase('room'); }
-}
-
-function next() { acts(); say.clear(); setRoute(store.route + 1); save(); O.trail = []; S.began = now() - .6; S.aur = 0; S.day = [1, 0, 1, .95]; setPhase('fly'); }
 
 /* ---------- the flight ---------- */
-const keys = new Set(), stick = { id: null, x0: 0, y0: 0, x: 0, midi: 0 };
-
-function wake(m) {
-  m.awake = true; m.fill = 1; snd.wake(m.midi, (S.x - m.x) / 40, m.great); Hap.go([10, 60, 14]); count(); save();
-  if (awake() === route.mills.length) setTimeout(() => { if (S.phase === 'fly' && awake() === route.mills.length) setPhase('end'); }, 2200);
-  else once('woke');
-}
+const keys = new Set(), stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
 
 function step(dt, t) {
-  const fly = S.phase === 'fly' || S.phase === 'end', rg = range(), hand = byHand();
-  if (hand) {
-    const ud = (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0);
-    voice.toy.midi = clamp(voice.toy.midi + ud * dt * (rg.hi - rg.lo) / 3.5, rg.lo - 1, rg.hi + 1);
-    voice.toy.on = stick.id !== null || ud !== 0 || keys.has('s');
-    snd?.hum(voice.toy.on, voice.toy.midi);
-  }
-  voice.update(dt);
-  const on = voice.on && S.phase !== 'intro' && S.phase !== 'room', steady = on ? voice.steady : 0;
-  if (on && voice.held > store.best && !hand) store.best = Math.round(voice.held * 10) / 10;
+  const started = voice.update(dt), on = S.fly && voice.on;
+  if (S.fly && started) call(t);
+  const fresh = S.rings[S.rings.length - 1]; if (fresh && on && voice.midi != null && fresh.age < .2) fresh.midi = note();   // a voice finds its pitch a moment after it starts
+  snd?.hum(on && voice.midi == null, note());
+  $('#call').classList.toggle('on', on);
 
-  /* which mills are near */
-  let f = null, fd = 1e9;
-  for (const m of route.mills) {
-    const d = m.dz = world.dz(m.at, S.z);
-    if (d > 110) { m.passed = m.hinted = false; }
-    if (d < PAST - 2 && d > -60 && !m.passed) { m.passed = true; if (!m.awake && fly) { m.passes++; once('again1'); } }
-    if (!m.awake && d > PAST && d < 150 && d < fd) { f = m; fd = d; }
-  }
-  S.focus = f = fly ? f : null;
-  const bandOf = m => route.band * (m.passes >= 2 ? 1.5 : 1);
+  /* speed: up while a call is held, then a while longer */
+  if (on && voice.held > HOLD_S) S.coast = Math.min(COAST_S, voice.held * 1.7); else S.coast = Math.max(0, S.coast - dt);
+  const fast = S.coast > 0; S.boost += ((fast ? 1 : 0) - S.boost) * Math.min(1, dt * (fast ? 2.4 : .9));
+  const spd = CRUISE + BOOST * S.boost; S.z += spd * dt;
 
-  /* height: slowly toward the voice; it keeps its height in silence */
-  if (on) {
-    const h = S.cal && !S.cal.range ? .22 + (voice.midi - (S.cal.first ?? voice.midi)) / 16 : (voice.midi - rg.lo) / (rg.hi - rg.lo);
-    S.vty = Y(clamp(h, -.08, 1.08)); S.ty = S.vty;
-    if (f && f.passes >= 3 && fd < FROM) S.ty += (f.y - S.ty) * .5;                    // after three passes the ship is drawn to the mill
-  } else { if (S.was) S.ty = S.y + S.vy * .5; S.vty = S.y; }
-  if (S.phase === 'intro') S.ty = 48 + 6 * Math.sin(t * .12);
-  let floor = 0; for (const a of [0, 15, 30]) floor = Math.max(floor, world.ground(world.cx(S.z + a) + S.off, S.z + a) + 11);
-  const ty = Math.max(S.ty, floor);
-  S.vy += ((ty - S.y) * PULL * PULL - S.vy * PULL * 2) * dt; S.vy = clamp(S.vy, -VY, VY); S.y += S.vy * dt; S.was = on;
-
-  /* along and across */
-  const near = f && fd < FROM;
-  S.spd += ((DRIFT + LIFT * steady) * (near ? .72 : 1) - S.spd) * Math.min(1, dt * .8); S.z += S.spd * dt;
-  const ix = S.phase === 'intro' ? 0 : clamp(stick.x + (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), -1, 1);
-  let max = WIDE, min = -WIDE;                                                         // and clear of a mill beside it
-  for (const m of route.mills) if (Math.abs(m.dz) < 45) { const k = Math.abs(m.off) - 18 * (m.great ? 1.3 : 1); if (m.side > 0) max = Math.min(max, k); else min = Math.max(min, -k); }
-  S.offV += (-ix * STEER - S.offV) * Math.min(1, dt * 1.8); S.off += S.offV * dt;
-  if (S.off > max) S.off += (max - S.off) * Math.min(1, dt * 1.5); if (S.off < min) S.off += (min - S.off) * Math.min(1, dt * 1.5);
-  S.x = world.cx(S.z) + S.off;
+  /* steering, softly held between the slopes, over the ground and off the walls of mills and towers */
+  let ix = clamp(stick.x + (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), -1, 1), iy = clamp(stick.y + (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0), -1, 1);
+  if (!S.fly) { ix = .35 * Math.sin(t * .21); iy = clamp((46 + 8 * Math.sin(t * .17) - S.y) * .06, -1, 1); }
+  const k = Math.min(1, dt * EASE); S.vo += (-ix * ACROSS - S.vo) * k; S.vy += (iy * UP - S.vy) * k;
+  let max = world.room(S.z), min = -max;
+  const near = world.things(S.z - 80, S.z + 260);
+  for (const m of near) if (m.wall && Math.abs(m.at - S.z - 12) < 42 && S.y < m.y + 16) { const w = Math.abs(m.off) - m.wall; if (m.side > 0) max = Math.min(max, w); else min = Math.max(min, -w); }
+  if (S.off > max) { S.off += (max - S.off) * Math.min(1, dt * 2.5); S.vo = Math.min(S.vo, 0) + Math.max(S.vo, 0) * (1 - Math.min(1, dt * 6)); }
+  if (S.off < min) { S.off += (min - S.off) * Math.min(1, dt * 2.5); S.vo = Math.max(S.vo, 0) + Math.min(S.vo, 0) * (1 - Math.min(1, dt * 6)); }
+  let floor = 0; for (const a of [0, 18, 40]) floor = Math.max(floor, world.ground(world.cx(S.z + a) + S.off, S.z + a) + CLEAR);
+  if (S.y < floor) { S.y += (floor - S.y) * Math.min(1, dt * 3.5); S.vy = Math.max(S.vy, S.vy * (1 - Math.min(1, dt * 6))); }
+  if (S.y > CEIL) { S.y += (CEIL - S.y) * Math.min(1, dt * 2); S.vy = Math.min(S.vy, S.vy * (1 - Math.min(1, dt * 6))); }
+  S.off += S.vo * dt; S.y += S.vy * dt; S.x = world.cx(S.z) + S.off;
   const way = Math.atan2(world.cx(S.z + 12) - world.cx(S.z - 2), 14);
-  S.yaw += (way + S.offV * .025 - S.yaw) * Math.min(1, dt * 1.2);
+  S.yaw += (way + S.vo * .012 - S.yaw) * Math.min(1, dt * 3);
+  S.turn += (2.4 + 9 * S.boost - S.turn) * Math.min(1, dt * 2); S.props[0] += S.turn * dt; S.props[1] -= S.turn * dt; snd?.engine(S.turn, S.boost);
 
-  /* propellers: even on a steady note, stuttering on a wobble, idle in silence */
-  const stutter = on ? 1 - (1 - steady) * (.5 + .5 * Math.sin(t * 9 + Math.sin(t * 5.3) * 2)) * .8 : 1;
-  S.turn += (((on ? 1.2 + 4.2 * steady : .3) * stutter) - S.turn) * Math.min(1, dt * (on ? 2.5 : .9));
-  S.props[0] += S.turn * dt; S.props[1] -= S.turn * dt; snd?.props(S.turn, steady);
-
-  /* mills */
-  for (const m of route.mills) {
-    m.lit = false;
-    if (!m.awake && fly && m.dz > PAST && m.dz < FROM) {
-      const reach = Math.abs(m.off - S.off) < REACH, level = Math.abs(S.y - m.y) < bandOf(m);
-      m.lit = reach && level;
-      if (m === f) {
-        if (!m.hinted) { m.hinted = true; if (m.passes && !on) snd?.chime(m.midi, .045, (S.x - m.x) / 40); once(route.n === FIXED ? (hand ? 'slideHand' : 'slide') : hand ? 'millHand' : 'mill'); }
-        if (!reach && fd < 55 && level) once('steer');
-        if (m.hold > 5 && m.fill > .2) once('long');
-      }
-      if (m.lit && on && steady > .25) { m.fill = Math.min(1, m.fill + dt * (.35 + .65 * steady) / m.hold); if (m.fill >= 1) wake(m); }
-    }
-    m.glow += ((m.awake ? 1 : m.lit && on ? .3 * steady : 0) - m.glow) * Math.min(1, dt * .9);
-    m.spin += ((m.awake ? .85 : m.lit && on ? .5 * steady * m.fill : 0) - m.spin) * Math.min(1, dt * .8);
-    m.angle += m.spin * dt * m.side;
+  /* the mark: the sleeping thing nearest the line of aim, wider the farther it is; it holds on to the one it has */
+  let best = 1, target = null;
+  if (S.fly) for (const m of near) {
+    const d = m.at - S.z; if (m.awake || d < 22 || d > SEE || S.rings.some(r => r.target === m)) continue;
+    const e = Math.hypot(m.off - S.off - S.vo * LEAN * d, (m.y - S.y - S.vy * LEAN * d) * .8) / (11 + .1 * d) - (m === S.target ? .2 : 0);
+    if (e < best) { best = e; target = m; }
   }
-  if (!route.mills.length && S.phase === 'fly') { if (on) S.free += dt; if (S.free >= FREE_S && !on) setPhase('end'); }
+  if (target && !S.target && t - S.began > 5) once('aim');
+  S.target = target;
 
-  /* in a rest, the woken mills play on by themselves */
-  S.rest = on ? 0 : S.rest + dt;
-  if (fly && S.rest > 1.2 && t > S.ringAt && snd && now() - S.t0 > 4) {
-    const w = route.mills.filter(m => m.awake); S.ringAt = t + 1.25;
-    if (w.length && Math.random() < .7) { const m = w[S.ringN++ % w.length]; snd.chime(m.midi, .02, (S.x - m.x) / 60); }
+  /* rings: straight ahead, or home to what was marked; they wake whatever they pass over */
+  for (const r of S.rings) {
+    const z0 = r.z, dz = (spd + RING_V) * dt; r.age += dt; r.z += dz;
+    if (r.target && !r.target.awake) { const q = clamp(dz / Math.max(dz, r.target.at - z0), 0, 1); r.off += (r.target.off - r.off) * q; r.y += (r.target.y - r.y) * q; }
+    else { r.off += r.ko * dz; r.y += r.ky * dz; }
+    r.r = 4 + 5 * r.age;
+    for (const m of world.things(z0, r.z)) if (!m.awake && Math.hypot(m.off - r.off, m.y - r.y) < r.r + m.hit) wake(m, r, t);
   }
-  if (S.phase === 'end' && now() - S.t0 > 6 && !$('#acts2').firstChild && !S.stay) acts(['next', () => { S.stay = false; next(); }, true], ['stay', () => { S.stay = true; acts(['next', () => { S.stay = false; next(); }]); say.clear(); }]);
+  S.rings = S.rings.filter(r => r.age < RING_S);
 
-  /* light, mist, aurora */
-  const p = progress(), end = S.phase === 'end', to = end ? [.12, .85, .55, .5] : [1 - .5 * p, .32 * p, 1, .95 - .2 * p];
-  for (let i = 0; i < 4; i++) S.day[i] += (to[i] - S.day[i]) * Math.min(1, dt * .25);
-  S.aur += ((end ? 1 : 0) - S.aur) * Math.min(1, dt * .22);
-  S.mist += ((end ? .3 : on ? .95 - .65 * steady : .62) - S.mist) * Math.min(1, dt * .5); S.top += (30 - 12 * p + (on ? 5 - 10 * steady : 0) - S.top) * Math.min(1, dt * .4);
-  if (S.phase !== 'intro') O.add(t, { x: S.x, y: S.vty, z: S.z, on, steady });
+  for (const m of near) {
+    m.glow += ((m.awake ? 1 : 0) - m.glow) * Math.min(1, dt * (m.kind === 'mill' ? 1.4 : 2.2));
+    if (m.kind === 'mill') { m.spin += ((m.awake ? 1.1 : 0) - m.spin) * Math.min(1, dt * 1.2); m.angle += m.spin * dt * m.side; }
+    else if (m.kind === 'bell') { m.spin += ((m.awake ? 1 : 0) - m.spin) * Math.min(1, dt * 2.5); m.angle += dt * 4.8; }
+    else if (m.awake) m.rise = Math.min(60, (m.rise || 0) + dt * 6);
+  }
+  world.forget(S.z);
+  if (S.fly) O.add(t, { x: S.x, y: S.y, z: S.z, a: S.boost });
 }
 
-function view(t) {
-  const tall = innerHeight > innerWidth, fov = (tall ? 62 : 50) * Math.PI / 180, dist = tall ? 76 : 48, roam = tall ? .5 : 1;
-  const f = S.focus, side = f && f.dz < 120 ? f.side * (1 - sm(0, 25, -f.dz)) : 0;
-  S.look += (side - S.look) * .012;
-  const a = S.yaw + roam * (.3 * Math.sin(t * .043) + .12 * Math.sin(t * .11 + 1)) + S.look * .2, e = .13 + .11 * Math.sin(t * .057 + .5);
-  const y = S.y + .5 * Math.sin(t * .7), eye = [S.x - Math.sin(a) * Math.cos(e) * dist, y + Math.sin(e) * dist, S.z - Math.cos(a) * Math.cos(e) * dist];
-  eye[1] = Math.max(eye[1], world.ground(eye[0], eye[2]) + 6);
-  S.eyeY = S.eyeY == null ? eye[1] : S.eyeY + (eye[1] - S.eyeY) * .08; eye[1] = Math.max(S.eyeY, world.ground(eye[0], eye[2]) + 4);
-  const at = [S.x + Math.sin(S.yaw) * 24 + S.look * (tall ? 3 : 7), y + (tall ? -4 : 0), S.z + Math.cos(S.yaw) * 24], intro = S.phase === 'intro';
-  R.draw({ t, eye, at, fov, day: S.day, aur: S.aur, mist: [S.mist, S.top], lamp: .3 + .7 * voice.steady, wind: S.z * .3, shown: intro ? .9 : Math.min(1, .7 + (now() - S.began) * .2), veil: intro ? 1 : Math.max(0, 1 - (now() - S.began)),
-    ship: { x: S.x, y, z: S.z, yaw: S.yaw, pitch: S.vy * .018, roll: S.offV * .012 + .015 * Math.sin(t * .5), props: S.props } });
-  if (intro) return;
-  const fly = S.phase === 'fly', rings = fly ? route.mills.filter(m => !m.awake && m.dz > -20 && m.dz < 190).map(m => ({ mill: m, z: S.z + m.dz, a: 1 - sm(130, 190, m.dz) })) : [];
-  O.draw(R, { t, ship: { x: S.x, y, z: S.z }, voice: { on: voice.on, y: S.vty, steady: voice.steady }, rings,
-    next: f && fly ? { mill: f, band: route.band * (f.passes >= 2 ? 1.5 : 1), near: (1 - sm(95, 130, f.dz)) * (1 - sm(5, 14, -f.dz)), reach: Math.abs(f.off - S.off) < REACH, ready: f.lit, way: f.off > S.off ? -1 : 1 } : null });
+/* the camera hangs behind and follows only part of the way, so the ship moves about the picture */
+function view(t, dt) {
+  const tall = innerHeight > innerWidth, fov = ((tall ? 64 : 50) + 9 * S.boost) * Math.PI / 180, dist = (tall ? 74 : 50) - 5 * S.boost, q = Math.min(1, dt * 2.6);
+  S.cam[0] += (S.off * (tall ? .84 : .66) - S.cam[0]) * q; S.cam[1] += (40 + (S.y - 40) * .72 - S.cam[1]) * q;
+  const y = S.y + .4 * Math.sin(t * .8), z = S.z - dist, eye = [world.cx(z) + S.cam[0], S.cam[1] + 9, z];
+  eye[1] = Math.max(eye[1], world.ground(eye[0], z) + 6);
+  const at = [world.cx(S.z + 50) + S.cam[0], S.cam[1] - (tall ? 6 : 1), S.z + 50];
+  R.stream(world, S.z);
+  R.draw({ t, eye, at, fov, day: [.92, .08, 1, .93], aur: 0, mist: [.6, 24], lamp: .3 + .7 * S.boost, wind: S.z * .3 % 120, shown: S.fly ? Math.min(1, .7 + (now() - S.began) * .2) : .9, veil: S.fly ? Math.max(0, 1 - (now() - S.began)) : 1,
+    ship: { x: S.x, y, z: S.z, yaw: S.yaw, pitch: S.vy * .016, roll: S.vo * .017 + .015 * Math.sin(t * .5), props: S.props } });
+  if (!S.fly) return;
+  const m = S.target, ahead = d => [world.cx(S.z + d) + S.off + S.vo * LEAN * d, y + S.vy * LEAN * d, S.z + d];
+  O.draw(R, { t, sights: [[...ahead(50), 4], [...ahead(105), 4]], target: m && { x: m.x, y: m.y, at: m.at, r: m.kind === 'mill' ? 10 * m.size : 8 },
+    rings: S.rings.map(r => ({ x: world.cx(r.z) + r.off, y: r.y, z: r.z, r: r.r, a: 1 - sm(RING_S * .6, RING_S, r.age) })) });
 }
 
-/* ---------- input: drag anywhere to steer (and, by hand, to fly); arrows or WASD ---------- */
-const cv = $('#gl'), stEl = $('#stick'), nub = $('#nub'), stickR = () => Math.min(innerWidth, innerHeight) * .18;
+/* ---------- input: drag anywhere to steer; the button or Space to call ---------- */
+const cv = $('#gl'), stEl = $('#stick'), nub = $('#nub'), callB = $('#call');
 function moveStick(e) {
-  const r = stickR(), dx = clamp(e.clientX - stick.x0, -r, r), hand = byHand(), rg = range(); stick.x = dx / r;
-  if (hand) voice.toy.midi = clamp(stick.midi - (e.clientY - stick.y0) / (innerHeight * .42) * (rg.hi - rg.lo), rg.lo - 1, rg.hi + 1);
-  stEl.className = hand ? 'both' : ''; const y = hand ? e.clientY : stick.y0;
-  Object.assign(stEl.style, { width: 2 * r + 'px', height: hand ? 2 * r + 'px' : '', transform: `translate(${stick.x0 - r}px,${stick.y0 - (hand ? r : 0)}px)` });
-  nub.style.transform = `translate(${stick.x0 + dx}px,${hand ? clamp(y, stick.y0 - r, stick.y0 + r) : y}px)`;
+  const r = Math.min(80, Math.min(innerWidth, innerHeight) * .17); let dx = e.clientX - stick.x0, dy = e.clientY - stick.y0; const l = Math.hypot(dx, dy);
+  if (l > r) { stick.x0 += dx * (1 - r / l); stick.y0 += dy * (1 - r / l); dx *= r / l; dy *= r / l; }      // the stick comes along with a finger that goes past its edge
+  const dead = v => Math.sign(v) * Math.max(0, Math.abs(v) - .08) / .92; stick.x = dead(dx / r); stick.y = -dead(dy / r);
+  Object.assign(stEl.style, { width: 2 * r + 'px', height: 2 * r + 'px', transform: `translate(${stick.x0 - r}px,${stick.y0 - r}px)` });
+  nub.style.transform = `translate(${stick.x0 + dx}px,${stick.y0 + dy}px)`;
 }
 cv.addEventListener('pointerdown', e => {
   const ac = voice.ac; if (ac && ac.state !== 'running') ac.resume();
-  if (S.phase === 'intro' || stick.id !== null) return;
-  Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY, midi: voice.toy.midi }); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  if (!S.fly || stick.id !== null) return;
+  Object.assign(stick, { id: e.pointerId, x0: e.clientX, y0: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   moveStick(e); document.body.classList.add('steer');
 });
 cv.addEventListener('pointermove', e => { if (e.pointerId === stick.id) moveStick(e); });
-const release = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = 0; document.body.classList.remove('steer'); };
-cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('contextmenu', e => e.preventDefault());
+const release = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; document.body.classList.remove('steer'); };
+cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
+callB.addEventListener('pointerdown', e => { e.preventDefault(); try { callB.setPointerCapture(e.pointerId); } catch (_) {} voice.press(true); });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) callB.addEventListener(n, () => voice.press(false));
+for (const el of [cv, callB]) el.addEventListener('contextmenu', e => e.preventDefault());
 const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 's' };
-addEventListener('keydown', e => { const k = KEY[e.code]; if (!k || S.phase === 'intro' || (k === 's' && e.target.closest?.('button'))) return; keys.add(k); e.preventDefault(); });
-addEventListener('keyup', e => { const k = KEY[e.code]; if (k) keys.delete(k); });
-addEventListener('blur', () => keys.clear());
+addEventListener('keydown', e => {
+  const k = KEY[e.code]; if (!k || !S.fly || e.target.closest?.('.panel,.cw-menu')) return;
+  e.preventDefault(); if (e.repeat) return; if (k === 's') voice.press(true); else keys.add(k);
+});
+addEventListener('keyup', e => { const k = KEY[e.code]; if (k === 's') voice.press(false); else if (k) keys.delete(k); });
+addEventListener('blur', () => { keys.clear(); voice.press(false); });
 
 /* ---------- shell ---------- */
-function paintRoutes() {
-  const shown = Math.max(FIXED + 1, store.route);
-  $('#routes').replaceChildren(...Array.from({ length: shown }, (_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.setAttribute('aria-pressed', String(i + 1 === store.route)); b.onclick = () => setRoute(i + 1); return b; }));
-  $('#routeName').textContent = tr('route', { n: store.route, name: tr.list('names')[Math.min(store.route, FIXED + 1) - 1] });
+let busy = false;
+/* 'mic', 'hand' or 'test' -> did it work; throws nothing, returns the error */
+async function listen(source) {
+  if (busy) return; busy = true;
+  try {
+    const ac = await voice.open();
+    if (source === 'mic') await voice.mic(store.phones); else if (source === 'test') voice.test({ midi: 55, voice: 'hum' }); else voice.hand();
+    snd ||= new Sound(ac, voice.live.out);
+  } catch (e) { console.warn(e); if (voice.ac) voice.hand(); snd?.setSafe(false); busy = false; paint(); return e; }
+  snd.setSafe(voice.safe); busy = false; paint();
 }
-function paintVoice() {
-  const hand = byHand(), g = store.range;
-  $('#howL').innerHTML = tr.list(hand ? 'howHand' : 'how').map(s => `<li>${s}</li>`).join('');
-  $('#rangeT').hidden = $('#again').hidden = $('#phones').hidden = $('#phonesT').hidden = hand;
-  $('#rangeT').textContent = g ? tr('range', { lo: noteName(g.lo), hi: noteName(g.hi) }) : tr('noRange');
-  $('#phones').textContent = tr(store.phones ? 'phonesOn' : 'phonesOff'); $('#phones').setAttribute('aria-pressed', String(!!store.phones));
+async function begin(source) {
+  if (busy || S.fly) return; $('#err').hidden = true;
+  const e = await listen(source);
+  if (e) { $('#err').hidden = false; $('#err').textContent = e.name === 'NotAllowedError' ? tr('denied') : tr('noAudio', { e: e.message || e.name }); return; }
+  document.activeElement?.blur(); $('#intro').classList.add('gone'); $('#hud').classList.add('on'); document.body.classList.add('flying');
+  S.fly = true; S.began = now(); once('steer'); keepAwake();
 }
-const paint = () => { paintRoutes(); paintVoice(); count(); $('#stats').textContent = store.best ? tr('stats', { s: store.best.toLocaleString(Calmwell.settings.lang) }) : ''; };
-const openVoice = Calmwell.panel($('#voiceB'), $('#voiceP'), o => { if (o) paintVoice(); });
-$('#again').onclick = () => { openVoice(false); S.after = 'low'; setPhase('room'); };
-$('#phones').onclick = async () => {
-  store.phones = !store.phones; save(); paintVoice();
-  if (voice.source !== 'mic') return;
-  try { await voice.mic({ headphones: store.phones }); if (S.phase === 'fly') { S.after = 'fly'; setPhase('room'); } } catch (e) { console.warn(e); voice.onLost(); }
-};
+voice.onLost = () => { voice.hand(); snd?.setSafe(false); say(tr('lost')); paint(); };
+function paint() {
+  const mic = voice.source !== 'hand';
+  $('#howL').innerHTML = tr.list('how').map(s => `<li>${s}</li>`).join('');
+  $('#mic').textContent = tr(mic ? 'micOn' : 'micOff'); $('#mic').setAttribute('aria-pressed', String(mic));
+  $('#phones').hidden = $('#phonesT').hidden = !mic; $('#phones').textContent = tr(store.phones ? 'phonesOn' : 'phonesOff'); $('#phones').setAttribute('aria-pressed', String(store.phones));
+  $('#stats').textContent = store.woken ? tr('stats', { n: store.woken.toLocaleString(Calmwell.settings.lang) }) : '';
+}
+Calmwell.panel($('#howB'), $('#howP'), o => { if (o) paint(); });
+$('#mic').onclick = async () => { const e = await listen(voice.source === 'hand' ? 'mic' : 'hand'); if (e) say(e.name === 'NotAllowedError' ? tr('denied') : tr('noAudio', { e: e.message || e.name })); };
+$('#phones').onclick = () => { store.phones = !store.phones; save(); listen(voice.source); };
 $('#go').onclick = () => begin('mic'); $('#goHand').onclick = () => begin('hand');
 function layout() { R.resize(); O.resize(); }
 Calmwell.menu($('#cog'), { app: 'hum', hap: Hap, pixel: 'medium', onPixel: layout });
 Calmwell.homeTitle($('#brand'), save);
 tr.on(paint);
 
-/* the hands are free, so the screen would go dark by itself */
+/* a flight by voice barely touches the screen, so it would go dark by itself */
 async function keepAwake() { try { await navigator.wakeLock?.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => {
   const ac = voice.ac; if (document.hidden) { save(); ac?.suspend(); } else if (ac) { ac.resume(); keepAwake(); }
 });
+addEventListener('pagehide', save);
 
-setRoute(Math.max(1, store.route | 0)); paint(); layout(); addEventListener('resize', layout);
+paint(); layout(); addEventListener('resize', layout); R.stream(world, S.z, true);
 let last = now();
-(function frame() { const t = now(), dt = Math.min(.05, t - last); last = t; step(dt, t); view(t); requestAnimationFrame(frame); })();
-if (location.hash === '#debug') window.__hum = { S, voice, store, begin, setRoute, setPhase, step, get route() { return route; }, get world() { return world; } };
+(function frame() { const t = now(), dt = Math.min(.05, t - last); last = t; step(dt, t); view(t, dt); requestAnimationFrame(frame); })();
+if (location.hash === '#debug') window.__hum = { S, O, R, voice, store, world, begin, step, get snd() { return snd; } };

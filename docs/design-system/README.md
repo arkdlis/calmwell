@@ -28,7 +28,7 @@ Featured games first, in launcher order, then the rest.
 | Duets | Music | Drum along with a partner who listens. |
 | Resonance | Music | Find a note by ear while the sand on a plate draws its pattern. |
 | Neumes | Music | Work out how each instrument of an unknown music writes its part (chimes, flute, pipes, drum, wood, gong) from examples, then combine the scripts in knots (prototype). |
-| Hum | Music | Fly an airship over a valley of windmills by humming: steady notes wake the mills, pitch sets the height (prototype). |
+| Hum | Music | Steer an airship along an endless valley and call out, by voice or by button, to wake its mills, bells, lanterns and flowers (prototype). |
 | Chains | Puzzles | Drag across touching orbs of one colour to clear them. |
 | Threads | Puzzles | Connect pairs of lights and cover every square. |
 | Origami | Puzzles | Fold a two-sided sheet of paper until its outline fills a dashed shape (prototype). |

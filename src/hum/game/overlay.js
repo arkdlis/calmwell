@@ -1,47 +1,45 @@
-/* What must read at a glance, drawn sharp over the dither: two streaks at the airship's sides that show the voice (their height is
-   its pitch, at once; the ship follows slowly), marks at the height the next mill asks for, and a ring on each mill nearby. */
+/* What must read at a glance, drawn sharp over the dither: two aiming squares ahead of the ship, a mark on what a call
+   would reach, the rings of sound, the bursts where they land, and two streaks behind the ship while it is fast. */
 
-const SIDE = 13, LIFE = 6, INK = '237,226,190', GLOW = '255,226,150', DARK = '23,18,14';
+import { PROPS } from './world.js';
+
+const LIFE = 1.6, INK = '237,226,190', GLOW = '255,226,150', DARK = '23,18,14', TAU = Math.PI * 2;
 
 export class Overlay {
-  constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.trail = []; this.last = 0; }
+  constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.trail = []; this.bursts = []; this.last = 0; }
 
   resize() { const d = Math.min(2, devicePixelRatio || 1); this.cv.width = innerWidth * d; this.cv.height = innerHeight * d; this.d = d; }
+  clear() { this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.cv.width, this.cv.height); }
 
-  /* one point of the voice: where the ship is, the height the pitch asks for, how steady it is */
-  add(t, p) { if (t - this.last < .045) return; this.last = t; this.trail.push({ t, ...p }); while (this.trail.length && t - this.trail[0].t > LIFE) this.trail.shift(); }
+  add(t, p) { if (t - this.last < .03) return; this.last = t; this.trail.push({ t, ...p }); while (this.trail.length && t - this.trail[0].t > LIFE) this.trail.shift(); }
+  burst(t, x, y, z) { this.bursts.push({ t, x, y, z }); }
 
-  /* o: {t, ship, voice: {on, y, steady}, next: {mill, z, band, reach (0..1), ready, near} | null, rings: [{mill, z, a}]} */
+  /* o: {t, on, sights: [[x, y, z, size]], target: {x, y, at, r} | null, rings: [{x, y, z, r, a}]} */
   draw(R, o) {
-    const g = this.g, { t, ship } = o; g.setTransform(this.d, 0, 0, this.d, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.lineCap = 'butt'; g.lineJoin = 'round';
+    const g = this.g, t = o.t; this.clear(); g.setTransform(this.d, 0, 0, this.d, 0, 0); g.lineCap = 'butt'; g.lineJoin = 'round';
     /* light strokes over a wider dark one, so they read on bright land */
-    const line = (color, a, w, path) => { for (const [c, k, ww] of [[DARK, a * .55, w + 2.4], [color, a, w]]) { g.strokeStyle = `rgba(${c},${k})`; g.lineWidth = ww; g.beginPath(); path(); g.stroke(); } };
+    const line = (color, a, w, path) => { for (const [c, k, ww] of [[DARK, a * .5, w + 2.2], [color, a, w]]) { g.strokeStyle = `rgba(${c},${k})`; g.lineWidth = ww; g.beginPath(); path(); g.stroke(); } };
     const T = this.trail;
-    for (const s of [-1, 1]) for (let i = 1; i < T.length; i++) {
-      const a = T[i - 1], b = T[i]; if (!a.on || !b.on) continue;
-      const age = (t - b.t) / LIFE, w = age * age * 5;                    // the wind takes it slowly aside
-      const p = R.project(a.x + s * SIDE + w, a.y + age, a.z), q = R.project(b.x + s * SIDE + w, b.y + age, b.z);
-      if (!p || !q) continue;
-      line(INK, (1 - age) ** 1.5 * (.25 + .65 * b.steady), Math.min(5, Math.max(1, q.k * .28 * (.6 + b.steady))), () => { g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); });
+    for (const [px, py] of PROPS) for (let i = 1; i < T.length; i++) {
+      const a = T[i - 1], b = T[i]; if (b.a < .05) continue;
+      const p = R.project(a.x + px, a.y + py, a.z), q = R.project(b.x + px, b.y + py, b.z); if (!p || !q) continue;
+      line(INK, (1 - (t - b.t) / LIFE) ** 1.5 * .55 * b.a, Math.min(3.5, Math.max(1, q.k * .16)), () => { g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); });
     }
-    for (const s of [-1, 1]) {
-      const p = R.project(ship.x + s * SIDE, o.voice.y, ship.z); if (!p) continue;
-      const r = o.voice.on ? 3.5 + 1.5 * o.voice.steady : 2.5;
-      for (const [c, a, k] of [[DARK, .5, r + 1.6], [GLOW, o.voice.on ? 1 : .55, r]]) { g.fillStyle = `rgba(${c},${a})`; g.beginPath(); g.arc(p.x, p.y, k, 0, 7); g.fill(); }
+    for (const [i, [x, y, z, s]] of o.sights.entries()) {
+      const p = R.project(x, y, z); if (!p) continue;
+      const r = Math.max(7, p.k * s), c = r * .45;
+      line(o.target ? GLOW : INK, i ? .85 : .6, 1.5, () => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(p.x + a * r, p.y + b * (r - c)); g.lineTo(p.x + a * r, p.y + b * r); g.lineTo(p.x + a * (r - c), p.y + b * r); } });
     }
-    const n = o.next;
-    if (n && n.near > 0) for (const s of [-1, 1]) {                         // the height to be at: a bracket on each side
-      const x = ship.x + s * SIDE, a = R.project(x, n.mill.y + n.band, ship.z), b = R.project(x, n.mill.y - n.band, ship.z); if (!a || !b) continue;
-      const out = Math.sign(a.x - R.project(ship.x, n.mill.y, ship.z).x) || 1, k = 9;
-      const c = n.ready ? GLOW : INK, al = n.near * (n.ready ? 1 : .8), w = n.ready ? 2.6 : 1.6, X = a.x + out * 8;
-      line(c, al, w, () => { g.moveTo(X - out * k, a.y); g.lineTo(X, a.y); g.lineTo(X, b.y); g.lineTo(X - out * k, b.y); });
-      if (!n.reach && out === n.way) { const y = (a.y + b.y) / 2, q = X + out * 10; line(c, al, 2, () => { g.moveTo(q, y - 8); g.lineTo(q + out * 7, y); g.lineTo(q, y + 8); }); }
+    const m = o.target, tp = m && R.project(m.x, m.y, m.at);
+    if (tp) { const r = Math.max(13, tp.k * m.r), a = t * .5; line(GLOW, 1, 2.2, () => { for (let k = 0; k < 4; k++) { const b = a + k * TAU / 4; g.moveTo(tp.x + Math.cos(b) * r, tp.y + Math.sin(b) * r); g.arc(tp.x, tp.y, r, b, b + .95); } }); }
+    for (const c of o.rings) for (let k = 0; k < 3; k++) {
+      const p = R.project(c.x, c.y, c.z - k * 5); if (!p) continue;
+      line(GLOW, c.a * (1 - k * .3), Math.max(1.2, Math.min(4, p.k * .35)), () => g.arc(p.x, p.y, Math.max(2, p.k * c.r * (1 - k * .16)), 0, TAU));
     }
-    for (const { mill, z, a } of o.rings) {
-      const p = R.project(mill.x, mill.y, z - 3); if (!p) continue;
-      const r = Math.max(9, p.k * (mill.great ? 15 : 10.5));
-      line(INK, .75 * a, 1.4, () => g.arc(p.x, p.y, r, 0, 7));
-      if (mill.fill > 0) line(GLOW, a, 3.4, () => g.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * mill.fill));
+    this.bursts = this.bursts.filter(b => t - b.t < 1.3);
+    for (const b of this.bursts) {
+      const p = R.project(b.x, b.y, b.z), k = (t - b.t) / 1.3; if (!p) continue;
+      for (const d of [0, .22]) if (k > d) line(GLOW, (1 - k) * .9, 2, () => g.arc(p.x, p.y, Math.max(1, p.k * 26 * Math.sqrt(k - d)), 0, TAU));
     }
   }
 }
