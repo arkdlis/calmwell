@@ -1,9 +1,9 @@
 /* The picture: the valley, mills and airship drawn at twice the dither grid, averaged down and mapped through Shore's
    Mills ramps. Every pass writes three numbers: brightness, how far toward the olive ramp, how far toward the night ramp.
-   day = [sunlight, dusk, glow, sky]. What must read at a glance (aim, calls, marks) is drawn sharp by overlay.js.
+   day = [sunlight, dusk, glow, sky]. What must read at a glance (aim, marks, hits) is drawn sharp by overlay.js.
    Along the valley everything is drawn relative to `org`, which moves up now and then, so an endless flight keeps its precision. */
 
-import { millShape, sailShape, towerShape, bellShape, lanternShape, flowersShape, gooseShape, wingShape, kiteShape, balloonShape, lineShape, shipShape, propShape, PROPS, HUB, BELL, CHUNK } from './world.js';
+import { millShape, sailShape, towerShape, bellShape, lanternShape, flowersShape, gooseShape, wingShape, kiteShape, balloonShape, lineShape, shipShape, propShape, callShape, PROPS, HUB, BELL, CHUNK } from './world.js';
 
 const SS = 2, L = norm([-.72, .5, -.34]);   // the sun you see is ahead; the light comes more from behind, so fronts read
 
@@ -70,9 +70,10 @@ layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) i
 uniform mat4 vp,M;out vec3 vP,vN;flat out float vM;
 void main(){vec4 p=M*vec4(aP,1);vP=p.xyz;vN=mat3(M)*aN;vM=aM;gl_Position=vp*p;}`;
 const FS_MESH = HEAD + SKY + `
-uniform vec3 eye,Ld;uniform float lamp,wake,water;uniform vec2 mist;uniform vec4 MC[12];
+uniform vec3 eye,Ld;uniform float lamp,wake,water,fade;uniform vec2 mist;uniform vec4 MC[12];
 in vec3 vP,vN;flat in float vM;out vec4 o;
 void main(){
+  if(fade<1.&&bayer4(gl_FragCoord.xy*.5)+.03>fade)discard;
   vec3 dv=vP-eye;float dist=length(dv);vec3 dir=dv/dist,n=normalize(vN);vec3 c;
   if(water>.5){
     vec2 w=vec2(sin(vP.x*.5+time*1.1)+sin(vP.z*.7-time*.8),sin(vP.z*.55+time*.9)+sin(vP.x*.8+vP.z*.4-time*1.3));
@@ -93,16 +94,18 @@ void main(){
     else if(vM<5.5){vec3 h=normalize(Ld-dir);v=v*.55+.08+.45*pow(max(dot(n,h),0.),14.)*(.3+.7*day.x);}   // brass
     else if(vM<6.5){v=.45+.5*lamp;dif=1.;}                 // the lamp
     else if(vM<7.5)v=v*.7+.07+.1*max(dot(n,-dir),0.);      // the darker gores
-    else v=v*.4+.12+.5*wake;                               // petals
+    else if(vM<8.5)v=v*.4+.12+.5*wake;                     // petals
+    else{v=.16+.82*smoothstep(.15,.8,abs(dot(n,dir)));dif=1.;} // a call: its own light, with a dark rim to read on bright sky
     c=vec3(v,max(.8*(1.-smoothstep(.04,.4,dif)),mx)*(1.-.7*day.y),day.y*(1.-.9*smoothstep(0.,.3,dif)));
-    if(vM>5.5&&vM<6.5)c.yz=vec2(0.);
+    if((vM>5.5&&vM<6.5)||vM>8.5)c.yz=vec2(0.);
   }
+  float haze=vM>8.5?.35:1.;                               // calls stay clear of haze and mist
   float lift=1.;for(int i=0;i<12;i++){vec2 e=vP.xz-MC[i].xy;lift*=1.-MC[i].z*exp(-dot(e,e)/2600.);}
   vec3 far=skyBase(normalize(vec3(dir.x,.02,dir.z)));
-  c=mix(c,far,smoothstep(90.,560.,dist)*.93);
+  c=mix(c,far,smoothstep(90.,560.,dist)*.93*haze);
   float top=mist.y+7.*(n2(vP.xz*.018+vec2(time*.03,0.))-.5)+3.*(n2(vP.xz*.06-vec2(0.,time*.05))-.5);   // valley mist, under its ceiling
   float a=mist.x*smoothstep(top,top-17.,vP.y)*smoothstep(25.,170.,dist)*lift;
-  c=mix(c,vec3(.52*day.w+.16*day.z+.06,.7*(1.-.7*day.y),day.y*.8),min(a,.86));
+  c=mix(c,vec3(.52*day.w+.16*day.z+.06,.7*(1.-.7*day.y),day.y*.8),min(a,.86)*haze);
   o=vec4(c,1);
 }`;
 const VS_PT = `#version 300 es
@@ -142,14 +145,14 @@ export class Renderer {
     if (!gl) return;
     const S = ['time', 'aur', 'sun', 'day'];
     this.sky = this.program(VS_FULL, FS_SKY, [...S, 'sres', 'tn', 'cr', 'cu', 'cf']);
-    this.mesh = this.program(VS_MESH, FS_MESH, [...S, 'vp', 'M', 'eye', 'Ld', 'lamp', 'wake', 'water', 'mist', 'MC']);
+    this.mesh = this.program(VS_MESH, FS_MESH, [...S, 'vp', 'M', 'eye', 'Ld', 'lamp', 'wake', 'water', 'fade', 'mist', 'MC']);
     this.pt = this.program(VS_PT, FS_PT, ['vp', 'eye', 'mid', 'time', 'psz', 'wind']);
     this.comp = this.program(VS_FULL, FS_COMP, ['res', 'sres', 'px', 'D', 'shown', 'veil', 'time', 'scene', 'A', 'B']);
     this.tex = gl.createTexture(); this.fbo = gl.createFramebuffer(); this.rb = gl.createRenderbuffer();
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
     for (const [k, f] of Object.entries({ mill: millShape, sail: sailShape, tower: towerShape, bell: bellShape, lantern: lanternShape, flowers: flowersShape, goose: gooseShape, wing: wingShape, kite: kiteShape, balloon: balloonShape, tether: lineShape })) this[k] = this.vao(f());
-    this.ship = this.vao(shipShape()); this.prop = this.vao(propShape());
+    this.ship = this.vao(shipShape()); this.prop = this.vao(propShape()); this.call = this.vao(callShape());
     this.motes = this.vao(new Float32Array(Array.from({ length: 150 * 4 }, Math.random)), [4]);
     this.chunks = new Map(); this.job = null; this.org = 0; this.MC = new Float32Array(48);
   }
@@ -211,7 +214,7 @@ export class Renderer {
     if (kind === 'goose') { mesh(this.wing, mul(M, mul(move(.3, .25, 0), rotZ(flap)))); mesh(this.wing, mul(M, mul(new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -.3, .25, 0, 1]), rotZ(flap)))); }
   }
 
-  /* v: {t, eye, at, fov, day, sun (its height), days: [from, to, 0..1] in DAYS, aur, friends: [{kind, x, y, z, yaw, roll, flap}], mist: [amount, ceiling], lamp, wind, shown, veil,
+  /* v: {t, eye, at, fov, day, sun (its height), days: [from, to, 0..1] in DAYS, aur, friends: [{kind, x, y, z, yaw, roll, flap}], rings: [{x, y, z, r, yaw, age, a}], mist: [amount, ceiling], lamp, wind, shown, veil,
          ship: {x, y, z, yaw, pitch, roll, props: [a, b]}} */
   draw(v) {
     if (v.ship.z - this.org > 12000) this.org = Math.floor(v.ship.z / CHUNK) * CHUNK;
@@ -232,7 +235,7 @@ export class Renderer {
     gl.uniformMatrix4fv(U.vp, false, VP); gl.uniform3fv(U.eye, e); gl.uniform3fv(U.Ld, L); gl.uniform1f(U.lamp, v.lamp); gl.uniform2fv(U.mist, v.mist);
     const things = w.things(e[2] + org - 30, e[2] + org + 600);
     this.MC.fill(0); things.slice(0, 12).forEach((m, i) => { this.MC[i * 4] = m.x; this.MC[i * 4 + 1] = m.at - org; this.MC[i * 4 + 2] = m.glow; });
-    gl.uniform4fv(U.MC, this.MC); gl.uniform1f(U.wake, 0);
+    gl.uniform4fv(U.MC, this.MC); gl.uniform1f(U.wake, 0); gl.uniform1f(U.fade, 1);
     const mesh = (m, M) => { gl.uniformMatrix4fv(U.M, false, M); gl.bindVertexArray(m.v); if (m.ib) gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); else gl.drawArrays(gl.TRIANGLES, 0, m.n); };
     for (const water of [0, 1]) {
       gl.uniform1f(U.water, water);
@@ -263,6 +266,12 @@ export class Renderer {
     const s = v.ship, M = mul(move(s.x, s.y, s.z - org), mul(rotY(s.yaw), mul(rotX(-s.pitch), rotZ(s.roll))));
     mesh(this.ship, M);
     PROPS.forEach((p, i) => mesh(this.prop, mul(M, mul(move(...p), rotZ(s.props[i])))));
+    for (const c of v.rings) for (let k = 0; k < 3; k++) {      // each call is three rings, one behind another, turning against each other
+      const turn = c.age * (k % 2 ? -2.2 : 2.2) + k * .6, tip = .22 * Math.sin(c.age * 7 + k * 2);
+      gl.uniform1f(U.fade, c.a * (1 - k * .25));
+      mesh(this.call, mul(move(c.x, c.y, c.z - k * 5 - org, c.r * (1 - k * .16)), mul(rotY(c.yaw + tip), mul(rotX(tip * .6), rotZ(turn)))));
+    }
+    gl.uniform1f(U.fade, 1);
 
     gl.useProgram(this.pt.p); const Q = this.pt.u;
     gl.uniformMatrix4fv(Q.vp, false, VP); gl.uniform3fv(Q.eye, e); gl.uniform3f(Q.mid, s.x, s.y, s.z - org); gl.uniform1f(Q.time, v.t); gl.uniform1f(Q.psz, sh / 480); gl.uniform1f(Q.wind, v.wind);

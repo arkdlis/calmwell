@@ -3,7 +3,7 @@
    different character. off = x - cx(z): where you are across it; looking along the valley, positive off is to the left.
    Vertices are [position, normal, material]. */
 
-export const MAT = { land: 0, white: 1, wood: 2, leaf: 3, canvas: 4, brass: 5, lamp: 6, stripe: 7, petal: 8 };
+export const MAT = { land: 0, white: 1, wood: 2, leaf: 3, canvas: 4, brass: 5, lamp: 6, stripe: 7, petal: 8, call: 9 };
 const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -257,6 +257,14 @@ export function balloonShape() {
   return new Float32Array(S.v);
 }
 export const lineShape = () => { const S = new Shape(); S.bar([0, 0, 0], [0, 1, 0], .16, MAT.wood); return new Float32Array(S.v); };     // a mooring line, a metre long
+
+/* a call on its way: a ring of radius 1 around z, rippled front to back so it shows its depth as it turns */
+export function callShape() {
+  const S = new Shape(), N = 40, M = 6, TAU = Math.PI * 2;
+  const P = (i, j) => { const a = i / N * TAU, b = j / M * TAU, r = 1 + .08 * Math.cos(b); return [Math.cos(a) * r, Math.sin(a) * r, .14 * Math.sin(a * 5) + .08 * Math.sin(b)]; };
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) S.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), MAT.call);
+  return new Float32Array(S.v);
+}
 
 /* the airship, nose toward +z, origin at the middle of the envelope: canvas in gores, brass bands and nose, a wooden
    gondola on ropes, and booms for the two big propellers (at PROPS), which turn apart */

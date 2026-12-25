@@ -1,5 +1,5 @@
 /* What must read at a glance, drawn sharp over the dither: two aiming squares ahead of the ship, a mark on what a call
-   would reach, the rings of sound, the bursts where they land, and two streaks behind the ship while it is fast. */
+   would reach, the bursts where they land, and two streaks behind the ship while it is fast. */
 
 import { PROPS } from './world.js';
 
@@ -14,7 +14,7 @@ export class Overlay {
   add(t, p) { if (t - this.last < .03) return; this.last = t; this.trail.push({ t, ...p }); while (this.trail.length && t - this.trail[0].t > LIFE) this.trail.shift(); }
   burst(t, x, y, z) { this.bursts.push({ t, x, y, z }); }
 
-  /* o: {t, on, sights: [[x, y, z, size]], target: {x, y, at, r} | null, rings: [{x, y, z, r, a}]} */
+  /* o: {t, on, sights: [[x, y, z, size]], target: {x, y, at, r} | null} */
   draw(R, o) {
     const g = this.g, t = o.t; this.clear(); g.setTransform(this.d, 0, 0, this.d, 0, 0); g.lineCap = 'butt'; g.lineJoin = 'round';
     /* light strokes over a wider dark one, so they read on bright land */
@@ -32,10 +32,6 @@ export class Overlay {
     }
     const m = o.target, tp = m && R.project(m.x, m.y, m.at);
     if (tp) { const r = Math.max(13, tp.k * m.r), a = t * .5; line(GLOW, 1, 2.2, () => { for (let k = 0; k < 4; k++) { const b = a + k * TAU / 4; g.moveTo(tp.x + Math.cos(b) * r, tp.y + Math.sin(b) * r); g.arc(tp.x, tp.y, r, b, b + .95); } }); }
-    for (const c of o.rings) for (let k = 0; k < 3; k++) {
-      const p = R.project(c.x, c.y, c.z - k * 5); if (!p) continue;
-      line(GLOW, c.a * (1 - k * .3), c.small ? 1.2 : Math.max(1.2, Math.min(4, p.k * .35)), () => g.arc(p.x, p.y, Math.max(2, p.k * c.r * (1 - k * .16)), 0, TAU));
-    }
     this.bursts = this.bursts.filter(b => t - b.t < 1.3);
     for (const b of this.bursts) {
       const p = R.project(b.x, b.y, b.z), k = (t - b.t) / 1.3; if (!p) continue;

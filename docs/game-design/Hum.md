@@ -109,7 +109,7 @@ How well other sources can be detected, before the two bands narrow it:
 
 ## Look
 
-Calmwell's dither over a low-poly valley in Shore's Mills colours: ochre and olive land, whitewashed towers, mist, long clouds at 45° to the sun, and an airship of striped canvas and muted brass with big propellers. Aim, marks, rings and the streaks of speed are drawn sharp over it.
+Calmwell's dither over a low-poly valley in Shore's Mills colours: ochre and olive land, whitewashed towers, mist, long clouds at 45° to the sun, and an airship of striped canvas and muted brass with big propellers. A call is a rippled ring of light flying through the valley, in three turning layers: it is part of the scene, so land and buildings can hide it. Aim, marks, the ripples where a call lands and the streaks of speed are drawn sharp over it.
 
 ## Build order
 

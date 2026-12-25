@@ -192,12 +192,12 @@ function view(t, dt) {
   const K = S.sky;
   R.draw({ t, eye, at, fov, day: DAY.map((a, i) => a + (NIGHT[i] - a) * K.p), sun: .1 - .17 * K.p, days: [K.from, K.to, K.mix], aur: K.aur, mist: [.6 - .25 * K.p, 24], lamp: .3 + .7 * Math.max(S.boost, K.p),
     friends: S.crew.map(c => ({ kind: c.kind, x: world.cx(c.z) + c.off, y: c.y, z: c.z, flap: c.flap, yaw: Math.atan2(world.cx(c.z + 6) - world.cx(c.z - 6), 12) + c.vo * .02, roll: c.kind === 'kite' ? .15 * Math.sin(t * 1.7 + c.slot) : c.vo * .012 })),
+    rings: S.rings.map(r => ({ x: world.cx(r.z) + r.off, y: r.y, z: r.z, r: r.r + (r.small ? .8 : 3.5), age: r.age, yaw: Math.atan2(world.cx(r.z + 6) - world.cx(r.z - 6), 12), a: (r.small ? .75 : 1) * (1 - sm(RING_S * .6, RING_S, r.age)) })),
     wind: S.z * .3 % 120, shown: S.fly ? Math.min(1, .7 + (now() - S.began) * .2) : .9, veil: S.fly ? Math.max(0, 1 - (now() - S.began)) : 1,
     ship: { x: S.x, y, z: S.z, yaw: S.yaw, pitch: S.vy * .016, roll: S.vo * .017 + .015 * Math.sin(t * .5), props: S.props } });
   if (!S.fly) return;
   const m = S.target, ahead = d => [world.cx(S.z + d) + S.off + S.vo * LEAN * d, y + S.vy * LEAN * d, S.z + d];
-  O.draw(R, { t, sights: [[...ahead(50), 4], [...ahead(105), 4]], target: m && { x: m.x, y: m.y, at: m.at, r: m.kind === 'mill' ? 10 * m.size : 8 },
-    rings: S.rings.map(r => ({ x: world.cx(r.z) + r.off, y: r.y, z: r.z, r: r.r, small: r.small, a: (r.small ? .6 : 1) * (1 - sm(RING_S * .6, RING_S, r.age)) })) });
+  O.draw(R, { t, sights: [[...ahead(50), 4], [...ahead(105), 4]], target: m && { x: m.x, y: m.y, at: m.at, r: m.kind === 'mill' ? 10 * m.size : 8 } });
 }
 
 /* ---------- input: drag anywhere to steer; the button or Space to call ---------- */
