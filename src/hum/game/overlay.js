@@ -12,9 +12,9 @@ export class Overlay {
   clear() { this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.cv.width, this.cv.height); }
 
   add(t, p) { if (t - this.last < .03) return; this.last = t; this.trail.push({ t, ...p }); while (this.trail.length && t - this.trail[0].t > LIFE) this.trail.shift(); }
-  burst(t, x, y, z) { this.bursts.push({ t, x, y, z }); }
+  burst(t, x, y, z, strong) { this.bursts.push({ t, x, y, z, strong }); }
 
-  /* o: {t, on, sights: [[x, y, z, size]], target: {x, y, at, r} | null} */
+  /* o: {t, on, sights: [[x, y, z, size]], target: {x, y, at, r} | null, pips: [[x, y, z]] (what a begun chain still needs), path: [[x, y, z], [x, y, z]] | null (where an echo would go)} */
   draw(R, o) {
     const g = this.g, t = o.t; this.clear(); g.setTransform(this.d, 0, 0, this.d, 0, 0); g.lineCap = 'butt'; g.lineJoin = 'round';
     /* light strokes over a wider dark one, so they read on bright land */
@@ -30,12 +30,14 @@ export class Overlay {
       const r = Math.max(7, p.k * s), c = r * .45;
       line(o.target ? GLOW : INK, i ? .85 : .6, 1.5, () => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(p.x + a * r, p.y + b * (r - c)); g.lineTo(p.x + a * r, p.y + b * r); g.lineTo(p.x + a * (r - c), p.y + b * r); } });
     }
+    for (const [x, y, z] of o.pips) { const p = R.project(x, y, z); if (p) line(GLOW, .75, 1.5, () => { const r = 5; g.moveTo(p.x, p.y - r); g.lineTo(p.x + r, p.y); g.lineTo(p.x, p.y + r); g.lineTo(p.x - r, p.y); g.closePath(); }); }
+    if (o.path) { const [p, q] = o.path.map(a => R.project(...a)); if (p && q) { g.setLineDash([5, 7]); line(GLOW, .8, 1.5, () => { g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); }); g.setLineDash([]); } }
     const m = o.target, tp = m && R.project(m.x, m.y, m.at);
     if (tp) { const r = Math.max(13, tp.k * m.r), a = t * .5; line(GLOW, 1, 2.2, () => { for (let k = 0; k < 4; k++) { const b = a + k * TAU / 4; g.moveTo(tp.x + Math.cos(b) * r, tp.y + Math.sin(b) * r); g.arc(tp.x, tp.y, r, b, b + .95); } }); }
     this.bursts = this.bursts.filter(b => t - b.t < 1.3);
     for (const b of this.bursts) {
       const p = R.project(b.x, b.y, b.z), k = (t - b.t) / 1.3; if (!p) continue;
-      for (const d of [0, .22]) if (k > d) line(GLOW, (1 - k) * .9, 2, () => g.arc(p.x, p.y, Math.max(1, p.k * 26 * Math.sqrt(k - d)), 0, TAU));
+      for (const d of b.strong ? [0, .15, .3] : [0]) if (k > d) line(GLOW, (1 - k) * (b.strong ? .9 : .55), b.strong ? 2 : 1.2, () => g.arc(p.x, p.y, Math.max(1, Math.min(R.H * .2, p.k * (b.strong ? 28 : 15)) * Math.sqrt(k - d)), 0, TAU));
     }
   }
 }

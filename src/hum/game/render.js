@@ -3,7 +3,7 @@
    day = [sunlight, dusk, glow, sky]. What must read at a glance (aim, marks, hits) is drawn sharp by overlay.js.
    Along the valley everything is drawn relative to `org`, which moves up now and then, so an endless flight keeps its precision. */
 
-import { millShape, sailShape, towerShape, bellShape, lanternShape, flowersShape, gooseShape, wingShape, kiteShape, balloonShape, lineShape, shipShape, propShape, callShape, PROPS, HUB, BELL, CHUNK } from './world.js';
+import { millShape, sailShape, towerShape, bellShape, lanternShape, flowersShape, gooseShape, wingShape, kiteShape, balloonShape, lineShape, beaconShape, flameShape, houseShape, bridgeShape, stoneShape, chimesShape, foldShape, sheepShape, shipShape, propShape, callShape, lampAt, PROPS, HUB, BELL, CHUNK } from './world.js';
 
 const SS = 2, L = norm([-.72, .5, -.34]);   // the sun you see is ahead; the light comes more from behind, so fronts read
 
@@ -70,7 +70,7 @@ layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) i
 uniform mat4 vp,M;out vec3 vP,vN;flat out float vM;
 void main(){vec4 p=M*vec4(aP,1);vP=p.xyz;vN=mat3(M)*aN;vM=aM;gl_Position=vp*p;}`;
 const FS_MESH = HEAD + SKY + `
-uniform vec3 eye,Ld;uniform float lamp,wake,water,fade;uniform vec2 mist;uniform vec4 MC[12];
+uniform vec3 eye,Ld;uniform float lamp,wake,water,fade;uniform vec2 mist;uniform vec4 MC[12],PL[4];
 in vec3 vP,vN;flat in float vM;out vec4 o;
 void main(){
   if(fade<1.&&bayer4(gl_FragCoord.xy*.5)+.03>fade)discard;
@@ -99,6 +99,9 @@ void main(){
     c=vec3(v,max(.8*(1.-smoothstep(.04,.4,dif)),mx)*(1.-.7*day.y),day.y*(1.-.9*smoothstep(0.,.3,dif)));
     if((vM>5.5&&vM<6.5)||vM>8.5)c.yz=vec2(0.);
   }
+  float near=0.;                                          // light from the ship and from bright calls, warm on the land around
+  if(vM<8.5)for(int i=0;i<4;i++)if(PL[i].w>0.){vec3 l=PL[i].xyz-vP;float d=dot(l,l);near+=PL[i].w*exp(-d/1500.)*(.4+.6*max(dot(n,l/sqrt(d+1.)),0.));}
+  near=min(near,1.);c.x+=near*mix(.4,.62,day.y)*max(0.,.95-c.x);c.y*=1.-.85*near;c.z*=1.-min(1.,near*2.4);
   float haze=vM>8.5?.35:1.;                               // calls stay clear of haze and mist
   float lift=1.;for(int i=0;i<12;i++){vec2 e=vP.xz-MC[i].xy;lift*=1.-MC[i].z*exp(-dot(e,e)/2600.);}
   vec3 far=skyBase(normalize(vec3(dir.x,.02,dir.z)));
@@ -106,6 +109,7 @@ void main(){
   float top=mist.y+7.*(n2(vP.xz*.018+vec2(time*.03,0.))-.5)+3.*(n2(vP.xz*.06-vec2(0.,time*.05))-.5);   // valley mist, under its ceiling
   float a=mist.x*smoothstep(top,top-17.,vP.y)*smoothstep(25.,170.,dist)*lift;
   c=mix(c,vec3(.52*day.w+.16*day.z+.06,.7*(1.-.7*day.y),day.y*.8),min(a,.86)*haze);
+  c.x+=.18*near*day.y;c.z*=1.-min(1.,near*1.5);
   o=vec4(c,1);
 }`;
 const VS_PT = `#version 300 es
@@ -145,14 +149,14 @@ export class Renderer {
     if (!gl) return;
     const S = ['time', 'aur', 'sun', 'day'];
     this.sky = this.program(VS_FULL, FS_SKY, [...S, 'sres', 'tn', 'cr', 'cu', 'cf']);
-    this.mesh = this.program(VS_MESH, FS_MESH, [...S, 'vp', 'M', 'eye', 'Ld', 'lamp', 'wake', 'water', 'fade', 'mist', 'MC']);
+    this.mesh = this.program(VS_MESH, FS_MESH, [...S, 'vp', 'M', 'eye', 'Ld', 'lamp', 'wake', 'water', 'fade', 'mist', 'MC', 'PL']);
     this.pt = this.program(VS_PT, FS_PT, ['vp', 'eye', 'mid', 'time', 'psz', 'wind']);
     this.comp = this.program(VS_FULL, FS_COMP, ['res', 'sres', 'px', 'D', 'shown', 'veil', 'time', 'scene', 'A', 'B']);
     this.tex = gl.createTexture(); this.fbo = gl.createFramebuffer(); this.rb = gl.createRenderbuffer();
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
-    for (const [k, f] of Object.entries({ mill: millShape, sail: sailShape, tower: towerShape, bell: bellShape, lantern: lanternShape, flowers: flowersShape, goose: gooseShape, wing: wingShape, kite: kiteShape, balloon: balloonShape, tether: lineShape })) this[k] = this.vao(f());
-    this.ship = this.vao(shipShape()); this.prop = this.vao(propShape()); this.call = this.vao(callShape());
+    for (const [k, f] of Object.entries({ mill: millShape, sail: sailShape, tower: towerShape, bell: bellShape, lantern: lanternShape, flowers: flowersShape, goose: gooseShape, wing: wingShape, kite: kiteShape, balloon: balloonShape, tether: lineShape, beacon: beaconShape, flame: flameShape, house: houseShape, bridge: bridgeShape, stone: stoneShape, chimes: chimesShape, fold: foldShape, sheep: sheepShape })) this[k] = this.vao(f());
+    this.ship = this.vao(shipShape()); this.prop = this.vao(propShape()); this.call = this.vao(callShape(.045)); this.bright = this.vao(callShape());
     this.motes = this.vao(new Float32Array(Array.from({ length: 150 * 4 }, Math.random)), [4]);
     this.chunks = new Map(); this.job = null; this.org = 0; this.MC = new Float32Array(48);
   }
@@ -214,7 +218,7 @@ export class Renderer {
     if (kind === 'goose') { mesh(this.wing, mul(M, mul(move(.3, .25, 0), rotZ(flap)))); mesh(this.wing, mul(M, mul(new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -.3, .25, 0, 1]), rotZ(flap)))); }
   }
 
-  /* v: {t, eye, at, fov, day, sun (its height), days: [from, to, 0..1] in DAYS, aur, friends: [{kind, x, y, z, yaw, roll, flap}], rings: [{x, y, z, r, yaw, age, a}], mist: [amount, ceiling], lamp, wind, shown, veil,
+  /* v: {t, eye, at, fov, day, sun (its height), days: [from, to, 0..1] in DAYS, aur, friends: [{kind, x, y, z, yaw, roll, flap}], rings: [{x, y, z, r, yaw, age, a, strong}], lights: [{x, y, z, s}], glows: up to four [x, y, z, strength], flare: the ship's own light, mist: [amount, ceiling], lamp, wind, shown, veil,
          ship: {x, y, z, yaw, pitch, roll, props: [a, b]}} */
   draw(v) {
     if (v.ship.z - this.org > 12000) this.org = Math.floor(v.ship.z / CHUNK) * CHUNK;
@@ -234,8 +238,8 @@ export class Renderer {
     const U = this.mesh.u; gl.enable(gl.DEPTH_TEST); common(this.mesh);
     gl.uniformMatrix4fv(U.vp, false, VP); gl.uniform3fv(U.eye, e); gl.uniform3fv(U.Ld, L); gl.uniform1f(U.lamp, v.lamp); gl.uniform2fv(U.mist, v.mist);
     const things = w.things(e[2] + org - 30, e[2] + org + 600);
-    this.MC.fill(0); things.slice(0, 12).forEach((m, i) => { this.MC[i * 4] = m.x; this.MC[i * 4 + 1] = m.at - org; this.MC[i * 4 + 2] = m.glow; });
-    gl.uniform4fv(U.MC, this.MC); gl.uniform1f(U.wake, 0); gl.uniform1f(U.fade, 1);
+    this.MC.fill(0); things.filter(m => m.glow > .02).slice(0, 12).forEach((m, i) => { this.MC[i * 4] = m.x; this.MC[i * 4 + 1] = m.at - org; this.MC[i * 4 + 2] = m.glow; });
+    gl.uniform4fv(U.MC, this.MC); const PL = new Float32Array(16); v.glows.forEach((g, i) => PL.set([g[0], g[1], g[2] - org, g[3]], i * 4)); gl.uniform4fv(U.PL, PL); gl.uniform1f(U.wake, 0); gl.uniform1f(U.fade, 1);
     const mesh = (m, M) => { gl.uniformMatrix4fv(U.M, false, M); gl.bindVertexArray(m.v); if (m.ib) gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); else gl.drawArrays(gl.TRIANGLES, 0, m.n); };
     for (const water of [0, 1]) {
       gl.uniform1f(U.water, water);
@@ -253,23 +257,30 @@ export class Renderer {
         const sway = Math.sin(v.t * .9 + m.i), x = m.x + sway * 1.2, h = m.y - m.foot - (m.kind === 'kite' ? 3 : 5);
         if (!m.awake) { mesh(this.tether, mul(move(m.x, m.foot, m.at - org), new Float32Array([1, 0, 0, 0, sway * 1.2, h, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]))); this.friend(mesh, m.kind, mul(move(x, m.y, m.at - org), rotZ(sway * .12)), 0); }
       }
+      else if (m.kind === 'beacon') { mesh(this.beacon, M); if (g > .02) { gl.uniform1f(U.lamp, 1); const f = g * (1 + .12 * Math.sin(v.t * 9 + m.i)); mesh(this.flame, mul(move(m.x, m.foot + 7, m.at - org, f), rotY(v.t * 2 + m.i))); gl.uniform1f(U.lamp, v.lamp); } }
+      else if (m.kind === 'house' || m.kind === 'bridge') { gl.uniform1f(U.lamp, -.6 + 1.6 * g); mesh(this[m.kind], m.kind === 'house' ? M : move(m.x, m.foot, m.at - org)); gl.uniform1f(U.lamp, v.lamp); }
+      else if (m.kind === 'chimes') mesh(this.chimes, mul(move(m.x, m.foot, m.at - org), mul(rotY(m.side > 0 ? 0 : Math.PI), rotZ(g * .05 * Math.sin(v.t * 2.4 + m.i)))));
+      else if (m.kind === 'stone') mesh(this.stone, mul(move(m.x, m.foot, m.at - org), rotY(m.side * .6)));
+      else if (m.kind === 'fold') mesh(this.fold, M);
+      else if (m.kind === 'sheep') { const go = Math.min(1, m.v / 12); for (const [i, s] of m.flock.entries()) mesh(this.sheep, mul(move(m.x + s.dx, s.y + go * 1.1 * Math.abs(Math.sin(v.t * 9 + i)), m.at + s.dz - org), rotY(s.turn * (1 - go)))); }
       else {                                             // five lanterns, which light up and rise one after another
         gl.uniform1f(U.lamp, -.45 + 1.45 * g);
-        for (let i = 0; i < 5; i++) { const a = i * 2.4 + m.i, up = (m.rise || 0) * (.6 + .18 * i); mesh(this.lantern, move(m.x + Math.cos(a) * (2 + 1.5 * i) + Math.sin(v.t * .5 + i) * .6, m.y + (i - 2) * 2.3 + up + Math.sin(v.t * .7 + a) * .5, m.at - org + Math.sin(a) * 4)); }
+        for (let i = 0; i < 5; i++) if (!m.taken?.[i]) { const [x, y, z] = lampAt(m, i, v.t); mesh(this.lantern, move(x, y, z - org)); }
         gl.uniform1f(U.lamp, v.lamp);
       }
     }
     gl.uniform1f(U.wake, 1); gl.uniform1f(U.lamp, 1);
     for (const c of v.friends) for (const [x, z] of c.kind === 'geese' ? [[0, 3], [4.6, -1.5], [-4.6, -1.5]] : [[0, 0]])
       this.friend(mesh, c.kind === 'geese' ? 'goose' : c.kind, mul(move(c.x, c.y, c.z - org), mul(rotY(c.yaw), mul(move(x, 0, z), rotZ(c.roll)))), .15 + .55 * Math.sin(c.flap + x));
+    for (const l of v.lights) mesh(this.lantern, move(l.x, l.y, l.z - org, l.s));
     gl.uniform1f(U.lamp, v.lamp); gl.uniform1f(U.wake, 0);
     const s = v.ship, M = mul(move(s.x, s.y, s.z - org), mul(rotY(s.yaw), mul(rotX(-s.pitch), rotZ(s.roll))));
-    mesh(this.ship, M);
+    gl.uniform1f(U.wake, 5 * v.flare); mesh(this.ship, M); gl.uniform1f(U.wake, 0);
     PROPS.forEach((p, i) => mesh(this.prop, mul(M, mul(move(...p), rotZ(s.props[i])))));
-    for (const c of v.rings) for (let k = 0; k < 3; k++) {      // each call is three rings, one behind another, turning against each other
+    for (const c of v.rings) for (let k = 0; k < (c.strong ? 3 : 2); k++) {      // a call is two thin rings, or three bright ones with a lantern's light, one behind another, turning against each other
       const turn = c.age * (k % 2 ? -2.2 : 2.2) + k * .6, tip = .22 * Math.sin(c.age * 7 + k * 2);
       gl.uniform1f(U.fade, c.a * (1 - k * .25));
-      mesh(this.call, mul(move(c.x, c.y, c.z - k * 5 - org, c.r * (1 - k * .16)), mul(rotY(c.yaw + tip), mul(rotX(tip * .6), rotZ(turn)))));
+      mesh(c.strong ? this.bright : this.call, mul(move(c.x, c.y, c.z - k * 5 - org, c.r * (1 - k * .16)), mul(rotY(c.yaw + tip), mul(rotX(tip * .6), rotZ(turn)))));
     }
     gl.uniform1f(U.fade, 1);
 

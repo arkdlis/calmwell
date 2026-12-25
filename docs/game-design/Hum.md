@@ -1,6 +1,6 @@
 # Hum
 
-**Status: prototype**, last in the launcher's Music row. Flight, calls, companions and the sky's cycle are built; [note passages](#build-order) come later. The game is at `hum/`. The [pitch lab](#the-pitch-lab) stays on a hidden route, `hum/lab`. Save keys: `calmwell:hum` for the game, `calmwell:hum-lab` for the lab. Numbers are starting guesses, to tune by playing. Voice, latency and speaker leaks are still to be tried on real phones.
+**Status: prototype**, last in the launcher's Music row. Flight, calls, chains, companions and the sky's cycle are built; [note passages](#build-order) come later. The game is at `hum/`. The [pitch lab](#the-pitch-lab) stays on a hidden route, `hum/lab`. Save keys: `calmwell:hum` for the game, `calmwell:hum-lab` for the lab. Numbers are starting guesses, to tune by playing. Voice, latency and speaker leaks are still to be tried on real phones.
 
 *Music.* You steer an airship along an endless valley at golden hour, and call out to what sleeps there. A short "hup!" sends a ring of sound ahead, and mills, bells, lanterns and flowers answer it. A held note speeds you up. It plays fully by hand too: the voice is a playful extra. The setting comes from the Mills island in [Shore](Shore.md).
 
@@ -20,6 +20,7 @@
 | Steer: left, right, climb, sink | Drag anywhere (drag up to climb) | Arrows or WASD | |
 | Call: a ring ahead | Tap the Call button | Space | Any short sound |
 | Fly faster | Hold the Call button | Hold Space | Hold a note |
+| Take lanterns along | Fly through them | | |
 
 The stick floats: it appears where the finger lands and comes along when the finger goes past its edge. The button and Space work in every mode, and the button lights up while a call is heard.
 
@@ -44,17 +45,45 @@ The intro offers **Fly with voice** (asks for the microphone) and **Fly by hand*
 | --- | --- | --- |
 | **Windmill** | On the slopes, some large | The sails turn; hollow-wood chimes, the note and its fifth |
 | **Bell tower** | Low, near the river | The bell swings; three strokes, each softer |
-| **Lanterns** | In the air over the valley | Five light up and rise; a quick climbing chord |
+| **Lanterns** | In the air over the valley | Five light up, and rise once you have passed; a quick climbing chord. Fly through them to [take them along](#lanterns) |
 | **Flower field** | On the lower slopes | The flowers grow and open; a soft scatter of notes |
 | **Geese, kites, small balloons** | By the river, or on a line from the slope | They come along (see Companions) |
 
 Mist lifts around whatever is awake. The note is the nearest one in D major pentatonic to the one you sang. By hand it follows the ship's height, higher up being higher.
 
+## Chains
+
+Every kind of stretch after the first has one thing of its own, and each asks for something a little different:
+
+| Stretch | What is there | What you do |
+| --- | --- | --- |
+| **Ridge** | Beacons on both slopes, in five groups | Light every group, from side to side |
+| **Village** | Four groups of houses with dark windows, then a stone bridge with lamps | Light them all, down to the bridge |
+| **Gorge** | Three echo stones, each facing chimes high on the other wall | Call a stone: it throws the ring across. A dashed line shows where to |
+| **Fields** | A flock of sheep, and a fold farther on | Call again and again: they trot ahead until they are in |
+
+- **You wake every group yourself.** Nothing spreads along the line by itself. Things that stand close together wake at one call, as mills in a row do.
+- **You hear how far along it is.** The first note is yours, and each group answers a step higher. Small diamonds mark what is left once a chain has begun.
+- **The whole chain is the reward.** A chord climbs in bells, the ship surges ahead, and a wave of light runs down the valley, waking what sleeps along the way. Birds rise over ridges and fields.
+- **Missing one costs nothing.** What is lit stays lit; there is only no wave.
+- Each group counts as half a thing toward the night, and what the wave wakes doesn't count, so chains don't rush the day.
+
+## Lanterns
+
+Lanterns hang in the air in loose lines of five, near where the ship flies. A call wakes them like anything else; flying through them is what they are for.
+
+- **They come along.** Each one the ship touches chimes, a step higher for each one carried, and drifts in the air around the ship, swept back by speed. Lit or asleep, it makes no difference. Eight at most: past that they only chime.
+- **A call uses one up.** The ring is then thick and bright, with long glass notes over a warm swell, and it lights the land it flies over.
+- **So does speed.** While a call is held, a lantern burns every second and a half: the ship itself shines on the valley, with a slow breath of the music's chord.
+- **Only for the eye and ear.** A bright call reaches no farther and speed is the same, so nobody has to collect anything. The light is strongest at night.
+
+An ordinary call is kept light, two thin rings and one small ripple, so the bright one stands out.
+
 ## Companions
 
 Three geese, a kite or a small balloon, once woken, fly with the ship, each in its own place around it.
 
-- **They echo you.** A little after each call they answer one after another, each with one short note a few steps of the scale from yours, so together it makes a chord. Geese are reedy, kites glassy, balloons round.
+- **They echo you.** A little after each call they answer one after another, two of them aloud at each call and in turn, each with one short note a few steps of the scale from yours, so together it makes a chord. Geese are soft, kites glassy, balloons round.
 - **They help.** Each echo sends a small ring straight ahead, which can wake what you didn't aim at.
 - **They come and go.** At most five at once; when another joins, the first one leaves. Each stays one to two minutes, then says a note and goes to roost on a slope, or up and away. Nobody leaves during the aurora.
 
@@ -62,17 +91,21 @@ Three geese, a kite or a small balloon, once woken, fly with the ship, each in i
 
 A slow cycle without a stop, a menu or a counter:
 
-1. **Day to night.** Each thing woken, 28 in all, lowers the sun a little, through dusk to the first stars. About three minutes for an eager player; without calls the day stays.
+1. **Day to night.** Each thing woken, 28 in all (a group in a chain is half), lowers the sun a little, through dusk to the first stars. About three minutes for an eager player; without calls the day stays.
 2. **The aurora** (46 s). It opens in green, as in Shore's Mills. The valley plays back the notes you called with, in order, twice, and what is awake rings along. Things still wake as before.
 3. **Dawn** (26 s). The sun rises on new colours: ochre and olive, rose and plum, straw and sage, ember and tan, and round again. The tune starts afresh.
 
 ## The valley
 
-It is made ahead of the ship from a random seed, new on every visit, with a sleeping thing about every 70 m. It passes through stretches of 480 m: **fields** (wide, flowers), **ridge** (mills), **gorge** (narrow, lanterns) and **village** (houses, bell towers). Each kind comes once in every four, in a new order. A flight begins in the fields.
+It is made ahead of the ship from a random seed, new on every visit, with a sleeping thing about every 70 m. It passes through stretches of 480 m: **fields** (wide, flowers), **ridge** (mills), **gorge** (narrow, lanterns) and **village** (houses, bell towers), each with its own [chain](#chains). Each kind comes once in every four, in a new order. A flight begins in the fields.
 
 ## Sound
 
-Slow chords in D, wind, the propellers, and a small tune in wood chimes. Each thing you wake puts its note into the tune's eight beats, so after a while the music is made of your calls. By hand the ship hums the call for you, stepping cleanly from note to note. The player's voice is never played back.
+Slow chords in D, wind, the propellers, and a small tune in wood chimes. Each thing you wake puts its note into the tune, so after a while the music is made of your calls. The player's voice is never played back.
+
+**Keeping it clean.** Everything stays in one scale. Answers wait a moment to fall in with the beat, the tune keeps to every other beat and to the notes of the chord under it, and it steps back while something answers.
+
+**The ship's own sound**, by hand: a tap is one round, soft note. Holding is a quiet chord that opens slowly, a low note first and two more after it, and follows the music's chords rather than the ship's height, so it can be held for a long way. The propellers and wind rise only a little with speed.
 
 **Keeping the game from hearing itself.** A microphone picks up the phone's own speaker, so there are two mixes:
 
@@ -109,14 +142,16 @@ How well other sources can be detected, before the two bands narrow it:
 
 ## Look
 
-Calmwell's dither over a low-poly valley in Shore's Mills colours: ochre and olive land, whitewashed towers, mist, long clouds at 45° to the sun, and an airship of striped canvas and muted brass with big propellers. A call is a rippled ring of light flying through the valley, in three turning layers: it is part of the scene, so land and buildings can hide it. Aim, marks, the ripples where a call lands and the streaks of speed are drawn sharp over it.
+Calmwell's dither over a low-poly valley in Shore's Mills colours: ochre and olive land, whitewashed towers, mist, long clouds at 45° to the sun, and an airship of striped canvas and muted brass with big propellers. A call is a thin ring of light flying through the valley, thick and bright with a lantern's light: it is part of the scene, so land and buildings can hide it. Aim, marks, the ripples where a call lands and the streaks of speed are drawn sharp over it.
 
 ## Build order
 
 1. **Flight** along an endless valley, by hand (built).
 2. **Calls**: the ring and the speed, with four things to wake (built).
 3. **The sky's cycle and companions** (built).
-4. **Note passages.** Two or three separate notes in a row as a gesture of their own: any small tune, a rising or a falling one, each with a larger answer (a whole hillside wakes, the clouds part). Judged by up or down from note to note, so any voice can do it. By hand, taps at different heights.
+4. **Chains**, one kind for each stretch, and a calmer sound (built).
+5. **Lanterns** to fly through and spend on light (built).
+6. **Note passages.** Two or three separate notes in a row as a gesture of their own: any small tune, a rising or a falling one, each with a larger answer (a whole hillside wakes, the clouds part). Judged by up or down from note to note, so any voice can do it. By hand, taps at different heights.
 
 What to find out now: whether steering and calling is fun for ten minutes by hand, whether the voice adds to it, and whether calls feel prompt on a phone.
 
@@ -149,7 +184,7 @@ First numbers from the bench (engine only, defaults: MPM, 2048-sample window, 5-
 ## Risks
 
 - **It turns into a second Soar.** Arches, rings to fly through and combos would pull it there. New ideas should be things that answer.
-- **It gets thin.** Aim and call is one verb. The sky, companions, more varied answers and later note passages have to carry a long flight.
+- **It gets thin.** Aim and call is one verb. Chains, lanterns, the sky, companions, more varied answers and later note passages have to carry a long flight.
 - **Leaks and latency on real phones.** The lab and the button are the fallback.
 - **The two-band mix sounds poor.** If so, by voice is best offered with headphones first.
 - **Singing in public.** Quiet humming works, and by hand is a full way to play.
@@ -167,9 +202,11 @@ First numbers from the bench (engine only, defaults: MPM, 2048-sample window, 5-
 - **What moves the sky.** Default: only what you wake. Alternative: time as well, so a quiet flight sees the night too.
 - **Companions' help.** Default: their echoes can wake things. Alternative: they only sing.
 - **Name and row.** Default: Hum, in Music. Alternative: Experiences, now that flying leads.
+- **A missed group.** Default: the chain can't be finished after that. Alternative: one miss is forgiven.
 
 ## Next step ideas (for review)
 
+- **More to touch in flight:** low clouds, bunting over the villages, a flock that parts around the ship. They should answer, so it doesn't turn into Soar.
 - **Airship post:** pick up parcels and drop them on village roofs with a "hup!".
 - **Weather maker:** calls bring sun or rain, and the land blooms behind you.
 - **Echo flight:** a stretch of fog, cave or night where your voice lights up the shape of the land.

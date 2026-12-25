@@ -23,8 +23,11 @@ const STRETCHES = {
 export const FRIENDS = ['geese', 'kite', 'balloon'];      // these come along when woken
 const NAMES = Object.keys(STRETCHES);
 
+/* where lantern i of a group hangs: five in a loose, drifting line along the valley */
+export const lampAt = (m, i, t) => [m.x + 5 * Math.sin(i * 1.1 + m.i) + Math.sin(t * .5 + i) * .6, m.y + (i - 2) * 1.5 + (m.rise || 0) * (.6 + .18 * i) + Math.sin(t * .7 + i * 2.4) * .5, m.at + (i - 2) * 10];
+
 export class World {
-  constructor(seed) { this.seed = seed; this.a = seed % 97; this.cells = new Map(); }
+  constructor(seed) { this.seed = seed; this.a = seed % 97; this.cells = new Map(); this.sets = new Map(); }
 
   cx(z) { return 26 * Math.sin(z / 143 + this.a) + 6 * Math.sin(z / 52 + this.a * 2) + 20 * Math.sin(z / 340 + this.a * .7); }
   rx(z) { return this.cx(z) + 7 * Math.sin(z / 24 + this.a); }
@@ -87,8 +90,46 @@ export class World {
     }
     this.cells.set(i, t); return t;
   }
-  things(from, to) { const out = []; for (let i = Math.floor(from / CELL); i <= Math.ceil(to / CELL); i++) { const t = this.thing(i); if (t && t.at > from && t.at < to) out.push(t); } return out; }
-  forget(z) { for (const i of this.cells.keys()) if (i * CELL < z - 300) this.cells.delete(i); }
+  things(from, to) { const out = []; for (let i = Math.floor(from / CELL); i <= Math.ceil(to / CELL); i++) { const t = this.thing(i); if (t && t.at > from && t.at < to) out.push(t); }
+    for (let s = Math.max(1, Math.floor(from / STRETCH) - 1); s <= Math.floor(to / STRETCH); s++) for (const t of this.set(s)) if (t.at > from && t.at < to) out.push(t);
+    return out; }
+
+  /* what only this kind of stretch has: beacons on a ridge, houses and a bridge in a village, echo stones and chimes in a gorge,
+     sheep and their fold in the fields. chain: {kind, knots, got, hit}, shared by its members; those of one knot stand close
+     together and wake at one call. still: can't be woken; shy: only an echo reaches it; girth: keeps trees away */
+  set(s) {
+    if (this.sets.has(s)) return this.sets.get(s);
+    const out = [], rng = mul32(this.seed * 17 + s * 4801), z0 = s * STRETCH, st = this.stretch(s); this.sets.set(s, out);
+    let side = rng() < .5 ? 1 : -1;
+    const chain = (kind, knots) => ({ kind, knots, got: 0, hit: new Set(), root: null });
+    const clash = (at, off) => { const c = Math.floor(at / CELL); return [c - 1, c, c + 1].some(i => { const t = this.thing(i); return t && t.kind !== 'lanterns' && Math.abs(t.at - at) < 27 && Math.abs(t.off - off) < 25; }); };
+    const spot = (at, off) => at + ([0, 16, -16, 28, -28].find(d => !clash(at + d, off)) ?? 0);
+    const put = (kind, at, off, up, more) => {
+      const x = this.cx(at) + off, foot = more.foot ?? this.ground(x, at);
+      const t = { kind, i: s * 100 + out.length, at, off, x, side: off < 0 ? -1 : 1, foot, y: foot + up, size: 1, glow: 0, spin: 0, angle: 0, awake: false, hit: 7, wall: 0, flat: 0, girth: 8, ...more }; out.push(t); return t;
+    };
+    if (st === STRETCHES.ridge) {
+      const c = chain('beacon', 5);
+      [1, 2, 1, 2, 3].forEach((n, knot) => { const off = side * (38 + rng() * 6), at = spot(z0 + 50 + knot * 86, off); for (let i = 0; i < n; i++) put('beacon', at + i * 11, off + side * i * 3, 9, { chain: c, knot }); side = -side; });
+    } else if (st === STRETCHES.village) {
+      const c = chain('house', 5);
+      for (let knot = 0; knot < 4; knot++) { const off = side * (25 + rng() * 5), at = spot(z0 + 50 + knot * 84, off); for (let i = 0; i < 3; i++) put('house', at + i * 11, off + side * (i % 2) * 9, 4, { chain: c, knot, size: .9 + rng() * .3 }); side = -side; }
+      const at = z0 + 404; put('bridge', at, this.rx(at) - this.cx(at), 11, { chain: c, knot: 4, foot: 0, over: 13, hit: 12, girth: 26 });
+    } else if (st === STRETCHES.gorge) {
+      const c = chain('chimes', 3);
+      for (let knot = 0; knot < 3; knot++) {
+        const off = side * 26, at = spot(z0 + 75 + knot * 125, off), chimes = put('chimes', at + 55, -side * (35 + rng() * 5), 8, { chain: c, knot, shy: true });
+        put('stone', at, off, 8, { to: chimes }); side = -side;
+      }
+    } else {
+      const hard = d => [90, 150, 210, 270, 330].filter(z => clash(z0 + z, d * 23)).length; if (hard(-side) < hard(side)) side = -side;
+      const fold = put('fold', spot(z0 + 330, side * 23), side * 23, 3, { still: true, girth: 15 });
+      put('sheep', z0 + 80, side * 23, 2, { chain: chain('sheep', 1), knot: 0, fold, hit: 9, girth: 0, run: 0, v: 0, calls: 0,
+        flock: Array.from({ length: 6 }, (_, i) => ({ dx: Math.cos(i * 2.4) * (2 + i), dz: Math.sin(i * 2.4) * (2 + i), y: 0, turn: rng() * 6 })) });
+    }
+    return out;
+  }
+  forget(z) { for (const i of this.cells.keys()) if (i * CELL < z - 300) this.cells.delete(i); for (const s of this.sets.keys()) if ((s + 2) * STRETCH < z - 300) this.sets.delete(s); }
 
   /* one piece of land, z from its own start: {v: land and what stands on it, i, w: water}. A generator, so it can be spread over frames */
   *make(k) {
@@ -108,8 +149,8 @@ export class World {
       const p = z => [this.rx(z0 + z) - 13, .2, z, 0, 1, 0, 0], q = z => [this.rx(z0 + z) + 13, .2, z, 0, 1, 0, 0], a = j * SZ, b = a + SZ;
       W.push(...p(a), ...q(a), ...p(b), ...q(a), ...q(b), ...p(b));
     }
-    const T = new Shape(), rng = mul32(this.seed + k * 6151), near = this.things(z0 - 60, z0 + CHUNK + 60).filter(t => t.flat);
-    const free = (x, z, r) => !near.some(t => Math.hypot(x - t.x, z - t.at) < r + t.flat - 7);
+    const T = new Shape(), rng = mul32(this.seed + k * 6151), near = this.things(z0 - 60, z0 + CHUNK + 60).filter(t => t.flat || t.girth);
+    const free = (x, z, r) => !near.some(t => Math.hypot(x - t.x, z - t.at) < r + (t.flat || t.girth) - 7);
     for (let i = 0; i < 26; i++) {
       const lz = rng() * CHUNK, z = z0 + lz, off = (rng() < .5 ? -1 : 1) * (18 + 120 * rng()), x = this.cx(z) + off;
       if (!free(x, z, 15)) continue;
@@ -230,6 +271,55 @@ export function flowersShape() {
   return new Float32Array(S.v);
 }
 
+/* ---------- what belongs to one kind of stretch ---------- */
+export function beaconShape() {                            // a cairn with an iron basket on top; its fire is apart
+  const S = new Shape();
+  S.lathe(0, 0, 0, [[-4, 3.2], [0, 2.7], [5.4, 1.7], [5.9, 2.1], [6.4, 2.1]], 7, MAT.white * .5 + 1);
+  S.lathe(0, 6.4, 0, [[0, .9], [1.5, 1.9]], 7, MAT.wood);
+  return new Float32Array(S.v);
+}
+export const flameShape = () => { const S = new Shape(); S.lathe(0, 0, 0, [[0, 1.1], [1.3, 1.7], [3.2, .9], [5.6, .04]], 6, MAT.lamp); return new Float32Array(S.v); };
+export function houseShape() {                             // its windows are lamps, dark until woken
+  const S = new Shape(), win = (x, y, z, w, d) => S.box(x, y, z, w, 1.5, d, 0, 0, MAT.lamp);
+  S.box(0, 1.6, 0, 7, 6.4, 5.4, 0, 0, MAT.white); S.roof(0, 4.8, 0, 7.8, 2.6, 6.2, 0, MAT.wood); S.box(2, 6.6, .8, .9, 2.6, .9, 0, 0, MAT.white);
+  for (const x of [-2, 2]) { win(x, 2.9, -2.7, 1.3, .3); win(x * 1.76, 2.9, 0, .3, 1.4); }
+  S.box(0, 1.2, -2.7, 1.2, 2.4, .25, 0, 0, MAT.wood);
+  return new Float32Array(S.v);
+}
+export function bridgeShape() {                            // over the river, x across the valley, with five lamps on it
+  const S = new Shape(), N = 14, W = 27, up = x => 4 + 5 * Math.cos(x / W * 1.4), arch = x => Math.abs(x) < 13 ? 6.4 * Math.sqrt(1 - (x / 13) ** 2) : -4, st = MAT.white * .5 + 1;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N * 2 - 1) * W, b = ((i + 1) / N * 2 - 1) * W, p = (x, y, z) => [x, y, z], A = Math.min(arch(a), up(a) - 1), B = Math.min(arch(b), up(b) - 1);
+    for (const z of [-2.4, 2.4]) S.quad(p(a, A, z), p(b, B, z), p(b, up(b) + 1, z), p(a, up(a) + 1, z), st);
+    S.quad(p(a, up(a), -2.4), p(b, up(b), -2.4), p(b, up(b), 2.4), p(a, up(a), 2.4), st); S.quad(p(a, A, -2.4), p(b, B, -2.4), p(b, B, 2.4), p(a, A, 2.4), st);
+  }
+  for (const x of [-20, -10, 0, 10, 20]) { S.box(x, up(x) + 2, -2.4, .4, 3, .4, 0, 0, MAT.wood); S.blob(x, up(x) + 4.1, -2.4, 1, .9, MAT.lamp); }
+  return new Float32Array(S.v);
+}
+export function stoneShape() {                             // a standing slab with a pale hollow dish that throws a call across the gorge
+  const S = new Shape();
+  S.box(0, 5, 1, 9, 19, 2.6, 0, 0, MAT.white * .5 + 1);
+  S.lathe(0, 8, -.6, [[.1, .1], [-.3, 2], [-1.3, 3.7], [-1.5, 4.1], [-.2, 4.2]], 12, MAT.white, { axis: 'z' });
+  return new Float32Array(S.v);
+}
+export function chimesShape() {                            // brass pipes on an arm held out over the gorge (toward -x)
+  const S = new Shape();
+  S.bar([1, -4, 0], [1, 13, 0], .9, MAT.wood); S.bar([2, 12, 0], [-9, 12, 0], .7, MAT.wood); S.bar([1, 7, 0], [-4, 12, 0], .5, MAT.wood);
+  for (let i = 0; i < 5; i++) { const x = -.8 - i * 1.8, l = 7.5 - i; S.bar([x, 12, 0], [x, 11, 0], .15, MAT.wood); S.lathe(x, 11 - l, 0, [[0, .55], [l, .55]], 6, MAT.brass); }
+  return new Float32Array(S.v);
+}
+export function foldShape() {                              // a round field wall, open toward you
+  const S = new Shape();
+  for (let i = 1; i < 16; i++) { const a = i / 16 * TAU - Math.PI / 2; S.box(Math.cos(a) * 11, .6, Math.sin(a) * 11, 4.7, 3.4, 1.1, -a + Math.PI / 2, 0, MAT.white * .5 + 1); }
+  return new Float32Array(S.v);
+}
+export function sheepShape() {                             // nose toward +z, twice life size so it reads
+  const S = new Shape();
+  S.lathe(0, 2.1, 0, [[-2, .5], [-1.4, 1.3], [.8, 1.35], [1.7, .6]], 7, MAT.white, { axis: 'z' }); S.box(0, 2.7, 2.1, .8, .9, 1.3, 0, 0, MAT.wood);
+  for (const x of [-.7, .7]) for (const z of [-1.1, 1]) S.box(x, .5, z, .35, 1.6, .35, 0, 0, MAT.wood);
+  return new Float32Array(S.v);
+}
+
 /* ---------- companions, nose toward +z ---------- */
 export function gooseShape() {
   const S = new Shape();
@@ -259,9 +349,9 @@ export function balloonShape() {
 export const lineShape = () => { const S = new Shape(); S.bar([0, 0, 0], [0, 1, 0], .16, MAT.wood); return new Float32Array(S.v); };     // a mooring line, a metre long
 
 /* a call on its way: a ring of radius 1 around z, rippled front to back so it shows its depth as it turns */
-export function callShape() {
+export function callShape(w = .08) {                       // w: how thick
   const S = new Shape(), N = 40, M = 6, TAU = Math.PI * 2;
-  const P = (i, j) => { const a = i / N * TAU, b = j / M * TAU, r = 1 + .08 * Math.cos(b); return [Math.cos(a) * r, Math.sin(a) * r, .14 * Math.sin(a * 5) + .08 * Math.sin(b)]; };
+  const P = (i, j) => { const a = i / N * TAU, b = j / M * TAU, r = 1 + w * Math.cos(b); return [Math.cos(a) * r, Math.sin(a) * r, 1.75 * w * Math.sin(a * 5) + w * Math.sin(b)]; };
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) S.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), MAT.call);
   return new Float32Array(S.v);
 }
