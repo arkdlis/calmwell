@@ -1246,7 +1246,7 @@ vec3 m22(vec2 u,float e,float t,vec3 F,vec3 col,float bay,vec2 dc){
   const float Z=.48;vec2 u0=u;u*=Z;e*=Z;   // drawn larger than the motif space
   float ss=t*.6,cyc=floor(ss/13.),p=mod(ss,13.);int kind=int(mod(cyc,3.));vec3 pig=PIG22[int(mod(cyc,4.))];
   // the sea: resting low, drawing back before the tide, then the tide's front running up the shore and back
-  float ph=clamp((p-9.2)/3.6,0.,1.),hh=sin(PI*ph);
+  float ph=clamp((p-9.2)/3.6,0.,1.),hh=max(0.,sin(PI*ph));   // PI in float is a hair over, and pow of a negative is undefined
   const float TOP=-.34;   // how far up the high tide runs: just short of the top, so its foam line stays in view
   float rest=.3+.05*smoothstep(7.6,9.2,p)*(1.-smoothstep(11.4,12.8,p))+.012*sin(t*2.6);
   float wv=.018*sin(u.x*9.+t*3.);
