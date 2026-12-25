@@ -23,8 +23,9 @@
 #tray.on{opacity:1}
 #tray.on button{pointer-events:auto}                  /* only the buttons: the shore beside them stays drawable */
 #tray .g{display:grid;gap:4px;grid-template-columns:repeat(4,42px)}
-#tray .tune{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-auto-columns:180px;gap:4px 8px;width:max-content}
-#tray .tune .x.no{display:none}
+#tray .tune{display:grid;gap:4px;width:180px}
+#tray .tune .x{gap:10px}#tray .tune .x>div{flex:1}#tray .tune .x>.no{display:none}
+#tray .tune.mv .cm,#tray .tune.mv .pu{order:1}         /* movers have no colour and push rows: their own row moves up */
 #tray .tune div{display:flex;gap:4px}
 #tray .tune button{flex:1 1 0;width:auto;height:28px}
 #tray .tune svg{width:16px;height:16px;fill:currentColor;stroke:none}
@@ -54,8 +55,8 @@
 #tray .ps button[aria-pressed=true] i{outline:1px solid var(--ink);outline-offset:3px}
 /* the brush's name hangs under the tray and never changes its width */
 #cap{position:absolute;left:0;top:100%;margin:10px 0 0;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
-@media (max-height:780px){#tray{gap:8px}#tray .g{grid-template-columns:repeat(4,36px)}#tray button{width:36px;height:36px}#tray .top button{height:24px}#tray.min .top button{height:36px}#tray .ps button,#tray .tune button{height:24px}#tray .tune{grid-auto-columns:156px}}
-@media (max-height:640px){#tray{gap:6px;top:calc(50% + 14px)}#tray .g{grid-template-columns:repeat(4,31px);gap:3px}#tray button{width:31px;height:31px}#tray svg{width:18px;height:18px}#tray .top button,#tray .ps button,#tray .tune button{height:19px}#tray.min .top button{height:31px}#tray .tune{gap:3px 6px;grid-auto-columns:133px}#tray .tune div{gap:3px}#tray .ps i{width:12px;height:12px}#tray .tune svg,#tray .top svg{width:13px;height:13px}}
+@media (max-height:780px){#tray{gap:8px}#tray .g{grid-template-columns:repeat(4,36px)}#tray button{width:36px;height:36px}#tray .top button{height:24px}#tray.min .top button{height:36px}#tray .ps button,#tray .tune button{height:24px}#tray .tune{width:156px}}
+@media (max-height:640px){#tray{gap:6px;top:calc(50% + 14px)}#tray .g{grid-template-columns:repeat(4,31px);gap:3px}#tray button{width:31px;height:31px}#tray svg{width:18px;height:18px}#tray .top button,#tray .ps button,#tray .tune button{height:19px}#tray.min .top button{height:31px}#tray .tune{gap:3px;width:133px}#tray .tune div{gap:3px}#tray .tune .x{gap:7px}#tray .ps i{width:12px;height:12px}#tray .tune svg,#tray .top svg{width:13px;height:13px}}
 @media (max-height:430px){#tray{flex-direction:row;align-items:flex-start}#cap{display:none}}
 </style>
 </head>
@@ -69,7 +70,7 @@
   <button id="call" data-t="call" data-t-title="callTitle"></button>
   <button id="cog" class="gear"></button>
 </header>
-<nav id="tray"><div class="top"><button type="button" class="chip"></button><button type="button" class="dice"></button><button type="button" class="fold"></button></div><div class="g bs"></div><div class="g cs"></div><div class="g ms"></div><div class="tune"><div class="sz"></div><div class="op"></div><div class="cm"></div><div class="pu"></div><div class="x x1"></div><div class="x x2"></div></div><div class="g ps"></div><p id="cap"></p></nav>
+<nav id="tray"><div class="top"><button type="button" class="chip"></button><button type="button" class="dice"></button><button type="button" class="fold"></button></div><div class="g bs"></div><div class="g cs"></div><div class="g ms"></div><div class="tune"><div class="sz"></div><div class="op"></div><div class="cm"></div><div class="pu"></div><div class="x"><div class="x1"></div><div class="x2"></div></div></div><div class="g ps"></div><p id="cap"></p></nav>
 <p id="line" aria-live="polite"></p>
 <div id="flash"></div>
 <main id="intro">
@@ -91,50 +92,50 @@ const $=s=>document.querySelector(s);
 const tr=Calmwell.i18n({en:{
   'game.tide.name':'Tide','game.tide.kind':'Experience',
   'game.tide.desc':'Draw on the shore with brushes that grow and tools that stir. Nothing stays: the tide takes each picture, and you begin again from what it leaves.',
-  'how.1':'Pick a <b>brush</b> and a <b>pigment</b> from the tray and draw anywhere on the shore. The brushes at the top lay colour and grow from what is already there. The creatures under them are released with a stroke and wander, drawing by themselves. The tools at the bottom take no pigment and work with what is there: they smear, swirl, stretch, sort, crack, mirror and copy it. Under them you set the size and one more option for the chosen tool, and for a brush whether it lays its own colour or picks up what it crosses, and whether it pushes the paint. The last four pigments shift colour as you draw.',
+  'how.1':'Pick a <b>brush</b> and a <b>pigment</b> from the tray and draw anywhere on the shore. The brushes at the top lay colour and grow from what is already there. The creatures under them are released with a stroke and wander, drawing by themselves. The tools at the bottom take no pigment and work with what is there: they smear, swirl, stretch, sort, mirror and copy it. Under them you set the size and one more option for the chosen tool, and for a brush whether it lays its own colour or picks up what it crosses, and whether it pushes the paint. The last four pigments shift colour as you draw.',
   'how.2':'Every minute and a half the <b>tide</b> comes in. It wets the sand, carries colour up and back, and leaves foam and things at its edge. In between, wind, rain and small visitors pass through.',
   'how.3':'Nothing can be undone. <b>Wave</b> calls a high tide now, which clears the shore. <b>Save</b> keeps a picture of the shore as it is.',
   call:'Wave',callTitle:'Call a high tide now',fold:'Fold the tray',unfold:'Open the tray',dice:'Random brush, settings and pigment',
   save:'Save',saveTitle:'Save the shore as a picture',saved:'Saved.',
-  'b.bristle':'Bristle','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.rivulets':'Rivulets','b.ants':'Ants','b.slime':'Slime mould','b.lichen':'Lichen','b.frost':'Frost','b.salt':'Salt','b.bloom':'Bloom','b.ink':'Ink drop','b.patch':'Patchwork',
+  'b.bristle':'Bristle','b.wash':'Wash','b.echo':'Echo','b.coral':'Coral','b.swarm':'Swarm','b.rivulets':'Rivulets','b.slime':'Slime mould','b.frost':'Frost','b.bloom':'Bloom','b.ink':'Ink drop','b.patch':'Patchwork',
   'b.smear':'Smear','b.swirl':'Swirl','b.comb':'Comb','b.halo':'Halo','b.mosaic':'Mosaic',
-  'b.drift':'Drift','b.roots':'Roots','b.ripple':'Ripple','b.sort':'Sort','b.crackle':'Crackle','b.mirror':'Mirror','b.clone':'Clone',
+  'b.drift':'Drift','b.ripple':'Ripple','b.sort':'Sort','b.mirror':'Mirror','b.clone':'Clone',
   'sz.0':'Small','sz.1':'Medium','sz.2':'Large','sz.3':'Huge',
-  'o.bristle':'Round|Flat|Dry','o.wash':'Dry edges|Soft|Bleeding','o.echo':'Tight|Open|Wide','o.coral':'Folds|Lobes|Fan','o.swarm':'Few|Some|Many','o.rivulets':'Trickles|Runs|Heavy','o.ants':'Few|Some|Many','o.slime':'Veins|Net|Mesh','o.lichen':'Crust|Lobed|Speckled','o.frost':'Needles|Ferns|Stars','o.salt':'Fine|Coarse|Rock salt','o.bloom':'Soft|Cauliflower|Feathered','o.ink':'One drop|Rings|Scatter',
-  'o.patch':'Fine|Medium|Coarse','o.drift':'Dust|Threads|Streams','o.roots':'Sparse|Bushy|Tangled','o.smear':'Wet|Dry','o.swirl':'Vortex|Pair|Spiral',
+  'o.bristle':'Round|Flat|Dry','o.wash':'Dry edges|Soft|Bleeding','o.echo':'Tight|Open|Wide','o.coral':'Folds|Lobes|Fan','o.swarm':'Few|Some|Many','o.rivulets':'Trickles|Runs|Heavy','o.slime':'Veins|Net|Mesh','o.frost':'Needles|Ferns|Stars','o.bloom':'Soft|Cauliflower|Feathered','o.ink':'One drop|Rings|Scatter',
+  'o.patch':'Fine|Medium|Coarse','o.drift':'Dust|Threads|Streams','o.smear':'Wet|Dry','o.swirl':'Vortex|Pair|Spiral',
   'o.comb':'Fine|Medium|Coarse','o.ripple':'Fine|Medium|Long','o.sort':'Light|Hue|Gather',
-  'o.halo':'Three rings|Six rings|Ten rings','o.mosaic':'Shuffle inside|From nearby|From anywhere','o.crackle':'Few long cracks|Branching|Fine web',
+  'o.halo':'Three rings|Six rings|Ten rings','o.mosaic':'Shuffle inside|From nearby|From anywhere',
   'o.mirror':'One axis|Six-fold|Eight-fold','o.clone':'Copy|Trail|Move',
   'ev.rogue':'A rogue wave.','ev.eddy':'An eddy.','ev.weed':'Seaweed rolls by.',
   'p.0':'Cream','p.1':'Glow','p.2':'Ember','p.3':'Rose','p.4':'Olive','p.5':'Plum','p.6':'Slate','p.7':'Moss',
   'p.8':'Dusk (glow, rose, plum)','p.9':'Sunset (cream, glow, ember)','p.10':'Shallows (cream, slate)','p.11':'Lichen (glow, olive, moss)',
   cm:'Own colour|Picks up colour|Only picked-up colour',pu:'Still|Stirs|Churns',
-  'x.dn':'Sparse|Medium|Dense','x.gr':'Fine grains|Medium grains|Coarse grains',
+  'x.bl':'Sharp|Blurs','x.ln':'With the line|Fingerprint','x.dn':'Sparse|Medium|Dense','x.gr':'Fine grains|Medium grains|Coarse grains',
   'say.empty':'Draw anywhere.','say.grow':'Brushes keep growing after you lift.','say.move':'These use what is already there.',
   'say.warn':'The tide is coming in.','say.left':'The tide leaves what it took at its edge.',
   'ev.wind':'A gust of wind.','ev.rain':'Rain.','ev.crabs':'Crabs.','ev.gull':'A gull.','ev.snail':'A snail.','ev.cloud':'A cloud passes.'
 },pl:{
   'game.tide.name':'Przypływ','game.tide.kind':'Doświadczenie',
   'game.tide.desc':'Maluj na piasku pędzlami, których ślady same rosną, i narzędziami, które mieszają farbę. Nic nie trwa: przypływ zabiera każdy obraz, a ty zaczynasz od nowa z tym, co po sobie zostawi.',
-  'how.1':'Wybierz z boku <b>pędzel</b> i <b>farbę</b> i maluj w dowolnym miejscu na piasku. Pędzle na górze nakładają farbę, a ich ślady rozrastają się z tego, co już jest. Stworzenia pod nimi wypuszczasz pociągnięciem: wędrują i rysują same. Narzędzia na dole nie używają farby, tylko przekształca to, co namalowane: rozmazuje, zawija, rozciąga, sortuje, rozbija, odbija i kopiuje. Pod spodem ustawisz rozmiar i dodatkową opcję wybranego narzędzia, a dla pędzla także to, czy maluje własnym kolorem, czy zbiera kolory, po których przechodzi, i czy przesuwa farbę. Cztery ostatnie farby zmieniają barwę w trakcie malowania.',
+  'how.1':'Wybierz z boku <b>pędzel</b> i <b>farbę</b> i maluj w dowolnym miejscu na piasku. Pędzle na górze nakładają farbę, a ich ślady rozrastają się z tego, co już jest. Stworzenia pod nimi wypuszczasz pociągnięciem: wędrują i rysują same. Narzędzia na dole nie używają farby, tylko przekształca to, co namalowane: rozmazuje, zawija, rozciąga, sortuje, odbija i kopiuje. Pod spodem ustawisz rozmiar i dodatkową opcję wybranego narzędzia, a dla pędzla także to, czy maluje własnym kolorem, czy zbiera kolory, po których przechodzi, i czy przesuwa farbę. Cztery ostatnie farby zmieniają barwę w trakcie malowania.',
   'how.2':'Co półtorej minuty nadchodzi <b>przypływ</b>. Moczy piasek, przenosi kolory w górę plaży i z powrotem, a na granicy wody zostawia pianę i różne drobiazgi. Między przypływami zjawiają się wiatr, deszcz i mali goście.',
   'how.3':'Niczego nie da się cofnąć. <b>Fala</b> od razu przywołuje wysoki przypływ, który oczyszcza brzeg. <b>Zapisz</b> robi zdjęcie brzegu takiego, jaki jest teraz.',
   call:'Fala',callTitle:'Przywołaj teraz wysoki przypływ',fold:'Zwiń narzędzia',unfold:'Rozwiń narzędzia',dice:'Losowy pędzel, ustawienia i farba',
   save:'Zapisz',saveTitle:'Zapisz brzeg jako obrazek',saved:'Zapisano.',
-  'b.bristle':'Włosie','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.rivulets':'Strużki','b.ants':'Mrówki','b.slime':'Śluzowiec','b.lichen':'Porost','b.frost':'Szron','b.salt':'Sól','b.bloom':'Wykwit','b.ink':'Kropla tuszu','b.patch':'Patchwork',
+  'b.bristle':'Włosie','b.wash':'Lawowanie','b.echo':'Echo','b.coral':'Koral','b.swarm':'Rój','b.rivulets':'Strużki','b.slime':'Śluzowiec','b.frost':'Szron','b.bloom':'Wykwit','b.ink':'Kropla tuszu','b.patch':'Patchwork',
   'b.smear':'Smuga','b.swirl':'Zawirowanie','b.comb':'Grzebień','b.halo':'Poświata','b.mosaic':'Mozaika',
-  'b.drift':'Dryf','b.roots':'Korzenie','b.ripple':'Zmarszczki','b.sort':'Sortowanie','b.crackle':'Spękanie','b.mirror':'Lustro','b.clone':'Stempel',
+  'b.drift':'Dryf','b.ripple':'Zmarszczki','b.sort':'Sortowanie','b.mirror':'Lustro','b.clone':'Stempel',
   'sz.0':'Mały','sz.1':'Średni','sz.2':'Duży','sz.3':'Ogromny',
-  'o.bristle':'Okrągłe|Płaskie|Suche','o.wash':'Suche krawędzie|Miękkie|Rozlane','o.echo':'Ciasne|Luźne|Szerokie','o.coral':'Fałdy|Płaty|Wachlarz','o.swarm':'Mało|Średnio|Dużo','o.rivulets':'Cienkie|Strugi|Ulewa','o.ants':'Mało|Średnio|Dużo','o.slime':'Żyłki|Sieć|Gęsta siatka','o.lichen':'Skorupa|Płaty|Cętki','o.frost':'Igły|Paprocie|Gwiazdki','o.salt':'Drobna|Gruba|Kamienna','o.bloom':'Miękki|Kalafior|Pierzasty','o.ink':'Jedna kropla|Kręgi|Rozprysk',
-  'o.patch':'Drobne|Średnie|Duże','o.drift':'Pył|Nitki|Strugi','o.roots':'Rzadkie|Krzaczaste|Splątane','o.smear':'Mokra|Sucha','o.swirl':'Wir|Para wirów|Spirala',
+  'o.bristle':'Okrągłe|Płaskie|Suche','o.wash':'Suche krawędzie|Miękkie|Rozlane','o.echo':'Ciasne|Luźne|Szerokie','o.coral':'Fałdy|Płaty|Wachlarz','o.swarm':'Mało|Średnio|Dużo','o.rivulets':'Cienkie|Strugi|Ulewa','o.slime':'Żyłki|Sieć|Gęsta siatka','o.frost':'Igły|Paprocie|Gwiazdki','o.bloom':'Miękki|Kalafior|Pierzasty','o.ink':'Jedna kropla|Kręgi|Rozprysk',
+  'o.patch':'Drobne|Średnie|Duże','o.drift':'Pył|Nitki|Strugi','o.smear':'Mokra|Sucha','o.swirl':'Wir|Para wirów|Spirala',
   'o.comb':'Gęsty|Średni|Rzadki','o.ripple':'Drobne|Średnie|Długie','o.sort':'Jasność|Odcień|Skupianie',
-  'o.halo':'Trzy kręgi|Sześć kręgów|Dziesięć kręgów','o.mosaic':'W środku|Z bliska|Zewsząd','o.crackle':'Kilka długich|Rozgałęzione|Drobna siatka',
+  'o.halo':'Trzy kręgi|Sześć kręgów|Dziesięć kręgów','o.mosaic':'W środku|Z bliska|Zewsząd',
   'o.mirror':'Jedna oś|Sześć części|Osiem części','o.clone':'Kopia|Ślad|Przeniesienie',
   'ev.rogue':'Nagła fala.','ev.eddy':'Woda zawirowała.','ev.weed':'Przetacza się kłąb wodorostów.',
   'p.0':'Kremowy','p.1':'Złocisty','p.2':'Rdzawy','p.3':'Różany','p.4':'Oliwkowy','p.5':'Śliwkowy','p.6':'Łupkowy','p.7':'Mszysty',
   'p.8':'Zmierzch (złocisty, różany, śliwkowy)','p.9':'Zachód (kremowy, złocisty, rdzawy)','p.10':'Płycizny (kremowy, łupkowy)','p.11':'Porost (złocisty, oliwkowy, mszysty)',
   cm:'Własny kolor|Zbiera kolory|Tylko zebrane kolory',pu:'Nie rusza|Miesza|Kotłuje',
-  'x.dn':'Rzadko|Średnio|Gęsto','x.gr':'Drobne ziarna|Średnie ziarna|Grube ziarna',
+  'x.bl':'Ostro|Rozmywa','x.ln':'Z linią|Odcisk palca','x.dn':'Rzadko|Średnio|Gęsto','x.gr':'Drobne ziarna|Średnie ziarna|Grube ziarna',
   'say.empty':'Maluj, gdzie chcesz.','say.grow':'Ślady pędzli rosną jeszcze chwilę po oderwaniu palca.','say.move':'Te przekształcają to, co już jest na piasku.',
   'say.warn':'Nadchodzi przypływ.','say.left':'Cofająca się woda zostawia to, co zabrała.',
   'ev.wind':'Podmuch wiatru.','ev.rain':'Deszcz.','ev.crabs':'Kraby.','ev.gull':'Mewa.','ev.snail':'Ślimak.','ev.cloud':'Przepływa chmura.'
@@ -153,12 +154,12 @@ const lum=c=>.3*c[0]+.55*c[1]+.15*c[2];
 
 /* ---------- the tray: makers, movers, pigments ---------- */
 /* makers lay colour: brushes, and creatures you release that wander and draw by themselves */
-const BRUSHES=['bristle','wash','echo','coral','patch','drift','roots','ink','frost','lichen'],CREATURES=['swarm','slime','ants','rivulets'],MAKERS=[...BRUSHES,...CREATURES],MOVERS=['smear','swirl','comb','ripple','sort','halo','mosaic','crackle','mirror','clone','bloom','salt'];
+const BRUSHES=['bristle','wash','echo','coral','patch','drift','ink','frost'],CREATURES=['swarm','slime','rivulets'],MAKERS=[...BRUSHES,...CREATURES],MOVERS=['smear','swirl','comb','ripple','sort','halo','mosaic','mirror','clone','bloom'];
 const ICON={
   bristle:'<path d="M2.5 15c3-.6 5-5.4 9-6.4s4.6-.4 6-1.6"/><path d="M3 17.2c3.4-.8 6-4 10-5.2M4.5 12.4c2-2.6 4.6-4.6 8-5.6M14.5 11.6c1-.4 2-.6 3-1.4" opacity=".55"/>',
   wash:'<path d="M4 11.5c-.6-4 3.4-7.6 7.6-6.8s5.8 4.2 4.6 7.2-5 5.2-8.4 4.2S4.4 14 4 11.5z"/><path d="M7 11.5c0-2 2-3.6 4-3.2" opacity=".6"/>',
   echo:'<circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="10" r="4.6"/><circle cx="10" cy="10" r="7.6" opacity=".6"/>',
-  coral:'<path d="M10 3.2c1.6-.4 2 1.6 3.4 1.4s2.4 1.8 2 3 1.6 2.2.6 3.4-.2 2.8-1.6 3.2-1.6 2.2-3 1.6-2.6.8-3.4-.4-2.6-.8-2.4-2.2-1.6-2.2-.6-3.2-.2-2.8 1.2-3.4 2.2-2.2 3.8-3.4z"/>',
+  coral:'<g stroke-width="1.9"><path d="M10 17.5V9.2c0-2.4.9-3.4.7-6"/><path d="M10 14.2c-3.4-.4-5.2-2.4-5.4-6.2M5.6 10.9C4 10.6 2.9 9.8 2.6 8.4M10 10.4C8 9.6 7.3 7.8 7.5 5M10 13c3.4-.5 5-2.6 5-6.6M14.4 10.2c1.7-.2 2.7-1 3-2.6"/></g>',
   swarm:'<path d="M4 6l8 3 4 6-9-1-3-8M12 9l-5 5" opacity=".9"/><circle cx="4" cy="6" r=".8"/><circle cx="12" cy="9" r=".8"/><circle cx="16" cy="15" r=".8"/><circle cx="7" cy="14" r=".8"/>',
   patch:'<path d="M3 3h14v14H3zM10 3v14M3 9.5h7M10 12h7M6.5 9.5V17"/><path d="M12 4.8v5.4M14.2 4.8v5.4" opacity=".6"/>',
   smear:'<path d="M3 14c2.5-.5 4-4 7-4.5s4.5 1.5 7 0"/><path d="M3 17c3-.4 5.5-2.4 9-2.6M5 11c1.5-1.4 3-2.6 5-3" opacity=".55"/>',
@@ -167,18 +168,13 @@ const ICON={
   halo:'<path d="M7.5 8.2c1-1.8 3.6-1.6 4.6 0s0 4-2.2 4.2-3.4-2.4-2.4-4.2z"/><path d="M5 7.2c1.6-3.4 7.4-3.6 9.4-.2s-.2 8-4.6 8.2S3.4 10.6 5 7.2z" opacity=".7"/><path d="M2.8 6.4c2.2-4.8 11.6-5 13.8-.2s-.6 11.4-6.8 11.4S.6 11.2 2.8 6.4z" opacity=".45"/>',
   mosaic:'<path d="M3 3h6.5v5.5H3zM11 3h6v8h-6zM3 10h6.5v7H3zM11 12.5h6V17h-6z"/>',
   drift:'<path d="M3 6c2-1 4 1 6 0M11.5 5.4c2-.9 3 0 5.5-.5M3 10.5c2-1 4 1 6 0M12 10c1.5-.6 3 .2 5-.3M4 15c2-1 4 1 6 0M12.5 14.6c1.5-.6 3 .2 4.5-.3"/>',
-  roots:'<path d="M10 3v5l-4 4-2 5M10 8l3 3 1 5M6 12l1.5 4M13 11l3.5 1"/>',
   ripple:'<circle cx="10" cy="10" r="1.8"/><path d="M6 6.8a5.4 5.4 0 0 1 8 0M6 13.2a5.4 5.4 0 0 0 8 0M3.4 4.6a9 9 0 0 1 13.2 0M3.4 15.4a9 9 0 0 0 13.2 0" opacity=".7"/>',
   sort:'<path d="M4 16.5v-2.5M7 16.5v-4.5M10 16.5v-6.5M13 16.5v-8.5M16 16.5v-11"/>',
-  crackle:'<path d="M3 15l4-3.5 2.5.5 3-4 2-.5 2.5-3.5"/><path d="M7 11.5l-1-3.5M9.5 12l1.5 3.5M12.5 8l-2-3M14.5 7.5l2.5 1.5" opacity=".6"/>',
   mirror:'<path d="M10 2.5v15" stroke-dasharray="1.4 1.6"/><path d="M8 5.5c-4 0-5.4 4.4-3.2 8L8 12.4zM12 5.5c4 0 5.4 4.4 3.2 8L12 12.4z"/>',
   ink:'<circle cx="10" cy="10" r="2.2"/><path d="M10 4.2c3.4 0 5.9 2.5 5.8 5.8s-2.6 5.9-5.8 5.8S4.2 13.3 4.2 10 6.6 4.2 10 4.2z"/><path d="M10 1.8c4.8 0 8.3 3.6 8.2 8.2" opacity=".55"/>',
   bloom:'<path d="M10 3.4c1.4-.6 2.6.6 3.6.2s2.4.8 2.4 2 1.4 1.8 1 3.2.6 2.6-.6 3.4-1 2.6-2.4 2.6-2 1.4-3.4.8-2.6.4-3.4-.8-2.2-1.4-2-2.8-1.2-2.4-.2-3.4 0-2.6 1.4-3.2 2.2-1.4 3.6-1.2z"/><path d="M8.4 9.2c.6-1.4 2.6-1.6 3.4-.2" opacity=".5"/>',
-  salt:'<path d="M6 6l.6 1.6M6 6l-1.6.6M6 6l1.6-.6M6 6l-.6-1.6M13 8.5l.5 1.4M13 8.5l-1.4.5M13 8.5l1.4-.5M13 8.5l-.5-1.4M8.5 13.5l.6 1.6M8.5 13.5l-1.6.6M8.5 13.5l1.6-.6M8.5 13.5l-.6-1.6"/><circle cx="15" cy="14.5" r=".7"/><circle cx="4" cy="12" r=".6"/>',
   frost:'<path d="M10 2.5v15M3.5 6.2l13 7.6M3.5 13.8l13-7.6"/><path d="M10 5.5l-1.6-1.6M10 5.5l1.6-1.6M10 14.5l-1.6 1.6M10 14.5l1.6 1.6M5.9 7.6l-.6-2.2M5.9 7.6l-2.2.6M14.1 12.4l.6 2.2M14.1 12.4l2.2-.6M5.9 12.4l-2.2-.6M5.9 12.4l-.6 2.2M14.1 7.6l2.2.6M14.1 7.6l.6-2.2" opacity=".6"/>',
-  lichen:'<path d="M5 7.5c.5-2.6 3.4-3.6 5-2.2 1.4-1.6 4.6-.8 4.8 1.8 2 .8 2 3.6.4 4.6.6 2.2-1.4 4-3.4 3.2-1.4 1.8-4.4 1.2-4.6-1-2.2-.4-2.8-3.4-1-4.6z"/><circle cx="8" cy="9" r="1"/><circle cx="12" cy="8" r=".8"/><circle cx="11" cy="12.4" r="1.1"/>',
   slime:'<path d="M3 15c2-1 3-3 4-5s3-3 5-3M7 10c1 1 3 2 3 5M12 7c2 0 3-2 5-3M10 15c2 0 4 0 6 1.5M12 7c0 2 1 4 4 5.5"/><circle cx="7" cy="10" r=".9"/><circle cx="12" cy="7" r=".9"/><circle cx="10" cy="15" r=".9"/>',
-  ants:'<circle cx="6" cy="14" r="1.3"/><circle cx="8" cy="12.4" r=".9"/><circle cx="9.6" cy="11.2" r="1.1"/><path d="M5 15.6l-1 1.4M7 15.4l.2 1.6M7.6 11l-1.4-1M9.6 10l1-1.6"/><path d="M11 9.5l1.5-1M13.5 7.5l1.5-1M16 5.5l1.5-1" opacity=".55"/>',
   rivulets:'<path d="M5 3c.5 3-1 5 0 8s0 4 .4 5.5M10 3c-.6 2.5.8 4.5.2 7.5M15 3c.4 2.5-.8 5 .2 7.5s-.4 3-.2 4"/><circle cx="5.4" cy="17" r="1.1"/><circle cx="10.2" cy="11.4" r="1.1"/><circle cx="15" cy="15.6" r="1.1"/>',
   clone:'<circle cx="7.5" cy="8" r="4.5"/><circle cx="12.5" cy="12" r="4.5" stroke-dasharray="1.6 1.4"/>'
 };
@@ -205,11 +201,14 @@ function ink(st,r,x,y,u,a,k=.12,dk=.01){let c=tint(st,u);if(!st.cm)return[c,a];p
 const res=()=>({c:null,amt:0});
 let brush='bristle',pig=1;
 /* each tool keeps its own size step and option; makers grow 1x to 3x, movers up to almost the whole short side */
-const NOSIZE=new Set(['patch','mosaic']),DEFOP={coral:0,ink:0,smear:0,swirl:0,sort:0,mirror:0,clone:0};
-/* a few tools have rows of their own, in a second column of the tray: [setting, default, icon] */
+const NOSIZE=new Set(['patch','mosaic']),DEFOP={coral:0,smear:0,swirl:0,sort:0,mirror:0,clone:0};
+/* a few tools have choices of their own, sharing the last row of steps: [setting, default] */
 const XI={dn:i=>[[8,8],[4,5,12,11],[3,4,8,3,13,5,5,9,11,9,4,13,9,13,13,12]][i].reduce((s,v,k,a)=>k%2?s:s+`<circle cx="${v}" cy="${a[k+1]}" r="1"/>`,''),
-  gr:i=>`<path d="M2.5 8h11" style="fill:none;stroke:currentColor;stroke-width:${[1,2.2,4][i]};stroke-linecap:round"/>`};
-const EXTRA={drift:[['dn',1],['gr',0]]};
+  gr:i=>`<path d="M2.5 8h11" style="fill:none;stroke:currentColor;stroke-width:${[1,2.2,4][i]};stroke-linecap:round"/>`,
+  bl:i=>i?'<circle cx="8" cy="8" r="6" opacity=".25"/><circle cx="8" cy="8" r="4.2" opacity=".4"/><circle cx="8" cy="8" r="2.2"/>':'<circle cx="8" cy="8" r="5" style="fill:none;stroke:currentColor;stroke-width:1.2"/><circle cx="8" cy="8" r="2"/>',
+  ln:i=>`<path d="${i?'M3 13V8a5 5 0 0 1 10 0v5M5.5 13V8a2.5 2.5 0 0 1 5 0v5M8 13V8':'M8 5v6'}" style="fill:none;stroke:currentColor;stroke-width:${i?1.1:2.2};stroke-linecap:round"/>`+(i?'':'<rect x="3.5" y="1.5" width="9" height="13" rx="4.5" style="fill:none;stroke:currentColor;stroke-width:1" opacity=".6"/>')};
+const SHARPS=['smear','swirl','comb','ripple'];
+const EXTRA={drift:[['dn',1],['gr',0]],echo:[['ln',0]]};for(const b of SHARPS)EXTRA[b]=[['bl',0]];
 const SET={};for(const b of [...MAKERS,...MOVERS]){SET[b]={sz:0,op:DEFOP[b]??1,cm:0,pu:1};for(const [k,v] of EXTRA[b]||[])SET[b][k]=v;}
 /* the size steps multiply a maker's base size; Drift reaches much further */
 const MUL={drift:[1,2,3.5,6]};
@@ -242,7 +241,7 @@ chip.onclick=()=>setMin(false);fold.onclick=()=>setMin(!store.min);
 const dice=tray.querySelector('.dice'),pick=a=>a[rand()*a.length|0];
 dice.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><circle cx="5.5" cy="5.5" r=".6"/><circle cx="10.5" cy="10.5" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="10.5" cy="5.5" r=".6"/><circle cx="5.5" cy="10.5" r=".6"/></svg>';
 dice.onclick=()=>{brush=pick([...MAKERS,...MOVERS]);const st=SET[brush];st.sz=rand()*Math.max(1,nSz(brush))|0;st.op=rand()*optN(brush).length|0;
-  st.cm=rand()*3|0;st.pu=rand()*3|0;for(const [k] of EXTRA[brush]||[])st[k]=rand()*3|0;pig=rand()*NP|0;paintTray();Snd.tick2(1);};
+  st.cm=rand()*3|0;st.pu=rand()*3|0;for(const [k] of EXTRA[brush]||[])st[k]=rand()*tr('x.'+k).split('|').length|0;pig=rand()*NP|0;paintTray();Snd.tick2(1);};
 function paintTray(){
   tray.classList.toggle('min',!!store.min);
   chip.innerHTML=`<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[brush]}</svg>`+(MOVERS.includes(brush)?'':`<i style="background:${pigBg(pig)}"></i>`);
@@ -258,9 +257,9 @@ function paintTray(){
   cmBtns.forEach((e,i)=>{e.classList.toggle('hid',!mk);e.setAttribute('aria-pressed',String(i===st.cm));e.title=cmN[i];e.setAttribute('aria-label',e.title);});
   puBtns.forEach((e,i)=>{e.classList.toggle('hid',!mk);e.setAttribute('aria-pressed',String(i===st.pu));e.title=puN[i];e.setAttribute('aria-label',e.title);});
   const xs=EXTRA[brush]||[],xCap=[];
-  xRows.forEach((r,j)=>{const x=xs[j];tray.querySelector(j?'.x2':'.x1').classList.toggle('no',!x);if(!x)return;const nm=tr('x.'+x[0]).split('|');if(st[x[0]]!==x[1])xCap.push(nm[st[x[0]]]);
-    r.forEach((e,i)=>{e.innerHTML=`<svg viewBox="0 0 16 16" aria-hidden="true">${XI[x[0]](i)}</svg>`;e.setAttribute('aria-pressed',String(i===st[x[0]]));e.title=nm[i];e.setAttribute('aria-label',e.title);});});
-  tray.querySelector('.ps').classList.toggle('off',!mk);
+  xRows.forEach((r,j)=>{const x=xs[j];tray.querySelector(j?'.x2':'.x1').classList.toggle('no',j>0&&!x);if(!x){r.forEach(e=>e.classList.add('hid'));return;}const nm=tr('x.'+x[0]).split('|');if(st[x[0]]!==x[1])xCap.push(nm[st[x[0]]]);
+    r.forEach((e,i)=>{e.classList.toggle('hid',i>=nm.length);e.innerHTML=nm[i]&&`<svg viewBox="0 0 16 16" aria-hidden="true">${XI[x[0]](i)}</svg>`;e.setAttribute('aria-pressed',String(i===st[x[0]]));e.title=nm[i];e.setAttribute('aria-label',e.title);});});
+  tray.querySelector('.ps').classList.toggle('off',!mk);tray.querySelector('.tune').classList.toggle('mv',!mk);
   $('#cap').textContent=[tr('b.'+brush),on[st.op],...(mk&&st.cm?[cmN[st.cm]]:[]),...(mk&&st.pu!==1?[puN[st.pu]]:[]),...xCap].join(' · ');
 }
 const told={};
@@ -275,7 +274,7 @@ let clock=0,began=false,drawn=false;
 /* ---------- what the frame sends to the GPU ----------
    Stamps are soft or hard discs [x,y,r,soft,r,g,b,a] in cells; polygons are filled with the stencil (even-odd). paint is kept,
    live is cleared every frame, wet adds water to the sand. MV are this frame's movers, the same for the shader and for things. */
-const Q={paint:[],live:[],wet:[],vel:[],cut:[]},PQ={paint:[],live:[]},MV=[],TM=[];
+const Q={paint:[],live:[],wet:[],vel:[]},PQ={paint:[],live:[]},MV=[],TM=[];
 function stamp(q,x,y,r,c,a,soft=0){if(a<=.002)return;q.push(x,y,r,soft,c[0],c[1],c[2],Math.min(a,1));}
 const dot=(x,y,r,c,a,soft)=>stamp(Q.paint,x,y,r,c,a,soft);
 const ldot=(x,y,r,c,a,soft)=>stamp(Q.live,x,y,r,c,a,soft);
@@ -348,7 +347,7 @@ function edt(bx,by,bw,bh,src){const n=bw*bh,site=new Int32Array(n).fill(-1),d2=n
 const K={},procs=[];
 const act={bristle:0,wash:0,echo:0,coral:0,swarm:0,patch:0},actX={};let curDir=[1,0];
 
-/* lines that must not cross (Roots): each cell remembers which line passed */
+/* lines that must not cross (Frost): each cell remembers which line passed */
 let OCC=null,lineId=0;
 function occMark(x,y,r,id){for(let j=Math.floor(y-r);j<=Math.ceil(y+r);j++)for(let i=Math.floor(x-r);i<=Math.ceil(x+r);i++){
   if(i<0||j<0||i>=S||j>=S)continue;const dx=i+.5-x,dy=j+.5-y;if(dx*dx+dy*dy<=r*r)OCC[j*S+i]=id;}}
@@ -448,23 +447,25 @@ function boxOf(src,M){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of src){x0=M
   return{x0,y0,bw:x1-x0+1,bh:y1-y0+1};}
 /* rings: every bare cell near a whole number of spacings from its nearest source, faded by how near (so the lines are smooth) */
 /* seedA, if given, draws the stroke itself as ring zero, the same soft texture as its rings: alpha for a source at distance d */
-function ringsOf(B,e,src,SP,KR,colOf,tOf,seedA){const rings=[];
-  for(let y=0;y<B.bh;y++)for(let x=0;x<B.bw;x++){const i=y*B.bw+x,s=e.site[i];if(s<0)continue;const d=Math.sqrt(e.d2[i]),X=B.x0+x+.5,Y=B.y0+y+.5;let kr=Math.round(d/SP);
+/* fp, a fingerprint: no line, and rings half a step in, so the ridges on either side of it are as far apart as all the others;
+   ridges are thicker, sway a little, hardly fade and break here and there */
+function ringsOf(B,e,src,SP,KR,colOf,tOf,seedA,fp){const rings=[];
+  for(let y=0;y<B.bh;y++)for(let x=0;x<B.bw;x++){const i=y*B.bw+x,s=e.site[i];if(s<0)continue;const X=B.x0+x+.5,Y=B.y0+y+.5;let d=Math.sqrt(e.d2[i]);if(fp)d=Math.max(0,d+(vnoise(X/SP*.35+fp,Y/SP*.35)-.5)*SP*.9)+SP/2;let kr=Math.round(d/SP);
     if(seedA&&d<SP*.6){const a=seedA(src[s],d,X,Y);if(a>.01){let c=colOf(src[s],0,X,Y),am=1;if(c.length===2){am=c[1];c=c[0];}if(am*a>.01)rings.push([X,Y,c,a*am,tOf(src[s],0),src[s][0],src[s][1]]);}continue;}
-    if(kr<1||kr>KR)continue;const f=1-Math.abs(d-kr*SP)/.95;if(f<=0)continue;if(sCov(X,Y)>.3)continue;
+    if(kr<1||kr>KR)continue;const f=fp?clamp((SP*.27-Math.abs(d-kr*SP))/1.1+.5,0,1)*clamp((vnoise(X/kk*.16+fp,Y/kk*.16)-.16)*7,0,1):1-Math.abs(d-kr*SP)/.95;if(f<=0)continue;if(sCov(X,Y)>.3)continue;
     let c=colOf(src[s],kr,X,Y),am=1;if(c.length===2){am=c[1];c=c[0];}if(am<=.01)continue;   // a colour, or [colour, alpha]
-    rings.push([X,Y,c,ringA(kr)*f*(kr===KR?.6:1)*am,tOf(src[s],kr),src[s][0],src[s][1]]);}
+    rings.push([X,Y,c,(fp?.6*(1-.5*kr/KR):ringA(kr))*f*(kr===KR?.6:1)*am,tOf(src[s],kr),src[s][0],src[s][1]]);}
   rings.sort((a,b)=>a[4]-b[4]);return rings;}
 /* ring by ring through the gradient; picking up, a ring takes the colour of the mark it runs beside; only picked, rings show
    only beside marks */
-function echoBuild(st,g){const SP=st.SP=[9,15,24][st.op]*kk,KR=Math.max(2,Math.round(7*g*(1+(st.m-1)*.8))),src=strokeSrc(st.pts),B=boxOf(src,KR*SP+2);if(B.bw<=0||B.bh<=0)return[];
+function echoBuild(st,g){const SP=st.SP=[9,12,15][st.op]*kk,KR=Math.max(2,Math.round(7*g*(1+(st.m-1)*.8))),src=strokeSrc(st.pts),B=boxOf(src,KR*SP+2);if(B.bw<=0||B.bh<=0)return[];
   const nd=Math.max(3*kk,SP*.6),N=[[nd,0],[-nd,0],[0,nd],[0,-nd]];
   return ringsOf(B,edt(B.x0,B.y0,B.bw,B.bh,src),src,SP,KR,(s,k,X,Y)=>{const c=tint(st,k/KR*1.2+s[2]*.2);if(!st.cm)return c;
     let bc=0,bl=null;for(const o of N){const cv=sCov(X+o[0],Y+o[1]);if(cv>bc){bc=cv;bl=sCol(X+o[0],Y+o[1]);}}
     if(st.cm===1)return bl?mix3(c,bl,Math.min(1,bc*1.6)*.85):c;
     return bc>.12?[bl,Math.min(1,bc*1.6)]:[c,0];},(s,k)=>s[2]+k*.3,
-    (s,d,X,Y)=>{d+=(vnoise(X*.45,Y*.45)-.5)*1.3;const n=src.length,tp=.4+.6*Math.min(1,s[4]/(10*kk),(n-1-s[4])/(16*kk)),w=s[3]*tp,gp=vnoise(s[4]*.05,st.seed*7);   // tapered ends, dry breaks
-      return clamp((w-d)/1.6+.5,0,1)*.6*(gp<.28?(gp/.28)**2:1);});}
+    st.ln?null:(s,d,X,Y)=>{d+=(vnoise(X*.45,Y*.45)-.5)*1.3;const n=src.length,tp=.4+.6*Math.min(1,s[4]/(10*kk),(n-1-s[4])/(16*kk)),w=s[3]*tp,gp=vnoise(s[4]*.05,st.seed*7);   // tapered ends, dry breaks
+      return clamp((w-d)/1.6+.5,0,1)*.6*(gp<.28?(gp/.28)**2:1);},st.ln?1+st.seed:0);}
 /* rings play out in time; with a push each ring ripples the paint beside it outward, like a stone's rings */
 const playRings=(rings,kind,pu=0,pr=0)=>{const t0=clock+.15;let i=0,V=[0,10,26][pu]*kk;
   const draw=e=>{dot(e[0],e[1],.5,e[2],e[3]);if(V&&hash2(e[0]*3|0,e[1]*3|0)<.07){const dx=e[0]-e[5],dy=e[1]-e[6],l=Math.hypot(dx,dy)||1;push(e[0],e[1],pr,dx/l*V,dy/l*V);}};
@@ -472,10 +473,11 @@ const playRings=(rings,kind,pu=0,pr=0)=>{const t0=clock+.15;let i=0,V=[0,10,26][
 /* Echo's own line: wide where you go slowly, thin where you go fast; it shows faint while you draw and is laid on lifting */
 const echoW=st=>clamp(1.3-st.spd/1600,.45,1.3)*2.4*kk;
 function echoLive(){for(const st of strokes.values()){if(st.brush!=='echo')continue;const P=st.pts;for(let i=0;i<P.length;i+=2)ldot(P[i][0],P[i][1],P[i][3]*.8,tint(st,0),.2,.9);}}
+/* a fingerprint's ridges are thick and close, so they push the paint only when set to churn */
 K.echo={
   start(st){st.pts=[[st.x,st.y,0,echoW(st)]];},
   move(st,x,y){const l=st.pts[st.pts.length-1];if(Math.hypot(x-l[0],y-l[1])<1.2)return;st.pts.push([x,y,clock-st.t0,echoW(st)]);},
-  end(st,tap,g){senseRead();const r=echoBuild(st,g);playRings(r,'echo',st.pu,Math.max(3*kk,(st.SP||9*kk)*.6));}
+  end(st,tap,g){senseRead();const r=echoBuild(st,g);playRings(r,'echo',st.ln&&st.pu===1?0:st.pu,Math.max(3*kk,(st.SP||9*kk)*.6));}
 };
 
 /* Halo: brush over what is drawn and its edges ring outward in their own colours, like contour lines around islands on a map.
@@ -636,44 +638,6 @@ K.slime={
   end(st){st.lifted=true;}
 };
 
-/* Ants: a nest at the press and ants that set out from it, wandering, drawn toward paint. On paint an ant takes up its colour and
-   carries it home, leaving footprints in that colour; then it goes back where it found it, so repeated trips wear trails that run
-   from the marks to the nest, and the nest gathers the colours of everything around it. Few, some or many. They live about half
-   a minute. */
-const ANTS=[8,16,30],ANTV=[0,3,8];let ANTN=0;const ANTST=new Set();
-function antRelease(st,n){for(let i=0;i<n&&ANTN<160;i++){ANTN++;const a=rand()*TAU;
-  st.ants.push({x:st.nx+Math.cos(a)*3*kk,y:st.ny+Math.sin(a)*3*kk,a,home:false,c:null,amt:0,food:null,t:0,life:24+rand()*10,acc:0,side:1,wait:i*.35});}}
-function antStep(st,dt){const A=st.ants,V=46*kk;
-  for(let i=A.length-1;i>=0;i--){const t=A[i];if(t.wait>0){t.wait-=dt;continue;}t.life-=dt;t.t+=dt;
-    if(t.life<=0&&!t.home){A.splice(i,1);ANTN--;continue;}
-    let ga=null;
-    if(t.home)ga=Math.atan2(st.ny-t.y,st.nx-t.x);
-    else if(t.food&&t.t<6)ga=Math.atan2(t.food[1]-t.y,t.food[0]-t.x);
-    else{let best=.08,ba=null;for(const da of [-.7,0,.7]){const a=t.a+da,v=sCov(t.x+Math.cos(a)*16*kk,t.y+Math.sin(a)*16*kk);if(v>best){best=v;ba=a;}}if(ba!==null)ga=ba;}   // sniffing for paint
-    if(ga!==null){let d=ga-t.a;d=(d+Math.PI*3)%TAU-Math.PI;t.a+=clamp(d,-.12,.12);}
-    t.a+=(rand()-.5)*.5;if(!t.home&&t.t>7){t.home=true;}                                                    // nothing found: home again
-    const cx=Math.cos(t.a),cy=Math.sin(t.a),nx=t.x+cx*V*dt,ny=t.y+cy*V*dt;
-    if(nx<2||nx>=vc-2||ny<top||ny>=seaY-3){t.a+=Math.PI*.8;continue;}
-    t.acc+=V*dt;if(t.acc>=2.6*kk){t.acc=0;t.side=-t.side;const px=nx-cy*1.3*kk*t.side,py=ny+cx*1.3*kk*t.side;   // footprints, left and right
-      if(t.home&&t.c){const c=st.cm===0?mix3(t.c,tint(st,t.t*.1),.25):t.c;dot(px,py,.55,c,.5*Math.min(1,t.amt*1.6));t.amt*=.985;}
-      else if(st.cm!==2)dot(px,py,.5,tint(st,t.t*.1),.08);
-      if(st.pu&&t.home)push(nx,ny,2.5*kk,cx*ANTV[st.pu]*kk,cy*ANTV[st.pu]*kk);}
-    t.x=nx;t.y=ny;
-    if(!t.home){const cv=sCov(nx,ny);if(cv>.25){const c=sCol(nx,ny);t.c=t.c?mix3(t.c,c,.6):c;t.amt=Math.min(1,cv*1.2);t.food=[nx,ny];t.home=true;Snd.click(nx);}}
-    else if(Math.hypot(nx-st.nx,ny-st.ny)<4*kk){if(t.c&&t.amt>.05){for(let k=0;k<4;k++)dot(st.nx+(rand()-.5)*7*kk,st.ny+(rand()-.5)*7*kk,.8,t.c,.3*t.amt);}   // the nest gathers colours
-      t.home=false;t.t=0;t.amt=0;t.a=t.food?Math.atan2(t.food[1]-ny,t.food[0]-nx):rand()*TAU;if(t.life<=0){A.splice(i,1);ANTN--;}}}
-  return A.length>0;}
-function antsLive(){for(const st of ANTST)for(const t of st.ants){if(t.wait>0)continue;const cx=Math.cos(t.a)*.9*kk,cy=Math.sin(t.a)*.9*kk,c=[.12,.09,.08];
-  ldot(t.x-cx,t.y-cy,.7,c,.9);ldot(t.x,t.y,.5,c,.9);ldot(t.x+cx,t.y+cy,.55,c,.9);if(t.home&&t.c)ldot(t.x+cx*1.8,t.y+cy*1.8,.5,t.c,.9);}}
-K.ants={
-  start(st){st.ants=[];st.nx=st.x;st.ny=st.y;st.lx=st.x;st.ly=st.y;senseRead();const c=tint(st,0);
-    for(let k=0;k<14;k++){const a=rand()*TAU,d=(2+rand()*4)*kk;dot(st.x+Math.cos(a)*d,st.y+Math.sin(a)*d,.6,c.map(q=>q*.8),.35);}   // the nest mound
-    antRelease(st,Math.round(ANTS[st.op]*st.m));ANTST.add(st);
-    procs.push({kind:'ants',step(dt){const on=antStep(st,dt);if(!on)ANTST.delete(st);return on;},finish(){ANTN-=st.ants.length;st.ants.length=0;ANTST.delete(st);}});},
-  move(){},
-  end(){}
-};
-
 /* Rivulets: drips that run down the shore toward the sea, meandering, faster over paint and wet sand, slowing as bare sand drinks
    them. Each picks up the paint it crosses and drags it down in a streak; drips that meet join; when one runs out it leaves a bead.
    Trickles (thin, wander, stop soon), runs, or heavy (wide, fast, long). */
@@ -783,8 +747,11 @@ K.mosaic={mover:true,
 /* Ripple pushes while you hold: rings of wavy distortion spread from the finger */
 K.ripple={mover:true,push:true,start(st){st.rt=0;st.R=mR(st,50*kk);st.lam=[7,14,26][st.op]*kk*(1+st.sz*.4);},move(){},
   end(st){let t=0;const x=st.x,y=st.y,R=st.R,lam=st.lam;let rt=st.rt;
-    procs.push({step(dt){t+=dt;rt+=dt;MV.push({t:5,x,y,a:lam*.3*dt*(1-t),b:0,r1:R,r2:lam,r3:rt*R/1.1});return t<1;}});}};
-function moverTick(st,dt){const b=st.brush;
+    procs.push({step(dt){t+=dt;rt+=dt;if(!st.bl)sharpT=clock;MV.push({t:5,x,y,a:lam*.3*dt*(1-t),b:0,r1:R,r2:lam,r3:rt*R/1.1});return t<1;}});}};
+/* Sharp (the default) or blurs. A mover that resamples the paint every frame softens it a little each time, so a sharp one keeps
+   the shore as it was and gathers its pushes in a map instead (see MAP); sharpT is when one last worked. */
+let sharpT=-9;
+function moverTick(st,dt){const b=st.brush;if(!st.bl)sharpT=clock;
   if(b==='swirl'){st.w=Math.min(3.4,st.w+dt*1.6);const R=st.R,a=st.w*dt*st.sg;
     if(st.op===1){for(const s of [-1,1])MV.push({t:2,x:st.x+s*R*.5,y:st.y,a:a*s,b:0,r1:R*.5,r2:0,r3:0});}
     else{MV.push({t:2,x:st.x,y:st.y,a,b:0,r1:R,r2:0,r3:0});if(st.op===2)MV.push({t:6,x:st.x,y:st.y,a:-.22*dt*Math.min(1,st.w/2),b:0,r1:R,r2:0,r3:0});}
@@ -793,12 +760,12 @@ function moverTick(st,dt){const b=st.brush;
   const dx=st.x-st.lx,dy=st.y-st.ly,d=Math.hypot(dx,dy);if(d<.05)return;
   const sm=b==='smear',R=sm?st.R:st.CR,n=Math.min(6,Math.ceil(d/(R*.35))),k=sm&&st.op===1?.6:.9;
   for(let i=1;i<=n;i++){const x=st.lx+dx*i/n,y=st.ly+dy*i/n;
-    if(sm){MV.push({t:1,x,y,a:dx/n*k,b:dy/n*k,r1:R,r2:R,r3:0});if(st.op===0)wetAt(x,y,R*.8,.12);}
+    if(sm){MV.push({t:1,x,y,a:dx/n*k,b:dy/n*k,r1:R,r2:R,r3:0});if(st.op===0&&st.bl)wetAt(x,y,R*.8,.12);}
     else MV.push({t:3,x,y,a:dx/n,b:dy/n,r1:R,r2:[9,15,26][st.op]*kk*(1+st.sz*.3),r3:2.5*kk});}
   st.lx=st.x;st.ly=st.y;}
 
 /* One-shot changes on the GPU (OPS): the shore is copied to the other buffer and each op is drawn there, reading the copy.
-   0 a mosaic tile, 1 a mirror or kaleidoscope, 3 a soft-edged copy of a disc laid over, 4 a disc lifted away, 6 an ink drop, 7 a bloom settling. */
+   0 a mosaic tile, 1 a mirror or kaleidoscope, 3 a soft-edged copy of a disc laid over, 4 a disc lifted away, 6 an ink drop, 7 a bloom settling, 8 rings of drops. */
 const OPS=[],SORTQ=[];
 const opBox=(x0,y0,x1,y1)=>{x0=clamp(Math.floor(x0),0,S);y0=clamp(Math.floor(y0),0,S);x1=clamp(Math.ceil(x1),0,S);y1=clamp(Math.ceil(y1),0,S);return[x0,y0,Math.max(0,x1-x0),Math.max(0,y1-y0)];};
 const cloneOp=(sx,sy,x,y,R,a)=>OPS.push({mode:3,A:[x,y,R,a],B:[sx,sy,0,0],C:[0,0,0,0],box:opBox(x-R,y-R,x+R,y+R)});
@@ -819,41 +786,6 @@ K.clone={mover:true,start(st){st.R=mR(st,30*kk);st.tl=0;st.k=0;st.lx=st.x;st.ly=
   move(st,x,y){if(st.op!==1)return;st.tl+=Math.hypot(x-st.lx,y-st.ly);st.lx=x;st.ly=y;
     if(st.tl>st.R*.9){st.tl=0;cloneOp(st.x0,st.y0,x,y,st.R,.75*Math.pow(.86,st.k++));Snd.tick2(1);}},
   end(st,tap){if(tap)return;if(st.op===2)liftOp(st.x0,st.y0,st.R,1);cloneOp(st.x0,st.y0,st.x,st.y,st.R,st.op===1?.8:.97);Snd.tick2(2);}};
-
-/* Crackle: drag a line and a crack runs along it, then branches out through the paint, curving, like dried glaze or mud. Cracks
-   show only in paint and stop at bare sand and at other cracks; the paint on each side slides apart a little and turns,
-   leaving thin lines of bare sand. Few long cracks, branching, or a fine web; the size sets how far branches run. */
-const CRK=[{br:.006,len:[130,280],V:14,turn:.035,gen:2},{br:.022,len:[50,140],V:9,turn:.06,gen:3},{br:.065,len:[14,46],V:4,turn:.11,gen:4}];
-function crackTip(st,x,y,a,gen,max,par){if(st.tips.length<220)st.tips.push({x,y,a,gen,max,par,len:0,id:++lineId,sh:rand()<.5?-1:1,k:0});}
-/* a crack stops where it meets another, but leaves the one it split from first */
-const crackHit=(t,x,y)=>{const c=cellOf(x,y),o=c<0?0:OCC[c];return o!==0&&o!==t.id&&(o!==t.par||t.len>12);};
-/* one cell of crack: the paint is cut, and pushed open across it with a little shear, so the pieces shift and turn */
-function crackCell(st,t,x,y){const o=CRK[st.op],ux=x-t.x,uy=y-t.y,l=Math.hypot(ux,uy)||1,nx=-uy/l,ny=ux/l;
-  if(sCov(x,y)>.06){line(Q.cut,t.x,t.y,x,y,t.gen?.5:.6,CREAMC,t.gen?.6:.85,.6);
-    if(++t.k%2===0){const V=o.V*kk*(t.gen?.6:1),d=2.5*kk,r=3*kk,sx=ux/l*V*.35*t.sh,sy=uy/l*V*.35*t.sh;
-      push(x+nx*d,y+ny*d,r,nx*V+sx,ny*V+sy);push(x-nx*d,y-ny*d,r,-nx*V-sx,-ny*V-sy);}}
-  occMark(x,y,.8,t.id);t.x=x;t.y=y;t.len++;}
-function crackStep(st,dt){const o=CRK[st.op],tips=st.tips;
-  for(let i=tips.length-1;i>=0;i--){const t=tips[i];t.acc=(t.acc||0)+260*kk*dt;
-    while(t.acc>=1){t.acc--;
-      if(t.path){const p=t.path[t.pi];if(!p){tips.splice(i,1);break;}t.pi++;crackCell(st,t,p[0],p[1]);   // the main crack: along your line
-        if(sCov(p[0],p[1])>.15&&rand()<o.br*3){const a=Math.atan2(p[1]-t.py,p[0]-t.px)+(rand()<.5?-1:1)*(.7+rand()*.7);crackTip(st,p[0],p[1],a,1,(o.len[0]+rand()*(o.len[1]-o.len[0]))*kk*st.L,t.id);Snd.click(p[0]);}
-        t.px=p[0];t.py=p[1];continue;}
-      t.a+=(rand()-.5)*2*o.turn;const cx=Math.cos(t.a),cy=Math.sin(t.a),x=t.x+cx,y=t.y+cy;
-      if(t.len>=t.max||x<1||x>=vc-1||y<top||y>=seaY-1||sCov(x,y)<.06||crackHit(t,x+cx*1.5,y+cy*1.5)){tips.splice(i,1);break;}
-      crackCell(st,t,x,y);
-      if(t.gen<o.gen&&rand()<o.br){crackTip(st,x,y,t.a+(rand()<.5?-1:1)*(.6+rand()*.8),t.gen+1,t.max*.6,t.id);Snd.click(x);}}}
-  return tips.length>0;}
-K.crackle={mover:true,
-  start(st){st.pts=[[st.x,st.y]];},
-  move(st,x,y){const l=st.pts[st.pts.length-1];if(Math.hypot(x-l[0],y-l[1])>=1)st.pts.push([x,y]);},
-  end(st,tap){senseRead();const o=CRK[st.op];st.tips=[];st.L=[1,1.8,3,5][st.sz];
-    if(tap||st.pts.length<4){const n=3+(rand()*3|0);for(let i=0;i<n;i++)crackTip(st,st.x0,st.y0,i/n*TAU+rand()*.8,0,(o.len[0]+rand()*(o.len[1]-o.len[0]))*kk*st.L*1.2);}
-    else{const P=[],sd=rand()*99;let s=0;   // the main crack wanders a little either side of your line
-      for(let i=1;i<st.pts.length;i++){const a=st.pts[i-1],b=st.pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/(l||1),ny=(b[0]-a[0])/(l||1);
-        for(let k=0;k<l;k++,s++){const t=k/l,j=((vnoise(s*.05,sd)-.5)*8+(vnoise(s*.3,sd+5)-.5)*3)*kk;P.push([a[0]+(b[0]-a[0])*t+nx*j,a[1]+(b[1]-a[1])*t+ny*j]);}}
-      st.tips.push({path:P,pi:1,x:P[0][0],y:P[0][1],px:P[0][0],py:P[0][1],gen:0,id:++lineId,sh:1,k:0,len:0});}
-    procs.push({kind:'crackle',step(dt){return crackStep(st,dt);},finish(){for(let n=0;n<4000&&crackStep(st,.05);n++);}});Snd.tick2(2);}};
 
 /* Sort: drag across marks and the colours under the brush sort themselves along the drag (pixel sorting): by lightness, by hue,
    or gathered by how much paint there is, so the paint slides to the end of the stroke. Done on the CPU from a full read-back. */
@@ -908,71 +840,30 @@ K.drift={
   end(st,tap){st.lifted=true;if(tap)driftRelease(st,st.x,st.y,70,true);}
 };
 
-/* Roots: filaments grow from the press, branch and thin, and stop short of each other and of other lines (hyphae, Anders Hoff;
-   Substrate, Jared Tarbell). They bend away from marks. Hold to grow longer; dragging plants new ones. */
-const ROOTS=[{br:.008,wob:.04,ang:.55},{br:.022,wob:.07,ang:.75},{br:.035,wob:.2,ang:1.1}];
-function rootTip(st,x,y,a,w,r){if(st.tips.length<70*Math.sqrt(st.m))st.tips.push({x,y,a,w,id:++lineId,grace:w*3+4,acc:0,k:0,r:r?{c:r.c,amt:r.amt}:res()});}
-const RTV=[0,4,10];
-function rootsStep(st,dt){const o=ROOTS[st.op],tips=st.tips;
-  for(let i=tips.length-1;i>=0;i--){const t=tips[i];t.acc+=65*kk*dt;
-    while(t.acc>=1){t.acc--;if(st.len>st.max){tips.splice(i,1);break;}
-      t.a+=(rand()-.5)*2*o.wob;let cx=Math.cos(t.a),cy=Math.sin(t.a);const ah=t.w/2+1.5;
-      if(st.cm){const g=sGrad(t.x+cx*ah*3,t.y+cy*ah*3),gl2=Math.hypot(g[0],g[1]);   // picking up colour, roots seek out paint
-        if(gl2>.03){let da=Math.atan2(g[1],g[0])-t.a;da=(da+Math.PI*3)%TAU-Math.PI;t.a+=clamp(da,-.07,.07);cx=Math.cos(t.a);cy=Math.sin(t.a);}}
-      else if(sCov(t.x+cx*ah*2,t.y+cy*ah*2)>.5){const g=sGrad(t.x,t.y),gl2=Math.hypot(g[0],g[1])||1;t.a+=Math.sign(cx*-g[1]/gl2+cy*g[0]/gl2||1)*.25;cx=Math.cos(t.a);cy=Math.sin(t.a);}
-      const x=t.x+cx,y=t.y+cy;
-      if(x<1||x>=vc-1||y<top||y>=seaY-2||(t.grace<=0&&occHit(x+cx*ah,y+cy*ah,t.id))){tips.splice(i,1);break;}
-      t.grace--;const [col,al]=ink(st,t.r,x,y,st.len/(700*kk),.8,.15,.004);if(al>.01)line(Q.paint,t.x,t.y,x,y,Math.max(.5,t.w/2),col,al);
-      if(st.pu&&++t.k%2===0){const V=RTV[st.pu]*kk,o2=t.w/2+3.5*kk;for(const sg of [-1,1])push(x-cy*o2*sg,y+cx*o2*sg,2.5*kk+t.w*.4,-cy*V*sg,cx*V*sg);}   // squeezes the paint aside
-      occMark(x,y,t.w/2+.6,t.id);t.x=x;t.y=y;st.len++;t.w*=.9993;
-      if(rand()<o.br&&t.w>.9){const s=rand()<.5?1:-1;rootTip(st,x,y,t.a+s*o.ang*(.6+rand()*.5),t.w*.72,t.r);t.w*=.9;}
-      if(t.w<.6){tips.splice(i,1);break;}}}
-  return tips.length>0;}
-K.roots={
-  start(st){st.tips=[];st.len=0;st.max=1e9;st.lifted=false;st.rx=st.x;st.ry=st.y;const n=3+(rand()*3|0),w=(1.8+rand()*.8)*kk*(1+(st.m-1)*.6);
-    for(let i=0;i<n;i++)rootTip(st,st.x,st.y,i/n*TAU+rand()*.6,w);
-    procs.push({kind:'roots',step(dt){return rootsStep(st,dt)||!st.lifted;},finish(){st.tips.length=0;}});},
-  move(st,x,y){if(Math.hypot(x-st.rx,y-st.ry)<26*kk*st.m)return;const a=Math.atan2(y-st.ry,x-st.rx);st.rx=x;st.ry=y;
-    rootTip(st,x,y,a+(rand()-.5)*1.4,(1.5+rand()*.6)*kk*(1+(st.m-1)*.6));},
-  end(st,tap,g){st.lifted=true;st.max=st.len+(tap?400:900)*kk*g*st.m;}
-};
-
 /* Bloom: drops of clean water on the paint (watercolour blooms, backruns). The water spreads in a ragged front, shining wet,
-   then settles: the pigment inside is carried out along each ray and packed against the front, so the bloom dries pale in the
-   middle inside a dense, frilled edge (paint is kept: thinned where it leaves, thickened where it gathers). Only paint shows it;
+   then settles: the pigment thins in the middle, where the picture keeps its shape, and packs against the front, so the bloom
+   dries pale inside a dense, frilled edge. Only paint shows it;
    on bare sand it just wets. Soft, cauliflower (frilled) or feathered (fingers). The settling is GPU op 7, in three steps. */
 const BLO=[{g:.6,fa:.35,fq:2.5,fr:.03},{g:.42,fa:.6,fq:5,fr:.11},{g:.5,fa:.95,fq:10,fr:.05}],BLOOMS=[],BLN=32;
-function bloomAt(st,x,y,R,o=BLO[st.op],delay=0,salt=false){const z=rand()*97,rr=new Float32Array(BLN);
-  for(let i=0;i<BLN;i++){const a=i/BLN*TAU,c=Math.cos(a)*o.fq*.5,s=Math.sin(a)*o.fq*.5;rr[i]=salt?R*(.3+.7*rand()**1.6):R*(1-o.fa*.5+o.fa*(.65*vnoise(c+z,s)+.35*vnoise(c*2.8+z+9,s*2.8)));}
-  BLOOMS.push({x,y,R,rr,o,z,t0:clock+delay,T:salt?.5+rand():.8+Math.sqrt(R/kk)*.09,k:0,st:0,salt});if(!salt)Snd.drop(x);
+function bloomAt(st,x,y,R,o=BLO[st.op],delay=0){const z=rand()*97,rr=new Float32Array(BLN);
+  for(let i=0;i<BLN;i++){const a=i/BLN*TAU,c=Math.cos(a)*o.fq*.5,s=Math.sin(a)*o.fq*.5;rr[i]=R*(1-o.fa*.5+o.fa*(.65*vnoise(c+z,s)+.35*vnoise(c*2.8+z+9,s*2.8)));}
+  BLOOMS.push({x,y,R,rr,o,z,t0:clock+delay,T:.8+Math.sqrt(R/kk)*.09,k:0,st:0});Snd.drop(x);
   if(!procs.some(p=>p.kind==='bloom'))procs.push({kind:'bloom',step:bloomTick,live:bloomLive,finish(){BLOOMS.length=0;}});}
 const bloomR=(b,a)=>{let f=((a/TAU*BLN)%BLN+BLN)%BLN;const i=Math.floor(f);f-=i;return b.rr[i]*(1-f)+b.rr[(i+1)%BLN]*f;};
 function bloomTick(){const taken=[];
   for(let j=BLOOMS.length-1;j>=0;j--){const b=BLOOMS[j],t=clock-b.t0;if(t<0)continue;
-    if(b.salt&&!b.k++)Snd.click(b.x);
-    if(t<b.T){if(!b.salt&&b.k++%5===0)wetAt(b.x,b.y,b.R*(.3+.8*Math.min(1,t/b.T)),.22);continue;}
+    if(t<b.T){if(b.k++%5===0)wetAt(b.x,b.y,b.R*(.3+.8*Math.min(1,t/b.T)),.22);continue;}
     const E=b.R*1.6+3,bx=[b.x-E,b.y-E,b.x+E,b.y+E];if(taken.some(q=>q[0]<bx[2]&&bx[0]<q[2]&&q[1]<bx[3]&&bx[1]<q[3]))continue;taken.push(bx);
-    OPS.push({mode:7,A:[b.x,b.y,0,Math.pow(b.o.g,1/3)],B:[0,0,0,0],C:[b.o.fr,b.z,0,0],R:b.rr,box:opBox(...bx)});
+    OPS.push({mode:7,A:[b.x,b.y,0,Math.pow(b.o.g,1/3)],B:[.7,0,0,0],C:[b.o.fr,b.z,0,0],R:b.rr,box:opBox(...bx)});
     if(++b.st>=3)BLOOMS.splice(j,1);}
   return BLOOMS.length>0;}
-function bloomLive(){for(const b of BLOOMS){if(b.salt){ldot(b.x,b.y,Math.max(.5,b.R*.12),WWC,clock<b.t0?.55:.55*(1-(clock-b.t0)/b.T));continue;}const g=1-(1-Math.min(1,(clock-b.t0)/b.T))**2.2,n=Math.ceil(TAU*b.R/(2.5*kk));
+function bloomLive(){for(const b of BLOOMS){const g=1-(1-Math.min(1,(clock-b.t0)/b.T))**2.2,n=Math.ceil(TAU*b.R/(2.5*kk));
   for(let i=0;i<n;i++){const a=i/n*TAU,r=bloomR(b,a)*(.15+.85*g);ldot(b.x+Math.cos(a)*r,b.y+Math.sin(a)*r,.5,WWC,.2*(1-g)+.08);}}}
 K.bloom={mover:true,
   start(st){st.R=mR(st,34*kk);st.lx=st.x;st.ly=st.y;st.n=0;},
   move(st,x,y){if(Math.hypot(x-st.lx,y-st.ly)<st.R*1.2)return;st.lx=x;st.ly=y;st.n++;bloomAt(st,x,y,st.R*(.7+rand()*.3));},
   end(st,tap){if(st.n&&!tap)return;bloomAt(st,st.x0,st.y0,st.R);
     if(st.op===2)for(let k=0;k<3;k++){const a=rand()*TAU,q=st.R*(.9+rand()*.5);bloomAt(st,st.x0+Math.cos(a)*q,st.y0+Math.sin(a)*q,st.R*(.25+rand()*.2));}}
-};
-
-/* Salt: a pinch of grains scattered over the paint. Each grain, one after another over a few seconds, draws the pigment around it
-   away into a pale star with a feathery edge (salt in wet watercolour): a tiny bloom with fine spikes. Fine, coarse or rock salt. */
-const SALT=[{n:.8,r:[4,8]},{n:.35,r:[8,14]},{n:.12,r:[14,24]}],SALTO={g:.45,fr:.18};
-function saltPinch(st,x,y,R,n){const o=SALT[st.op];n=Math.max(1,Math.round(n*o.n));
-  for(let i=0;i<n;i++){const a=rand()*TAU,d=Math.sqrt(rand())*R;bloomAt(st,x+Math.cos(a)*d,y+Math.sin(a)*d,(o.r[0]+rand()*(o.r[1]-o.r[0]))*kk,SALTO,.15+rand()*rand()*3.5,true);}}
-K.salt={mover:true,
-  start(st){st.R=mR(st,26*kk);st.lx=st.x;st.ly=st.y;st.n=0;},
-  move(st,x,y){if(Math.hypot(x-st.lx,y-st.ly)<st.R*.6)return;st.lx=x;st.ly=y;st.n++;saltPinch(st,x,y,st.R*.7,st.R*st.R/(55*kk*kk));},
-  end(st,tap){if(st.n&&!tap)return;saltPinch(st,st.x0,st.y0,st.R,st.R*st.R/(30*kk*kk));}
 };
 
 /* Frost: ice crystals grow out from the edges of marks near the press, or from the press itself as a star on bare sand. Each arm
@@ -1009,41 +900,10 @@ K.frost={
   end(st){st.lifted=true;}
 };
 
-/* Lichen: a slow, patchy growth that creeps out from the press cell by cell, fast over paint and slowly over bare sand, tinting
-   what it covers with its pigment; small cups (apothecia) dot the older parts. Crust (dense, even), lobed (grows out in rounded
-   lobes) or speckled (loose, many cups). Dragging plants more colonies. */
-const LICH=[{c:2.6,rate:120,sand:.12,lobe:0,a:.5,gap:0,cup:.012},{c:3,rate:110,sand:.2,lobe:1,a:.45,gap:0,cup:.008},{c:3.4,rate:80,sand:.3,lobe:.3,a:.6,gap:.45,cup:.05}],LV=[0,3,7];
-function lichenPlant(st,x,y){const o=LICH[st.op],c=o.c*kk*(1+(st.m-1)*.25),C={x,y,c,cells:new Set(),fr:[],max:Math.round(380*st.m*st.m**.5),n:0,acc:0,sd:rand()*99,r:res(),t0:clock};
-  const k=(i,j)=>(i+4096)*8192+(j+4096);C.key=k;C.cells.add(k(0,0));C.fr.push([0,0]);st.cols.push(C);}
-function lichenCell(st,C,i,j){const o=LICH[st.op],x=C.x+i*C.c+(rand()-.5)*C.c*.6,y=C.y+j*C.c+(rand()-.5)*C.c*.6,cv=sCov(x,y);
-  let [col,al]=ink(st,C.r,x,y,C.n/(240),o.a,.08,.004);if(cv>.05)col=mix3(col,sCol(x,y),.25*cv);   // it takes on the colour beneath
-  al*=.65+.35*vnoise(x/kk*.08,y/kk*.08+C.sd);
-  if(o.gap&&vnoise(x/kk*.2+C.sd,y/kk*.2)<o.gap)al*=.25;
-  if(al>.01)dot(x,y,C.c*(.55+rand()*.35),col,al,.35);
-  if(rand()<o.cup&&C.n>20){const R=C.c*(.6+rand()*.6);ringSt(Q.paint,x,y,R,col.map(q=>q*.7),.5);dot(x,y,R*.6,mix3(col,WWC,.3),.45);}
-  if(st.pu&&C.n%3===0){const dx=x-C.x,dy=y-C.y,l=Math.hypot(dx,dy)||1;push(x,y,C.c*2,dx/l*LV[st.pu]*kk,dy/l*LV[st.pu]*kk);}
-  C.n++;}
-function lichenStep(st,dt){const o=LICH[st.op];let any=false;
-  for(const C of st.cols){if(C.n>=C.max||!C.fr.length)continue;any=true;C.acc+=o.rate*dt*Math.min(1,.3+(clock-C.t0)*.4);
-    let tries=0;while(C.acc>=1&&C.fr.length&&tries++<200){const fi=rand()*C.fr.length|0,[i,j]=C.fr[fi],x=C.x+i*C.c,y=C.y+j*C.c;
-      const nb=[[1,0],[-1,0],[0,1],[0,-1]][rand()*4|0],ni=i+nb[0],nj=j+nb[1],k=C.key(ni,nj);
-      if(C.cells.has(k)){if(C.cells.has(C.key(i+1,j))&&C.cells.has(C.key(i-1,j))&&C.cells.has(C.key(i,j+1))&&C.cells.has(C.key(i,j-1))){C.fr[fi]=C.fr[C.fr.length-1];C.fr.pop();}continue;}
-      const nx=C.x+ni*C.c,ny=C.y+nj*C.c;if(nx<1||nx>=vc-1||ny<top||ny>=seaY-2)continue;
-      let p=o.sand+(1-o.sand)*Math.min(1,sCov(nx,ny)*2);
-      if(o.lobe){const a=Math.atan2(nj,ni);p*=1-o.lobe*.75+o.lobe*.75*vnoise(Math.cos(a)*2.2+C.sd,Math.sin(a)*2.2)*1.6;}
-      if(rand()>p)continue;C.acc--;C.cells.add(k);C.fr.push([ni,nj]);lichenCell(st,C,ni,nj);}}
-  return any;}
-K.lichen={
-  start(st){st.cols=[];st.lifted=false;st.rx=st.x;st.ry=st.y;senseRead();lichenPlant(st,st.x,st.y);
-    procs.push({kind:'lichen',step(dt){return lichenStep(st,dt)||!st.lifted;},finish(){for(const C of st.cols)C.fr.length=0;}});},
-  move(st,x,y){if(Math.hypot(x-st.rx,y-st.ry)<34*kk*st.m||st.cols.length>=8)return;st.rx=x;st.ry=y;lichenPlant(st,x,y);},
-  end(st){st.lifted=true;}
-};
-
 /* Ink drop: drops of ink land as on still water (suminagashi). Each spreads into a disc and pushes everything around it outward,
    so what was there, earlier drops included, is squeezed into rings around it. One drop; rings (ink and clear water by turns at
-   one spot); or a scatter of drops around the press. Dragging lets drops fall along the way. The push row sets how far out the
-   shove reaches: still lays the drop over what is there. Drawn on the GPU (op 6), a few steps a drop. */
+   one spot, for as long as you hold); or a scatter of drops around the press. Dragging lets drops fall along the way. The push
+   row sets how far out the shove reaches: still lays the drop over what is there. Drawn on the GPU (op 6), a few steps a drop. */
 const INKO=[{n:1,w:.08},{n:7,w:.04},{n:6,w:.09}],INKR=[1.15,4,9],DROPS=[];
 function inkDrop(st,x,y,R,water,delay){st.nd=(st.nd||0)+1;let col=tint(st,st.nd*.15),a=.82+rand()*.12;
   if(!water&&st.cm){pickup(st.r,x,y,.6,0);const r=st.r;if(st.cm===1&&r.c)col=mix3(col,r.c,Math.min(1,r.amt*1.2)*.8);else if(st.cm===2){if(r.c){col=r.c;a*=Math.min(1,r.amt*1.5);}else water=true;}}
@@ -1058,14 +918,36 @@ function inkTick(){const taken=[];
     if(!d.r){wetAt(d.x,d.y,d.R*1.4,.5);Snd.drop(d.x);}
     d.r=r;if(u>=1){DROPS.splice(i--,1);}}
   return DROPS.length>0;}
+/* Rings: all the drops at one spot are worked out together from the shore as it was kept (op 8), so even the thinnest stay crisp.
+   If anything else touches the paint meanwhile, what is there so far is kept and the next drops go on from it. */
+const RINGN=27,RINGT=.3,SPOTS=[];let ringStale=true,ringOwner=null,velT=-9;
+function ringSpot(st,x,y,want,held){const G={st,x,y,want,held,n:0,next:clock,rings:[],sum:0,sd:rand()*99};SPOTS.push(G);wetAt(x,y,st.R*2,.4);
+  if(!procs.some(p=>p.kind==='rings'))procs.push({kind:'rings',step:ringTick,finish(){SPOTS.length=0;}});return G;}
+function ringDrop(G){const st=G.st,k=G.n++;let col=tint(st,k*.12),a=k%2?0:.7+rand()*.28;
+  if(!(k%2)&&st.cm){if(!k)pickup(st.r,G.x,G.y,.6,0);const r=st.r;if(st.cm===1&&r.c)col=mix3(col,r.c,Math.min(1,r.amt*1.2)*.8);else if(st.cm===2){if(r.c){col=r.c;a*=Math.min(1,r.amt*1.5);}else a=0;}}
+  const A=st.R*st.R*(k%2?1.05:.75)*(.65+rand()*.7);G.sum+=A;G.rings.unshift({A,now:0,kept:0,t0:clock,sd:rand()*99,c:[...col,a]});G.next=clock+RINGT+.05+rand()*.08;Snd.drop(G.x);}
+function ringTick(){const taken=[];let drew=null,many=false;
+  if(MV.length||clock-velT<2.5||clock-sharpT<.6||TD.phase==='cross'||RW.h>0)ringStale=true;
+  for(const G of SPOTS.slice()){const more=G.n<RINGN&&(G.n>0&&G.n%2===0||G.sum<(Math.min(vc,seaY-top)*.46)**2&&(G.held||G.n<G.want)),nw=G.rings[0];
+    if((!nw||nw.now>=nw.A)&&!more){SPOTS.splice(SPOTS.indexOf(G),1);continue;}
+    if(more&&clock>=G.next&&(!nw||nw.now>=nw.A))ringDrop(G);
+    const g=G.rings[0];if(!g||g.now>=g.A)continue;
+    const now=g.A*(1-(1-clamp((clock-g.t0)/RINGT,0,1))**2),rt=Math.sqrt(G.sum-g.A+now),E=rt*INKR[G.st.pu]*1.2+rt*.4+3,b=[G.x-E,G.y-E,G.x+E,G.y+E];
+    if(taken.some(t=>t[0]<b[2]&&b[0]<t[2]&&t[1]<b[3]&&b[1]<t[3])){many=true;continue;}taken.push(b);
+    const keep=ringStale||ringOwner!==G;if(keep){g.kept=g.now;G.rings=[g];}
+    g.now=now;const rd=new Float32Array(128),rc=new Float32Array(128);G.rings.forEach((r,i)=>{rd.set([r.now-r.kept,r.sd,0,0],i*4);rc.set(r.c,i*4);});
+    OPS.push({mode:8,keep,A:[G.x,G.y,G.rings.length,rt],B:[0,0,0,0],C:[G.sd,.13,INKR[G.st.pu],.13],rd,rc,box:opBox(...b)});if(drew)many=true;drew=G;}
+  if(drew){ringOwner=many?null:drew;ringStale=false;}
+  return SPOTS.length>0;}
 K.ink={
-  start(st){st.r=res();st.nd=0;st.lx=st.x;st.ly=st.y;st.R=(17+rand()*6)*kk*st.m;},
-  move(st,x,y){const d=Math.hypot(x-st.lx,y-st.ly),sp=st.R*(st.op===2?2.4:1.7);if(d<sp)return;st.lx=x;st.ly=y;const R=st.R*(.7+rand()*.5);
+  start(st){st.r=res();if(st.op===1)procs.push({step(){if(st.up)return false;   // held still, drops keep falling there
+      if(!st.G&&clock-st.lastMove>.22)st.G=ringSpot(st,st.x,st.y,5,true);return true;}});st.nd=0;st.lx=st.x;st.ly=st.y;st.R=(17+rand()*6)*kk*st.m;},
+  move(st,x,y){const d=Math.hypot(x-st.lx,y-st.ly),sp=st.R*(st.op===2?2.4:1.7);if(d<sp)return;if(st.G){st.G.held=false;st.G=null;}st.lx=x;st.ly=y;const R=st.R*(.7+rand()*.5);
     inkDrop(st,x,y,R*(st.op===1?.8:1),false,0);if(st.op===1)inkDrop(st,x,y,R*.55,true,.25);
     if(st.op===2)for(let k=0;k<2;k++){const a=rand()*TAU,q=st.R*(1+rand()*1.5);inkDrop(st,x+Math.cos(a)*q,y+Math.sin(a)*q,st.R*(.25+rand()*.35),rand()<.3,.1+rand()*.4);}},
-  end(st,tap){if(!tap&&st.nd)return;const x=st.x0,y=st.y0,R=st.R*1.25;
+  end(st,tap){if(st.G){st.G.held=false;return;}if(!tap&&st.nd)return;const x=st.x0,y=st.y0,R=st.R*1.25;
     if(st.op===0)inkDrop(st,x,y,R,false,0);
-    else if(st.op===1){for(let k=0;k<7;k++)inkDrop(st,x,y,R*.62,k%2===1,k*.42);}
+    else if(st.op===1)ringSpot(st,x,y,9,false);
     else for(let k=0;k<7;k++){const a=rand()*TAU,q=k?R*(.6+rand()*1.6):0;inkDrop(st,x+Math.cos(a)*q,y+Math.sin(a)*q,R*(k?.3+rand()*.4:.8),k>0&&rand()<.3,k*.18+rand()*.15);}}
 };
 
@@ -1125,7 +1007,7 @@ function startCross(){
 }
 function deposit(){
   const high=TD.kind==='high',ph=TD.R.ph,lineY=high?(x=>top+8*kk+3*kk*Math.sin(x/kk*.017+ph)):(x=>reach(x)+2*kk);
-  OCC.fill(0);                                                     // the water loosens old roots: new ones may cross them
+  OCC.fill(0);                                                     // the water melts old frost: new crystals may cross it
   if(!high)for(const c of CIRC)if(c.y>lineY(c.x))c.y=Math.max(top+4,lineY(c.x)-rand()*30*kk);
   // what lay below the line is taken, or carried up to it
   THINGS=THINGS.filter(t=>{if(t.y<lineY(t.x)-2)return true;if(high||rand()<.45)return false;t.x=clamp(t.x+gauss(rand)*14*kk,8,vc-8);t.y=lineY(t.x)+(2+rand()*6)*kk;t.hid=true;return true;});
@@ -1319,7 +1201,7 @@ const TB={flute:[[[1,1],[2,.12],[3,.05]],.06,1.4],pad:[[[1,1],[2,.2],[3,.07]],.3
 /* the tools while they draw: [filter, frequency, Q, level] */
 const DV={bristle:['bandpass',1100,.6,.05],wash:['bandpass',650,.8,.06],echo:['bandpass',1800,4,.03],patch:['bandpass',2600,1.5,.03],
   smear:['lowpass',420,.6,.08],swirl:['bandpass',900,2.2,.05],comb:['bandpass',1300,.9,.06],halo:['bandpass',2400,5,.025],mosaic:['bandpass',2600,1.5,.03],
-  drift:['bandpass',3000,1.2,.025],roots:['lowpass',600,1,.04],rivulets:['bandpass',800,1,.04],slime:['lowpass',380,1.2,.04],lichen:['lowpass',500,1,.03],frost:['highpass',5000,1,.02],salt:['highpass',4000,.7,.03],bloom:['bandpass',600,.8,.05],ink:['bandpass',700,2,.03],ripple:['bandpass',500,3,.05],sort:['bandpass',1800,1,.04],crackle:['bandpass',3200,2,.03],mirror:['bandpass',1200,3,.03],clone:['bandpass',1000,1.5,.04]};
+  drift:['bandpass',3000,1.2,.025],rivulets:['bandpass',800,1,.04],slime:['lowpass',380,1.2,.04],frost:['highpass',5000,1,.02],bloom:['bandpass',600,.8,.05],ink:['bandpass',700,2,.03],ripple:['bandpass',500,3,.05],sort:['bandpass',1800,1,.04],mirror:['bandpass',1200,3,.03],clone:['bandpass',1000,1.5,.04]};
 const lv=v=>1-Math.exp(-(v||0)/2);
 const Snd={ac:null,nextSum:0,warm:true,next:{bell:0,bub:0,box:0,ping:0,note:0,click:0,drop:0},boxI:0,fig:[],q:[],
   init(){
@@ -1454,14 +1336,14 @@ const say=Calmwell.line(lineEl);
 
 /* ---------- input: every finger has its own stroke ---------- */
 const strokes=new Map();
-const GROWS=new Set(['coral','echo','drift','roots','frost','lichen','slime']);
+const GROWS=new Set(['coral','echo','drift','frost','slime']);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   if(!began)return;
   const x=e.clientX/D,y=e.clientY/D;if(y>=seaY-1)return;
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
   const S0=SET[brush],gi=pig-PIG.length;
-  const st={brush,pig,col:gi>=0?GRAD[gi][0]:PIG[pig],g:gi>=0?GRAD[gi]:null,seed:rand()*99,cm:S0.cm,pu:S0.pu,spd:0,sz:SET[brush].sz,op:SET[brush].op,dn:S0.dn,gr:S0.gr,m:(MUL[brush]||[1,2,3])[SET[brush].sz]||1,x,y,x0:x,y0:y,t0:clock,lastMove:clock,dist:0,px:e.clientX,py:e.clientY,pt:performance.now(),voice:Snd.voice(brush)};
+  const st={brush,pig,col:gi>=0?GRAD[gi][0]:PIG[pig],g:gi>=0?GRAD[gi]:null,seed:rand()*99,cm:S0.cm,pu:S0.pu,spd:0,sz:SET[brush].sz,op:SET[brush].op,dn:S0.dn,gr:S0.gr,bl:S0.bl,ln:S0.ln,m:(MUL[brush]||[1,2,3])[SET[brush].sz]||1,x,y,x0:x,y0:y,t0:clock,lastMove:clock,dist:0,px:e.clientX,py:e.clientY,pt:performance.now(),voice:Snd.voice(brush)};
   if(!K[brush].mover)drawn=true;
   if(GHOST.has(brush))st.trail=[[x,y,clock,0]];
   K[brush].start(st);strokes.set(e.pointerId,st);Hap.go(6);
@@ -1489,8 +1371,8 @@ function lift(e){
 }
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 /* a faint dotted trail where you drew, until the brush has made it there: Halo and Sort act
-   when you lift, and the grains, roots and circles are thin at first */
-const GHOST=new Set(['crackle','drift','roots','frost','lichen','halo','sort','swarm']),GHOSTS=[];
+   when you lift, and the grains, crystals and circles are thin at first */
+const GHOST=new Set(['drift','frost','halo','sort','swarm']),GHOSTS=[];
 function ghostDraw(st,f){const T=st.trail,c=MOVERS.includes(st.brush)?CREAMC:mix3(st.col,CREAMC,.5);
   const sp=6*kk;let carry=0;
   for(let i=1;i<T.length;i++){const p=T[i-1],q=T[i];let a=.42*f;if(!st.up)a*=clamp(1-(clock-q[2]-2.5),0,1);
@@ -1541,19 +1423,15 @@ const POLY_VS=`#version 300 es
 layout(location=0) in vec2 v;uniform float S;void main(){gl_Position=vec4(v/S*2.-1.,0,1);}`;
 const POLY_FS=`#version 300 es
 precision highp float;uniform vec4 col;out vec4 o;void main(){o=col;}`;
+/* a sharper read between cells than the usual blend of four (Catmull-Rom, kept within its neighbours) */
+const CUB=`vec4 cub(highp sampler2D t,vec2 q){vec2 i=floor(q-.5),f=q-.5-i,f2=f*f,f3=f2*f;
+  vec2 w[4];w[0]=-.5*f3+f2-.5*f;w[1]=1.5*f3-2.5*f2+1.;w[2]=-1.5*f3+2.*f2+.5*f;w[3]=.5*f3-.5*f2;
+  vec4 c=vec4(0),lo=vec4(9),hi=vec4(-9);ivec2 b=ivec2(i),mx=textureSize(t,0)-1;
+  for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec4 v=texelFetch(t,clamp(b+ivec2(x-1,y-1),ivec2(0),mx),0);c+=v*w[x].x*w[y].y;if(x>0&&x<3&&y>0&&y<3){lo=min(lo,v);hi=max(hi,v);}}
+  return clamp(c,lo,hi);}
+`;
 /* one pass a frame over the whole shore: movers, the tide, bleeding where wet, drying */
-const EVOLVE=`#version 300 es
-precision highp float;
-uniform highp sampler2D Ct,Mt;
-uniform float S,dt,dry,time,kk,seaY,tOn,tE,tRise,tEr,tS;
-uniform vec4 rch,rw,mv[16],mw[16];
-uniform int nm;
-layout(location=0) out vec4 oC;
-layout(location=1) out vec4 oM;
-float reach(vec4 r,float x){x/=kk;return r.x+r.y*sin(x*.007+r.w)+r.z*sin(x*.019+r.w*2.3);}
-float hsh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}
-vec2 movers(vec2 p){vec2 d=vec2(0);
+const MOVEGL=`vec2 movers(vec2 p){vec2 d=vec2(0);
   for(int i=0;i<16;i++){if(i>=nm)break;vec4 a=mv[i],b=mw[i];vec2 r=p-a.xy;int t=int(b.x+.5);
     if(t==1){vec2 u=normalize(a.zw+vec2(1e-6,0));float w=dot(r,u),q=dot(r,vec2(-u.y,u.x));d+=a.zw*exp(-w*w/(b.y*b.y)-q*q/(b.z*b.z));}
     else if(t==2){float th=a.z*exp(-dot(r,r)/(b.y*b.y)),c=cos(th),s=sin(th);d+=r-vec2(c*r.x+s*r.y,-s*r.x+c*r.y);}
@@ -1564,6 +1442,30 @@ vec2 movers(vec2 p){vec2 d=vec2(0);
     else if(t==5){float L=length(r)+1e-3;d+=r/L*a.z*sin(L/b.z*6.2832)*exp(-L*L/(b.y*b.y))*clamp((b.w-L)/b.z+1.,0.,1.);}
     else if(t==6){d+=r*a.z*exp(-dot(r,r)/(b.y*b.y));}}
   return d;}
+`;
+/* MAP: while a sharp mover works, each cell remembers how far away the paint it shows lay on the shore as it was kept (Bt), so the
+   paint is read once however long it is stirred. Anything else that writes paint ends the map and the next frame starts a new one. */
+const MAPF=`#version 300 es
+precision highp float;uniform highp sampler2D Mt,Ut;uniform float dt;uniform vec4 mv[16],mw[16];uniform int nm;out vec4 o;
+${MOVEGL}
+vec2 off(vec2 q){vec2 x=q-.5,i=floor(x),f=x-i;ivec2 b=ivec2(i),mx=textureSize(Ut,0)-1;
+  #define U(a) texelFetch(Ut,clamp(b+a,ivec2(0),mx),0).rg
+  return mix(mix(U(ivec2(0)),U(ivec2(1,0)),f.x),mix(U(ivec2(0,1)),U(ivec2(1,1)),f.x),f.y);}
+void main(){vec2 p=gl_FragCoord.xy;vec4 m=texelFetch(Mt,ivec2(p),0);
+  vec2 d=((nm>0?movers(p):vec2(0))+m.gb*dt)*(1.+.8*clamp(m.r,0.,1.));o=vec4(off(p-d)-d,0,1);}`;
+const EVOLVE=`#version 300 es
+precision highp float;
+uniform highp sampler2D Ct,Mt,Bt,Ut;
+uniform int sharp;   // 0 blends, 1 reads sharper, 2 reads the kept shore through the map
+uniform float S,dt,dry,time,kk,seaY,tOn,tE,tRise,tEr,tS;
+uniform vec4 rch,rw,mv[16],mw[16];
+uniform int nm;
+layout(location=0) out vec4 oC;
+layout(location=1) out vec4 oM;
+float reach(vec4 r,float x){x/=kk;return r.x+r.y*sin(x*.007+r.w)+r.z*sin(x*.019+r.w*2.3);}
+float hsh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}
+${MOVEGL}${CUB}
 void main(){
   vec2 p=gl_FragCoord.xy;ivec2 ip=ivec2(p);
   vec4 m=texelFetch(Mt,ip,0);float wet=clamp(m.r,0.,1.);
@@ -1581,8 +1483,14 @@ void main(){
       else if(tRise<-.5){d.y+=(6.+18.*tS)*kk*dt*nf;d.x+=sin(p.y/kk*.04+time*1.3)*4.*kk*dt*tS*nf;}}}
   float k=.8*dt*smoothstep(.75,1.1,wet)+water*dt*.15*ws;
   vec4 c;
-  if(dot(d,d)<1e-8&&k<=0.)c=texelFetch(Ct,ip,0);
-  else{vec2 uv=(p-d)/S;c=texture(Ct,uv);
+  if(sharp==2){k=0.;vec2 u=texelFetch(Ut,ip,0).rg;
+    if(dot(u,u)<1e-6)c=texelFetch(Bt,ip,0);
+    else{ivec2 mx=textureSize(Ut,0)-1;vec2 ux=texelFetch(Ut,min(ip+ivec2(1,0),mx),0).rg-u,uy=texelFetch(Ut,min(ip+ivec2(0,1),mx),0).rg-u;
+      vec2 ax=vec2(1,0)+ux,ay=vec2(0,1)+uy;float z=max(length(ax),length(ay));int n=z<1.4?1:z<3.?2:4;   // where the paint is squeezed, average it
+      if(n==1)c=cub(Bt,p+u);
+      else{c=vec4(0);for(int y=0;y<n;y++)for(int x=0;x<n;x++){vec2 s=(vec2(x,y)+.5)/float(n)-.5;c+=texture(Bt,(p+u+ax*s.x+ay*s.y)/S);}c/=float(n*n);}}}
+  else if(dot(d,d)<1e-8&&k<=0.)c=texelFetch(Ct,ip,0);
+  else{vec2 uv=(p-d)/S;c=sharp==1?cub(Ct,p-d):texture(Ct,uv);
     if(k>0.){vec2 e=vec2(1./S,0);vec4 nb=(texture(Ct,uv+e.xy)+texture(Ct,uv-e.xy)+texture(Ct,uv+e.yx)+texture(Ct,uv-e.yx))*.25;c=mix(c,nb,min(k,.5));}}
   if(water>0.)c*=exp(-er*dt*(.4+.6*dep));
   oC=clamp(c,0.,1.);
@@ -1590,8 +1498,9 @@ void main(){
 }`;
 /* one-shot ops (see OPS): each writes the whole of its box, reading the shore as it was */
 const OPSF=`#version 300 es
-precision highp float;uniform highp sampler2D Ct;uniform vec4 A,B,C;uniform int mode,live;uniform float S,rr[32];out vec4 o;
+precision highp float;uniform highp sampler2D Ct,Bt;uniform vec4 A,B,C;uniform int mode,live;uniform float S,rr[32];uniform vec4 rd[32],rc[32];out vec4 o;
 vec4 at(vec2 q){return texture(Ct,q/S);}
+${CUB}
 float hsh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y);}
 void main(){vec2 p=gl_FragCoord.xy;vec4 o0=live==1?vec4(0):texelFetch(Ct,ivec2(p),0);
@@ -1611,11 +1520,20 @@ void main(){vec2 p=gl_FragCoord.xy;vec4 o0=live==1?vec4(0):texelFetch(Ct,ivec2(p
     float rn=A.z*w,ro=A.w*w;
     if(L<rn){if(C.x>.5){o=vec4(0);return;}float al=B.a*(.86+.14*smoothstep(rn*.7,rn,L))*(.94+.06*hsh(floor(p)));o=vec4(B.rgb*al,al);return;}
     float L2=sqrt(max(L*L-rn*rn+ro*ro,0.));L2=mix(L2,L,smoothstep(C.z*.55,C.z,L/max(A.z,1.)));
-    o=at(A.xy+u*L2);return;}
+    o=cub(Ct,A.xy+u*L2);return;}
   if(mode==7){vec2 d=p-A.xy;float L=length(d)+1e-4;vec2 u=d/L;
     float a=atan(u.y,u.x)/6.28318*32.;a=a<0.?a+32.:a;int i=int(a)%32;float F=mix(rr[i],rr[(i+1)%32],fract(a))*(1.+C.x*(vn(u*14.+C.y)-.5)*2.);
     if(L>=F){o=o0;return;}
-    float t=L/F,g=A.w,J=pow(t,2./g-2.)/g;vec4 c=at(A.xy+u*F*pow(t,1./g));o=c*min(J,1./max(c.a,1e-3));return;}
+    float t=L/F,g=A.w,J=max(pow(t,2./g-2.)/g,B.x);   // the middle pales where it lies, and only the outer part is carried to the front
+    vec4 c=cub(Ct,A.xy+u*F*mix(t,pow(t,1./g),smoothstep(.45,1.,t)));o=c*min(J,1./max(c.a,1e-3));return;}
+  /* rings of drops at one spot, all worked out at once from the shore as it was kept: rd is each drop's area and seed, the
+     newest first; rc its colour. Drops keep their area, so rings thin as they are pushed out, each with its own uneven width. */
+  if(mode==8){vec2 d=p-A.xy;float L=length(d)+1e-4;vec2 u=d/L;int n=int(A.z);
+    float w0=1.+C.y*(vn(u*1.5+C.x)-.5)*2.+C.y*.3*(vn(u*2.9+C.x*1.3)-.5)*2.,cum=0.;vec4 c=rc[0];
+    for(int i=0;i<n;i++){float w=w0*(1.+C.w*(vn(u*2.+rd[i].y)-.5)*2.),r0=sqrt(cum);cum+=rd[i].x*w*w;if(i>0)c=mix(c,rc[i],clamp(L-r0+.5,0.,1.));}
+    float R=sqrt(cum),al=c.a*(.92+.08*hsh(floor(p)));c=vec4(c.rgb*al,al);
+    if(L>R-.5){float L2=sqrt(max(L*L-cum,0.));L2=mix(L2,L,smoothstep(C.z*.55,C.z,L/max(A.w,1.)));c=mix(c,cub(Bt,A.xy+u*L2),clamp(L-R+.5,0.,1.));}
+    o=c;return;}
   o=o0;}`;
 const SENSE=`#version 300 es
 precision highp float;uniform highp sampler2D Ct;out vec4 o;
@@ -1706,12 +1624,13 @@ function program(vs,fs,names){
 const FLOAT=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));
 const IFMT=FLOAT?gl.RGBA16F:gl.RGBA8;
 const PST=program(STAMP_VS,STAMP_FS,['S','mode']),PPL=program(POLY_VS,POLY_FS,['S','col']);
-const PE=program(VS,EVOLVE,['Ct','Mt','rw','S','dt','dry','time','kk','seaY','tOn','tE','tRise','tEr','tS','rch','mv','mw','nm']);
-const PSe=program(VS,SENSE,['Ct']),PO=program(VS,OPSF,['Ct','A','B','C','mode','live','S','rr']);
+const PE=program(VS,EVOLVE,['Ct','Mt','rw','S','dt','dry','time','kk','seaY','tOn','tE','tRise','tEr','tS','rch','mv','mw','nm','sharp','Bt','Ut']),PM=program(VS,MAPF,['Mt','Ut','dt','mv','mw','nm']);
+const PSe=program(VS,SENSE,['Ct']),PO=program(VS,OPSF,['Ct','A','B','C','mode','live','S','rr','rd','rc','Bt']);
 const PSn=program(VS,SCENE,['rw','sres','time','seaY','seaBack','tE','tOn','kk','cloudA','rch','cloud','Ct','Lt','Mt']);
 const PC=program(VS,COMP,['scene','res','sres','px','D']);
-gl.useProgram(PE.p);gl.uniform1i(PE.U.Ct,1);gl.uniform1i(PE.U.Mt,3);
-gl.useProgram(PSe.p);gl.uniform1i(PSe.U.Ct,1);gl.useProgram(PO.p);gl.uniform1i(PO.U.Ct,1);
+gl.useProgram(PE.p);gl.uniform1i(PE.U.Ct,1);gl.uniform1i(PE.U.Mt,3);gl.uniform1i(PE.U.Bt,4);gl.uniform1i(PE.U.Ut,5);
+gl.useProgram(PM.p);gl.uniform1i(PM.U.Mt,3);gl.uniform1i(PM.U.Ut,5);
+gl.useProgram(PSe.p);gl.uniform1i(PSe.U.Ct,1);gl.useProgram(PO.p);gl.uniform1i(PO.U.Ct,1);gl.uniform1i(PO.U.Bt,4);
 gl.useProgram(PSn.p);gl.uniform1i(PSn.U.Ct,1);gl.uniform1i(PSn.U.Lt,2);gl.uniform1i(PSn.U.Mt,3);
 gl.useProgram(PC.p);gl.uniform1i(PC.U.scene,0);
 /* the stamp quad, per-instance data, and the polygon buffer */
@@ -1733,14 +1652,17 @@ function fbo(texs,rb){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAME
   gl.drawBuffers(texs.map((_,i)=>gl.COLOR_ATTACHMENT0+i));
   gl.clearColor(0,0,0,0);gl.clearStencil(0);gl.clear(gl.COLOR_BUFFER_BIT|(rb?gl.STENCIL_BUFFER_BIT:0));
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);return f;}
-let tC,tM,tL,fC,fM,fE,fL,tS,fS,scn=null,cur=0,dryJump=0;
+let tB,fB,tU=null,fU,ucur=0,mapOn=false,tC,tM,tL,fC,fM,fE,fL,tS,fS,scn=null,cur=0,dryJump=0;
 function initGL(){
   tC=[tex(S,S,IFMT,true),tex(S,S,IFMT,true)];tM=[tex(S,S,IFMT,false),tex(S,S,IFMT,false)];tL=tex(S,S,IFMT,false);
   const rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH24_STENCIL8,S,S);
   fC=[fbo([tC[0]],rb),fbo([tC[1]],rb)];fM=[fbo([tM[0]]),fbo([tM[1]])];fE=[fbo([tC[0],tM[0]]),fbo([tC[1],tM[1]])];fL=fbo([tL],rb);
   const ss=Math.ceil(S/2);tS=tex(ss,ss,gl.RGBA8,false);fS=fbo([tS]);
+  tB=tex(S,S,IFMT,true);fB=fbo([tB]);if(FLOAT){const f=CBF?gl.RG32F:gl.RG16F;tU=[tex(S,S,f,false),tex(S,S,f,false)];fU=tU.map(t=>fbo([t]));}
   OCC=new Int32Array(S*S);initField();
 }
+/* keep the shore as it is now, for the map or for a spot of rings to work from */
+function keepShore(){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fC[cur]);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fB);gl.blitFramebuffer(0,0,S,S,0,0,S,S,gl.COLOR_BUFFER_BIT,gl.NEAREST);}
 function clearPaint(){gl.bindFramebuffer(gl.FRAMEBUFFER,fC[cur]);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);OCC.fill(0);}
 const bindTex=(u,t)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);};
 function drawStamps(arr,mode){if(!arr.length)return;gl.useProgram(PST.p);gl.uniform1f(PST.U.S,S);gl.uniform1i(PST.U.mode,mode);
@@ -1757,31 +1679,38 @@ function senseRead(){if(!fS)return;senseT=clock;const sw=Math.ceil(vc/2),sh=Math
   gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,fS);gl.viewport(0,0,sw,sh);gl.useProgram(PSe.p);bindTex(1,tC[cur]);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.readPixels(0,0,sw,sh,gl.RGBA,gl.UNSIGNED_BYTE,SB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
 const MVA=new Float32Array(64),MWA=new Float32Array(64);
-function runOps(list,live){gl.useProgram(PO.p);bindTex(1,tC[cur]);gl.uniform1f(PO.U.S,S);gl.uniform1i(PO.U.live,live);gl.enable(gl.SCISSOR_TEST);
+function runOps(list,live){gl.useProgram(PO.p);bindTex(1,tC[cur]);bindTex(4,tB);gl.uniform1f(PO.U.S,S);gl.uniform1i(PO.U.live,live);gl.enable(gl.SCISSOR_TEST);
   for(const op of list){const b=op.box;if(!b[2]||!b[3])continue;gl.scissor(b[0],b[1],b[2],b[3]);gl.uniform1i(PO.U.mode,op.mode);
-    if(op.R)gl.uniform1fv(PO.U.rr,op.R);gl.uniform4f(PO.U.A,...op.A);gl.uniform4f(PO.U.B,...op.B);gl.uniform4f(PO.U.C,...op.C);gl.drawArrays(gl.TRIANGLES,0,3);}
+    if(op.R)gl.uniform1fv(PO.U.rr,op.R);if(op.rd){gl.uniform4fv(PO.U.rd,op.rd);gl.uniform4fv(PO.U.rc,op.rc);}gl.uniform4f(PO.U.A,...op.A);gl.uniform4f(PO.U.B,...op.B);gl.uniform4f(PO.U.C,...op.C);gl.drawArrays(gl.TRIANGLES,0,3);}
   gl.disable(gl.SCISSOR_TEST);}
 function gpu(dt,tn){
   // 1. the shore moves, bleeds and dries (only what is in view: what a turned screen hides waits as it was)
-  const o=1-cur;gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,fE[o]);gl.viewport(0,0,vc,vr);
-  gl.useProgram(PE.p);bindTex(1,tC[cur]);bindTex(3,tM[cur]);
+  const o=1-cur,cross=TD.phase==='cross',water=cross||RW.h>0,sharp=clock-sharpT<.4;gl.disable(gl.BLEND);
   const U=PE.U,n=Math.min(16,MV.length),ms=MV.slice(-n);MVA.fill(0);MWA.fill(0);
   ms.forEach((m,i)=>{MVA.set([m.x,m.y,m.a,m.b],i*4);MWA.set([m.t,m.r1||1,m.r2||1,m.r3||1],i*4);});
+  if(!tU||!sharp||water)mapOn=false;
+  else if(!mapOn){keepShore();gl.bindFramebuffer(gl.FRAMEBUFFER,fU[ucur]);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);mapOn=true;}
+  gl.viewport(0,0,vc,vr);bindTex(3,tM[cur]);
+  if(mapOn){gl.bindFramebuffer(gl.FRAMEBUFFER,fU[1-ucur]);gl.useProgram(PM.p);bindTex(5,tU[ucur]);
+    gl.uniform4fv(PM.U.mv,MVA);gl.uniform4fv(PM.U.mw,MWA);gl.uniform1i(PM.U.nm,n);gl.uniform1f(PM.U.dt,dt);gl.drawArrays(gl.TRIANGLES,0,3);ucur=1-ucur;}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fE[o]);gl.useProgram(PE.p);bindTex(1,tC[cur]);bindTex(4,tB);if(tU)bindTex(5,tU[ucur]);gl.uniform1i(U.sharp,mapOn?2:sharp?1:0);
   gl.uniform4fv(U.mv,MVA);gl.uniform4fv(U.mw,MWA);gl.uniform1i(U.nm,n);
   gl.uniform1f(U.S,S);gl.uniform1f(U.dt,dt);gl.uniform1f(U.dry,dt/18+dryJump);gl.uniform1f(U.time,tn%1000);gl.uniform1f(U.kk,kk);gl.uniform1f(U.seaY,seaY);
-  const cross=TD.phase==='cross',tk=TK[TD.kind],r=TD.R;
+  const tk=TK[TD.kind],r=TD.R;
   gl.uniform1f(U.tOn,cross?1:0);gl.uniform1f(U.tE,TD.e);gl.uniform1f(U.tRise,TD.rise);gl.uniform1f(U.tEr,tk.er);gl.uniform1f(U.tS,tk.s);gl.uniform4f(U.rch,r.b,r.a1,r.a2,r.ph);
   gl.uniform4f(U.rw,RW.x,RW.w,RW.h,RW.rise);
   gl.drawArrays(gl.TRIANGLES,0,3);cur=o;dryJump=0;
   // 1b. one-shot ops: copy the shore to the other buffer, then draw each op there from this one; then the sorts
+  if(OPS.length||SORTQ.length||Q.paint.length||PQ.paint.length)mapOn=false;
+  if(OPS.some(q=>q.mode!==8)||SORTQ.length||Q.paint.length||PQ.paint.length)ringStale=true;
+  if(OPS.some(q=>q.keep))keepShore();
   if(OPS.length){const o2=1-cur;gl.viewport(0,0,S,S);
     for(const f of [fC,fM]){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,f[cur]);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,f[o2]);gl.blitFramebuffer(0,0,S,S,0,0,S,S,gl.COLOR_BUFFER_BIT,gl.NEAREST);}
     gl.bindFramebuffer(gl.FRAMEBUFFER,fC[o2]);runOps(OPS,0);OPS.length=0;cur=o2;}
   while(SORTQ.length)sortJob(SORTQ.shift());
   // 2. new paint, and water on the sand
   gl.viewport(0,0,S,S);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindFramebuffer(gl.FRAMEBUFFER,fC[cur]);drawPolys(PQ.paint);drawStamps(Q.paint,0);
-  if(Q.cut.length){gl.blendFunc(gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);drawStamps(Q.cut,0);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);}   // cracks: paint taken away
-  if(Q.wet.length||Q.vel.length){gl.blendFunc(gl.ONE,gl.ONE);gl.bindFramebuffer(gl.FRAMEBUFFER,fM[cur]);drawStamps(Q.wet,1);drawStamps(Q.vel,2);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);}
+  if(Q.wet.length||Q.vel.length){if(Q.vel.length)velT=clock;gl.blendFunc(gl.ONE,gl.ONE);gl.bindFramebuffer(gl.FRAMEBUFFER,fM[cur]);drawStamps(Q.wet,1);drawStamps(Q.vel,2);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);}
   // 3. what is alive this frame
   gl.bindFramebuffer(gl.FRAMEBUFFER,fL);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);drawPolys(PQ.live);drawStamps(Q.live,0);
   const cl=[];for(const st of strokes.values())if(st.brush==='clone'&&st.R&&!(st.op===1))cl.push({mode:3,A:[st.x,st.y,st.R,.55],B:[st.x0,st.y0,0,0],C:[0,0,0,0],box:opBox(st.x-st.R,st.y-st.R,st.x+st.R,st.y+st.R)});
@@ -1829,7 +1758,7 @@ function frame(){
     swarmTick(dt);thingsTick();budgets();
     for(const k in act)act[k]*=Math.exp(-dt/180);
     if(Snd.ac)Snd.tick();
-    for(const p of procs)p.live?.();swarmLive();slimeLive();antsLive();thingsLive();foamLive();patchLive();echoLive();haloLive();mirrorLive();ghostLive();
+    for(const p of procs)p.live?.();swarmLive();slimeLive();thingsLive();foamLive();patchLive();echoLive();haloLive();mirrorLive();ghostLive();
   }
   $('#call').disabled=!began||TD.phase!=='calm';
   gpu(dt,tn);
