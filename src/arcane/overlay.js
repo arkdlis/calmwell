@@ -1,6 +1,6 @@
 /* Arcane overlay: everything that reads as interface or stands on the water, drawn sharp on a 2D canvas over the dithered water.
    The circle, its slots and the light going round it; the cards laid on it; the candles (tension); lanterns.
-   Their pictures in the water, and the Arcs, are the water's (water.js).
+   Their pictures in the water are the water's (water.js).
    Card pictures are SVG paths in a 24-unit box, shared by the DOM hand (svg) and this canvas (Path2D). */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.overlay = (() => {
@@ -57,7 +57,7 @@ function card(g, id, x, y, w, h, o = {}) {
   if (o.names) text(g, c.chord, x, y0 + h + 11, 11, '#cdbb98', 400, 1);
   g.restore();
 }
-/* what an empty slot will play: last phrase's chord, faint, numeral and picture only */
+/* an empty slot as it plays: the chord it holds, faint, numeral and picture only */
 function ghostCard(g, id, x, y, w, h, lit) {
   const c = R.CARDS[id]; g.save(); g.globalAlpha *= lit ? .62 : .3;
   text(g, c.num, x, y - h / 2 + h * .32, Math.round(h * .27), INK, 300, 1);
@@ -65,12 +65,15 @@ function ghostCard(g, id, x, y, w, h, lit) {
   g.restore();
 }
 
-/* the circle: V has ring {x,y,rx,ry}, sweep (radians), mw, mh, t, names, and per slot: x, y, card, lit, ghost, ghostLit, closing (0..1),
-   mark, markSun. The gold slot (3) has a second, gold frame */
+/* the circle: V has ring {x,y,rx,ry}, sweep (radians), mw, mh, t, names, and per slot: x, y, card, queued, lit, ghost, closing (0..1),
+   mark (the arrow: where a tap lays a card). An empty slot shows its number. The gold slot (3) has a second, gold frame. vamp (1..0): how much of the band's wait is left */
 function circle(g, V) {
   const { ring, mw, mh } = V;
   g.save();
   g.beginPath(); g.ellipse(ring.x, ring.y, ring.rx, ring.ry, 0, 0, TAU); g.lineWidth = 1; g.strokeStyle = 'rgba(230,216,187,.2)'; g.stroke();
+  if (V.vamp > 0) {   // the vamp running out: a gold line round the ring, drawing back to the light at the gold slot
+    g.beginPath(); g.ellipse(ring.x, ring.y, ring.rx, ring.ry, 0, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, V.vamp)); g.lineWidth = 2.5; g.strokeStyle = 'rgba(237,168,92,.75)'; g.stroke();
+  }
   // the light going round: a short bright tail along the ring, and its head
   const a = V.sweep, n = 14, tail = .55;
   g.lineCap = 'round';
@@ -85,10 +88,12 @@ function circle(g, V) {
     if (gold) { g.lineWidth = 1; g.strokeStyle = s.card ? 'rgba(237,168,92,.9)' : 'rgba(237,168,92,.6)'; rr(g, x - w / 2 - 4.5, y - h / 2 - 4.5, w + 9, h + 9, 5); g.stroke(); }
     if (s.card) card(g, s.card, x, y, w, h, { lit: s.lit, names: V.names, enh: s.enh });
     else {
-      if (s.ghost) ghostCard(g, s.ghost, x, y, w, h, s.ghostLit);
+      if (s.ghost) ghostCard(g, s.ghost, x, y, w, h, true);
+      else text(g, String(i + 1), x, y, Math.round(h * .24), gold ? 'rgba(237,168,92,.75)' : 'rgba(230,216,187,.4)', 300);
       g.setLineDash([3, 4]); g.lineWidth = 1; g.strokeStyle = gold ? 'rgba(237,168,92,.8)' : 'rgba(230,216,187,.34)';
       rr(g, x - w / 2 + .5, y - h / 2 + .5, w - 1, h - 1, 3); g.stroke(); g.setLineDash([]);
     }
+    if (s.queued) card(g, s.queued, x + w * .82, y - h * .16, w * .62, h * .62, { alpha: .9 });   // laid for the next phrase while this one still sounds
     // closing: the frame's top and bottom draw in from the sides as the slot locks
     if (s.closing > 0 && !s.lit) {
       const k = ease(s.closing), half = w / 2 * k;
@@ -100,15 +105,15 @@ function circle(g, V) {
       const dx = x - ring.x, dy = y - ring.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, d = (Math.abs(ux) > .5 ? w : h) / 2 + (gold ? 13 : 9) + 2 * Math.sin(V.t * 5);
       const mx = x + ux * d, my = y + uy * d;
       g.beginPath(); g.moveTo(mx + ux * 5 - uy * 5, my + uy * 5 + ux * 5); g.lineTo(mx, my); g.lineTo(mx + ux * 5 + uy * 5, my + uy * 5 - ux * 5);
-      g.lineWidth = 1.5; g.strokeStyle = s.markSun ? '#eda85c' : CREAM; g.stroke();
+      g.lineWidth = 1.5; g.strokeStyle = gold ? '#eda85c' : CREAM; g.stroke();
     }
   });
   g.restore();
 }
 
 /* the candles: five, floating on little rafts in a shallow arc in the middle of the circle, one per point of tension. The candles
-   themselves are the water's (water.js, as Hearth's); here only what is thin and quick: fxs, each {t, from, n, kind, to}: candles from..n-1
-   just put out ('smoke'), or whose flames lift off to the count ('fly', to {x, y}); pulse 1..0 a ring as the newest one lights */
+   themselves are the water's (water.js, as Hearth's); here only what is thin and quick: fxs, each {t, from, n}: candles from..n-1
+   just put out; pulse 1..0 a ring as the newest one lights */
 const CANDLES = R.CANDLES;
 const candlePos = (x, y, w, i, k = CANDLES) => { const u = k > 1 ? i / (k - 1) * 2 - 1 : 0; return [x + u * w / 2, y - (1 - u * u) * w * .14]; };
 const bob = (t, i) => Math.sin(t * 1.3 + i * 1.9) * .8;
@@ -117,14 +122,9 @@ function candles(g, x, y, w, h, n, pulse, t, fxs) {
   for (const fx of fxs) for (let i = 0; i < CANDLES; i++) {
     if (i < fx.from || i >= fx.n) continue;
     const [cx, cy0] = candlePos(x, y, w, i), fy = cy0 + bob(t, i) - h * 1.05, u = t - fx.t;
-    if (fx.kind === 'smoke' && u < 1.4) {   // put out: a thin wisp rises and fades
+    if (u < 1.4) {   // put out: a thin wisp rises and fades
       g.beginPath(); g.moveTo(cx, fy); for (let k = 1; k <= 7; k++) g.lineTo(cx + Math.sin(k * 1.3 + u * 4) * 3 * k / 7, fy - k * 4 * (.4 + u));
       g.lineWidth = 1; g.strokeStyle = `rgba(200,190,180,${.55 * (1 - u / 1.4)})`; g.stroke();
-    } else if (fx.kind === 'fly' && u < .45) {   // its flame lifts off into the count
-      const e = ease(u / .45), tx = fx.to ? fx.to.x : x, ty = fx.to ? fx.to.y : fy - w * .4, px = cx + (tx - cx) * e, py = fy - h * .25 + (ty - fy + h * .25) * e - Math.sin(e * Math.PI) * 14;
-      g.globalAlpha = 1 - e * e * .7; g.shadowColor = '#f0a050'; g.shadowBlur = 10;
-      g.beginPath(); g.ellipse(px, py, 2.6, 4.6, 0, 0, TAU); g.fillStyle = '#ffd08a'; g.fill(); g.shadowBlur = 0;
-      g.beginPath(); g.ellipse(px, py + 1, 1.2, 2.2, 0, 0, TAU); g.fillStyle = '#fff4da'; g.fill(); g.globalAlpha = 1;
     }
   }
   if (pulse > 0 && n > 0) { const [cx, cy] = candlePos(x, y, w, n - 1); g.beginPath(); g.arc(cx, cy - h * 1.3, 5 + 16 * (1 - pulse), 0, TAU); g.lineWidth = 1; g.strokeStyle = `rgba(255,237,199,${pulse * .5})`; g.stroke(); }
@@ -144,6 +144,5 @@ function lantern(g, x, y, lift, a, t, seed) {
   g.restore();
 }
 
-const qpt = (A, u) => { const v = 1 - u; return [v * v * A.x0 + 2 * v * u * A.cx + u * u * A.x1, v * v * A.y0 + 2 * v * u * A.cy + u * u * A.y1]; };
-return { ICON, FAM, famCol, svg, icon, text, card, circle, candles, candlePos, bob, lantern, qpt };
+return { ICON, FAM, famCol, svg, icon, text, card, circle, candles, candlePos, bob, lantern };
 })();

@@ -1,8 +1,9 @@
 /* Arcane music: the band on Loom's sound engine (../loom/sound.js), as Arc's prototype played it.
    A scheduler in sixteenths, a little ahead of the clock. The game decides each bar when it locks: commit(n) is called
    half a beat before bar n (when the bass starts walking into it) and returns {card, h, tension, end, arc, voices, fin}.
-     card     the chord that plays (an empty slot is already resolved to its ghost)
-     ghost    an empty slot: it plays with the bed only (h 0)
+     card     the chord that plays (an empty slot is already resolved to the chord it holds)
+     ghost    an empty slot: the chord before it held, with the bed only (h 0)
+     s        its slot (0..3), or -1: a bar of the vamp, v its number (1..4); the lead rests there
      h        the band: 0 the bed (pad, bass, soft hand drum), 1 + felt keys, arp, reed lead, 2 fuller drums and arp, lead lifted
      tension  the candles lit: each thickens the arp and brightens the pad
      end      'build' | 'fill' | 'drop' | null: the bar's second half leads into the next phrase
@@ -167,7 +168,7 @@ function voices(list, n, s, w, t) {
 /* ---------- one sixteenth ---------- */
 const tonesOf = (B, s) => { const c = R.CARDS[B.card]; return B.enh === 'sev' ? c.sev : B.enh === 'sus' && s < 8 ? c.sus : c.tones; };
 function playStep(n, s, w) {
-  const B = bars[n], h = B.h, t = tonesOf(B, s), nx = bars[n + 1], ph = n & 3;
+  const B = bars[n], h = B.h, t = tonesOf(B, s), nx = bars[n + 1], ph = B.s >= 0 ? (B.s + 1) & 3 : B.v ? B.v & 3 : n & 3;   // the gold bar is the strongest
   if (s == 0) {
     if (B.enh === 'gild') tone(bellsOut(), rootM(t) + 48, w, { dur: .25, rel: 1.6, pk: .02 });
     S.setRoot(rootM(t));
@@ -201,7 +202,7 @@ function playStep(n, s, w) {
   const ad = h == 0 ? (B.tension ? .1 + .08 * B.tension : 0) : Math.min(.9, [0, .42, .72][h] + .06 * B.tension);
   if (ad > 0) { const P = pat('arp', ad), L = P.bars * 16, k = (n * 16 + s) % L; for (const x of P.notes) if (x[0] == k) S.play('arp', arpM(t, x[1]), w, { accent: !!x[2] }); }
   // lead
-  if (s == 0) B.lead = leadBar(h, ph, R.CARDS[B.card].tones, R.HOMES.includes(B.card) && ph == 3);
+  if (s == 0 && !B.v) B.lead = leadBar(h, ph, R.CARDS[B.card].tones, R.HOMES.includes(B.card) && ph == 3);
   for (const x of B.lead || []) if (x[0] == s) S.play('lead', x[1], w, { dur: x[2] * SX, accent: x[3] });
 }
 function finale(w, t) {

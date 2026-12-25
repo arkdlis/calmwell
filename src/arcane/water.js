@@ -1,7 +1,7 @@
 /* Arcane water: the mirror. A still sheet of water at dusk that shows only the sky's picture, drawn per dither cell in WebGL2.
    1. scene:  per cell, the ripples (a slow swell, wind, rings from what happens on the water) bend the reflected sky (an afterglow far
               off, slow clouds, the night deepening song by song), and every light leaves its broken picture on the water: the candles,
-              the light going round the circle, the card playing, lanterns, Arcs. It writes brightness and how far toward the plum,
+              the light going round the circle, the card playing, lanterns. It writes brightness and how far toward the plum,
               night-blue and ember ramps (as Shoal does), and, in a second target, the light alone for the bloom.
    2. bloom:  that light, blurred smooth at half and quarter size.
    3. screen: the ramps through an ordered dither, the smooth bloom over the grain, shade under the bars, vignette, grain.
@@ -10,11 +10,11 @@
    circle's ellipse (k = ry / rx).
    u (see draw): time, shown, pitch, tanV, dusk, wind, warm, bands [top, bottom], ring [x, y, rx, ry],
    RP: ripples (x, y, start, size), LP / LC: lights (x, y where it meets the water, height above it, radius / intensity, warmth,
-   coolness, seen directly), AR: Arcs, four vec4 each (p0, control | p1, tail, head | alpha, width, moon, trail | box),
+   coolness, seen directly),
    SL / SS: the cards on the circle (x, y, w, h | there, lit); CD: the candles (x, y of the base, height, flame: 0 out, 1 lit, more brighter). */
 globalThis.Arcane = globalThis.Arcane || {};
 Arcane.water = (() => {
-const NR = 16, NL = 24, NA = 3;
+const NR = 16, NL = 24;
 const VS = `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 const HEAD = `#version 300 es
@@ -29,7 +29,7 @@ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 `;
 const FS = HEAD + `
 uniform vec2 sres,view;uniform float D,time,pitch,tanV,dusk,wind,warm;uniform vec4 ring;
-uniform vec4 RP[${NR}],LP[${NL}],LC[${NL}],AR[${NA * 4}],SL[4],SS[4],CD[5];
+uniform vec4 RP[${NR}],LP[${NL}],LC[${NL}],SL[4],SS[4],CD[5];
 layout(location=0) out vec4 o;layout(location=1) out vec4 oe;
 float fbm(vec2 p){float a=0.,w=.5;mat2 R=mat2(.8,-.6,.6,.8);for(int i=0;i<5;i++){a+=w*n2(p);p=R*p*2.07+vec2(1.7,9.2);w*=.5;}return a/.97;}
 /* the sky, seen only in the water: rose and peach low ahead where the sun went down, plum to the sides, night blue overhead;
@@ -50,8 +50,6 @@ vec4 sky(vec3 r){
   vec4 cc=vec4(mix(.07,.5,lit)+.35*glow,mix(.9,.25,lit),mix(.3,.6,dusk)*(1.-lit),.22*lit*ah);
   return mix(col,cc,cl);
 }
-vec2 bez(vec4 a,vec4 b,float u){float v=1.-u;return v*v*a.xy+2.*v*u*a.zw+u*u*b.xy;}
-float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-4),0.,1.);return length(pa-ba*h);}
 void main(){
   vec2 dc=vec2(floor(gl_FragCoord.x),sres.y-1.-floor(gl_FragCoord.y)),p=(dc+.5)*D;
   float t=time,k=ring.w/max(ring.z,1.);
@@ -105,18 +103,6 @@ void main(){
     float b=min(1.,a);col.y*=1.-b*.8;col.z=mix(col.z,C.z,b);col.w=mix(col.w,C.y,b);col.x+=a*.6;
     vec3 lc=mix(mix(vec3(1.,.92,.76),vec3(1.,.58,.26),C.y),vec3(.6,.72,1.),C.z);
     em+=lc*(a*.45+dir*.7);
-  }
-  // Arcs: bows of light across the sky in the water, drawn out from the candles; a moon Arc is silver
-  vec2 pa=p+vec2(g.x*30.,g.y*110.);
-  for(int j=0;j<${NA};j++){vec4 A0=AR[j*4],A1=AR[j*4+1],A2=AR[j*4+2],B=AR[j*4+3];if(A2.x<=0.)continue;
-    if(pa.x<B.x||pa.y<B.y||pa.x>B.z||pa.y>B.w)continue;
-    float best=0.;vec2 a0=bez(A0,A1,A1.z);
-    for(int s=1;s<=24;s++){float f=float(s)/24.,u=mix(A1.z,A1.w,f);vec2 a1=bez(A0,A1,u);
-      float w=A2.y*(.55+.45*f),dd=seg(pa,a0,a1);best=max(best,exp(-dd*dd/(w*w))*mix(1.,f*f,A2.w));a0=a1;}
-    vec2 hd=pa-bez(A0,A1,A1.w);float head=exp(-dot(hd,hd)/(A2.y*A2.y*5.))*A2.w;
-    float a=(best*.95+head*.8)*A2.x,b=min(1.,a);
-    col.x+=a*.65;col.y*=1.-b*.8;col.z=mix(col.z,.9*A2.z,b);col.w=mix(col.w,.35*(1.-A2.z),b);
-    em+=mix(vec3(1.,.86,.62),vec3(.7,.8,1.),A2.z)*a*.8;
   }
   // the candles, as Hearth's: wax lit from within, a flame whose heat steps through the dither, light lying on the water round each,
   // and each one's picture broken in the water below it
@@ -178,7 +164,7 @@ void main(){
 }`;
 
 let gl, cv, PS, PD, PG, PC, scn = null, h1 = null, h2 = null, W = 0, H = 0, px = 1, D = 3;
-const US = ['sres', 'view', 'D', 'time', 'pitch', 'tanV', 'dusk', 'wind', 'warm', 'ring', 'RP', 'LP', 'LC', 'AR', 'SL', 'SS', 'CD'];
+const US = ['sres', 'view', 'D', 'time', 'pitch', 'tanV', 'dusk', 'wind', 'warm', 'ring', 'RP', 'LP', 'LC', 'SL', 'SS', 'CD'];
 function program(fs, nm) {
   const p = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
@@ -230,7 +216,7 @@ function draw(u) {
   gl.uniform2f(U.sres, scn.w, scn.h); gl.uniform2f(U.view, W, H); gl.uniform1f(U.D, D);
   for (const k of ['time', 'pitch', 'tanV', 'dusk', 'wind', 'warm']) gl.uniform1f(U[k], u[k]);
   gl.uniform4fv(U.ring, u.ring);
-  for (const k of ['RP', 'LP', 'LC', 'AR', 'SL', 'SS', 'CD']) gl.uniform4fv(U[k], u[k]);
+  for (const k of ['RP', 'LP', 'LC', 'SL', 'SS', 'CD']) gl.uniform4fv(U[k], u[k]);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   blur(scn.ts[1], h1); blur(h1.a.ts[0], h2);
   gl.useProgram(PC.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
@@ -239,5 +225,5 @@ function draw(u) {
   gl.uniform1f(PC.U.px, px); gl.uniform1f(PC.U.D, D); gl.uniform1f(PC.U.shown, u.shown); gl.uniform1f(PC.U.time, u.time);
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
 }
-return { init, resize, draw, NR, NL, NA };
+return { init, resize, draw, NR, NL };
 })();

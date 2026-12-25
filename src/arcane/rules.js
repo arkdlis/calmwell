@@ -69,13 +69,13 @@ const echoOf = (history, eff) => ECHO[Math.min(3, history.filter(h => h === eff.
    At most four phrases (three questions and the answer); a fourth question in a row is unresolved. */
 const Q_MULT = 2, CHAIN_MAX = 4;
 /* an Arc's score: points of the laid cards (chips; the whole chain's, bonuses included when given) × (the best named Arc's mult + tension
-   + questions + the Minor Arcana's mult) × echo × x (a Midnight twist). Returns the Minor Arcana that added mult as plus: [{id, v}] */
-function score({ laid, eff, tension, echo, q = 0, chips, minors = [], x = 1 }) {
+   + questions + quick (leaving the vamp early) + the Minor Arcana's mult) × echo × x (a Midnight twist). Returns the Minor Arcana that added mult as plus: [{id, v}] */
+function score({ laid, eff, tension, echo, q = 0, quick = 0, chips, minors = [], x = 1 }) {
   if (chips == null) chips = laid.reduce((a, c) => a + CARDS[c].chips, 0);
   const figs = figures(eff), fig = figs.slice().sort((a, b) => b.mult - a.mult || b.seq.length - a.seq.length)[0] || null;
-  const A = { laid, figs: figs.map(f => f.id), q, dark: eff[3] === 'moon' };
+  const A = { laid, figs: figs.map(f => f.id), q, quick, dark: eff[3] === 'moon' };
   const plus = minors.map(id => ({ id, v: MINOR[id].mult ? MINOR[id].mult(A) : 0 })).filter(p => p.v);
-  const fmult = fig ? fig.mult : 1, mult = fmult + tension + Q_MULT * q + plus.reduce((a, p) => a + p.v, 0);
+  const fmult = fig ? fig.mult : 1, mult = fmult + tension + Q_MULT * q + quick + plus.reduce((a, p) => a + p.v, 0);
   return { ...A, chips, fig, fmult, tension, mult, echo, x, plus, tier: tierOf(tension), home: eff[3], total: Math.round(chips * mult * echo * x) };
 }
 /* one laid card's points as its slot locks: its own, Gilded, and the Wands. fresh: not in the last phrase. Returns [{id, v}], id null for its own */
@@ -86,20 +86,26 @@ function cardPoints(c, enh, minors, fresh) {
   return out;
 }
 
-/* a night is four songs of eight phrases; the score must reach each song's target. Targets rise once rewards help (rich) */
-const SONGS = [{ target: 300, bpm: 84 }, { target: 600, bpm: 86 }, { target: 900, bpm: 88 }, { target: 1200, bpm: 90 }];
-const RICH = [300, 700, 1000, 1300];
-const targetOf = (song, rich) => rich ? RICH[song - 1] : SONGS[song - 1].target;
-const PHRASES = 8, HAND = 6;
-/* the night's deck: about four of each unlocked card (more of each while there are few); each card {id, enh} */
+/* a game is an endless row of songs of six phrases, each with a target to reach. The first target follows what was open when the
+   game began (strong play, with a wish or two, reaches it in about four phrases); each song after it asks GROWTH times more */
+const PHRASES = 6, HAND = 6, GROWTH = 1.25;
+const BASE = { star: 200, chariot: 300, questions: 400, moon: 500 };
+const baseOf = open => open.reduce((a, id) => a + (BASE[id] || 0), 400);   // 400: more than two phrases can reach, so the three Landings that open the Star fit in the first song
+const targetOf = (song, base, twist) => Math.round(base * Math.pow(GROWTH, song - 1) * (twist === 'nolovers' ? .4 : 1) / 10) * 10;   // without the Lovers phrases are worth half, and no question can be asked
+const bpmOf = song => Math.min(92, 82 + 2 * song);
+const MIDNIGHT = 4, isMidnight = song => song % MIDNIGHT === 0;   // every fourth song
+/* the vamp: after a phrase the band waits on its chord, at most VAMP bars; it can be left at once or after two bars.
+   quickOf: the power for leaving it early, by the bars waited */
+const VAMP = 4, quickOf = (waited, max) => waited === 0 ? 2 : waited < max ? 1 : 0;
+/* the game's deck: about four of each unlocked card (more of each while there are few); each card {id, enh} */
 const perCard = n => Math.max(4, Math.ceil(10 / n));
 const deckOf = cards => cards.flatMap(id => Array(perCard(cards.length)).fill(0).map(() => ({ id, enh: null })));
 
-/* enhancements: they sit on one card in the night's deck. Seventh and Suspended +1 tension when laid, Gilded +15 points */
+/* enhancements: they sit on one card in the game's deck. Seventh and Suspended +1 tension when laid, Gilded +15 points */
 const ENH = ['sev', 'sus', 'gild'], GILD = 15;
 const enhTension = e => e === 'sev' || e === 'sus' ? 1 : 0;
 
-/* the Minor Arcana: charms held for the rest of the night, up to five. Cups add mult (mult(A)), Wands add points to each laid card
+/* the Minor Arcana: charms held for the rest of the game, up to five. Cups add mult (mult(A)), Wands add points to each laid card
    (card(c, fresh)), Swords bend a rule, Pentacles the hand and deck (the game reads those by id). need: what must be open */
 const count = (A, c) => A.laid.filter(x => x === c).length;
 const MINORS = [
@@ -122,21 +128,22 @@ const MINOR = Object.fromEntries(MINORS.map(m => [m.id, m]));
 const MINOR_MAX = 5;
 
 /* the rewards between songs: one of three. A Minor Arcanum (two while enhancements are closed), a deck change (two of a card
-   added, or two taken out while at least two stay), and an enhancement on a plain card. deck: [{id, enh}]; held: Minor Arcana ids */
-function rewardsFor(open, deck, held, rnd = Math.random) {
+   added, or two taken out while at least two stay), and an enhancement on a plain card. extra: more to choose from, for phrases
+   left unused. deck: [{id, enh}]; held: Minor Arcana ids */
+function rewardsFor(open, deck, held, extra = 0, rnd = Math.random) {
   const pick = a => a[rnd() * a.length | 0], has = c => open.includes(c);
   const pool = MINORS.filter(m => !held.includes(m.id) && m.need.every(has)).map(m => m.id).sort(() => rnd() - .5);
   const n = id => deck.filter(c => c.id === id).length, ids = [...new Set(deck.map(c => c.id))];
-  const out = pool.slice(0, has('enhancements') ? 1 : 2).map(id => ({ k: 'minor', id }));
+  const base = has('enhancements') ? 1 : 2, out = pool.slice(0, base + extra).map(id => ({ k: 'minor', id }));
   const outs = ids.filter(id => n(id) >= 4);
   out.push(outs.length && rnd() < .4 ? { k: 'out', id: pick(outs) } : { k: 'add', id: pick(ids) });
   if (has('enhancements')) { const plain = [...new Set(deck.filter(c => !c.enh).map(c => c.id))]; if (plain.length) out.push({ k: 'enh', id: pick(plain), e: pick(ENH) }); }
   return out;
 }
 
-/* Midnight: the fourth song carries one twist, drawn from those open */
+/* Midnight: every fourth song carries one twist, drawn from those open */
 function twistsFor(open) {
-  const T = ['early', 'small'];
+  const T = ['short', 'small'];
   if (open.includes('moon')) T.push('moon2');
   if (open.includes('moon') && open.includes('star')) T.push('nolovers');
   return T;
@@ -168,23 +175,23 @@ function grants(w, A) {
   return false;
 }
 
-/* unlocks, kept for every later night: what opens (a card, or a rule), and when. The first night teaches the cards alone
-   (the Star, the Chariot); rewards, questions, the Moon and Midnight follow, about one new idea a night. Checked as each Arc lands
-   (ev 'arc', A the Arc) and when a night is won (ev 'night', after s.nights counts it); open: this song's cards and rules */
+/* unlocks, kept for every later game: what opens (a card, or a rule), and when. The first songs teach the cards alone (the Star, the
+   Chariot); rewards, questions, the Moon and Midnight follow, one at a time. Checked as each Arc lands (ev 'arc', A the Arc) and as a
+   song is finished (ev 'song', after s.songs, every song ever finished, counts it); open: this song's cards and rules */
 const UNLOCKS = [
   { id: 'star', card: true, when: (s, ev, A, open) => ev === 'arc' && s.landings >= 3 },
   { id: 'chariot', card: true, when: (s, ev, A, open) => ev === 'arc' && open.includes('star') && A.tier >= 1 },
-  { id: 'rewards', when: (s, ev) => ev === 'night' },                                                   // the first night won
-  { id: 'questions', when: (s, ev, A, open) => ev === 'arc' && s.nights >= 1 && open.includes('chariot') && A.tier >= 2 },
+  { id: 'rewards', when: (s, ev) => ev === 'song' && s.songs >= 2 },
+  { id: 'questions', when: (s, ev, A, open) => ev === 'arc' && open.includes('rewards') && open.includes('chariot') && A.tier >= 2 },
   { id: 'enhancements', when: (s, ev, A, open) => ev === 'arc' && open.includes('rewards') && A.q >= 1 },
-  { id: 'moon', card: true, when: (s, ev) => ev === 'night' && s.nights >= 2 },
-  { id: 'midnight', when: (s, ev) => ev === 'night' && s.nights >= 3 }
+  { id: 'moon', card: true, when: (s, ev) => ev === 'song' && s.songs >= 6 },
+  { id: 'midnight', when: (s, ev) => ev === 'song' && s.songs >= 10 }
 ];
 
 /* the book's pages, and what opens each */
-const PAGES = ['circle', 'score', 'tension', 'star', 'longway', 'question', 'moon', 'minor', 'enh', 'midnight'];
+const PAGES = ['circle', 'vamp', 'score', 'tension', 'star', 'longway', 'question', 'moon', 'minor', 'enh', 'midnight'];
 const PAGE_OPEN = { star: 'star', longway: 'chariot', question: 'questions', moon: 'moon', minor: 'rewards', enh: 'enhancements', midnight: 'midnight' };
 
-return { CARDS, fam, ORDER, step, FIGURES, HOMES, goldOf, figures, TIERS, tierOf, CANDLES, ECHO, echoOf, Q_MULT, CHAIN_MAX, score, cardPoints, SONGS, targetOf,
+return { CARDS, fam, ORDER, step, FIGURES, HOMES, goldOf, figures, TIERS, tierOf, CANDLES, ECHO, echoOf, Q_MULT, CHAIN_MAX, score, cardPoints, baseOf, targetOf, bpmOf, isMidnight, VAMP, quickOf,
   PHRASES, HAND, perCard, deckOf, ENH, GILD, enhTension, MINORS, MINOR, MINOR_MAX, rewardsFor, twistsFor, wishPool, wishesFor, grants, UNLOCKS, PAGES, PAGE_OPEN };
 })();
