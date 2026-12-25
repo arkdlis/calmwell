@@ -1,6 +1,6 @@
 # Hum
 
-**Status: prototype**, last in the launcher's Music row. Flight and calls are built; the changing sky, pitch slides and companions are [next](#build-order). The game is at `hum/`. The [pitch lab](#the-pitch-lab) stays on a hidden route, `hum/lab`. Save keys: `calmwell:hum` for the game, `calmwell:hum-lab` for the lab. Numbers are starting guesses, to tune by playing. Voice, latency and speaker leaks are still to be tried on real phones.
+**Status: prototype**, last in the launcher's Music row. Flight, calls, companions and the sky's cycle are built; [note passages](#build-order) come later. The game is at `hum/`. The [pitch lab](#the-pitch-lab) stays on a hidden route, `hum/lab`. Save keys: `calmwell:hum` for the game, `calmwell:hum-lab` for the lab. Numbers are starting guesses, to tune by playing. Voice, latency and speaker leaks are still to be tried on real phones.
 
 *Music.* You steer an airship along an endless valley at golden hour, and call out to what sleeps there. A short "hup!" sends a ring of sound ahead, and mills, bells, lanterns and flowers answer it. A held note speeds you up. It plays fully by hand too: the voice is a playful extra. The setting comes from the Mills island in [Shore](Shore.md).
 
@@ -10,6 +10,7 @@
 - **The world answers when you call.** That is what sets it apart from [Soar](Soar.md), where the fun is in your own motion.
 - **Sound is a gesture, not a test.** Short or long is all that matters. Holding a steady note for long is tiring, so nothing asks for it.
 - **Pitch is flavour.** The note you call with is the one that comes back. No note is wrong, and no voice range is measured.
+- **Whole notes only.** A call is one plain note, or later a few in a row. Sliding between notes is never asked for or played.
 - **Endless.** No levels, score, timer or way to fail.
 
 ## How to play
@@ -45,8 +46,25 @@ The intro offers **Fly with voice** (asks for the microphone) and **Fly by hand*
 | **Bell tower** | Low, near the river | The bell swings; three strokes, each softer |
 | **Lanterns** | In the air over the valley | Five light up and rise; a quick climbing chord |
 | **Flower field** | On the lower slopes | The flowers grow and open; a soft scatter of notes |
+| **Geese, kites, small balloons** | By the river, or on a line from the slope | They come along (see Companions) |
 
 Mist lifts around whatever is awake. The note is the nearest one in D major pentatonic to the one you sang. By hand it follows the ship's height, higher up being higher.
+
+## Companions
+
+Three geese, a kite or a small balloon, once woken, fly with the ship, each in its own place around it.
+
+- **They echo you.** A little after each call they answer one after another, each with one short note a few steps of the scale from yours, so together it makes a chord. Geese are reedy, kites glassy, balloons round.
+- **They help.** Each echo sends a small ring straight ahead, which can wake what you didn't aim at.
+- **They come and go.** At most five at once; when another joins, the first one leaves. Each stays one to two minutes, then says a note and goes to roost on a slope, or up and away. Nobody leaves during the aurora.
+
+## The sky
+
+A slow cycle without a stop, a menu or a counter:
+
+1. **Day to night.** Each thing woken, 28 in all, lowers the sun a little, through dusk to the first stars. About three minutes for an eager player; without calls the day stays.
+2. **The aurora** (46 s). It opens in green, as in Shore's Mills. The valley plays back the notes you called with, in order, twice, and what is awake rings along. Things still wake as before.
+3. **Dawn** (26 s). The sun rises on new colours: ochre and olive, rose and plum, straw and sage, ember and tan, and round again. The tune starts afresh.
 
 ## The valley
 
@@ -54,7 +72,7 @@ It is made ahead of the ship from a random seed, new on every visit, with a slee
 
 ## Sound
 
-Slow chords in D, wind, the propellers, and a small tune in wood chimes. Each thing you wake puts its note into the tune's eight beats, so after a while the music is made of your calls. By hand the ship hums the call for you. The player's voice is never played back.
+Slow chords in D, wind, the propellers, and a small tune in wood chimes. Each thing you wake puts its note into the tune's eight beats, so after a while the music is made of your calls. By hand the ship hums the call for you, stepping cleanly from note to note. The player's voice is never played back.
 
 **Keeping the game from hearing itself.** A microphone picks up the phone's own speaker, so there are two mixes:
 
@@ -97,9 +115,8 @@ Calmwell's dither over a low-poly valley in Shore's Mills colours: ochre and oli
 
 1. **Flight** along an endless valley, by hand (built).
 2. **Calls**: the ring and the speed, with four things to wake (built).
-3. **The sky's cycle.** Each thing woken moves the sky from day toward night. After enough of them the green aurora opens and the valley plays your notes back; then dawn comes in a new palette. No stop and no menu.
-4. **Slides.** A rising note is an updraft: a hop over a ridge, clouds part. A falling one is a dive with a gust that bends the trees. Relative, so any voice can do it; by hand, a flick on the button.
-5. **Companions.** Birds, kites and small balloons join when called, fly in formation, echo your calls in harmony, and peel off to roost.
+3. **The sky's cycle and companions** (built).
+4. **Note passages.** Two or three separate notes in a row as a gesture of their own: any small tune, a rising or a falling one, each with a larger answer (a whole hillside wakes, the clouds part). Judged by up or down from note to note, so any voice can do it. By hand, taps at different heights.
 
 What to find out now: whether steering and calling is fun for ten minutes by hand, whether the voice adds to it, and whether calls feel prompt on a phone.
 
@@ -132,7 +149,7 @@ First numbers from the bench (engine only, defaults: MPM, 2048-sample window, 5-
 ## Risks
 
 - **It turns into a second Soar.** Arches, rings to fly through and combos would pull it there. New ideas should be things that answer.
-- **It gets thin.** Aim and call is one verb. The sky, companions and more varied answers have to carry a long flight.
+- **It gets thin.** Aim and call is one verb. The sky, companions, more varied answers and later note passages have to carry a long flight.
 - **Leaks and latency on real phones.** The lab and the button are the fallback.
 - **The two-band mix sounds poor.** If so, by voice is best offered with headphones first.
 - **Singing in public.** Quiet humming works, and by hand is a full way to play.
@@ -147,6 +164,8 @@ First numbers from the bench (engine only, defaults: MPM, 2048-sample window, 5-
 - **Missed things.** Default: they stay asleep behind you. Alternative: a held call wakes everything near.
 - **The microphone's place.** Default: offered first on the intro. Alternative: by hand first, with the voice switched on in Controls.
 - **Without headphones.** Default: two bands. Alternative: the full mix, trusting echo cancellation.
+- **What moves the sky.** Default: only what you wake. Alternative: time as well, so a quiet flight sees the night too.
+- **Companions' help.** Default: their echoes can wake things. Alternative: they only sing.
 - **Name and row.** Default: Hum, in Music. Alternative: Experiences, now that flying leads.
 
 ## Next step ideas (for review)
@@ -154,9 +173,10 @@ First numbers from the bench (engine only, defaults: MPM, 2048-sample window, 5-
 - **Airship post:** pick up parcels and drop them on village roofs with a "hup!".
 - **Weather maker:** calls bring sun or rain, and the land blooms behind you.
 - **Echo flight:** a stretch of fog, cave or night where your voice lights up the shape of the land.
-- **More to wake:** geese on the river, a watermill, kites, a flock of sheep, wind harps.
+- **More to wake:** a watermill, a flock of sheep, wind harps.
 - **Chords:** things woken close together ring on as one chord.
 - **A valley to keep:** save a seed and its tune, to fly or hear again.
 - **Song capture:** send the tune you made to [Loom](Loom.md).
-- **Other keys and palettes** from one dawn to the next.
-- **For the lab:** glide control, a shorter window for high voices, detection in the audio thread.
+- **Another key** with each dawn.
+- **Night life:** lit windows in the villages, fireflies, an owl.
+- **For the lab:** a shorter window for high voices, detection in the audio thread.

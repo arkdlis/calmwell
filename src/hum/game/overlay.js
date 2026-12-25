@@ -34,7 +34,7 @@ export class Overlay {
     if (tp) { const r = Math.max(13, tp.k * m.r), a = t * .5; line(GLOW, 1, 2.2, () => { for (let k = 0; k < 4; k++) { const b = a + k * TAU / 4; g.moveTo(tp.x + Math.cos(b) * r, tp.y + Math.sin(b) * r); g.arc(tp.x, tp.y, r, b, b + .95); } }); }
     for (const c of o.rings) for (let k = 0; k < 3; k++) {
       const p = R.project(c.x, c.y, c.z - k * 5); if (!p) continue;
-      line(GLOW, c.a * (1 - k * .3), Math.max(1.2, Math.min(4, p.k * .35)), () => g.arc(p.x, p.y, Math.max(2, p.k * c.r * (1 - k * .16)), 0, TAU));
+      line(GLOW, c.a * (1 - k * .3), c.small ? 1.2 : Math.max(1.2, Math.min(4, p.k * .35)), () => g.arc(p.x, p.y, Math.max(2, p.k * c.r * (1 - k * .16)), 0, TAU));
     }
     this.bursts = this.bursts.filter(b => t - b.t < 1.3);
     for (const b of this.bursts) {

@@ -12,13 +12,13 @@ export const GAME_LOW = 1250;    // Hz
 const WOOD = [[1, 1, 1.6], [2, .14, 1.1], [3.93, .28, .4], [9.2, .05, .12]];   // [ratio, level, seconds], as in Shore's Mills
 const BELLS = [[1, 1, 3.4], [2, .5, 2.4], [2.4, .3, 1.9], [3, .16, 1.3], [4.5, .1, .7]];
 const GLASS = [[1, 1, 1.9], [2.76, .12, .5]];
-const HUM = [[1, 1], [2, .4], [3, .16], [4, .07]], PAD = [[1, 1], [2, .28], [3, .1], [4, .04]];
+const HUM = [[1, 1], [2, .4], [3, .16], [4, .07]], PAD = [[1, 1], [2, .28], [3, .1], [4, .04]], REED = [[1, 1], [2, .55], [3, .5], [4, .22], [5, .1]];
 const CHORDS = [[50, 57, 64, 66], [59, 62, 66, 69], [55, 62, 66, 71], [57, 62, 64, 69]];      // D, Bm7, G, A sus
 const BEAT = 60 / 66, TUNE = [74, null, 69, null, 71, null, null, 66];
 
 export class Sound {
   constructor(ac, out) {
-    this.ac = ac; this.safe = false; this.tune = TUNE.slice(); this.next = 0; this.beat = 0;
+    this.ac = ac; this.safe = false; this.tune = TUNE.slice(); this.song = []; this.onSong = null; this.next = 0; this.beat = 0;
     const A = Calmwell.audio, gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; };
     this.cross = [out.effects, out.ambient].map(to => { const f = steep(ac, 'highpass', 10); f.output.connect(to); return f; });
     this.fx = this.cross[0].input; this.amb = this.cross[1].input;
@@ -48,6 +48,10 @@ export class Sound {
       const i = this.beat % 8, at = this.next - t, n = this.tune[i];
       if (i === 0) this.chord(CHORDS[(this.beat / 8) % CHORDS.length], this.next);
       if (n != null) this.ring(n + (this.beat % 32 >= 24 && i > 4 ? 12 : 0), this.safe ? .03 : .06, i % 2 ? .35 : -.35, at, this.safe ? GLASS : WOOD, this.music);
+      for (const half of [0, .5]) {                        // at night, the day's calls again, in order
+        const m = this.song.shift(), s = at + half * BEAT; if (m == null) continue;
+        this.ring(m, this.safe ? .07 : .15, half ? .5 : -.5, s, this.safe ? GLASS : WOOD, this.music); if (this.onSong) setTimeout(this.onSong, s * 1000);
+      }
       this.puff(this.next + (i % 2 ? .03 : 0), i % 4 === 2 ? .02 : .009, 5200, .09, this.music);
       this.beat++; this.next += BEAT;
     }
@@ -60,6 +64,17 @@ export class Sound {
       Calmwell.audio.partials(this.ac, midiToHz(this.safe ? this.fit(m) : m), this.safe ? [[1, 1]] : PAD, g, t, t + dur * 1.27, 7);
     });
   }
+
+  /* the aurora opens: a slow chord of the day's notes, then all of them in the order they were called, twice */
+  night(notes) {
+    const ac = this.ac, t = ac.currentTime + .1, set = [...new Set(notes.map(m => this.fit(m)))].sort((a, b) => a - b).filter((m, i, a) => !i || m - a[i - 1] > 2).slice(0, 5);
+    set.forEach((m, i) => {
+      const g = ac.createGain(), a = t + i * .5; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(this.safe ? .008 : .016, a + 4); g.gain.linearRampToValueAtTime(0, a + 14); g.connect(this.bus);
+      Calmwell.audio.partials(ac, midiToHz(m), this.safe ? [[1, 1]] : PAD, g, a, a + 14.1, 5);
+    });
+    this.song = [...notes, ...Array(4).fill(null), ...notes];
+  }
+  dawn() { this.song = []; this.tune = TUNE.slice(); this.slot = undefined; }
 
   /* ---------- effects ---------- */
   ring(midi, level, pan, when = 0, kind = WOOD, to = this.bus) {
@@ -78,12 +93,22 @@ export class Sound {
   /* a ring of sound leaves the ship */
   call() { this.puff(this.ac.currentTime, .05, this.safe ? 2600 : 1100, .4); }
 
+  /* one short, plain note of a companion */
+  echo(kind, midi, pan, when = 0, level = 1) {
+    if (this.safe || kind === 'kite') return this.ring(midi + 12, (this.safe ? .02 : .028) * level, pan, when, GLASS);
+    const ac = this.ac, goose = kind === 'geese', t = ac.currentTime + .01 + when, dur = goose ? .3 : .75, l = (goose ? .022 : .032) * level, g = ac.createGain(), p = ac.createStereoPanner();
+    p.pan.value = Math.max(-.8, Math.min(.8, pan)); g.connect(p).connect(this.bus);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(l, t + (goose ? .025 : .08)); g.gain.setValueAtTime(l, t + dur * .5); g.gain.linearRampToValueAtTime(0, t + dur);
+    Calmwell.audio.partials(ac, midiToHz(this.fit(midi)), goose ? REED : HUM, g, t, t + dur + .02, 5);
+  }
+
   /* what a thing answers; its note joins the tune, a beat or two later */
   wake(kind, midi, pan) {
     const l = this.safe ? .035 : .07, W = this.safe ? GLASS : WOOD;
     if (kind === 'mill') { this.ring(midi, l, pan, 0, W); this.ring(midi, l * .5, -pan, .42, W); this.ring(midi + 7, l * .4, pan, .84, W); }
     else if (kind === 'bell') { this.ring(midi, l * .8, pan, 0, BELLS); this.ring(midi, l * .4, pan, 1.3, BELLS); this.ring(midi, l * .2, pan, 2.6, BELLS); }
     else if (kind === 'lanterns') [0, 4, 7, 12, 16].forEach((d, i) => this.ring(midi + d, l * .55, pan + (i - 2) * .15, i * .13, GLASS));
+    else if (kind !== 'flowers') [0, 7, 12].forEach((d, i) => this.echo(kind, midi + d, pan, i * .2, 1.3));
     else { [0, 7, 4, 12, 9, 14].forEach((d, i) => this.ring(midi + d, l * .35, (i % 2 ? .4 : -.4) + pan * .5, i * .085, W)); this.puff(this.ac.currentTime, .03, 3200, .9); }
     this.tune[this.slot = ((this.slot ?? -3) + 3) % 8] = midi;
   }
@@ -95,10 +120,12 @@ export class Sound {
     this.rush.g.gain.setTargetAtTime(.035 * boost, t, .3); this.rush.b.frequency.setTargetAtTime((this.safe ? 2000 : 500) * (1 + boost), t, .4);
   }
 
-  /* by hand, the ship hums the call for you */
+  /* by hand, the ship hums the call for you: one plain note after another, never a slide between them */
   hum(on, midi = 62) {
-    const t = this.ac.currentTime; on = on && !this.safe;
-    if (!this.hv) { if (!on) return; const g = this.ac.createGain(); g.gain.value = 0; g.connect(this.bus); this.hv = { g, o: Calmwell.audio.partials(this.ac, midiToHz(midi), HUM, g, t, t + 36000, 0)[0] }; }
-    this.hv.g.gain.setTargetAtTime(on ? .035 : 0, t, on ? .03 : .12); if (on) this.hv.o.frequency.setTargetAtTime(midiToHz(midi), t, .07);
+    const ac = this.ac, t = ac.currentTime; on = on && !this.safe;
+    if (this.hv && (!on || this.hv.midi !== midi)) { const { g, o } = this.hv; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .05); for (const x of o) x.stop(t + .4); this.hv = null; }
+    if (!on || this.hv) return;
+    const g = ac.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.035, t, .03); g.connect(this.bus);
+    this.hv = { midi, g, o: Calmwell.audio.partials(ac, midiToHz(midi), HUM, g, t, t + 600, 0) };
   }
 }

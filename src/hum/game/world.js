@@ -13,13 +13,14 @@ export const CHUNK = 110;              // metres in one piece of land
 const CELL = 72, STRETCH = 480;        // metres for each sleeping thing, and for each stretch
 const slope = d => 2.5 + 64 * sm(16, 86, d);
 
-/* tight: how much narrower the valley is; the rest: how often each thing stands there; houses in a piece of land */
+/* tight: how much narrower the valley is; the rest: how often each thing stands there (flowers take the rest); houses in a piece of land */
 const STRETCHES = {
-  fields:  { tight: .85, mill: .3, bell: .05, lanterns: .25, flowers: .4, houses: .5 },
-  ridge:   { tight: 1.05, mill: .75, bell: 0, lanterns: .15, flowers: .1, houses: .3 },
-  gorge:   { tight: 1.5, mill: .3, bell: 0, lanterns: .6, flowers: .1, houses: 0 },
-  village: { tight: .85, mill: .2, bell: .4, lanterns: .25, flowers: .15, houses: 6 }
+  fields:  { tight: .85, mill: .25, bell: .05, lanterns: .2, geese: .13, kite: .1, balloon: .05, houses: .5 },
+  ridge:   { tight: 1.05, mill: .6, bell: 0, lanterns: .12, geese: 0, kite: .16, balloon: .05, houses: .3 },
+  gorge:   { tight: 1.5, mill: .22, bell: 0, lanterns: .48, geese: .14, kite: 0, balloon: .1, houses: 0 },
+  village: { tight: .85, mill: .15, bell: .35, lanterns: .2, geese: .05, kite: .05, balloon: .1, houses: 6 }
 };
+export const FRIENDS = ['geese', 'kite', 'balloon'];      // these come along when woken
 const NAMES = Object.keys(STRETCHES);
 
 export class World {
@@ -71,7 +72,7 @@ export class World {
     let t = null;
     if (i >= 2) {
       const rng = mul32(this.seed * 31 + i * 7919), at = i * CELL + (rng() - .5) * 28, st = this.stretch(Math.floor(at / STRETCH)), k = this.tight(at), side = rng() < .5 ? 1 : -1;
-      let p = rng(), kind = 'flowers'; for (const n of ['mill', 'bell', 'lanterns', 'flowers']) { p -= st[n]; if (p < 0) { kind = n; break; } }
+      let p = rng(), kind = 'flowers'; for (const n of ['mill', 'bell', 'lanterns', ...FRIENDS]) { p -= st[n]; if (p < 0) { kind = n; break; } }
       t = { kind, i, at, side, size: 1, glow: 0, spin: 0, angle: rng() * 6, awake: false, hit: 6, wall: 0, flat: 0 };
       if (kind === 'mill') {
         t.size = rng() < .15 ? 1.5 : 1; t.foot = 8 + rng() * 34;
@@ -79,6 +80,8 @@ export class World {
         t.off = side * Math.max(25, Math.min(62, a) / k); t.y = t.foot + HUB * t.size; t.flat = 7 * t.size; t.wall = 18 * t.size;
       } else if (kind === 'bell') { t.foot = 7 + rng() * 7; t.off = side * (27 + rng() * 9); t.y = t.foot + BELL; t.flat = 8; t.wall = 16; }
       else if (kind === 'lanterns') { t.off = side * rng() * 26 / k; t.foot = t.y = Math.max(28 + rng() * 32, this.base(this.cx(at) + t.off, at, k) + 18); t.hit = 8; }
+      else if (kind === 'geese') { t.off = side * (20 + rng() * 5); t.foot = Math.max(2.5, this.base(this.cx(at) + t.off, at, k)); t.y = t.foot + 3; t.flat = 7; t.hit = 10; }
+      else if (FRIENDS.includes(kind)) { t.off = side * (22 + rng() * 14) / Math.max(1, k); t.foot = this.base(this.cx(at) + t.off, at, k); t.y = t.foot + (kind === 'kite' ? 17 : 12); t.hit = 8; }     // on a line from the ground
       else { t.off = side * Math.max(21, (22 + rng() * 14) / Math.max(1, k)); t.foot = Math.max(3, this.base(this.cx(at) + t.off, at, k)); t.y = t.foot + 3; t.flat = 13; t.hit = 11; }
       t.x = this.cx(at) + t.off;
     }
@@ -226,6 +229,34 @@ export function flowersShape() {
   }
   return new Float32Array(S.v);
 }
+
+/* ---------- companions, nose toward +z ---------- */
+export function gooseShape() {
+  const S = new Shape();
+  S.lathe(0, 0, 0, [[-1.9, .1], [-1, .5], [.3, .6], [1.1, .28], [2.5, .2], [2.6, .32], [3.1, .28], [3.6, .04]], 6, MAT.white, { axis: 'z' });
+  S.quad([-.5, .1, -1.4], [.5, .1, -1.4], [.7, .1, -2.7], [-.7, .1, -2.7], MAT.wood);
+  return new Float32Array(S.v);
+}
+export function wingShape() {                              // the left one, hinged at the origin; the other is its mirror
+  const S = new Shape();
+  S.quad([0, 0, .9], [0, 0, -.8], [2, .1, -.9], [2, .1, .8], MAT.white); S.quad([2, .1, .8], [2, .1, -.9], [4, 0, -1.5], [3.7, 0, -.1], MAT.wood);
+  return new Float32Array(S.v);
+}
+export function kiteShape() {
+  const S = new Shape(), q = [[0, 3.4, 0], [2.3, .7, .3], [0, -3.4, 0], [-2.3, .7, .3]], c = [0, .7, -.35];
+  q.forEach((p, i) => S.tri(p, q[(i + 1) % 4], c, i % 2 ? MAT.stripe : MAT.canvas));
+  S.bar(q[0], q[2], .18, MAT.wood); S.bar(q[1], q[3], .18, MAT.wood);
+  for (let i = 0; i < 4; i++) { const y = -4.3 - i * 1.4, x = i % 2 ? .35 : -.35; S.bar([i ? -x : 0, y + 1.2, 0], [x, y, 0], .1, MAT.wood); S.tri([x - .7, y + .3, 0], [x - .7, y - .3, 0], [x, y, 0], MAT.canvas); S.tri([x + .7, y + .3, 0], [x + .7, y - .3, 0], [x, y, 0], MAT.canvas); }
+  return new Float32Array(S.v);
+}
+export function balloonShape() {
+  const S = new Shape();
+  S.lathe(0, 0, 0, [[-3, .7], [-1.6, 1.9], [.3, 2.7], [2, 2.2], [3, .9], [3.2, .05]], 10, i => i % 2 ? MAT.canvas : MAT.stripe);
+  for (const x of [-.6, .6]) for (const z of [-.6, .6]) S.bar([x, -4.4, z], [x * 1.1, -2.9, z * 1.1], .1, MAT.wood);
+  S.box(0, -4.9, 0, 1.5, 1.1, 1.5, 0, 0, MAT.wood); S.lathe(0, -4.2, 0, [[0, .3], [.5, .35], [1, .05]], 6, MAT.lamp);
+  return new Float32Array(S.v);
+}
+export const lineShape = () => { const S = new Shape(); S.bar([0, 0, 0], [0, 1, 0], .16, MAT.wood); return new Float32Array(S.v); };     // a mooring line, a metre long
 
 /* the airship, nose toward +z, origin at the middle of the envelope: canvas in gores, brass bands and nose, a wooden
    gondola on ropes, and booms for the two big propellers (at PROPS), which turn apart */

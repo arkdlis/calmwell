@@ -2,11 +2,11 @@
    solids), voice.js (calls, from the microphone or the button), render.js (the dithered picture), overlay.js (the sharp
    marks), sound.js. The ship flies along the valley by itself and the stick moves it across and up; its place is kept as
    (z along, off across, y up), so rings of sound and the aim follow the valley's bends too.
-   A call sends a ring ahead as it starts, and speeds the ship up while it is held. */
+   A call sends a ring ahead as it starts, and speeds the ship up while it is held. What wakes moves the day toward night. */
 
 import { Voice } from './voice.js';
-import { World, clamp, sm } from './world.js';
-import { Renderer } from './render.js';
+import { World, FRIENDS, clamp, sm } from './world.js';
+import { Renderer, DAYS } from './render.js';
 import { Overlay } from './overlay.js';
 import { Sound } from './sound.js';
 import { TEXT } from './text.js';
@@ -27,6 +27,12 @@ const CLEAR = 10, CEIL = 82;            // lowest above the ground, and highest 
 const RING_V = 95, RING_S = 2.2, RING_GAP = .3;   // a ring's speed over the ship's, how long it lasts, the least time between two
 const SEE = 185;                        // how far ahead a thing can be marked
 const LEAN = .011;                      // how much steering turns the aim
+const DAY_N = 28;                       // things woken from morning to night
+const NIGHT_S = 46, DAWN_S = 26;
+const DAY = [.92, .08, 1, .93], NIGHT = [.16, .86, .5, .5];           // [sunlight, dusk, glow, sky]
+const STAY = [70, 120], CREW = 5;       // seconds a companion comes along, and how many at once
+const SLOTS = [[17, 3, 8], [-17, 3, 8], [25, -3, 16], [-25, -3, 16], [0, 15, 22]];     // their places by the ship: across, up, ahead
+const HARMONY = [2, 4, -3, 5, 7];       // what each place answers, in steps of the scale from your note
 const NOTES = scaleNotes(2, 'pentatonic', 36, 100), OWN = [62, 64, 66, 69, 71, 74, 76, 78, 81];   // by hand, the note follows the height
 
 const Hap = { on: true, ok: () => matchMedia('(pointer:coarse)').matches && 'vibrate' in navigator, go(p) { if (this.on && 'vibrate' in navigator) navigator.vibrate(p); } };
@@ -36,7 +42,8 @@ const O = new Overlay($('#over')), voice = new Voice(), say = Calmwell.line($('#
 const world = new World(1 + Math.floor(Math.random() * 1e6));
 let snd = null;
 
-const S = { fly: false, began: 0, z: 0, off: 0, vo: 0, y: 44, vy: 0, boost: 0, coast: 0, turn: 2, yaw: 0, props: [0, 1], cam: [0, 46], target: null, rings: [], ringAt: -9, called: false, held: false, woke: 0 };
+const S = { fly: false, began: 0, z: 0, off: 0, vo: 0, y: 44, vy: 0, boost: 0, coast: 0, turn: 2, yaw: 0, props: [0, 1], cam: [0, 46], target: null, rings: [], ringAt: -9, mine: null, woke: 0, crew: [], echoes: [],
+  sky: { phase: 'day', since: 0, n: 0, p: 0, aur: 0, notes: [], from: 0, to: 0, mix: 1 } };
 const seen = {}, once = k => { if (seen[k]) return; seen[k] = true; say(tr(k + (voice.source !== 'hand' && k !== 'steer' ? '' : touch ? k === 'steer' ? '' : 'Hand' : 'Keys'))); };
 
 /* ---------- calls ---------- */
@@ -45,11 +52,68 @@ const note = () => voice.midi != null ? nearest(voice.midi, NOTES) : OWN[clamp(M
 function call(t) {
   if (t - S.ringAt < RING_GAP) return;
   S.ringAt = t; snd.call(); Hap.go(8);
-  S.rings.push({ z: S.z + 12, off: S.off, y: S.y - 1, ko: S.vo * LEAN, ky: S.vy * LEAN, age: 0, midi: note(), target: S.target });
+  S.mine = { z: S.z + 12, off: S.off, y: S.y - 1, ko: S.vo * LEAN, ky: S.vy * LEAN, age: 0, midi: note(), target: S.target }; S.rings.push(S.mine);
+  for (const c of S.crew) if (!c.leaving && c.near && t > c.busy) { const at = t + .34 + c.slot * .16; c.busy = at + .4; S.echoes.push({ c, at }); }
 }
 function wake(m, r, t) {
   m.awake = true; O.burst(t, m.x, m.y, m.at); snd.wake(m.kind, r.midi, clamp((S.off - m.off) / 40, -.7, .7)); Hap.go([10, 60, 14]);
+  if (S.sky.phase !== 'night') { S.sky.n++; S.sky.notes.push(r.midi); if (S.sky.notes.length > DAY_N) S.sky.notes.shift(); }
+  if (FRIENDS.includes(m.kind)) join(m, t);
   store.woken++; S.woke++; if (S.woke === 2) once('hold'); if (store.woken % 5 === 0) save();
+}
+
+/* ---------- companions ---------- */
+function join(m, t) {
+  const flying = S.crew.filter(c => !c.leaving); if (flying.length >= CREW) flying[0].leaving = true;      // the one that came first makes room
+  const slot = SLOTS.findIndex((_, i) => !S.crew.some(c => !c.leaving && c.slot === i));
+  S.crew.push({ kind: m.kind, slot, z: m.at, off: m.off, y: m.y, vo: 0, vy: 0, left: STAY[0] + Math.random() * (STAY[1] - STAY[0]), flap: Math.random() * 6, busy: t + 1.5, near: false, leaving: false, side: m.side });
+}
+/* they answer a little after the ship, each a few steps of the scale from it, with a small ring of their own */
+function answer(t) {
+  for (const { c } of S.echoes.filter(e => e.at <= t)) {
+    if (c.leaving || !S.mine) continue;
+    const midi = NOTES[clamp(NOTES.indexOf(nearest(S.mine.midi, NOTES)) + HARMONY[c.slot], 0, NOTES.length - 1)];
+    snd.echo(c.kind, midi, (S.off - c.off) / 30); S.rings.push({ z: c.z + 4, off: c.off, y: c.y, ko: 0, ky: 0, age: 0, midi, target: null, small: true });
+  }
+  S.echoes = S.echoes.filter(e => e.at > t);
+}
+function fly(c, dt, t, spd) {
+  const [a, u, d] = SLOTS[c.slot], tall = innerHeight > innerWidth ? .68 : 1;
+  if (S.sky.phase !== 'night' && c.near) c.left -= dt;                                    // nobody goes home under the aurora
+  if (c.left < 0) c.leaving = true;
+  let off = S.off + a * tall + Math.sin(t * .6 + c.slot * 2) * 1.5, y = S.y + u + Math.sin(t * .8 + c.slot) * 1.3, rel = (S.z + d - c.z) * 1.3;
+  if (c.leaving) {                                                                       // to a roost on the slope, or up and away
+    c.said ||= (snd.echo(c.kind, 74, (S.off - c.off) / 30, 0, .7), true);
+    rel = -spd * .45; off = c.kind === 'balloon' ? c.off : c.side * (world.room(c.z) + 30); y = c.kind === 'balloon' ? c.y + 14 : world.ground(world.cx(c.z) + c.off, c.z) + 5;
+  } else c.side = a ? Math.sign(a) : c.side;
+  rel = clamp(rel, -spd * .75, 34); c.z += (spd + rel) * dt;
+  const k = Math.min(1, dt * 2.2); c.vo += (clamp((off - c.off) * 1.4, -24, 24) - c.vo) * k; c.vy += (clamp((y - c.y) * 1.4, -15, 15) - c.vy) * k;
+  c.off += c.vo * dt; c.y = Math.max(c.y + c.vy * dt, world.ground(world.cx(c.z) + c.off, c.z) + 4);
+  c.near ||= Math.abs(S.z + d - c.z) < 14 && Math.abs(off - c.off) < 14;
+  c.flap += dt * (6 + 3 * S.boost + clamp(c.vy, 0, 8) * .4);
+}
+
+/* ---------- the sky: day until enough is awake, a night with the aurora, a dawn in new colours ---------- */
+function turnSky(dt) {
+  const K = S.sky; K.since += dt;
+  const go = p => { K.phase = p; K.since = 0; };
+  if (K.phase === 'day') {
+    K.p += (Math.min(1, K.n / DAY_N) - K.p) * Math.min(1, dt * .35);
+    if (K.n >= DAY_N && K.p > .97) { go('night'); snd?.night(K.notes); if (!seen.aurora) { seen.aurora = true; say(tr('aurora')); } }
+  } else if (K.phase === 'night') {
+    K.p += (1 - K.p) * Math.min(1, dt);
+    if (K.since > NIGHT_S) { go('dawn'); K.n = 0; K.notes = []; K.from = K.to; K.to = (K.to + 1) % DAYS.length; K.mix = 0; snd?.dawn(); }
+  } else {
+    K.p = 1 - sm(0, DAWN_S, K.since); K.mix = sm(0, DAWN_S * .6, K.since);
+    if (K.since > DAWN_S) go('day');
+  }
+  K.aur += ((K.phase === 'night' ? 1 : 0) - K.aur) * Math.min(1, dt * .3);
+}
+/* a note of the night's song: something awake ahead rings with it */
+function song() {
+  const a = world.things(S.z + 25, S.z + 280).filter(m => m.awake && !FRIENDS.includes(m.kind)), c = S.crew.filter(c => c.near), t = now();
+  if (a.length && (Math.random() < .6 || !c.length)) { const m = a[Math.floor(Math.random() * a.length)]; O.burst(t, m.x, m.y, m.at); }
+  else if (c.length) { const f = c[Math.floor(Math.random() * c.length)]; O.burst(t, world.cx(f.z) + f.off, f.y, f.z); }
 }
 
 /* ---------- the flight ---------- */
@@ -58,7 +122,7 @@ const keys = new Set(), stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
 function step(dt, t) {
   const started = voice.update(dt), on = S.fly && voice.on;
   if (S.fly && started) call(t);
-  const fresh = S.rings[S.rings.length - 1]; if (fresh && on && voice.midi != null && fresh.age < .2) fresh.midi = note();   // a voice finds its pitch a moment after it starts
+  const fresh = S.mine; if (fresh && on && voice.midi != null && fresh.age < .2) fresh.midi = note();   // a voice finds its pitch a moment after it starts
   snd?.hum(on && voice.midi == null, note());
   $('#call').classList.toggle('on', on);
 
@@ -99,7 +163,7 @@ function step(dt, t) {
     const z0 = r.z, dz = (spd + RING_V) * dt; r.age += dt; r.z += dz;
     if (r.target && !r.target.awake) { const q = clamp(dz / Math.max(dz, r.target.at - z0), 0, 1); r.off += (r.target.off - r.off) * q; r.y += (r.target.y - r.y) * q; }
     else { r.off += r.ko * dz; r.y += r.ky * dz; }
-    r.r = 4 + 5 * r.age;
+    r.r = r.small ? 2 + 3 * r.age : 4 + 5 * r.age;
     for (const m of world.things(z0, r.z)) if (!m.awake && Math.hypot(m.off - r.off, m.y - r.y) < r.r + m.hit) wake(m, r, t);
   }
   S.rings = S.rings.filter(r => r.age < RING_S);
@@ -110,6 +174,9 @@ function step(dt, t) {
     else if (m.kind === 'bell') { m.spin += ((m.awake ? 1 : 0) - m.spin) * Math.min(1, dt * 2.5); m.angle += dt * 4.8; }
     else if (m.awake) m.rise = Math.min(60, (m.rise || 0) + dt * 6);
   }
+  answer(t); for (const c of S.crew) fly(c, dt, t, spd);
+  S.crew = S.crew.filter(c => !c.leaving || (c.z > S.z - 90 && c.y < 150));
+  turnSky(dt);
   world.forget(S.z);
   if (S.fly) O.add(t, { x: S.x, y: S.y, z: S.z, a: S.boost });
 }
@@ -122,12 +189,15 @@ function view(t, dt) {
   eye[1] = Math.max(eye[1], world.ground(eye[0], z) + 6);
   const at = [world.cx(S.z + 50) + S.cam[0], S.cam[1] - (tall ? 6 : 1), S.z + 50];
   R.stream(world, S.z);
-  R.draw({ t, eye, at, fov, day: [.92, .08, 1, .93], aur: 0, mist: [.6, 24], lamp: .3 + .7 * S.boost, wind: S.z * .3 % 120, shown: S.fly ? Math.min(1, .7 + (now() - S.began) * .2) : .9, veil: S.fly ? Math.max(0, 1 - (now() - S.began)) : 1,
+  const K = S.sky;
+  R.draw({ t, eye, at, fov, day: DAY.map((a, i) => a + (NIGHT[i] - a) * K.p), sun: .1 - .17 * K.p, days: [K.from, K.to, K.mix], aur: K.aur, mist: [.6 - .25 * K.p, 24], lamp: .3 + .7 * Math.max(S.boost, K.p),
+    friends: S.crew.map(c => ({ kind: c.kind, x: world.cx(c.z) + c.off, y: c.y, z: c.z, flap: c.flap, yaw: Math.atan2(world.cx(c.z + 6) - world.cx(c.z - 6), 12) + c.vo * .02, roll: c.kind === 'kite' ? .15 * Math.sin(t * 1.7 + c.slot) : c.vo * .012 })),
+    wind: S.z * .3 % 120, shown: S.fly ? Math.min(1, .7 + (now() - S.began) * .2) : .9, veil: S.fly ? Math.max(0, 1 - (now() - S.began)) : 1,
     ship: { x: S.x, y, z: S.z, yaw: S.yaw, pitch: S.vy * .016, roll: S.vo * .017 + .015 * Math.sin(t * .5), props: S.props } });
   if (!S.fly) return;
   const m = S.target, ahead = d => [world.cx(S.z + d) + S.off + S.vo * LEAN * d, y + S.vy * LEAN * d, S.z + d];
   O.draw(R, { t, sights: [[...ahead(50), 4], [...ahead(105), 4]], target: m && { x: m.x, y: m.y, at: m.at, r: m.kind === 'mill' ? 10 * m.size : 8 },
-    rings: S.rings.map(r => ({ x: world.cx(r.z) + r.off, y: r.y, z: r.z, r: r.r, a: 1 - sm(RING_S * .6, RING_S, r.age) })) });
+    rings: S.rings.map(r => ({ x: world.cx(r.z) + r.off, y: r.y, z: r.z, r: r.r, small: r.small, a: (r.small ? .6 : 1) * (1 - sm(RING_S * .6, RING_S, r.age)) })) });
 }
 
 /* ---------- input: drag anywhere to steer; the button or Space to call ---------- */
@@ -167,7 +237,7 @@ async function listen(source) {
   try {
     const ac = await voice.open();
     if (source === 'mic') await voice.mic(store.phones); else if (source === 'test') voice.test({ midi: 55, voice: 'hum' }); else voice.hand();
-    snd ||= new Sound(ac, voice.live.out);
+    if (!snd) { snd = new Sound(ac, voice.live.out); snd.onSong = song; }
   } catch (e) { console.warn(e); if (voice.ac) voice.hand(); snd?.setSafe(false); busy = false; paint(); return e; }
   snd.setSafe(voice.safe); busy = false; paint();
 }

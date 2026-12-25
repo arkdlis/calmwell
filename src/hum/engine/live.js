@@ -44,11 +44,11 @@ export class LiveInput {
     return ac;
   }
 
-  /* listen only below `hz` (null: everything): sources connect through a steep low-pass. Call before useMic or useTest */
+  /* listen only below `hz` (null: everything): sources connect through two steep low-passes in a row. Call before useMic or useTest */
   listenBelow(hz) {
     if (this.inlet !== this.node) this.inlet.disconnect();
     this.inlet = this.node; if (!hz) return;
-    const c = steep(this.ac, 'lowpass', hz); c.output.connect(this.node); this.inlet = c.input;
+    const a = steep(this.ac, 'lowpass', hz), b = steep(this.ac, 'lowpass', hz); a.output.connect(b.input); b.output.connect(this.node); this.inlet = a.input;
   }
 
   async close() {
