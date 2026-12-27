@@ -143,6 +143,7 @@ const tx=Calmwell.i18n({en:{
   'h.up':"It's rested and wants to play again.",
   'h.glad':"It's glad. Tap it for a game of catch.",
   'find.warm':['Warm hands','Holding comforted it when it was sad.'],
+  'find.purr':['Purr','It leaned into your warm hand and purred.'],
   'find.brave':['Brave again','Holding calmed it after a fright.'],
   'find.bright':['From blue to bright','Sad to glad in one visit.'],
   'find.toomuch':['Too much!','Pushed too far, it turned cross.'],
@@ -172,16 +173,18 @@ const tx=Calmwell.i18n({en:{
   'find.peace':['Peace offering','Your rhythm melted its temper.'],
   'find.winks':['Forty winks','It took a nap to get its strength back.'],
   'find.sleptoff':['Slept it off','Cross and tired, it napped its temper away.'],
-  'pg.hello':'Hello','pg.play':'Play','pg.moods':'Moods','pg.together':'Together','pg.garden':'Garden','pg.night':'Night','pg.nightgarden':'Night garden',
+  'pg.hello':'Hello','pg.play':'Play','pg.moods':'Moods','pg.together':'Together','pg.garden':'Garden','pg.night':'Night','pg.nightgarden':'Night garden','pg.rare':'Rare finds',
+  'lock.count':'Opens at {n} finds in {p}.','lock.night':'Once {p} is full, come after dark.','lock.nightgarden':'Come after dark, with two plants in bloom.',
   newPage:'New page',newPages:'New pages',contents:'Contents',gotIt:'Got it',toFind:'Still to find',pageLocked:'Opens when {p} is full.',
-  bookHow:'Each new thing you see it do is written here. A full page opens new pages, and something new on the water.',
+  bookHow:'Each new thing you see it do is written here. As pages fill, new ones open, with something new on the water.',
   'p.play':'Play is open in the book: it will wish for things now. Watch for what it wants.',
   'p.moods':'Moods is open in the book: it can feel lonely now, if you leave it alone too long.',
   'p.garden':'Garden is open in the book. And something is floating on the water.',
   'g.seed':'A seed, planted on the water! Hold your finger on it to warm it and help it grow.',
   'g.warmth':'Kind moments leave it warm (comforting it, making up, a granted wish): see the little lights around it? Plants need that warmth to grow.',
   'g.noWarmth':'It has no warmth to give yet. Comforting it, making up and granted wishes bring some.',
-  'p.night':'Night is open in the book. Come and see it after dark: it sleeps, and fireflies come out.',
+  'p.night':'Night is open in the book: after dark it sleeps, and fireflies come out.',
+  'p.rare':'Rare finds is open in the book: things that take luck, patience or a long while.',
   'p.nightgarden':'Night garden is open in the book. Something is floating on the water: a seed that likes the dark.',
   bondT:'Bond',bonds:['It is shy of you.','It is curious about you.','It likes you.','It trusts you.','It loves you.'],
   't.later':"It rests while you're away, and may have something for you when you come back.",
@@ -230,6 +233,7 @@ const tx=Calmwell.i18n({en:{
   'h.up':'Odpoczął i znów ma ochotę na zabawę.',
   'h.glad':'Cieszy się. Stuknij w niego, a zacznie się berek.',
   'find.warm':['Ciepłe dłonie','Ciepło twojego palca pocieszyło go w smutku.'],
+  'find.purr':['Mruczenie','Przytulił się do ciepła twojego palca i zamruczał.'],
   'find.brave':['Znowu odważny','Ciepło twojego palca uspokoiło go po strachu.'],
   'find.bright':['Rozchmurzenie','Od smutku do radości podczas jednych odwiedzin.'],
   'find.toomuch':['Dość tego!','Tego było już za wiele i się zezłościł.'],
@@ -259,16 +263,18 @@ const tx=Calmwell.i18n({en:{
   'find.peace':['Piosenka na zgodę','Twój rytm rozwiał jego złość.'],
   'find.winks':['Drzemka','Uciął sobie drzemkę, żeby nabrać sił.'],
   'find.sleptoff':['Przespana złość','Zły i zmęczony, przespał swoją złość.'],
-  'pg.hello':'Poznajmy się','pg.play':'Zabawa','pg.moods':'Nastroje','pg.together':'Razem','pg.garden':'Ogród','pg.night':'Noc','pg.nightgarden':'Nocny ogród',
+  'pg.hello':'Poznajmy się','pg.play':'Zabawa','pg.moods':'Nastroje','pg.together':'Razem','pg.garden':'Ogród','pg.night':'Noc','pg.nightgarden':'Nocny ogród','pg.rare':'Rzadkości',
+  'lock.count':'Otworzy się po {n} odkryciach na stronie „{p}”.','lock.night':'Zapełnij stronę „{p}” i zajrzyj po zmroku.','lock.nightgarden':'Zajrzyj po zmroku, gdy zakwitną dwie rośliny.',
   newPage:'Nowa strona',newPages:'Nowe strony',contents:'Spis treści',gotIt:'Rozumiem',toFind:'Do odkrycia',pageLocked:'Otworzy się po zapełnieniu strony „{p}”.',
-  bookHow:'Tu zapisuje się wszystko, co Lulek zrobi po raz pierwszy. Zapełniona strona otwiera nowe strony, a na wodzie pojawia się coś nowego.',
+  bookHow:'Tu zapisuje się wszystko, co Lulek zrobi po raz pierwszy. Gdy strony się zapełniają, otwierają się nowe, a na wodzie pojawia się coś nowego.',
   'p.play':'W księdze otwiera się strona „Zabawa”: Lulek będzie teraz miewał życzenia. Zwracaj uwagę, czego chce.',
   'p.moods':'W księdze otwiera się strona „Nastroje”: Lulek może teraz poczuć się samotny, jeśli zostawisz go za długo samego.',
   'p.garden':'W księdze otwiera się strona „Ogród”. A na wodzie coś się unosi.',
   'g.seed':'Nasionko już na wodzie! Przytrzymaj na nim palec, żeby je ogrzać, a urośnie.',
   'g.warmth':'Miłe chwile go rozgrzewają (pocieszenie, zgoda, spełnione życzenie): widzisz światełka wokół niego? Rośliny potrzebują tego ciepła, żeby rosnąć.',
   'g.noWarmth':'Nie ma jeszcze ciepła, którym mógłby się podzielić. Daje mu je pocieszenie, zgoda i spełnione życzenia.',
-  'p.night':'W księdze otwiera się strona „Noc”. Zajrzyj po zmroku: Lulek śpi, a nad wodą pojawiają się świetliki.',
+  'p.night':'W księdze otwiera się strona „Noc”: po zmroku Lulek śpi, a nad wodą pojawiają się świetliki.',
+  'p.rare':'W księdze otwiera się strona „Rzadkości”: trzeba na nie szczęścia, cierpliwości albo dużo czasu.',
   'p.nightgarden':'W księdze otwiera się strona „Nocny ogród”. Coś unosi się na wodzie: nasionko, które lubi ciemność.',
   bondT:'Więź',bonds:['Trochę się ciebie wstydzi.','Ciekawisz go.','Lubi cię.','Ufa ci.','Kocha cię.'],
   't.later':'Gdy cię nie ma, Lulek odpoczywa, a po powrocie może na ciebie coś czekać.',
@@ -685,7 +691,7 @@ function hint(key,every=90){                    // each hint at most once in a w
 }
 /* lessons: 0 wake it, 1 drag (bubbles until it is glad), 2 tap it while glad, 3 hold near it, then done */
 const TUT_KEY=['t.touch','t.drag','t.tap','t.hold'];
-let tutLean=0;
+let tutLean=0,purrT=0;
 function tutTo(n,delay=0){
   S.tut=n;save();
   setTimeout(()=>{if(S.tut!==n)return;if(n<4)say(tx(TUT_KEY[n]),{keep:true});
@@ -700,36 +706,40 @@ const visit={sad:false,kind:new Set()};         // what happened in this visit
 
 /* ---------- discoveries: a book of things that can happen, in pages ---------- */
 /* An entry: its id, its page, the moment that unlocks it (a test on an event below), and 'find.<id>': [name, what happened] in the dictionary.
-   Pages open as a tree: Hello at the start; a full page opens the pages that need it, each with something new in the room.
-   Only open pages can be filled. Events: feel {k, was, why, by, sung}, tap {feel}, wake, tired, doze {feel}, rocked, star {n}, gift,
+   Pages open as a tree: Hello at the start; each other page has its own condition, and brings something new to the room.
+   Only open pages can be filled: nothing is recorded ahead of time. Events: feel {k, was, why, by, sung}, tap {feel}, wake, tired, doze {feel}, rocked, star {n}, gift,
    fetch, echo {n}, check (on arrival and when a page opens: for entries that test a state, such as days visited). */
-const PAGES=[                                   // needs: the page that, once full, opens this one; hue: its colour in the book
+const PLAY_NEED=5;                              // finds on Play that open the pages after it
+const found=pg=>FINDS.filter(f=>f.pg===pg&&S.found[f.id]).length;
+const pageFull=pg=>FINDS.every(f=>f.pg!==pg||S.found[f.id]);
+const afterHello={when:()=>pageFull('hello'),lock:()=>tx('pageLocked',{p:tx('pg.hello')})};
+const afterPlay={when:()=>found('play')>=PLAY_NEED,lock:()=>tx('lock.count',{n:PLAY_NEED,p:tx('pg.play')})};
+const PAGES=[                                   // when: what opens the page; lock: the line that says so; hue: its colour in the book
   {id:'hello',hue:'#e8dcc0'},
-  {id:'play',needs:'hello',hue:'#eda85c'},      // with it: wishes
-  {id:'moods',needs:'hello',hue:'#d590b0'},     // loneliness
-  {id:'together',needs:'hello',hue:'#f0b49a'},  // nothing: it fills over days and never holds anything back
-  {id:'garden',needs:'moods',hue:'#9cc88a'},    // warmth and the first seed
-  {id:'night',needs:'play',hue:'#8fb8f0'},      // fireflies
-  {id:'nightgarden',needs:'garden',hue:'#b8a0f5'},   // water bells and the moonbloom
+  {id:'play',hue:'#eda85c',...afterHello},      // with it: wishes
+  {id:'moods',hue:'#d590b0',...afterHello},     // loneliness
+  {id:'together',hue:'#f0b49a',...afterHello},  // nothing: it fills over days
+  {id:'garden',hue:'#9cc88a',...afterPlay},     // warmth and the first seed
+  {id:'night',hue:'#8fb8f0',when:()=>pageFull('hello')&&isNight(),lock:()=>tx('lock.night',{p:tx('pg.hello')})},   // fireflies
+  {id:'nightgarden',hue:'#b8a0f5',when:()=>isNight()&&S.garden.filter(g=>g&&g.st>=3).length>=2,lock:()=>tx('lock.nightgarden')},   // water bells and the moonbloom
+  {id:'rare',hue:'#f2d27a',...afterPlay},       // the hunt for completionists
 ];
 const PG=Object.fromEntries(PAGES.map(p=>[p.id,p]));
 const FINDS=[
   {id:'morning', pg:'hello',when:e=>e.type==='wake'},
   {id:'follow',  pg:'hello',when:e=>e.type==='feel'&&e.k==='glad'&&e.why==='bubbles'},
   {id:'tickles', pg:'hello',when:e=>e.type==='tap'&&e.feel==='glad'},
-  {id:'brave',   pg:'hello',when:e=>e.type==='feel'&&e.k==='calm'&&e.was==='startled'&&e.why==='held'},
+  {id:'purr',    pg:'hello',when:e=>e.type==='purr'},
   {id:'fetch',   pg:'play',when:e=>e.type==='fetch'},
   {id:'echo',    pg:'play',when:e=>e.type==='echo'&&e.n>=3},
   {id:'toomuch', pg:'play',when:e=>e.type==='feel'&&e.k==='cross'&&e.why!=='debug'},
   {id:'tuckered',pg:'play',when:e=>e.type==='tired'},
   {id:'winks',   pg:'play',when:e=>e.type==='doze'},
   {id:'wish',    pg:'play',when:e=>e.type==='wish'},
-  {id:'wishes3', pg:'play',when:e=>e.type==='wish'&&e.today>=3},
+  {id:'brave',   pg:'moods',when:e=>e.type==='feel'&&e.k==='calm'&&e.was==='startled'&&e.why==='held'},
   {id:'makeup',  pg:'moods',when:e=>e.type==='feel'&&e.was==='cross'&&e.k==='calm'&&e.why!=='debug'},
   {id:'warm',    pg:'moods',when:e=>e.type==='feel'&&e.k==='calm'&&e.was==='sad'&&e.why==='held'},
   {id:'bright',  pg:'moods',when:e=>e.type==='feel'&&e.k==='glad'&&visit.sad},
-  {id:'peace',   pg:'moods',when:e=>e.type==='feel'&&e.was==='cross'&&e.k==='calm'&&e.sung>0},
-  {id:'sleptoff',pg:'moods',when:e=>e.type==='doze'&&e.feel==='cross'},
   {id:'gift',    pg:'together',when:e=>e.type==='gift'},
   {id:'mornings3',pg:'together',when:()=>S.days>=3},
   {id:'week',    pg:'together',when:()=>S.days>=7},
@@ -739,7 +749,6 @@ const FINDS=[
   {id:'bloom',   pg:'garden',when:e=>e.type==='grow'&&e.stage>=3},
   {id:'nap',     pg:'garden',when:e=>e.type==='nap'},
   {id:'hide',    pg:'garden',when:e=>e.type==='hide'},
-  {id:'full',    pg:'garden',when:()=>gardenFull()},
   {id:'shh',     pg:'night',when:e=>e.type==='rocked'},
   {id:'stars',   pg:'night',when:e=>e.type==='star'&&e.n>=5},
   {id:'firefly', pg:'night',when:e=>e.type==='firefly'},
@@ -747,6 +756,10 @@ const FINDS=[
   {id:'belltune',pg:'nightgarden',when:e=>e.type==='belltune'},
   {id:'moon',    pg:'nightgarden',when:e=>e.type==='moonbloom'},
   {id:'moonsleep',pg:'nightgarden',when:e=>e.type==='moonsleep'},
+  {id:'wishes3', pg:'rare',when:e=>e.type==='wish'&&e.today>=3},
+  {id:'peace',   pg:'rare',when:e=>e.type==='feel'&&e.was==='cross'&&e.k==='calm'&&e.sung>0},
+  {id:'sleptoff',pg:'rare',when:e=>e.type==='doze'&&e.feel==='cross'},
+  {id:'full',    pg:'rare',when:()=>gardenFull()},
 ];
 /* a picture for each entry, line drawings on a 24 grid */
 const C=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/>`,Pt=d=>`<path d="${d}"/>`;
@@ -756,6 +769,7 @@ const ICON={
   morning:Pt('M3 18h18M7 18a5 5 0 0 1 10 0M12 8v2.5M5.6 11.6l1.7 1.7M18.4 11.6l-1.7 1.7'),
   follow:C(8.5,15,4.5)+C(15.5,7.5,3)+C(18,15.5,2),
   tickles:Pt('M12 3l1.6 7.4L21 12l-7.4 1.6L12 21l-1.6-7.4L3 12l7.4-1.6Z'),
+  purr:C(9,13,5)+Pt('M16 9q2 4 0 8M19 7q3 6 0 12'),
   brave:C(12,15.5,4.5)+Pt('M4 11q8-9 16 0'),
   fetch:C(16.5,12,4)+Pt('M3 9.5h7M2 12h7.5M3 14.5h7'),
   echo:Pt('M9 17V6l9-2v11')+C(6.5,17,2.5)+C(15.5,15,2.5),
@@ -801,6 +815,7 @@ function emit(e){
   if(kind&&(kind==='gift'||!visit.kind.has(kind))){visit.kind.add(kind);addBond(1);onKind(e);}
   for(const f of FINDS)if(has(f.pg)&&!S.found[f.id]&&f.when(e))find(f.id);
   onEvent(e);
+  openSoon();
 }
 let onEvent=()=>{};                             // wishes listen here
 const bookB=$('#bookB'),bookEl=$('#book'),findsEl=$('#finds'),card=$('#card');
@@ -815,12 +830,11 @@ function find(id){
   Snd.chime();
   showCard(tx('newFind'),tx.list('find.'+id)[0]);
   showBook();
-  if(due().length)setTimeout(openDue,5200);
 }
-const pageFull=id=>FINDS.every(f=>f.pg!==id||S.found[f.id]);
-const due=()=>PAGES.filter(p=>p.needs&&!has(p.id)&&has(p.needs)&&pageFull(p.needs)).map(p=>p.id);   // pages whose page before is full
-const openDue=()=>openPages(due());
-function openPages(ids){                        // a full page opens the pages that need it, each with what comes with it
+const due=()=>PAGES.filter(p=>p.when&&!has(p.id)&&p.when()).map(p=>p.id);
+let openTimer=0;                                // a moment later, so the card of what was just found is seen first
+function openSoon(){if(!openTimer&&due().length)openTimer=setTimeout(()=>{openTimer=0;openPages(due());},5200);}
+function openPages(ids){                        // each page opens with what comes with it
   ids=ids.filter(id=>!has(id));if(!ids.length)return;
   for(const id of ids)S.open[id]=Date.now();
   S.bookNew=true;save();showBook();
@@ -873,7 +887,7 @@ function fillContents(){
       const s=el('small');s.textContent=`${n}/${fs.length}`;if(fs.some(f=>isNew(f.id)))s.prepend(el('span','dot'),' ');
       row.append(s,el('span','bar'));row.lastChild.style.setProperty('--done',`${100*n/fs.length}%`);
       row.onclick=()=>{bookPg=p.id;fillBook();bookEl.scrollTop=0;};
-    }else{const s=el('small');s.textContent=tx('pageLocked',{p:tx('pg.'+p.needs)});row.append(s);}
+    }else{const s=el('small');s.textContent=p.lock();row.append(s);}
     const li=el('li');li.append(row);ul.append(li);
   }
 }
@@ -925,6 +939,9 @@ const TUNES=[                                   // [note in HI, beats]
   [[0,.5],[3,.5],[6,.5],[9,1.5],[8,.5],[6,.5],[4,.5],[3,2]],
 ];
 const tuneGift=()=>({kind:'tune',i:Math.random()*TUNES.length|0});
+function owedSeed(){                            // a page's seed: at once, or after the gift already waiting
+  if(!S.gift&&S.owed?.length){S.gift={t:Date.now(),kind:'seed',k:S.owed.shift()};save();}
+}
 function newGift(){
   if(!has('garden'))return tuneGift();
   const k=nextSeed();if(k)return Math.random()<.6?{kind:'seed',k}:tuneGift();   // a seed only for a kind that has room
@@ -932,7 +949,7 @@ function newGift(){
 }
 function openGift(){
   const t=now(),g=giftPos(t),gift=S.gift.kind==='draw'||!S.gift.kind?tuneGift():S.gift;
-  S.gift=null;save();
+  S.gift=null;save();setTimeout(owedSeed,4000);
   burst(g.x,g.y,18,200,1.1,GLOW);addFlash(g.x,g.y,1);addRipple(g.x,g.y,1);
   Snd.chime();Hap.go(15);
   if(gift.kind==='seed')plantSeed(gift.k,g);
@@ -1041,7 +1058,7 @@ function onTired(){emit({type:'tired'});}
 let wasNight=null;
 function bodyTick(t,dt,sp){                     // sp: the fastest drag that is not rocking (a sleeper's rocking costs nothing)
   const b=bodyOf(),n=isNight();
-  if(wasNight!=null&&n!==wasNight&&S.tut>=5)say(tx(n?'m.toNight':'m.toDay'));
+  if(wasNight!=null&&n!==wasNight){if(S.tut>=5)say(tx(n?'m.toNight':'m.toDay'));emit({type:'check'});}   // night pages open after dark
   wasNight=n;
   if(b!==bodyNow){const was=bodyNow;bodyNow=b;bodyMoment(was,b);}
   if(sp>30)cost(dt*COST.drag);
@@ -1609,10 +1626,9 @@ function lotusSpot(){return S.garden.findIndex(g=>g&&g.k==='lotus'&&g.st>=3);}
 const hidden=()=>{const i=reedSpot();return i!=null&&S.feel==='startled'&&Math.abs(P.x-spotAt(i).x)<P.r*.8;};
 const jumpy=()=>TEMPER.jumpy*(bloomed('lotus')?.85:1);   // a lotus in bloom: it startles less
 onPage=id=>{                                    // the garden pages bring a seed
-  if(S.gift)return;
-  if(id==='garden')S.gift={t:Date.now(),kind:'seed',k:'lily'};
-  else if(id==='nightgarden'&&freeSpot('bell')>=0)S.gift={t:Date.now(),kind:'seed',k:Math.random()<.5?'bell':'moon'};
-  save();
+  const k=id==='garden'?'lily':id==='nightgarden'&&freeSpot('bell')>=0?(Math.random()<.5?'bell':'moon'):null;
+  if(!k)return;
+  (S.owed??=[]).push(k);owedSeed();save();
 };
 function gardenTick(t,dt){
   const upset=S.feel==='cross'||S.feel==='startled'||S.feel==='sad';
@@ -2042,6 +2058,8 @@ function update(t,dt){
   if(t<lookAwayT)turnTo=Math.max(turnTo,.5);
   lean=lerp(lean,leanNow,ease(dt,leanNow?1.6:3.5));
   if(S.tut===3){tutLean=lean>.6?tutLean+dt:0;if(tutLean>1.5)tutTo(4);}
+  const was=purrT;purrT=lean>.6&&(f==='calm'||f==='glad')&&!lying(bodyNow)?purrT+dt:0;
+  if(was<=1.4&&purrT>1.4)emit({type:'purr'});   // a little sooner than the hold lesson ends
   const purrWant=lean>.6||snug>.6,purrStop=lean<.4&&snug<.4;
   if(purrWant&&!purring){purring=true;Snd.purrOn(lie?.018:.035);}
   else if(purrStop&&purring){purring=false;Snd.purrOff();}
@@ -2291,6 +2309,7 @@ function awayFor(sec){
   S.energy=Math.min(1,S.energy+sec*REST.asleep);if(S.energy>=UP_AT)S.worn=false;
   S.pat=Math.max(0,S.pat-Math.floor(sec/PAT_BACK));
   if(sec>=LONG_AWAY){S.energy=1;S.pat=0;S.worn=false;S.feel='calm';S.fi=0;}   // rested: full energy and patience
+  owedSeed();
   if(sec>=giftAfter()&&S.met&&!S.gift){S.gift={t:Date.now(),...newGift()};S.giftSoon=false;}
 }
 awayFor((Date.now()-(S.last||Date.now()))/1000);
@@ -2310,7 +2329,6 @@ function start(first){
   fadeFrom=0;fadeTo=1;fadeT0=now();nextDrop=now()+3;lastTouch=now();nextEvent=now()+rand(50,110);
   bodyNow=bodyOf();lieX=started?P.x:home().x;if(S.met&&lying(bodyNow))lieX=padX();touchAt=home();showBook();
   newDay();giftWait();emit({type:'check'});
-  if(S.met&&due().length)setTimeout(openDue,4000);   // a page full already (its entries moved, or a save from before): the pages after it open
   if(!first&&S.tut>=5&&bondStep()>=1&&bodyNow==='lively'&&!S.gift)setTimeout(()=>{   // it greets you
     if(mode.k!=='idle'||lying(bodyNow))return;mode={k:'come',x:W/2,y:H*.95,until:now()+3.5};Snd.curious(pan(P.x));},1400);
   if(first)setTimeout(()=>{if(!S.met)say(tx('t.touch'),{keep:true});},2500);
@@ -2359,7 +2377,7 @@ lull.state()                              what it is now`);},
   energy(v){S.energy=clamp(v,0,1);if(S.energy>=UP_AT)S.worn=false;return this.state();},
   rest(m){S.energy=Math.min(1,S.energy+m*60*REST.asleep);if(S.energy>=UP_AT)S.worn=false;S.pat=Math.max(0,S.pat-Math.floor(m*60/PAT_BACK));return this.state();},
   patience(n){S.pat=clamp(n|0,0,patTop());return this.state();},
-  page(id){if(PG[id])openPages([id]);return PAGES.map(p=>`${has(p.id)?'+':' '} ${p.id}${p.needs?' < '+p.needs:''}`).join('\n');},
+  page(id){if(PG[id])openPages([id]);return PAGES.map(p=>`${has(p.id)?'+':' '} ${p.id}`).join('\n');},
   bond(v){const was=bondStep();S.bond=Math.max(0,+v);save();if(bondStep()>was)bondUp();emit({type:'check'});return this.state();},
   days(n){S.days=Math.max(0,n|0);save();emit({type:'check'});return S.days;},
   night(v=true){nightOv=v;wokeUntil=0;return this.state();},
