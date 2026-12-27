@@ -863,9 +863,7 @@ function showEnd() {
   $('#endTitle').textContent = tr('end.tide');
   $('#endTxt').innerHTML = rich([tr('end.reached', { n: game.song }) + (best ? ' · ' + tr('end.best') : ''), tr('end.score', { s: fmt(game.total) }),
     game.news.length ? tr('end.new', { c: game.news.map(nameRef).join(', ') }) : ''].filter(Boolean).join('\n'));
-  const w = $('#world');
-  w.innerHTML = `<div class="face back"></div><div class="face front">${O.svg('world')}<span class="nm">${tr('card.world')}</span></div>`;
-  w.classList.remove('turn'); endEl.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('turn')));
+  endEl.hidden = false;
 }
 function toIntro() {
   M.stop(); run++; playing = false; unhold(); finT = 0; N = null; game = null; goEl.hidden = true; goWas = ''; endEl.hidden = true; rewardEl.hidden = true; say.clear();

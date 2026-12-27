@@ -26,7 +26,7 @@ Functional harmony is a small rule system about tension and release: where a cho
 
 ## Words on screen
 
-Made-up names belong where the alternative would be just as confusing music theory (the named Arcs) or where a thing exists only in the game (the arcana, the Minor Arcana, wishes, Midnight, the World); they carry the ritual. Words for the mechanics are plain, few, and each means one thing; the visual metaphors (candles, light) stay in the picture, not in the words. No religious vocabulary. A little theory is welcome as an aside: numerals on the cards, musicians' names in the book.
+Made-up names belong where the alternative would be just as confusing music theory (the named Arcs) or where a thing exists only in the game (the arcana, the Minor Arcana, wishes, Midnight); they carry the ritual. Words for the mechanics are plain, few, and each means one thing; the visual metaphors (candles, light) stay in the picture, not in the words. No religious vocabulary. A little theory is welcome as an aside: numerals on the cards, musicians' names in the book.
 
 **Names in copy.** Wherever the rules, hints, wishes, rewards or Minor Arcana name a card or a named Arc, the name is drawn in colour with its numerals after it: a card in its family's colour, "the Lovers (V)"; a named Arc in pale moonlight blue, "a Landing (V–I)". A family's word (home, Away) takes its colour alone. So a player who has never read a numeral learns them from the words, and the colours tie text, cards and strip together. The log and the Arc's name over the circle stay plain.
 
@@ -81,7 +81,7 @@ Each card is a chord of the key (G major) and one of the Major Arcana. A card sh
 
 A card's points are printed in its corner. Rarer chords are worth more, so colour pays even in an unnamed Arc. The High Priestess is in the key but unstable as a home, so it stays a colour card.
 
-The Fool is the apprentice (the card back). The World turns over at the end of a game.
+The Fool is the apprentice (the card back).
 
 **Enhancements** are earned between songs and sit on one card in the deck for the rest of the game. They change both sound and rules:
 
@@ -271,7 +271,7 @@ Above the hand, **the last two phrases and this one**, as three groups of four c
   - one card fewer in hand;
   - Moon Arcs ×2 (with the Moon);
   - no Lovers in the deck (with the Moon and the Star); wishes that need the Lovers are not drawn, and the target is 40% of what it would be, since phrases are worth half and no question can be asked.
-- **Gentle failure.** If a song's phrases run out below its target, the tide comes in. The music lands, the lights dim, the World card turns over and the game ends. Anything unlocked is kept, and so is the record, also when leaving from the pause.
+- **Gentle failure.** If a song's phrases run out below its target, the tide comes in. The music lands, the lights dim and the game ends. Anything unlocked is kept, and so is the record, also when leaving from the pause.
 
 **Wishes are side goals and guides.** Each song shows two or three wishes under the top bar on the right: a column with their names on wide screens, a row of tokens on narrow ones (tap one for its name). A granted wish adds its bonus to the score on the bar after the Arc and sets a lantern on the water. New players can play toward the wishes alone; players who know the Arcs play for score, and the wishes fall in along the way.
 
