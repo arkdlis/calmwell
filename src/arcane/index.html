@@ -219,8 +219,19 @@ body.held #hand,body.held #strip,body.held #cue{opacity:.35!important}
 #score .left{display:flex;gap:4px;margin-top:3px}
 #score .left i{width:6px;height:6px;border:1px solid rgba(217,204,176,.5);border-radius:50%}
 #score .left i.on{background:#d9ccb0;border-color:#d9ccb0}
-#pages ol.log{list-style:none;margin:0;padding:0;font-size:12px;letter-spacing:.04em;line-height:1.6;color:var(--muted)}
-#pages ol.log .sum{color:#ffedc7}#pages ol.log .bad{color:#c98f7f}#pages ol.log .wl{color:#eda85c}
+/* the song's log (the end of a song, the book): a phrase a row, its cards with their points, then how it scored */
+#songlog{width:min(94vw,480px);text-align:left;align-items:stretch}#songlog h2{text-align:center}#songlog .fwd{align-self:center}
+#songlog .sum{text-align:center;font-size:13px}#songlog .sum b{font-weight:300;font-size:26px;color:#ffedc7}#songlog .sum small{display:block;font-size:11px}
+ol.log{list-style:none;margin:0;padding:0;font-size:12px;letter-spacing:.04em;line-height:1.5;color:var(--muted)}
+ol.log li{display:grid;grid-template-columns:14px 1fr auto;gap:2px 8px;align-items:start;padding:9px 0;border-top:1px solid var(--edge);text-align:left}
+ol.log .ix{color:var(--rule);line-height:32px}
+ol.log .strip{justify-content:flex-start;align-items:flex-start;gap:3px}
+ol.log .strip span{display:flex;flex-direction:column;align-items:center}ol.log .strip small{font-size:10px;height:14px;white-space:nowrap}
+ol.log .tot{font-weight:300;font-size:20px;line-height:32px;color:#ffedc7;font-variant-numeric:tabular-nums}
+ol.log li.lost .tot{color:#c98f7f}ol.log li.q .tot{color:#e0664f}
+ol.log .what,ol.log .why,ol.log .wl{grid-column:2/-1}
+ol.log .what{color:#e6d8bb}ol.log .why{font-size:11px}ol.log .wl{color:#eda85c}
+ol.log li.note{display:block;font-size:11px;color:var(--rule);padding-left:22px}
 /* the Minor Arcana held: tokens under the wishes, named on wide screens; the Two of Pentacles glows while it can be used; the game's one redraw */
 .redraw{border-color:rgba(217,204,176,.4)}.redraw .suit{--c:#d9ccb0}
 #minors{position:fixed;right:calc(12px + env(safe-area-inset-right));top:120px;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;z-index:2;opacity:0;pointer-events:none;transition:opacity 1s;max-width:60vw}
@@ -317,6 +328,12 @@ body.held #hand,body.held #strip,body.held #cue{opacity:.35!important}
   <p id="best" hidden></p>
   <p class="hint" data-t="headphones"></p>
 </main>
+<section class="panel" id="songlog" hidden>
+  <h2></h2>
+  <div class="list"></div>
+  <p class="sum"></p>
+  <button class="fwd primary" data-t="log.next"></button>
+</section>
 <section class="panel" id="how" hidden data-t-label="how">
   <h2 data-t="how"></h2>
   <div class="hs"></div>

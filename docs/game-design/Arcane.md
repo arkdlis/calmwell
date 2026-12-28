@@ -189,7 +189,7 @@ For example, after a phrase that landed on the Sun:
 | the same again | 40 | 6, repetition ×0.7 | 168 |
 | the Moon, the Star, the Lovers, the Sun | 35 | The old song 4 + tension 3 = 7 | 245 |
 
-**The log** of the song is kept in the book: a line per Arc, "168 · The long way · 40 × 6 × 0.7", and one per granted wish. On screen, top left, are only the score, the song's target and a dot for each phrase left.
+**The log** of the song has a row per phrase: its four cards with their points, the total ("168 · The long way · 40 × 6 × 0.7", held by a question, or lost and why), where the power came from, and what happened around it: the vamp before it, a quick start, a tension reset, Wands, granted wishes and redraws. It opens as a song ends, won or lost, with the score against the target, and it waits to be read; rewards, the next song or the end of the game follow. While a song plays it is in the book. On screen, top left, are only the score, the song's target and a dot for each phrase left.
 
 ## Phrases, homes and chains
 
@@ -265,7 +265,7 @@ Above the hand, **the last two phrases and this one**, as three groups of four c
 - These come from simulated strong play, with a wish or two: about three or four of the six phrases for a first song. The very first target is out of reach of two phrases, so the three Landings that open the Star always fit in the first song. What the Minor Arcana and enhancements add was not simulated.
 - **A song waits for Ready.** The hand is dealt and the circle is still, so the target, the wishes and the hand can be read, and the first phrase laid. Ready plays a count of four on the rim, and the song opens on a bar of the Sun.
 - **Pause** is in the top bar (or P or Space), with Resume, How to play, Book and Leave the game. The book, settings and How to play also hold the song while open, and leaving the page pauses it. Everything timed stops with the music. On Resume a count of three shows over the circle, then the music goes on where it stopped.
-- **Between songs** you choose one reward while the bed plays (see Between songs).
+- **A song ends on its log** (see Scoring). Between songs you then choose one reward while the bed plays (see Between songs).
 - **Every fourth song is Midnight** (once open). It carries one twist, drawn from those open, named over the score and in the opening line:
   - the vamp lasts two bars at most;
   - one card fewer in hand;
@@ -359,7 +359,7 @@ Minor Arcana are offered only once everything they name can be played (the Four 
 
 One book, in the top bar from the first song, glowing while something in it is new. It can be read at any time; mid-song it holds the song, as a pause does. It opens on symbols, then the rules:
 
-- **This song:** how its Arcs and wishes scored, while a song plays.
+- **This song:** its log so far, while a song plays (see Scoring).
 
 - **Arcs:** a catalog. Each named Arc found is a row: its cards as strip cells in their families' colours, read toward the gold slot; its name, numerals and musicians' name; its power. One whose cards are open but that isn't found yet shows only its home on the gold cell and a numeral hint ("…–I"); a line counts those still to open with new cards. A newly found Arc glows, and lights the book's button.
 - **Tension:** the loop of families from How to play, and the four grades as bows of light with their tension.

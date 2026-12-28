@@ -35,7 +35,7 @@ const Hap = { on: true, lab: null, last: 0,
 };
 const cv = $('#gl'), ov = $('#ov'), g2 = ov.getContext('2d'), probe = $('#probe'), hud = $('#hud'), intro = $('#intro'), handEl = $('#hand'), endEl = $('#end');
 const minorEl = $('#minors'), rewardEl = $('#reward');
-const wishEl = $('#wishes'), nameEl = $('#arcName'), scoreEl = $('#score'), goEl = $('#cue'), stripEl = $('#strip');
+const sheetEl = $('#songlog'), wishEl = $('#wishes'), nameEl = $('#arcName'), scoreEl = $('#score'), goEl = $('#cue'), stripEl = $('#strip');
 Calmwell.menu($('#cog'), { app: 'arcane', hap: Hap, pixel: 'fine', onPixel: () => resize(), onToggle: v => v ? hold('menu') : release('menu') });
 Calmwell.homeTitle($('#brand'));
 const openBook = Calmwell.panel($('#bookB'), $('#book'), v => { if (v) { paintBook(); markSeen(); hold('book'); } else release('book'); });
@@ -46,7 +46,7 @@ let game = null, N = null, playing = false, run = 0, waiting = false;   // waiti
 let slotEnh = [null, null, null, null], lastEff = null;
 let slots, committed, phrase, chain, history, band, nextBand, lastTier, score, scoreShown, done, leftShown, wishes, hand, deck, discard, events;
 let pops = [], lanterns = [], ripples = [], quarter = 0, famP = { home: 0, away: 0, pull: 0, colour: 0 }, nextAmb = 0, candN = 0, candPulse = 0, candFx = null, heldDisp = 0, finPending = null, finT = 0;
-let flies = [], tally = null, scoreTo = 0, bump = 0, spent = 0, heldPow = 0, songLog = [];   // points flying to the counter; an Arc being counted; the score counting up
+let flies = [], tally = null, scoreTo = 0, bump = 0, spent = 0, heldPow = 0, songLog = [], entry = null;   // points flying to the counter; an Arc being counted; the score counting up; songLog: the song phrase by phrase (and redraws), entry: the phrase being written
 let said = {}, idle = 0, placedPhrase = false, flare = 0, lit = 0, litShown = 0, stripDirty = true, uid = 0;
 /* where the music is: base, the bar of the current (or last) phrase's first slot; gold, the bar of the gold slot once it has locked, until
    the next phrase starts; phraseNo; cue: Go was pressed; quick: the power this phrase has for leaving the vamp early */
@@ -65,7 +65,7 @@ function reset() {
   for (let i = 0; i < N.hand; i++) draw(i);
   spent = 0; events = []; pops = []; lanterns = []; quarter = 0;
   candN = 0; candPulse = 0; candFx = null; heldDisp = 0; heldPow = 0; flies = []; tally = null; scoreTo = 0; bump = 0; finPending = null; finT = 0; idle = 0; placedPhrase = false; flare = 0; lit = 0; litShown = 0; stripDirty = true;
-  songLog = []; stripEl.innerHTML = '';
+  songLog = []; entry = null; stripEl.innerHTML = '';
 }
 
 /* ---------- the deck and the hand: a played card is spent when its bar locks; after the gold bar (with a question, as
@@ -113,8 +113,10 @@ function commit(n) {
   const voices = voiceList();
   if (n === 0) return { card: 'sun', h: 0, tension: 0, voices, s: 3, p: -1 };
   if (finPending) { const k = finPending; finPending = null; at(T(n), () => songEnd(k)); return { card: 'sun', h: band, tension: 0, fin: true, voices, s: 3, p: phraseNo }; }
+  let waited = null;   // bars of vamp before this phrase: none before the first, or after a question
   if (gold != null) {   // between phrases: wait, or start the next one
     if (n < nextStart()) return vampBar(n, voices);
+    if (phraseNo >= 0 && !chain) waited = n - gold - 1;
     quick = cue && !chain && phraseNo >= 0 ? R.quickOf(n - gold - 1, vampMax()) : chain ? quick : 0;   // a chain keeps what its first phrase had
     base = n; gold = null; phraseNo++; cue = false;
   }
@@ -123,6 +125,7 @@ function commit(n) {
   at(T(n), () => { famP[R.fam(eff)] = 1; const p = L.slots[s], y = p.y + L.mh / 2; if (card) { ripple(p.x, y, .8); ripple(p.x, y, .45, .22); } else ripple(p.x, y, .22); });   // the water answers the chord; a laid card rings it hard
   if (card && card !== 'sun') { discard.push({ id: card, enh }); spent++; }
   if (s === 0) {
+    songLog.push(entry = { no: phraseNo + 1, cells: [], waited, quick: chain ? 0 : quick, resets: [], wishes: [], bonus: {}, res: null });
     if (phrase.eff.length === 4) lastEff = phrase.eff;
     band = nextBand; phrase = { eff: [], laid: [], tension: chain ? chain.tension : 0, chips: 0, bonus: {} };   // a question's tension carries on
     if (!placedPhrase && phraseNo > 0) { if (++idle >= 2) { idle = 0; at(T(n), () => sayOpening(true)); } } else idle = 0;
@@ -132,10 +135,11 @@ function commit(n) {
   }
   const out = { card: eff, h: gh ? 0 : band, tension: phrase.tension, end: null, voices, ghost: gh, enh, s, p: phraseNo };
   phrase.eff[s] = eff;
+  const cell = entry.cells[s] = { card: eff, ghost: gh, enh, pts: 0 };
   if (card) {   // its points: its own, Gilded and the Wands
     const pts = R.cardPoints(card, enh, game.held, !!lastEff && !lastEff.includes(card)), c = pts.reduce((a, p) => a + p.v, 0);
-    phrase.laid.push(card); phrase.chips += c;
-    for (const p of pts) if (p.id) phrase.bonus[p.id] = (phrase.bonus[p.id] || 0) + p.v;
+    phrase.laid.push(card); phrase.chips += c; cell.pts = c;
+    for (const p of pts) if (p.id) { phrase.bonus[p.id] = (phrase.bonus[p.id] || 0) + p.v; entry.bonus[p.id] = (entry.bonus[p.id] || 0) + p.v; }
     const to = phrase.chips + (chain ? chain.chips : 0);
     at(T(n), () => fly(s, c, enh === 'gild' ? '#eda85c' : O.famCol(card), to));
   } else if (s < 3 && said.lock && !said.ghost && phrase.laid.length + (slots[3] ? 1 : 0) > 0) { said.ghost = 1; at(T(n), () => say(tr('say.ghost'))); }
@@ -147,6 +151,7 @@ function commit(n) {
       else if (st.k === 'reset') {
         const had = phrase.tension; phrase.tension = holds('swords4') ? had >> 1 : 0;   // the Four of Swords keeps half lit
         const key = st.why === 'early' ? 'early' : 'back';
+        if (had > 0) entry.resets.push({ key, kept: phrase.tension > 0 });
         if (had > 0 && !said[key]) { said[key] = 1; at(T(n), () => say(tr('say.' + key))); }
       }
     }
@@ -170,6 +175,7 @@ function commit(n) {
     const c = chain || (chain = { q: 0, laid: [], chips: 0, echo: 1, golds: [], bonus: {} });
     c.q++; c.laid.push(...phrase.laid); c.chips += phrase.chips; c.echo = Math.min(c.echo, echo); c.tension = phrase.tension; c.golds.push(n);
     for (const k in phrase.bonus) c.bonus[k] = (c.bonus[k] || 0) + phrase.bonus[k];
+    entry.res = { k: 'q', q: c.q, chips: c.chips, tension: c.tension };
     out.q = true; out.end = 'drop';                                   // the band holds its breath
     const q = c.q, ch = c.chips, v = c.tension; at(T(n), () => { ask(q, ch, v); heldPow = v + quick + q * R.Q_MULT; });
   } else if (kind) {
@@ -186,11 +192,12 @@ function commit(n) {
     for (const w of got) w.got = true;
     const bonus = got.reduce((a, w) => a + w.bonus, 0);
     score += A.total + bonus; out.score = A.total;
+    entry.res = { k: 'arc', A }; entry.wishes = got;
     at(T(n), () => land(A)); at(T(n + 1), () => grant(got, bonus, A));   // the wishes once the Arc has been counted
   } else {
     const c = chain; chain = null; leadOut = 'fill';
     const lost = phrase.chips + (c ? c.chips : 0), why = tooLong ? 'long' : card ? (R.HOMES.includes(card) ? 'held' : 'open') : 'empty';
-    out.lost = true;
+    out.lost = true; entry.res = { k: 'lost', lost, why };
     at(T(n), () => noArc(lost, why, c ? c.golds : []));
   }
   if (score >= N.target) finPending = 'win'; else if (done >= R.PHRASES) finPending = 'tide';
@@ -226,7 +233,6 @@ function land(A) {
 /* the bar after: granted wishes, lanterns set adrift for them and for each quarter of the way to the target, and unlocks */
 function grant(got, bonus, A) {
   scoreTo += bonus; if (bonus) bump = 1;
-  for (const w of got) log(tr('log.wish', { w: plain(wishName(w)), n: w.bonus }), 'wl');
   let set = got.length;
   while (quarter < 4 && scoreTo >= N.target * (quarter + 1) / 4) { quarter++; set++; }
   for (let i = 0; i < set; i++) setTimeout(spawnLantern, 200 + i * 450);
@@ -263,7 +269,6 @@ function tallyStep(T, i) {
 function tallyDone(T) {
   const { A } = T;
   scoreTo += A.total; bump = 1; heldPow = 0;
-  log(fmt(A.total) + ' · ' + arcLabel(A) + ' · ' + fmt(A.chips) + ' × ' + A.mult + (A.echo < 1 ? ' × ' + A.echo : '') + (A.x !== 1 ? ' × ' + A.x : ''), 'sum');
   Hap.go(8);
   if (A.echo < 1 && !said.echo) { said.echo = 1; say(tr('say.echo')); }
 }
@@ -280,14 +285,14 @@ function setCand(v) {
 }
 /* a question: no Arc yet; the points and the candles wait for the answer */
 function ask(q, chips, tension) {
-  log(tr.n('log.ask', chips, { q })); pop(3, '?', O.famCol('lovers'), true);
+  pop(3, '?', O.famCol('lovers'), true);
   setCand(tension); heldDisp = chips;
   if (!said.ask) { said.ask = 1; say(tr('say.ask')); }
 }
 const chainMax = () => R.CHAIN_MAX + (holds('swords8') ? 1 : 0);   // the Eight of Swords
 function noArc(lost, why, golds) {
   for (const g of golds) if (M.bars()[g]) M.bars()[g].broken = true;
-  if (lost) { log(tr.n('log.lost', lost), 'bad'); const c = counterAt(); pops.push({ x: c.x, y: c.y, txt: '–' + lost, col: '#9a8f7a', big: true, t0: now() }); }
+  if (lost) { const c = counterAt(); pops.push({ x: c.x, y: c.y, txt: '–' + lost, col: '#9a8f7a', big: true, t0: now() }); }
   if (why === 'long') { if (!said.long) { said.long = 1; say(tr('say.long', { n: chainMax() })); } }
   else if (golds.length && !said.broke) { said.broke = 1; say(tr('say.broke')); }
   else if (why === 'empty' && lost && !said.nogold) { said.nogold = 1; say(tr('say.nogold')); }
@@ -324,11 +329,10 @@ function showName(A) {
   clearTimeout(showName.h); showName.h = setTimeout(() => { nameEl.className = ''; }, Math.max(2600, M.BAR * 1000));
 }
 
-/* ---------- points: they pop up over the circle; the book keeps the song's log ---------- */
+/* ---------- points: they pop up over the circle ---------- */
 function pop(s, txt, col, big) {   // over a slot; beside the gold one, whose top is the Arc's name's
   const p = L.slots[s]; pops.push(s === 3 ? { x: p.x + L.mw / 2 + 24, y: p.y, txt, col, big, t0: now() } : { x: p.x, y: p.y - L.mh / 2 - 8, txt, col, big, t0: now() });
 }
-const log = (t, cls = '') => { songLog.push([t, cls]); };
 function paintScore() {
   if (!N) return;
   scoreEl.querySelector('b').textContent = fmt(scoreShown);
@@ -360,6 +364,53 @@ function paintStrip(cur) {
     out.push(`<span class="${ph.join(' ')}">${cells.join('')}${sc}</span>`);
   }
   stripEl.innerHTML = out.join('');
+}
+
+/* ---------- the song's log: every phrase with its cards and their points, how it scored and why, the vamp before it, wishes and
+   redraws. Shown as the song ends, and in the book while it plays ---------- */
+function logList() {
+  const ol = document.createElement('ol'); ol.className = 'log';
+  for (const e of songLog) { const li = document.createElement('li'); li.innerHTML = e.note ? tr(e.note) : entryHTML(e); li.className = e.note ? 'note' : e.res?.k || ''; ol.append(li); }
+  return ol;
+}
+function entryHTML(e) {
+  const cells = e.cells.map((c, s) => `<span>${stripCell(c.card, (c.ghost ? 'g' : '') + (s === 3 ? ' gold' : ''))}<small>${c.pts ? '+' + c.pts : ''}${ENH_MARK[c.enh] ? ' ' + ENH_MARK[c.enh] : ''}</small></span>`).join('');
+  const r = e.res, notes = [];
+  if (e.waited != null) notes.push((e.waited ? tr.n('log.vamp', e.waited) : tr('log.novamp')) + (e.quick ? ' · ' + tr('quick', { n: e.quick }) : ''));
+  for (const x of e.resets) notes.push(tr('log.' + x.key) + (x.kept ? ' · ' + tr('minor.swords4') : ''));
+  for (const id in e.bonus) notes.push((id === 'gild' ? tr('enh.gild') : tr('minor.' + id)) + ' +' + e.bonus[id]);
+  let total = '', what = '', why = '';
+  if (r?.k === 'arc') {
+    const A = r.A, parts = [];
+    total = fmt(A.total);
+    what = arcLabel(A) + ' · ' + fmt(A.chips) + ' × ' + A.mult + (A.echo < 1 ? ' × ' + A.echo : '') + (A.x !== 1 ? ' × ' + A.x : '');
+    if (A.fmult) parts.push((A.fig ? tr('fig.' + A.fig.id) : tr('fig.none')) + ' ' + A.fmult);
+    if (A.tension) parts.push(tr('tension', { n: A.tension }));
+    if (A.q) parts.push(tr.n('log.q', A.q, { m: '+' + A.q * R.Q_MULT }));
+    if (A.quick) parts.push(tr('quick', { n: A.quick }));
+    for (const p of A.plus) parts.push(tr('minor.' + p.id) + ' +' + p.v);
+    why = tr('how.l.power') + ': ' + (parts.join(', ') || A.mult);
+    if (A.echo < 1) why += ' · ' + tr('log.echo') + ' × ' + A.echo;
+    if (A.freed) why += ' · ' + tr('log.freed', { m: tr('minor.swordsP') });
+    if (A.x !== 1) why += ' · ' + tr('midnight') + ' × ' + A.x;
+  } else if (r?.k === 'q') { total = '?'; what = tr('log.ask', { q: r.q, n: fmt(r.chips) }); why = tr('tension', { n: r.tension }); }
+  else if (r) { total = r.lost ? '–' + fmt(r.lost) : '0'; what = r.lost ? tr.n('log.lost', r.lost) : tr('log.none'); why = tr('why.' + r.why); }
+  const wished = e.wishes.map(w => `<span class="wl">${tr('log.wish', { w: rich(wishName(w)), n: w.bonus })}</span>`).join('');
+  return `<span class="ix">${e.no}</span><span class="strip">${cells}</span><b class="tot">${total}</b>`
+    + `<span class="what">${what}</span>${why ? `<span class="why">${why}</span>` : ''}${notes.length ? `<span class="why">${notes.join(' · ')}</span>` : ''}${wished}`;
+}
+/* the sheet a song ends on; go: what follows it */
+function paintSheet() {
+  const wished = songLog.reduce((a, e) => a + (e.wishes || []).reduce((b, w) => b + w.bonus, 0), 0);
+  sheetEl.querySelector('h2').textContent = tr('log.title', { n: game.song });
+  sheetEl.querySelector('.list').replaceChildren(logList());
+  sheetEl.querySelector('.sum').innerHTML = `<b>${fmt(score)}</b> / ${fmt(N.target)}<small>${[tr('log.arcs', { n: fmt(score - wished) }),
+    wished ? tr('log.wishes', { n: fmt(wished) }) : '', game.song > 1 ? tr('log.game', { n: fmt(game.total) }) : ''].filter(Boolean).join(' · ')}</small>`;
+}
+function showSheet(go) {
+  stripEl.classList.add('off'); nameEl.className = ''; paintSheet();
+  sheetEl.querySelector('.fwd').onclick = () => { sheetEl.hidden = true; go(); };
+  sheetEl.hidden = false; sheetEl.scrollTop = 0;
 }
 
 /* ---------- the water: rings, lanterns ---------- */
@@ -730,7 +781,7 @@ function startSong(force) {   // force: a twist asked for by the debug bar
     twist, hand: R.HAND + (holds('pentA') ? 1 : 0) - (twist === 'small' ? 1 : 0) };
   reset(); const r = ++run; unhold();
   M.stop(); playing = true; waiting = true; readyEl.hidden = false; paintPause();   // the music waits for Ready; cards can be laid meanwhile
-  intro.classList.add('gone'); hud.classList.add('on'); endEl.hidden = true; rewardEl.hidden = true; nameEl.className = '';
+  intro.classList.add('gone'); hud.classList.add('on'); endEl.hidden = true; rewardEl.hidden = true; sheetEl.hidden = true; nameEl.className = '';
   for (const el of [handEl, wishEl, scoreEl, stripEl, minorEl]) el.classList.remove('off');
   paintCount(); resize(); paintHand(); paintWishes(); paintMinors(); paintScore(); game.won = false;
   M.init().then(() => {
@@ -757,12 +808,12 @@ function songEnd(kind) {
   if (tally) { const T = tally; tally = null; tallyDone(T); }   // the winning Arc's count is cut short
   game.total += score; scoreShown = scoreTo = score; paintScore(); game.won = kind === 'win'; goEl.hidden = true; goWas = '';
   if (kind !== 'win') lit = 0;
-  const r = run;
+  const r = run, after = fn => setTimeout(() => { if (r === run) fn(); }, 4200);
   if (kind === 'win') {
     save.songs++; checkUnlocks('song'); store();
     say(tr('say.songDone', { n: game.song }) + (news && finT - news.t < 1 ? ' ' + news.s : ''));   // what its last Arc or its end opened
-    setTimeout(() => { if (r !== run) return; if (opened('rewards')) showRewards(); else nextSong(); }, 4200);
-  } else setTimeout(() => { if (r === run) showEnd(); }, 4200);
+    after(() => { bed(); showSheet(() => opened('rewards') ? showRewards(true) : nextSong()); });   // the bed plays while the log is read
+  } else { const best = record(); after(() => showSheet(() => showEnd(best))); }   // recorded now: the page may be closed on the log
 }
 function nextSong() { rewardEl.hidden = true; game.song++; startSong(); }
 
@@ -773,8 +824,8 @@ function bed() {   // the bed alone, round a plain I–IV–V–I (I–I–V–I
   committed = [null, null, null, null]; 
   M.start({ bpm: N.bpm, commit: n => ({ card: seq[n & 3], h: 0, tension: 0, voices: [], s: (n + 3) & 3, p: -1 }) });
 }
-function showRewards() {
-  bed(); stripEl.classList.add('off');
+function showRewards(bedOn) {
+  if (!bedOn) bed(); stripEl.classList.add('off');
   const left = R.PHRASES - done, more = Math.min(2, left >> 1), open = save.cards.concat(save.rules);   // every two phrases left: one more to choose from
   const opts = R.rewardsFor(open, game.deck, game.held, more), extra = Math.min(more, Math.max(0, opts.length - 3));   // fewer when the pool runs dry
   save.untold = save.untold.filter(id => id !== 'rewards' && id !== 'enhancements');   // this screen shows them
@@ -834,18 +885,19 @@ function paintMinors() {
   if (game.redraw) {   // the game's one redraw
     const b = document.createElement('button'); b.className = 'minor redraw'; b.setAttribute('aria-label', tr('redraw') + ': ' + tr('redraw.d'));
     b.innerHTML = `<span class="suit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.5 3.5v4.2h-4.2"/></svg></span><span class="nm">${tr('redraw')}</span><span class="tip">${tr('redraw')} · ${tr('redraw.d')}</span>`;
-    b.onclick = () => tap(b, () => { game.redraw = false; redraw(); }); minorEl.append(b);
+    b.onclick = () => tap(b, () => { game.redraw = false; redraw('redraw'); }); minorEl.append(b);
   }
   for (const id of game.held) {
     const b = document.createElement('button'), use = id === 'pent2' && !N.shuffled;
     b.className = 'minor' + (use ? ' use' : ''); b.innerHTML = minorHTML(id); b.setAttribute('aria-label', tr('minor.' + id) + ': ' + plain(tr('minor.' + id + '.d')));
-    b.onclick = () => tap(b, use && (() => { N.shuffled = true; redraw(); }));
+    b.onclick = () => tap(b, use && (() => { N.shuffled = true; redraw('minor.pent2'); }));
     minorEl.append(b);
   }
   placeMinors();
 }
 /* the hand goes back into the deck and a new one is drawn: once a game, and once a song with the Two of Pentacles */
-function redraw() {
+function redraw(note) {
+  songLog.push({ note });
   const k = hand.length;
   deck.push(...hand.map(h => ({ id: h.id, enh: h.enh }))); hand = []; shuffle(deck);
   for (let i = 0; i < k; i++) draw(i);
@@ -858,8 +910,8 @@ function record() {
   const a = { song: game.song, total: game.total }, b = save.far, best = !b || a.song > b.song || a.song === b.song && a.total > b.total;
   if (best) save.far = a; store(); paintBest(); return best;
 }
-function showEnd() {
-  const best = record(); paintBookB();
+function showEnd(best) {
+  paintBookB();
   for (const el of [scoreEl, stripEl, minorEl]) el.classList.add('off');
   $('#endTitle').textContent = tr('end.tide');
   $('#endTxt').innerHTML = rich([tr('end.reached', { n: game.song }) + (best ? ' · ' + tr('end.best') : ''), tr('end.score', { s: fmt(game.total) }),
@@ -867,7 +919,7 @@ function showEnd() {
   endEl.hidden = false;
 }
 function toIntro() {
-  M.stop(); run++; playing = false; unhold(); finT = 0; N = null; game = null; goEl.hidden = true; goWas = ''; endEl.hidden = true; rewardEl.hidden = true; say.clear();
+  M.stop(); run++; playing = false; unhold(); finT = 0; N = null; game = null; goEl.hidden = true; goWas = ''; endEl.hidden = true; rewardEl.hidden = true; sheetEl.hidden = true; say.clear();
   intro.classList.remove('gone'); hud.classList.remove('on'); paintHand(); paintWishes(); paintMinors(); paintBest();
 }
 const paintCount = () => { if (N) scoreEl.querySelector('.song').textContent = N.twist ? tr('midnight') + ' · ' + plain(tr('twist.' + N.twist)) : tr('song', { n: N.song }); };
@@ -926,8 +978,7 @@ function markSeen() { for (const p of seenKeys()) if (!save.seen.includes(p)) sa
 function paintBook() {
   const el = $('#pages'); el.innerHTML = '';
   if (N && songLog.length) {   // how this song's Arcs scored
-    const s = document.createElement('section'); s.innerHTML = `<h3>${tr('book.log')}</h3><ol class="log"></ol>`;
-    for (const [t, c] of songLog) { const li = document.createElement('li'); li.textContent = t; li.className = c; s.lastChild.append(li); }
+    const s = document.createElement('section'); s.innerHTML = `<h3>${tr('book.log')}</h3>`; s.append(logList());
     el.append(s);
   }
   el.append(arcsSection(), flowSection());
@@ -983,7 +1034,7 @@ function flowPic() {
   }
   return g + '</svg>';
 }
-tr.on(() => { paintHand(); paintWishes(); paintMinors(); paintBook(); paintCount(); paintScore(); paintBest(); if (!howEl.hidden) paintHow(); stripDirty = true; });
+tr.on(() => { paintHand(); paintWishes(); paintMinors(); paintBook(); paintCount(); paintScore(); paintBest(); if (!howEl.hidden) paintHow(); if (!sheetEl.hidden) paintSheet(); stripDirty = true; });
 
 /* ---------- How to play: still screens of the game, one idea each. Read before the first game (the last button plays);
    later it opens from the intro and closes like any panel ---------- */
@@ -1054,8 +1105,8 @@ if (DEBUG) {
   const btn = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { if (N) fn(); b.blur(); }; box.append(b); };
   btn('Win song', () => { if (playing && !waiting && !finPending) { score = Math.max(score, N.target); finPending = 'win'; } });
   btn('Lose song', () => { if (playing && !waiting && !finPending) finPending = 'tide'; });
-  btn('Midnight', () => { const all = R.twistsFor(save.cards); if (rewardEl.hidden && endEl.hidden) startSong(all[tw++ % all.length]); });   // this song again, with the next twist
-  btn('Rewards', () => { if (!playing || !rewardEl.hidden) return; playing = false; run++; unhold(); goEl.hidden = true; goWas = ''; handEl.classList.add('off'); say.clear(); showRewards(); });
+  btn('Midnight', () => { const all = R.twistsFor(save.cards); if (rewardEl.hidden && endEl.hidden && sheetEl.hidden) startSong(all[tw++ % all.length]); });   // this song again, with the next twist
+  btn('Rewards', () => { if (!playing || !rewardEl.hidden) return; sheetEl.hidden = true; playing = false; run++; unhold(); goEl.hidden = true; goWas = ''; handEl.classList.add('off'); say.clear(); showRewards(); });
   btn('Enhance hand', () => { if (!playing) return; const e = ['sev', 'sus', 'gild']; hand.forEach((h, i) => { h.enh = e[i % 3]; }); paintHand(); });
   btn('Redraw back', () => { game.redraw = true; N.shuffled = false; paintMinors(); });
   const sel = document.createElement('select'); sel.innerHTML = '<option value="">+ Minor Arcanum</option>' + R.MINORS.map(m => `<option value="${m.id}">${tr('minor.' + m.id)}</option>`).join('');
