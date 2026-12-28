@@ -50,9 +50,39 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const drop = k => { try { localStorage.removeItem(k); } catch (e) {} };
 
 /* ---------- no zoom ---------- */
-/* iOS Safari ignores touch-action for pinch, so its gesture events are cancelled; a trackpad pinch arrives as ctrl+wheel */
-for (const type of ['gesturestart', 'gesturechange']) addEventListener(type, e => e.preventDefault(), { passive: false });
+/* calmwell.css turns zooming off with touch-action; this covers the rest. A trackpad pinch arrives as ctrl+wheel. */
 addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+const viewport = document.querySelector('meta[name=viewport]'), VIEW = viewport?.content;
+if (viewport) viewport.content = VIEW + ',maximum-scale=1,user-scalable=no';
+/* every iOS browser is WebKit, which can zoom in spite of all that */
+if ('ongesturestart' in window && navigator.maxTouchPoints) {
+  const stop = e => { if (e.cancelable) e.preventDefault(); };
+  for (const type of ['gesturestart', 'gesturechange']) addEventListener(type, stop, { passive: false });
+  addEventListener('touchmove', e => { if (e.touches.length > 1) stop(e); }, { passive: false });
+  /* the second of two quick taps is cancelled, and its click sent by hand so fast tapping still works */
+  const starts = new Map();
+  let last = -1e9;
+  addEventListener('touchstart', e => { for (const p of e.changedTouches) starts.set(p.identifier, { x: p.clientX, y: p.clientY, at: e.timeStamp }); }, { passive: true });
+  addEventListener('touchcancel', e => { for (const p of e.changedTouches) starts.delete(p.identifier); });
+  addEventListener('touchend', e => {
+    const p = e.changedTouches[0], s = starts.get(p.identifier);
+    for (const c of e.changedTouches) starts.delete(c.identifier);
+    if (!s || e.timeStamp - s.at > 350 || Math.hypot(p.clientX - s.x, p.clientY - s.y) > 12) return;   // a hold or a drag
+    const quick = e.timeStamp - last < 500;
+    last = e.timeStamp;
+    if (!quick || !e.cancelable || e.defaultPrevented || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+    e.preventDefault();
+    e.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: p.clientX, clientY: p.clientY }));
+  }, { passive: false });
+  /* if a zoom slips through anyway, a changed viewport tag makes the browser fit the page again */
+  let timer = 0, flip = false;
+  window.visualViewport?.addEventListener('resize', () => {
+    clearTimeout(timer);
+    if (viewport && visualViewport.scale > 1.01) timer = setTimeout(() => {
+      flip = !flip; viewport.content = VIEW + `,minimum-scale=1,maximum-scale=${flip ? '1.0' : '1'},user-scalable=${flip ? '0' : 'no'}`;
+    }, 250);
+  });
+}
 
 /* ---------- per-app saves ---------- */
 function load(app, defaults = {}, legacy) {

@@ -303,6 +303,8 @@ cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', 
 callB.addEventListener('pointerdown', e => { e.preventDefault(); try { callB.setPointerCapture(e.pointerId); } catch (_) {} voice.press(true); });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) callB.addEventListener(n, () => voice.press(false));
 for (const el of [cv, callB]) el.addEventListener('contextmenu', e => e.preventDefault());
+/* steering and calling run on pointer events, so the browser's own touch gestures (iPad double-tap zoom) can go */
+for (const el of [cv, callB]) el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 's' };
 addEventListener('keydown', e => {
   const k = KEY[e.code]; if (!k || !S.fly || e.target.closest?.('.panel,.cw-menu')) return;
