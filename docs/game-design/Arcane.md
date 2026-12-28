@@ -132,7 +132,7 @@ A real hand, dealt from the game's **deck**:
 - Since the hand fills only once a phrase, laying ahead into the next phrase spends from what's left: a hand of six leaves room for it.
 - **Redraw:** once a game, the whole hand goes back into the deck and is drawn again. It is the way out of a dull hand, and scarce enough to save. A token under the wishes; the first tap explains it, the second uses it.
 - When the deck runs out, spent cards are shuffled back in.
-- The game's deck is built from the cards unlocked so far, about four of each, and changes between songs with rewards.
+- The game's deck is built from the cards unlocked so far, about four of each (ten Lovers while they are alone, five each of two cards), and changes between songs with rewards.
 - **The Sun is not dealt.** It sits at the end of the hand, always there and never spent: you can always come home. What is scarce is the way there. Once Moon Arcs are open, the Moon is dealt like other cards, so a dark landing has to be planned.
 - Cards in hand are sorted by family and overlap like a held fan when the row is too wide for the screen.
 
@@ -294,7 +294,7 @@ After a won song, while the bed plays a plain I–IV–V–I under it, a panel o
 - a **deck change**: two of a card added to the game's deck, or two taken out of one that has at least four;
 - an **enhancement** on one plain card of a kind (once open).
 
-The deck is the game's own: changes stay until the game ends, and a card unlocked during a game joins it with four copies from the next song.
+The deck is the game's own: changes stay until the game ends, and a card unlocked during a game joins it from the next song. It gets as many copies as a new game would give it, and the older cards are trimmed to the same, keeping what rewards added or took out; only plain copies go. So the first games aren't left with a deck full of Lovers.
 
 ## Minor Arcana
 

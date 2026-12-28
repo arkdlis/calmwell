@@ -100,6 +100,22 @@ const VAMP = 4, quickOf = (waited, max) => waited === 0 ? 2 : waited < max ? 1 :
 /* the game's deck: about four of each unlocked card (more of each while there are few); each card {id, enh} */
 const perCard = n => Math.max(4, Math.ceil(10 / n));
 const deckOf = cards => cards.flatMap(id => Array(perCard(cards.length)).fill(0).map(() => ({ id, enh: null })));
+/* new cards join a running game's deck: each comes with as many copies as a new game would give it, and the older cards are
+   trimmed to that too, keeping what rewards added or took (added: {id: n}). Only plain copies go. Changes deck in place */
+function joinDeck(deck, cards, added = {}) {
+  const fresh = cards.filter(id => !deck.some(c => c.id === id));
+  if (!fresh.length) return;
+  const per = perCard(cards.length);
+  for (const id of cards) {
+    const want = per + (added[id] || 0);
+    if (fresh.includes(id)) { for (let i = 0; i < per; i++) deck.push({ id, enh: null }); continue; }
+    for (let n = deck.filter(c => c.id === id).length; n > want; n--) {
+      const j = deck.findIndex(c => c.id === id && !c.enh);
+      if (j < 0) break;
+      deck.splice(j, 1);
+    }
+  }
+}
 
 /* enhancements: they sit on one card in the game's deck. Seventh and Suspended +1 tension when laid, Gilded +15 points */
 const ENH = ['sev', 'sus', 'gild'], GILD = 15;
@@ -193,5 +209,5 @@ const PAGES = ['circle', 'vamp', 'score', 'tension', 'star', 'longway', 'questio
 const PAGE_OPEN = { star: 'star', longway: 'chariot', question: 'questions', moon: 'moon', minor: 'rewards', enh: 'enhancements', midnight: 'midnight' };
 
 return { CARDS, fam, ORDER, step, FIGURES, HOMES, goldOf, figures, TIERS, tierOf, CANDLES, ECHO, echoOf, Q_MULT, CHAIN_MAX, score, cardPoints, baseOf, targetOf, bpmOf, isMidnight, VAMP, quickOf,
-  PHRASES, HAND, perCard, deckOf, ENH, GILD, enhTension, MINORS, MINOR, MINOR_MAX, rewardsFor, twistsFor, wishPool, wishesFor, grants, UNLOCKS, PAGES, PAGE_OPEN };
+  PHRASES, HAND, perCard, deckOf, joinDeck, ENH, GILD, enhTension, MINORS, MINOR, MINOR_MAX, rewardsFor, twistsFor, wishPool, wishesFor, grants, UNLOCKS, PAGES, PAGE_OPEN };
 })();

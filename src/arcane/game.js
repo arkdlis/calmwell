@@ -717,12 +717,12 @@ function drawOverlay(tn, V) {
 /* the game's deck ({id, enh} cards), changed between songs; the Minor Arcana held; base: the first target, by what is open as it begins;
    redraw: the hand can still be drawn again, once a game */
 function startGame() {
-  game = { song: 1, total: 0, news: [], won: false, deck: R.deckOf(save.cards), held: [], base: R.baseOf(save.cards.concat(save.rules)), redraw: true };
+  game = { song: 1, total: 0, news: [], won: false, deck: R.deckOf(save.cards), held: [], added: {}, base: R.baseOf(save.cards.concat(save.rules)), redraw: true };
   startSong();
 }
 function startSong(force) {   // force: a twist asked for by the debug bar
   const k = game.song, rules = save.rules.slice();
-  for (const id of save.cards) if (!game.deck.some(c => c.id === id)) game.deck.push(...R.deckOf([id]).slice(0, 4));   // new cards join from the next song
+  R.joinDeck(game.deck, save.cards, game.added);   // new cards join from the next song
   const twist = force || (R.isMidnight(k) && rules.includes('midnight') ? pick(R.twistsFor(save.cards)) : null);   // Midnight
   const cards = save.cards.filter(c => twist !== 'nolovers' || c !== 'lovers');
   N = { song: k, target: R.targetOf(k, game.base, twist), bpm: R.bpmOf(k), cards, open: cards.concat(rules), echo: cards.includes('star'),
@@ -799,7 +799,8 @@ function rewardHTML(o) {
 function choose(o) {
   if (o.k === 'minor' && game.held.length >= R.MINOR_MAX) return letGo(o);
   if (o.k === 'minor') game.held.push(o.id);
-  else if (o.k === 'add') game.deck.push({ id: o.id, enh: null }, { id: o.id, enh: null });
+  if (o.k === 'add' || o.k === 'out') game.added[o.id] = (game.added[o.id] || 0) + (o.k === 'add' ? 2 : -2);
+  if (o.k === 'add') game.deck.push({ id: o.id, enh: null }, { id: o.id, enh: null });
   else if (o.k === 'out') for (let i = 0; i < 2; i++) {   // plain ones first
     const j = game.deck.findIndex(c => c.id === o.id && !c.enh), k = j >= 0 ? j : game.deck.findIndex(c => c.id === o.id);
     game.deck.splice(k, 1);
