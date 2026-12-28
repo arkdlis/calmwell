@@ -246,7 +246,7 @@ const arcLabel = A => (A.fig ? tr('fig.' + A.fig.id) : tr('tier.' + A.tier)) + (
 const heldOf = A => A.tension + A.quick + A.q * R.Q_MULT;
 function tallyOf(A) {
   const S = []; let m = heldOf(A) + A.fmult, e = 1, x = 1;
-  S.push({ label: (A.fig ? tr('fig.' + A.fig.id) : tr('fig.none')) + ' +' + A.fmult, m, e, x });
+  if (A.fmult) S.push({ label: (A.fig ? tr('fig.' + A.fig.id) : tr('fig.none')) + ' +' + A.fmult, m, e, x });
   for (const p of A.plus) { m += p.v; S.push({ label: tr('minor.' + p.id) + ' +' + p.v, m, e, x, minor: true }); }
   if (A.freed) S.push({ label: tr('log.freed', { m: tr('minor.swordsP') }), m, e, x, minor: true });
   if (A.echo < 1) { e = A.echo; S.push({ label: tr('log.echo'), m, e, x, mul: e }); }

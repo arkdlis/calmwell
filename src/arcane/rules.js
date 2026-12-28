@@ -10,7 +10,7 @@ const CARDS = {
   lovers:  { num: 'V',  chord: 'D',  tones: [7, 11, 2, 9], sev: [7, 11, 2, 0], sus: [7, 0, 2, 9],  fam: 'pull', chips: 10 },
   star:    { num: 'IV', chord: 'C',  tones: [5, 9, 0, 4],  sev: [5, 9, 4, 7],  sus: [5, 7, 0, 4],  fam: 'away', chips: 10 },
   chariot: { num: 'ii', chord: 'Am', tones: [2, 5, 9, 0],  sev: [2, 5, 0, 11], sus: [2, 7, 9, 0],  fam: 'away', chips: 15 },
-  moon:    { num: 'vi', chord: 'Em', tones: [9, 0, 4, 7],  sev: [9, 0, 7, 2],  sus: [9, 2, 4, 7],  fam: 'home', chips: 15 }
+  moon:    { num: 'vi', chord: 'Em', tones: [9, 0, 4, 7],  sev: [9, 0, 7, 2],  sus: [9, 2, 4, 7],  fam: 'home', chips: 10 }
 };
 const fam = id => CARDS[id]?.fam;
 const ORDER = ['moon', 'star', 'chariot', 'lovers'];   // the hand's order: Home, Away, Pull; the Sun sits at its end
@@ -75,7 +75,8 @@ function score({ laid, eff, tension, echo, q = 0, quick = 0, chips, minors = [],
   const figs = figures(eff), fig = figs.slice().sort((a, b) => b.mult - a.mult || b.seq.length - a.seq.length)[0] || null;
   const A = { laid, figs: figs.map(f => f.id), q, quick, dark: eff[3] === 'moon' };
   const plus = minors.map(id => ({ id, v: MINOR[id].mult ? MINOR[id].mult(A) : 0 })).filter(p => p.v);
-  const fmult = fig ? fig.mult : 1, mult = fmult + tension + Q_MULT * q + quick + plus.reduce((a, p) => a + p.v, 0);
+  // unnamed: its own 1 only if IV or V leads home (a cadence); the total power is never under 1
+  const fmult = fig ? fig.mult : ['star', 'lovers'].includes(eff[2]) || !(tension + q + quick) ? 1 : 0, mult = fmult + tension + Q_MULT * q + quick + plus.reduce((a, p) => a + p.v, 0);
   return { ...A, chips, fig, fmult, tension, mult, echo, x, plus, tier: tierOf(tension), home: eff[3], total: Math.round(chips * mult * echo * x) };
 }
 /* one laid card's points as its slot locks: its own, Gilded, and the Wands. fresh: not in the last phrase. Returns [{id, v}], id null for its own */
@@ -89,7 +90,7 @@ function cardPoints(c, enh, minors, fresh) {
 /* a game is an endless row of songs of six phrases, each with a target to reach. The first target follows what was open when the
    game began (strong play, with a wish or two, reaches it in about four phrases); each song after it asks GROWTH times more */
 const PHRASES = 6, HAND = 6, GROWTH = 1.25;
-const BASE = { star: 200, chariot: 300, questions: 400, moon: 500 };
+const BASE = { star: 200, chariot: 300, questions: 400, moon: 300 };
 const baseOf = open => open.reduce((a, id) => a + (BASE[id] || 0), 400);   // 400: more than two phrases can reach, so the three Landings that open the Star fit in the first song
 const targetOf = (song, base, twist) => Math.round(base * Math.pow(GROWTH, song - 1) * (twist === 'nolovers' ? .4 : 1) / 10) * 10;   // without the Lovers phrases are worth half, and no question can be asked
 const bpmOf = song => Math.min(92, 82 + 2 * song);

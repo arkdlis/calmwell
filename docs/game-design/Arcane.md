@@ -74,7 +74,7 @@ Each card is a chord of the key (G major) and one of the Major Arcana. A card sh
 | **The Lovers** | V (D) | Pull | 10 | longing: pulls hardest toward the Sun |
 | **The Star** | IV (C) | Away | 10 | hope, an opening |
 | **The Chariot** | ii (Am) | Away | 15 | drives on toward the Lovers |
-| **The Moon** | vi (Em) | Home | 15 | the Sun's reflection: shares two notes with it; a second, darker home |
+| **The Moon** | vi (Em) | Home | 10 | the Sun's reflection: shares two notes with it; a second, darker home |
 | **The High Priestess** | iii (Bm) | Colour | 20 | a mystery behind a veil, unsure where it leads |
 | **The Hanged Man** | iv (Cm) | Colour | 20 | letting go: wistful, falls home (borrowed from G minor) |
 | **The Hermit** | ♭VII (F) | Colour | 20 | the old road, a lantern off the path (borrowed from G Mixolydian) |
@@ -167,7 +167,7 @@ Three slots can give three tension, so Great is the best a single phrase can do.
 An Arc scores **points × power**, less for a **repetition**.
 
 - **Points:** every card you laid in the phrase, the gold slot's card included. Empty slots give none, so filling slots 1 to 3 pays.
-- **Power:** the Arc's own (1 for one with no name) plus its tension, +2 for each question answered, and up to +2 for a quick start.
+- **Power:** the Arc's own (for one with no name, 1 only when the Star or the Lovers sits on the third slot, a cadence; the total is never under 1) plus its tension, +2 for each question answered, and up to +2 for a quick start.
 - **Repetition:** how often these four bars were already played in the last four phrases, counting what the bars sounded as, held chords included:
 
 | Played before, in the last four phrases | Repetition |
@@ -187,7 +187,7 @@ For example, after a phrase that landed on the Sun:
 | the Star, the Star, the Lovers, the Sun | 35 | Landing 2 + tension 2 = 4 | 140 |
 | the Star, the Chariot, the Lovers, the Sun | 40 | Long way 3 + tension 3 = 6 | 240 |
 | the same again | 40 | 6, repetition ×0.7 | 168 |
-| the Moon, the Star, the Lovers, the Sun | 40 | The old song 4 + tension 3 = 7 | 280 |
+| the Moon, the Star, the Lovers, the Sun | 35 | The old song 4 + tension 3 = 7 | 245 |
 
 **The log** of the song is kept in the book: a line per Arc, "168 · The long way · 40 × 6 × 0.7", and one per granted wish. On screen, top left, are only the score, the song's target and a dot for each phrase left.
 
@@ -259,9 +259,9 @@ Above the hand, **the last two phrases and this one**, as three groups of four c
 | + the Star | 600 |
 | + the Chariot | 900 |
 | + Questions | 1 300 |
-| + the Moon | 1 800 |
+| + the Moon | 1 600 |
 
-- **Each song after it** asks 25% more: 1 800, 2 250, 2 810, 3 520... Something unlocked during a game helps in that game and raises the target only from the next.
+- **Each song after it** asks 25% more: 1 600, 2 000, 2 500, 3 130... Something unlocked during a game helps in that game and raises the target only from the next.
 - These come from simulated strong play, with a wish or two: about three or four of the six phrases for a first song. The very first target is out of reach of two phrases, so the three Landings that open the Star always fit in the first song. What the Minor Arcana and enhancements add was not simulated.
 - **A song waits for Ready.** The hand is dealt and the circle is still, so the target, the wishes and the hand can be read, and the first phrase laid. Ready plays a count of four on the rim, and the song opens on a bar of the Sun.
 - **Pause** is in the top bar (or P or Space), with Resume, How to play, Book and Leave the game. The book, settings and How to play also hold the song while open, and leaving the page pauses it. Everything timed stops with the music. On Resume a count of three shows over the circle, then the music goes on where it stopped.
