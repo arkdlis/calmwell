@@ -214,7 +214,7 @@ Before the Lovers on gold is open, it is just an unresolved phrase.
 
 ## Named Arcs
 
-There is a set of named Arcs: real progressions, read backward from the gold slot. Each has its power, goes into the book and is how you learn the names. When a phrase matches several (the long way also ends in a Landing), it takes the one with the most power. The first time you play one, it goes into the book with its name, its numerals and the name musicians use.
+There is a set of named Arcs: real progressions, read backward from the gold slot. Each has its power, goes into the book and is how you learn the names. When a phrase matches several (the long way also ends in a Landing), it takes the one with the most power. Each is in the book as soon as the player has its cards, with its name, its numerals and the name musicians use.
 
 | Arc | Cards | Numerals | Musicians call it | Lands on | Power |
 | --- | --- | --- | --- | --- | --- |
@@ -336,7 +336,7 @@ What you open stays open for every later game. Unlocks come from playing, and ea
 | **The Moon** | Moon Arcs; False door, Moon's sigh, the rising; the Wheel, the old song | six songs finished |
 | **Midnight** | every fourth song's twist | ten songs finished |
 | **Enhancements** | Seventh, Suspended, Gilded as rewards | a chain of two, once rewards are open |
-| **The refrain** | refrains | five different named Arcs in the book |
+| **The refrain** | refrains | five different named Arcs played |
 | **Colour cards** | the High Priestess (and their page in the book), then the Hanged Man, then the Hermit, with their Arcs | twelve, fourteen and sixteen songs finished, one per song |
 
 Minor Arcana, Midnight's twists and wish kinds join their pools as their cards and rules open, so later games draw from more and play out differently.
@@ -360,11 +360,11 @@ Minor Arcana are offered only once everything they name can be played (the Four 
 
 ## The book
 
-One book, in the top bar from the first song, glowing while something in it is new. It can be read at any time; mid-song it holds the song, as a pause does. It opens on symbols, then the rules:
+One book, in the top bar from the first song, glowing while something in it is new. It can be read at any time, also from the intro; mid-song it holds the song, as a pause does. It has two tabs. **Phrases** lists every full phrase the player's cards can make without losing tension, on the Sun, on the Moon and as questions, best first, with its Arcs and basic score. **Pages** opens on symbols, then the rules:
 
 - **This song:** its log so far, while a song plays (see Scoring).
 
-- **Arcs:** a catalog. Each named Arc found is a row: its cards as strip cells in their families' colours, read toward the gold slot; its name, numerals and musicians' name; its power. One whose cards are open but that isn't found yet shows only its home on the gold cell and a numeral hint ("…–I"); a line counts those still to open with new cards. A newly found Arc glows, and lights the book's button.
+- **Arcs:** a catalog. Each named Arc whose cards the player has is a row: its cards as strip cells in their families' colours, read toward the gold slot; its name, numerals and musicians' name; its power. No Arc has to be played first: the book is where they can be learned. A newly opened one glows, and lights the book's button; a line counts those still to open with new cards.
 - **Tension:** the loop of families from How to play, and the four grades as bows of light with their tension.
 - **Rules:** one short page per mechanic, unlocked as it opens. Locked pages show their title dimmed and what opens them ("Opens after three Landings (V–I)"). What a card or rule brings stands on its own page: repetition with the Star, going on without a vamp with Questions.
 - **Minor Arcana** seen so far (any offered as a reward), listed on their page with what they do.
@@ -492,6 +492,7 @@ Things to watch in play rather than settle on paper:
 - **Tarot may read as occult** for some players. Plain symbols (a sun, two figures, a chariot), and nothing about telling fortunes.
 
 ## Open questions
+
 
 - **Colour points.** Default: 15, two copies of each. Simulated: at 20 they take over the best phrases; at four copies they show up in three phrases out of four.
 - **Colour tension.** Default: from home, then only along their own Arcs. Alternative: a colour card into the Lovers also adds tension, as Away cards do.

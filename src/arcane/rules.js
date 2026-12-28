@@ -69,6 +69,29 @@ function figures(eff) {
   return FIGURES.filter(f => f.seq.length <= seq.length && f.seq.every((c, i) => seq[seq.length - f.seq.length + i] === c));
 }
 
+/* every full phrase the open cards can make without losing tension, coming from the Sun, for the book: landings on each home and
+   questions, best first. open: {cards, moon, questions}. Basic scores: no quick start, question, Minor Arcanum, enhancement or repetition */
+function phrasesFor(open) {
+  const ids = ['sun', ...open.cards], out = { sun: [], moon: [], q: [] };
+  const golds = ['sun', ...(open.moon ? ['moon'] : []), ...(open.questions ? ['lovers'] : [])];
+  const walk = (p, t) => {
+    const prev = p[p.length - 1] || 'sun';
+    if (p.length < 3) {
+      for (const c of ids) { const s = step(prev, c); if (s.k !== 'reset' && !(p.length && clash(prev, c))) walk([...p, c], t + (s.k === 'up' ? 1 : 0)); }
+      return;
+    }
+    for (const g of golds) {
+      if (clash(prev, g)) continue;
+      const eff = [...p, g];
+      if (g === 'lovers') out.q.push({ eff, tension: t, chips: eff.reduce((a, c) => a + CARDS[c].chips, 0) });
+      else if (p[2] !== g) out[g].push(score({ laid: eff, eff, tension: t, echo: 1 }));
+    }
+  };
+  walk([], 0);
+  out.sun.sort((a, b) => b.total - a.total); out.moon.sort((a, b) => b.total - a.total); out.q.sort((a, b) => b.tension - a.tension || b.chips - a.chips);
+  return out;
+}
+
 /* an Arc's grade: 0 Plain, 1 Good, 2 Great, 3 Radiant */
 const TIERS = ['plain', 'good', 'great', 'radiant'];
 const tierOf = n => n >= 5 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : 0;
@@ -229,6 +252,6 @@ const UNLOCKS = [
 const PAGES = ['circle', 'vamp', 'score', 'tension', 'star', 'longway', 'question', 'moon', 'minor', 'enh', 'midnight', 'colour'];
 const PAGE_OPEN = { star: 'star', longway: 'chariot', question: 'questions', moon: 'moon', minor: 'rewards', enh: 'enhancements', midnight: 'midnight', colour: 'priestess' };
 
-return { CARDS, fam, ORDER, clash, step, FIGURES, HOMES, goldOf, figures, TIERS, tierOf, CANDLES, ECHO, echoOf, Q_MULT, CHAIN_MAX, score, cardPoints, baseOf, targetOf, bpmOf, isMidnight, VAMP, quickOf,
+return { CARDS, fam, ORDER, clash, step, FIGURES, HOMES, goldOf, figures, phrasesFor, TIERS, tierOf, CANDLES, ECHO, echoOf, Q_MULT, CHAIN_MAX, score, cardPoints, baseOf, targetOf, bpmOf, isMidnight, VAMP, quickOf,
   PHRASES, HAND, perCard, deckOf, joinDeck, ENH, GILD, enhTension, MINORS, MINOR, MINOR_MAX, rewardsFor, twistsFor, wishPool, wishesFor, grants, UNLOCKS, PAGES, PAGE_OPEN };
 })();

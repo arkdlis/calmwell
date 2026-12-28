@@ -224,7 +224,7 @@ function land(A) {
   heldDisp = 0;
   // unlocks, kept for every later game
   if (A.figs.includes('landing')) save.landings++;
-  for (const id of A.figs) if (!save.arcs.includes(id)) { save.arcs.push(id); paintBookB(); }   // the book's catalog of Arcs
+  for (const id of A.figs) if (!save.arcs.includes(id)) save.arcs.push(id);   // the Arcs ever played
   store();
   if (A.q && !said.answer) { said.answer = 1; say(tr('say.answer', { n: A.q * R.Q_MULT })); }
   else if (A.dark && !said.dark) { said.dark = 1; say(tr('say.dark')); }
@@ -980,11 +980,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 
 /* ---------- the book ---------- */
 const unlocked = p => !R.PAGE_OPEN[p] || opened(R.PAGE_OPEN[p]);
-const seenKeys = () => R.PAGES.filter(unlocked).concat(save.arcs.map(a => 'arc:' + a));   // pages open, and Arcs found
+const arcOpen = f => f.seq.every(c => c === 'sun' || save.cards.includes(c));   // the player has its cards
+const seenKeys = () => R.PAGES.filter(unlocked).concat(R.FIGURES.filter(arcOpen).map(f => 'arc:' + f.id));   // pages and Arcs open
 function paintBookB() { $('#bookB').classList.toggle('new', seenKeys().some(p => !save.seen.includes(p))); }
 function markSeen() { for (const p of seenKeys()) if (!save.seen.includes(p)) save.seen.push(p); store(); paintBookB(); }
+let tab = 'pages';
+for (const b of document.querySelectorAll('#book .tabs button')) b.onclick = () => { tab = b.dataset.tab; paintBook(); };
 function paintBook() {
   const el = $('#pages'); el.innerHTML = '';
+  for (const b of document.querySelectorAll('#book .tabs button')) b.setAttribute('aria-pressed', b.dataset.tab === tab);
+  if (tab === 'phrases') return phrasesTab(el);
   if (N && songLog.length) {   // how this song's Arcs scored
     const s = document.createElement('section'); s.innerHTML = `<h3>${tr('book.log')}</h3>`; s.append(logList());
     el.append(s);
@@ -999,18 +1004,34 @@ function paintBook() {
     el.append(s);
   }
 }
-/* the catalog of Arcs, as symbols: each Arc found as its cards in the strip's colours, toward the gold slot, with its name, numerals,
-   what musicians call it, and its power. One not found yet shows only its home and a numeral hint, once its cards are open */
+/* every phrase the player's cards can make, worked out from the rules; a section builds when first opened, forty rows at a time */
+function phrasesTab(el) {
+  const P = R.phrasesFor({ cards: save.cards, moon: save.cards.includes('moon'), questions: save.rules.includes('questions') });
+  el.innerHTML = `<p class="small">${rich(tr('list.intro'))}${P.q.length ? ' ' + rich(tr('list.chains')) : ''}</p>`;
+  const cells = eff => `<span class="strip">${eff.map((c, i) => stripCell(c, i === 3 ? 'gold' : '')).join('')}</span>`;
+  const arcRow = A => `<li>${cells(A.laid)}<b>${A.total}</b><small>${A.figs.length ? A.figs.map(f => tr('fig.' + f)).join(', ') : tr('list.none')}</small><small>${A.chips} × (${A.fmult} + ${A.tension})</small></li>`;
+  const qRow = q => `<li>${cells(q.eff)}<b>?</b><small>${tr('list.pts', { n: q.chips })}</small><small>${tr('tension', { n: q.tension })}</small></li>`;
+  for (const [k, list, row] of [['sun', P.sun, arcRow], ['moon', P.moon, arcRow], ['q', P.q, qRow]]) {
+    if (!list.length) continue;
+    const d = document.createElement('details'), ol = document.createElement('ol'), more = document.createElement('button');
+    d.innerHTML = `<summary>${tr('list.' + k, { n: list.length })}</summary>`; d.append(ol, more); more.textContent = tr('list.more');
+    let shown = 0;
+    const add = () => { ol.insertAdjacentHTML('beforeend', list.slice(shown, shown + 40).map(row).join('')); shown += 40; more.hidden = shown >= list.length; };
+    more.onclick = add; d.ontoggle = () => { if (d.open && !shown) add(); };
+    el.append(d);
+    if (k === 'sun') d.open = true;
+  }
+}
+/* the catalog of Arcs, as symbols: each Arc the player has the cards for, as its cards in the strip's colours toward the gold slot,
+   with its name, numerals, what musicians call it, and its power */
 function arcsSection() {
-  const sec = document.createElement('section'), open = f => f.seq.every(c => c === 'sun' || save.cards.includes(c)), fresh = id => !save.seen.includes('arc:' + id);
-  const shown = R.FIGURES.filter(open), more = R.FIGURES.length - shown.length;
+  const sec = document.createElement('section'), fresh = id => !save.seen.includes('arc:' + id);
+  const shown = R.FIGURES.filter(arcOpen), more = R.FIGURES.length - shown.length;
   sec.className = 'cat';
-  sec.innerHTML = `<h3>${tr('book.arcs')}</h3><p class="small">${tr('book.arcsSub')} · ${tr('book.found', { n: save.arcs.length, m: R.FIGURES.length })}</p>`
+  sec.innerHTML = `<h3>${tr('book.arcs')}</h3><p class="small">${tr('book.arcsSub')}</p>`
     + shown.map(f => {
-      const got = save.arcs.includes(f.id), last = f.seq.length - 1, parts = f.num.split('–');
-      const cells = f.seq.map((c, i) => got || i === last ? stripCell(c, i === last ? 'gold' : '') : '<i class="hid">?</i>').join('');
-      const name = got ? `<b>${tr('fig.' + f.id)}</b><small>${f.num} · ${tr('fignote.' + f.id)}</small>` : `<b class="unk">${tr('book.notYet')}</b><small>…–${parts[parts.length - 1]}</small>`;
-      return `<div class="arc${got && fresh(f.id) ? ' fresh' : ''}${got ? '' : ' unk'}"><span class="strip">${cells}</span><span class="an">${name}</span><em>${tr('powerN', { n: f.mult })}</em></div>`;
+      const cells = f.seq.map((c, i) => stripCell(c, i === f.seq.length - 1 ? 'gold' : '')).join('');
+      return `<div class="arc${fresh(f.id) ? ' fresh' : ''}"><span class="strip">${cells}</span><span class="an"><b>${tr('fig.' + f.id)}</b><small>${f.num} · ${tr('fignote.' + f.id)}</small></span><em>${tr('powerN', { n: f.mult })}</em></div>`;
     }).join('')
     + (more ? `<p class="small">${tr.n('book.more', more)}</p>` : '');
   return sec;
@@ -1051,6 +1072,7 @@ let howAt = 0, howFirst = false;
 function openHow(first) { howFirst = first; howAt = 0; paintHow(); howEl.hidden = false; hold('how'); howEl.querySelector('.fwd').focus({ preventScroll: true }); }
 function closeHow() { howEl.hidden = true; release('how'); }
 $('#howB').onclick = () => openHow(false);
+$('#introBook').onclick = () => openBook(true);
 howEl.querySelector('.close').onclick = closeHow;
 addEventListener('keydown', e => { if (howEl.hidden) return;
   if (e.key === 'Escape' && !howFirst) closeHow();
