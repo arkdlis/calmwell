@@ -251,7 +251,7 @@ ol.log li.note{display:block;font-size:11px;color:var(--rule);padding-left:22px}
 /* between songs: three rewards */
 #reward{width:min(94vw,560px)}
 #reward .sub{font-size:13px;letter-spacing:.06em;line-height:1.6;color:var(--muted)}
-#reward .opts{display:flex;flex-direction:column;gap:10px;align-self:stretch}
+#reward .opts{display:grid;grid-auto-rows:1fr;gap:10px;align-self:stretch}   /* every choice as tall as the tallest */
 #reward .opt{display:flex;align-items:center;justify-content:flex-start;gap:14px;height:auto;padding:10px 14px;text-align:left;letter-spacing:0;text-transform:none;white-space:normal;border:1px solid var(--edge);background:#130e10aa}
 #reward .opt:hover,#reward .opt:focus-visible{border-color:#eda85c}
 #reward .opt .suit svg{width:34px;height:34px}#reward .opt .suit{flex:none;width:64px;justify-content:center}#reward .opt .suit u{font-size:14px}

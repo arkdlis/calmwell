@@ -18,7 +18,7 @@ if (!save.cards) save.cards = ['lovers'].concat(save.open >= 2 ? ['star'] : [], 
 delete save.open; delete save.done;
 save.songs ??= (save.nights || 0) * 4;   // songs finished, ever: nights had four
 delete save.nights; delete save.best;    // a night's best score; the record is now how far a game got: save.far {song, total}
-if (DEBUG) { save.cards = ['lovers', 'star', 'chariot', 'moon']; save.rules = ['rewards', 'questions', 'enhancements', 'midnight']; save.songs = 40; save.landings = 9; save.howSeen = save.toldReady = save.toldTension = save.toldDeck = 1; save.untold = []; }
+if (DEBUG) { save.cards = ['lovers', 'star', 'chariot', 'moon', 'priestess', 'hanged', 'hermit']; save.rules = ['rewards', 'questions', 'enhancements', 'midnight']; save.songs = 40; save.landings = 9; save.howSeen = save.toldReady = save.toldTension = save.toldDeck = 1; save.untold = []; }
 const store = () => { if (!DEBUG) Calmwell.save('arcane', save); };
 if (save.seen.includes('bow') && !save.seen.includes('tension')) save.seen.push('tension');   // the bow's page is now Tension
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = x => x * x * (3 - 2 * x), TAU = Math.PI * 2;
@@ -498,6 +498,7 @@ function paintHand() {
 function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
 function place(s, k, id) {
   if (!canPlace(s)) return false;
+  if (clashes(s, id)) { say(tr('say.clash')); return false; }
   let enh = null;
   if (k !== 'sun') { const i = hand.findIndex(h => String(h.k) === String(k)); if (i < 0) return false; enh = hand[i].enh; hand.splice(i, 1); }
   if (slots[s]) back(slots[s], slotEnh[s]);
@@ -507,6 +508,13 @@ function place(s, k, id) {
   said.placed = 1;
   if (id === 'sun' && s === 3 && said.sunAsk && !said.sunDone) { said.sunDone = 1; say.release(); if (waiting) say(tr('say.readyNow'), { keep: true }); }
   return true;
+}
+/* would the card sit next to one it can't follow? Neighbours in the order the bars play; empty slots hold the chord before */
+function clashes(s, id) {
+  const at = nextOcc(s); let prev = null, pn = -1, next = null, nn = Infinity;
+  for (let i = 0; i < 4; i++) if (i !== s && slots[i]) { const n = nextOcc(i); if (n < at && n > pn) { pn = n; prev = slots[i]; } else if (n > at && n < nn) { nn = n; next = slots[i]; } }
+  prev ??= M.bars()[M.bars().length - 1]?.card;
+  return R.clash(prev, id) || R.clash(id, next);
 }
 /* tap, or drag onto a chosen slot; a short drag that lands on no slot counts as a tap (a finger slips) */
 let drag = null;
@@ -833,7 +841,7 @@ function showRewards(bedOn) {
   store(); paintBookB();
   rewardEl.querySelector('h2').textContent = tr('reward.title', { n: game.song + 1 });
   rewardEl.querySelector('.sub').textContent = (extra ? tr.n('reward.extra', left, { m: extra }) + ' ' : '') + tr('reward.sub') + (save.toldDeck ? '' : ' ' + tr('reward.deckNote')); save.toldDeck = 1;
-  const box = rewardEl.querySelector('.opts'); box.innerHTML = '';
+  const box = rewardEl.querySelector('.opts'); box.innerHTML = ''; rewardEl.querySelector('.keep')?.remove();
   for (const o of opts) {
     const b = document.createElement('button'); b.className = 'opt';
     b.innerHTML = rewardHTML(o); b.onclick = () => choose(o); box.append(b);
@@ -868,7 +876,7 @@ function letGo(o) {
     b.onclick = () => { game.held[game.held.indexOf(id)] = o.id; nextSong(); }; box.append(b);
   }
   const k = document.createElement('button'); k.className = 'keep'; k.textContent = tr('reward.keep');
-  k.onclick = () => { nextSong(); }; box.append(k);
+  k.onclick = () => { nextSong(); }; box.after(k);   // outside the list, or it would be as tall as a choice
 }
 
 /* ---------- the Minor Arcana held: tokens under the wishes; hover or tap one for its name and what it does ---------- */

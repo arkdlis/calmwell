@@ -41,7 +41,9 @@ const lad = t => { const r = t[0], iv = [...new Set(t.map(p => { const i = (p - 
 const arpM = (t, n) => { let m = 67 + t[0] + lad(t)[clamp(n | 0, 0, 7)]; while (m > 91) m -= 12; return m; };
 const rootM = t => 36 + (t[0] + 7) % 12;                       // bass roots in C2..B2
 const near = (m, pcs) => { for (const k of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6]) if (pcs.includes(pcOf(m + k))) return m + k; return m; };
-const stepIn = (m, d) => { let x = m; const dir = Math.sign(d); for (let k = 0; k < Math.abs(d); k++) { do x += dir; while (!MAJ.includes(pcOf(x))); } return x; };
+// the scale under a chord: G major, with a borrowed chord's note (E♭ in Cm, F in F) in place of the one a semitone above
+const scaleFor = t => MAJ.map(p => t.find(c => !MAJ.includes(c) && (c + 1) % 12 === p) ?? p);
+const stepIn = (m, d, scale = MAJ) => { let x = m; const dir = Math.sign(d); for (let k = 0; k < Math.abs(d); k++) { do x += dir; while (!scale.includes(pcOf(x))); } return x; };
 const RH = [[0, 4, 6, 10], [0, 6, 8, 12], [2, 4, 8, 12], [0, 2, 4, 8, 11], [0, 8, 10, 12], [0, 3, 6, 12], [0, 4, 8, 10, 12]];
 
 let bpm = 66, BAR = 60 / bpm * 4, SX = BAR / 16, T0 = 0, nextX = 0, playing = false, bars = [], commit = null, prevV = null, tpl = null, pats = {}, noise = null;
@@ -56,12 +58,12 @@ const pat = (kind, d) => { d = Math.round(d * 10) / 10; const k = kind + d; retu
 /* the reed lead, one bar: the motif, an answer that stops on a long chord tone, the motif lifted, a closing answer that lands */
 function leadBar(h, ph, t, home) {
   if (h < 1) return [];
-  const ans = ph % 2 == 1; let rh = tpl.rh;
+  const ans = ph % 2 == 1, sc = scaleFor(t); let rh = tpl.rh;
   if (ans) rh = rh.filter(s => s < 8);
   if (h == 1) rh = rh.filter((s, i) => i % 2 == 0 || (ans && i == rh.length - 1));
-  let m = near(stepIn(tpl.start, ph == 2 || h == 2 ? tpl.lift : 0), t); const N = [];
-  rh.forEach((s, i) => { if (i) m = stepIn(m, tpl.D[(i - 1) % 8]); m = clamp(m, 62, 84); N.push([s, s % 8 == 0 ? near(m, t) : m, 0, h == 2 && i == 0]); });
-  if (ans) { let e = near(stepIn(m, ph == 3 ? -1 : 1), t); if (ph == 3 && home) e = near(e, [t[0]]); N.push([8, clamp(e, 62, 84), 0, 0]); }
+  let m = near(stepIn(tpl.start, ph == 2 || h == 2 ? tpl.lift : 0, sc), t); const N = [];
+  rh.forEach((s, i) => { if (i) m = stepIn(m, tpl.D[(i - 1) % 8], sc); m = clamp(m, 62, 84); N.push([s, s % 8 == 0 ? near(m, t) : m, 0, h == 2 && i == 0]); });
+  if (ans) { let e = near(stepIn(m, ph == 3 ? -1 : 1, sc), t); if (ph == 3 && home) e = near(e, [t[0]]); N.push([8, clamp(e, 62, 84), 0, 0]); }
   for (let i = 0; i < N.length; i++) N[i][2] = i < N.length - 1 ? Math.min(6, N[i + 1][0] - N[i][0]) : (ans ? 8 : Math.min(6, 16 - N[i][0]));
   return N;
 }

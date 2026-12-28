@@ -1,6 +1,6 @@
 # Arcane
 
-**Status: prototype, step 5.** Built in [`src/arcane/`](../../src/arcane/index.html): an endless row of songs, each with a higher target; phrases scored as card points × power with repetition; a vamp between phrases that pays for leaving it early; the progression strip; wishes as bonuses; questions and chains; the Moon as a second home; rewards between songs (Minor Arcana, deck changes, enhancements); Midnight's twist on every fourth song; and How to play as eight screens read before the first game. The refrain and the far colours are design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (an Arc is *łuk*, tension *napięcie*, a candle *świeca*, Go *Ruszaj*). Id `arcane`, save key `calmwell:arcane`.
+**Status: prototype, step 5.** Built in [`src/arcane/`](../../src/arcane/index.html): an endless row of songs, each with a higher target; phrases scored as card points × power with repetition; a vamp between phrases that pays for leaving it early; the progression strip; wishes as bonuses; questions and chains; the Moon as a second home; the three colour cards; rewards between songs (Minor Arcana, deck changes, enhancements); Midnight's twist on every fourth song; and How to play as eight screens read before the first game. The refrain is design for review (see Prototype plan). Numbers here are starting values to tune in play. Polish title: Arkana (an Arc is *łuk*, tension *napięcie*, a candle *świeca*, Go *Ruszaj*). Id `arcane`, save key `calmwell:arcane`.
 
 **To try everything:** open the page with `?debug`. All cards and rules are open from the first song, a small bar wins or loses a song, brings each Midnight twist, the rewards, enhancements and any Minor Arcanum, and nothing is saved.
 
@@ -75,9 +75,9 @@ Each card is a chord of the key (G major) and one of the Major Arcana. A card sh
 | **The Star** | IV (C) | Away | 10 | hope, an opening |
 | **The Chariot** | ii (Am) | Away | 15 | drives on toward the Lovers |
 | **The Moon** | vi (Em) | Home | 10 | the Sun's reflection: shares two notes with it; a second, darker home |
-| **The High Priestess** | iii (Bm) | Colour | 20 | a mystery behind a veil, unsure where it leads |
-| **The Hanged Man** | iv (Cm) | Colour | 20 | letting go: wistful, falls home (borrowed from G minor) |
-| **The Hermit** | ♭VII (F) | Colour | 20 | the old road, a lantern off the path (borrowed from G Mixolydian) |
+| **The High Priestess** | iii (Bm) | Colour | 15 | a mystery behind a veil, unsure where it leads |
+| **The Hanged Man** | iv (Cm) | Colour | 15 | letting go: wistful, falls home (borrowed from G minor) |
+| **The Hermit** | ♭VII (F) | Colour | 15 | the old road, a lantern off the path (borrowed from G Mixolydian) |
 
 A card's points are printed in its corner. Rarer chords are worth more, so colour pays even in an unnamed Arc. The High Priestess is in the key but unstable as a home, so it stays a colour card.
 
@@ -132,7 +132,7 @@ A real hand, dealt from the game's **deck**:
 - Since the hand fills only once a phrase, laying ahead into the next phrase spends from what's left: a hand of six leaves room for it.
 - **Redraw:** once a game, the whole hand goes back into the deck and is drawn again. It is the way out of a dull hand, and scarce enough to save. A token under the wishes; the first tap explains it, the second uses it.
 - When the deck runs out, spent cards are shuffled back in.
-- The game's deck is built from the cards unlocked so far, about four of each (ten Lovers while they are alone, five each of two cards), and changes between songs with rewards.
+- The game's deck is built from the cards unlocked so far, about four of each (ten Lovers while they are alone, five each of two cards), and two of each colour card, so they stay rare. It changes between songs with rewards.
 - **The Sun is not dealt.** It sits at the end of the hand, always there and never spent: you can always come home. What is scarce is the way there. Once Moon Arcs are open, the Moon is dealt like other cards, so a dark landing has to be planned.
 - Cards in hand are sorted by family and overlap like a held fan when the row is too wide for the screen.
 
@@ -148,7 +148,7 @@ Tension flows one way: **Home → Away → Pull → Home**. Each point of tensio
 - **Tension resets:** every candle goes out, carried ones too, when you
   - **turn back** (the Lovers to an Away card). This is the classical rule; rock and blues do it all the time, and inside a Rock landing it doesn't count. The book says both;
   - play **the Sun before the gold slot**, which is coming home early.
-- **Colour cards** add tension when they're played toward their own Arc.
+- **Colour cards** add tension from home like any card, and after that only along their own Arcs: High Priestess → Moon, Star → Hanged Man, Hanged Man → Hermit, Hermit → Star. Other steps to or from them change nothing, so a phrase still tops out at three.
 - There are **five candles**, so a long chain tops out at Radiant.
 
 Tension also sets an Arc's **grade**, which is what you see and hear:
@@ -167,7 +167,7 @@ Three slots can give three tension, so Great is the best a single phrase can do.
 An Arc scores **points × power**, less for a **repetition**.
 
 - **Points:** every card you laid in the phrase, the gold slot's card included. Empty slots give none, so filling slots 1 to 3 pays.
-- **Power:** the Arc's own (for one with no name, 1 only when the Star or the Lovers sits on the third slot, a cadence; the total is never under 1) plus its tension, +2 for each question answered, and up to +2 for a quick start.
+- **Power:** the Arc's own (for one with no name, 1 only when the Star, the Lovers, the Hanged Man or the Hermit sits on the third slot, a cadence; the total is never under 1) plus its tension, +2 for each question answered, and up to +2 for a quick start.
 - **Repetition:** how often these four bars were already played in the last four phrases, counting what the bars sounded as, held chords included:
 
 | Played before, in the last four phrases | Repetition |
@@ -226,15 +226,15 @@ There is a set of named Arcs: real progressions, read backward from the gold slo
 | **False door** | Lovers → Moon | V–vi, or VII–i in E minor | deceptive cadence | Moon | 2 |
 | **Moon's sigh** | Chariot → Moon | iv–i in E minor | minor plagal cadence | Moon | 2 |
 | **The rising** | Star → Lovers → Moon | VI–VII–i in E minor | Aeolian cadence | Moon | 3 |
-| **The veil** | High Priestess → Moon → Star → Sun | iii–vi–IV–I | | Sun | 4 |
-| **The sigh** | Star → Hanged Man → Sun | IV–iv–I | minor plagal cadence | Sun | 3 |
+| **The veil** | High Priestess → Moon → Star → Sun | iii–vi–IV–I | approach from the mediant | Sun | 4 |
+| **The deep sigh** | Star → Hanged Man → Sun | IV–iv–I | minor plagal cadence | Sun | 3 |
 | **Backdoor** | Hanged Man → Hermit → Sun | iv–♭VII–I | backdoor cadence | Sun | 3 |
 | **Old road** | Hermit → Star → Sun | ♭VII–IV–I | Mixolydian cadence | Sun | 3 |
-| **Rock landing** | Lovers → Star → Sun | V–IV–I | the blues ending | Sun | 3 |
+| **Rock landing** (not built) | Lovers → Star → Sun | V–IV–I | the blues ending | Sun | 3 |
 
 The two homes are the same notes heard two ways. The Moon (Em) is G major's relative minor. There's no B major among the cards, so a Moon Arc can't use the classical V–i; it lands on the modal cadences instead, which are softer and suit the night water. Lovers → Moon is a deceptive cadence heard from G, or a minor landing heard from E minor; the game counts it as landing on the Moon.
 
-The High Priestess and the Hermit can't follow each other: they're a tritone apart, the one move that would sound wrong. The slot refuses the card, which shakes.
+The High Priestess and the Hermit can't follow each other: they're a tritone apart, the one move that would sound wrong. The slot refuses the card, which shakes, and a line says why.
 
 **The refrain** (unlocked late): the first Great Arc of a song becomes its refrain. Its cards are marked on the circle's rim, and its music is remembered: motif, rhythm and arrangement. Played again after at least one different phrase, it isn't a repetition: it returns as the same music with +2 power. That is song form, contrast then return, as a rule you can play.
 
@@ -260,6 +260,9 @@ Above the hand, **the last two phrases and this one**, as three groups of four c
 | + the Chariot | 900 |
 | + Questions | 1 300 |
 | + the Moon | 1 600 |
+| + the High Priestess | 1 640 |
+| + the Hanged Man | 1 670 |
+| + the Hermit | 1 700 |
 
 - **Each song after it** asks 25% more: 1 600, 2 000, 2 500, 3 130... Something unlocked during a game helps in that game and raises the target only from the next.
 - These come from simulated strong play, with a wish or two: about three or four of the six phrases for a first song. The very first target is out of reach of two phrases, so the three Landings that open the Star always fit in the first song. What the Minor Arcana and enhancements add was not simulated.
@@ -334,7 +337,7 @@ What you open stays open for every later game. Unlocks come from playing, and ea
 | **Midnight** | every fourth song's twist | ten songs finished |
 | **Enhancements** | Seventh, Suspended, Gilded as rewards | a chain of two, once rewards are open |
 | **The refrain** | refrains | five different named Arcs in the book |
-| **Far colours** | the High Priestess, the Hanged Man, the Hermit, one at a time, with their Arcs | songs finished |
+| **Colour cards** | the High Priestess (and their page in the book), then the Hanged Man, then the Hermit, with their Arcs | twelve, fourteen and sixteen songs finished, one per song |
 
 Minor Arcana, Midnight's twists and wish kinds join their pools as their cards and rules open, so later games draw from more and play out differently.
 
@@ -454,7 +457,8 @@ Built step by step, each step playable:
    - Unlocks of Questions and the Moon; wishes for answers, Radiant Arcs and Moon Arcs.
 4. **Between songs (built).** Rewards while the bed plays: fourteen Minor Arcana in four suits, deck changes, Seventh, Suspended and Gilded with their sounds; Midnight's four twists; their unlocks and book pages; higher targets once rewards open.
 5. **The vamp and endless songs (built).** Plan, play and land as separate moments; Go and the quick start; questions without a wait; the count building through the phrase; a quiet gold bar; targets that follow what is open and rise without end; one redraw a game; `?debug`. Nights, ghost bars and the light drawn for each Arc are gone.
-6. **The refrain and the far colours.**
+6. **The colour cards (built).** Two of each in the deck, their Arcs, wishes and book page. Mist on the water and the Rock landing are not built.
+7. **The refrain.**
 
 Things to watch in play rather than settle on paper:
 - the first targets and the 25%: whether a careless player falls short, and how far a good one gets once Minor Arcana pile up;
@@ -488,6 +492,10 @@ Things to watch in play rather than settle on paper:
 - **Tarot may read as occult** for some players. Plain symbols (a sun, two figures, a chariot), and nothing about telling fortunes.
 
 ## Open questions
+
+- **Colour points.** Default: 15, two copies of each. Simulated: at 20 they take over the best phrases; at four copies they show up in three phrases out of four.
+- **Colour tension.** Default: from home, then only along their own Arcs. Alternative: a colour card into the Lovers also adds tension, as Away cards do.
+- **Colour unlocks.** Default: 12, 14 and 16 songs finished. Alternative: opened by playing the Arc before it, so a skilled player gets them sooner.
 
 - **When a song ends.** Default: on the Arc that reaches the target, with unused phrases adding rewards to choose from. Alternative: it plays out all its phrases, and the score over the target counts toward something.
 - **What Go gives.** Default: +2 or +1 power. Alternatives: points, a multiplier (stronger late in a game), or saved bars that buy a redraw.
