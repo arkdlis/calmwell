@@ -20,7 +20,6 @@ function step(prev, cur) {
   if (!prev || cur === prev) return { k: 'none' };
   if (cur === 'sun') return { k: 'reset', why: 'early' };                         // coming home early
   if (prev === 'lovers' && fam(cur) === 'away') return { k: 'reset', why: 'back' };  // turning back
-  if (prev === 'chariot' && cur === 'star') return { k: 'reset', why: 'back' };
   if (prev === 'lovers' && cur === 'moon') return { k: 'none' };                   // turns aside without letting go
   if (fam(prev) === 'home') return { k: 'up' };                                 // away from home
   if (fam(prev) === 'away' && cur === 'lovers') return { k: 'up' };

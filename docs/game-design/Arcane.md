@@ -144,9 +144,9 @@ Tension flows one way: **Home → Away → Pull → Home**. Each point of tensio
   - away from the Sun or the Moon to any other card;
   - from Away to the Lovers;
   - from the Star to the Chariot.
-- **No change:** the same chord again, an empty slot, or the Lovers to the Moon in mid-phrase (which turns the music aside without letting go).
+- **No change:** the same chord again, an empty slot, the Chariot to the Star (weaker than Star to Chariot, which drives harder to the Lovers, but not a release), or the Lovers to the Moon in mid-phrase (which turns the music aside without letting go).
 - **Tension resets:** every candle goes out, carried ones too, when you
-  - **turn back** (the Lovers to an Away card, or the Chariot to the Star). This is the classical rule; rock and blues do it all the time, and inside a Rock landing it doesn't count. The book says both;
+  - **turn back** (the Lovers to an Away card). This is the classical rule; rock and blues do it all the time, and inside a Rock landing it doesn't count. The book says both;
   - play **the Sun before the gold slot**, which is coming home early.
 - **Colour cards** add tension when they're played toward their own Arc.
 - There are **five candles**, so a long chain tops out at Radiant.

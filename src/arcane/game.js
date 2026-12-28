@@ -146,7 +146,7 @@ function commit(n) {
       if (st.k === 'up' && phrase.tension < R.CANDLES) { phrase.tension++; up = true; }
       else if (st.k === 'reset') {
         const had = phrase.tension; phrase.tension = holds('swords4') ? had >> 1 : 0;   // the Four of Swords keeps half lit
-        const key = st.why === 'early' ? 'early' : prev === 'chariot' ? 'backChariot' : 'back';
+        const key = st.why === 'early' ? 'early' : 'back';
         if (had > 0 && !said[key]) { said[key] = 1; at(T(n), () => say(tr('say.' + key))); }
       }
     }
