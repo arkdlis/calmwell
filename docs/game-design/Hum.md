@@ -64,7 +64,7 @@ Every kind of stretch after the first has one thing of its own, and each asks fo
 
 - **You wake every group yourself.** Nothing spreads along the line by itself. Things that stand close together wake at one call, as mills in a row do.
 - **You hear how far along it is.** The first note is yours, and each group answers a step higher. Small diamonds mark what is left once a chain has begun.
-- **The whole chain is the reward.** A chord climbs in bells, the ship surges ahead, and a wave of light runs down the valley, waking what sleeps along the way. Birds rise over ridges and fields.
+- **The whole chain is the reward.** A chord climbs in great, far bells, the ship surges ahead, and a wave of light runs down the valley, waking what sleeps along the way. Birds rise over ridges and fields.
 - **Missing one costs nothing.** What is lit stays lit; there is only no wave.
 - Each group counts as half a thing toward the night, and what the wave wakes doesn't count, so chains don't rush the day.
 
@@ -104,6 +104,10 @@ It is made ahead of the ship from a random seed, new on every visit, with a slee
 Slow chords in D, wind, the propellers, and a small tune in wood chimes. Each thing you wake puts its note into the tune, so after a while the music is made of your calls. The player's voice is never played back.
 
 **Keeping it clean.** Everything stays in one scale. Answers wait a moment to fall in with the beat, the tune keeps to every other beat and to the notes of the chord under it, and it steps back while something answers.
+
+**When a lot happens at once**, each new answer is softer and shorter the more has just sounded, and keeps only its first note or two. At speed the effects are also drier, so their tails don't pile up. A single answer in a quiet valley keeps its full sound.
+
+**Large moments are large by depth, not level.** A finished chain rings great, far bells: a low hum under each, a soft stroke, and echoes that cross the valley and darken. It is only a little louder than an ordinary answer, and everything else steps back for it. Its bells leave out the minor third of a real bell, which sours a major chord.
 
 **The ship's own sound**, by hand: a tap is one round, soft note. Holding is a quiet chord that opens slowly, a low note first and two more after it, and follows the music's chords rather than the ship's height, so it can be held for a long way. The propellers and wind rise only a little with speed.
 

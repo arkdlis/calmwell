@@ -12,6 +12,7 @@ export const GAME_LOW = 1250;    // Hz
 const WOOD = [[1, 1, 1.6], [2, .14, 1.1], [3.93, .28, .4], [9.2, .05, .12]];   // [ratio, level, seconds], as in Shore's Mills
 const SOFTWOOD = [[1, 1, 1.1], [2, .1, .6]];      // the ship's own note, rounder than what answers it
 const BELLS = [[1, 1, 3.4], [2, .5, 2.4], [2.4, .3, 1.9], [3, .16, 1.3], [4.5, .1, .7]];
+const GRAND = [[.5, .4, 5], [1, 1, 4.2], [2, .3, 2.6], [3, .1, 1.5], [4.2, .05, .5]];      // a far, large bell: a low hum under it, and no minor third (2.4), which sours a chord
 const GLASS = [[1, 1, 1.9], [2.76, .12, .5]];
 const CHIME = [[1, 1, 2.6], [2.01, .18, 1.6], [2.76, .1, .7], [5.4, .04, .3]];
 const HUM = [[1, 1], [2, .4], [3, .16], [4, .07]], PAD = [[1, 1], [2, .28], [3, .1], [4, .04]], SOFT = [[1, 1], [2, .22], [3, .05]];
@@ -21,12 +22,16 @@ const BEAT = 60 / 66, TUNE = [74, null, 69, null, 71, null, null, null], SLOTS =
 
 export class Sound {
   constructor(ac, out) {
-    this.ac = ac; this.safe = false; this.tune = TUNE.slice(); this.song = []; this.onSong = null; this.next = 0; this.beat = 0; this.harmony = CHORDS[0]; this.quiet = 0;
+    this.ac = ac; this.safe = false; this.tune = TUNE.slice(); this.song = []; this.onSong = null; this.next = 0; this.beat = 0; this.harmony = CHORDS[0]; this.quiet = 0; this.load = 0; this.loadAt = 0; this.k = 1;
     const A = Calmwell.audio, gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; };
     this.cross = [out.effects, out.ambient].map(to => { const f = steep(ac, 'highpass', 10); f.output.connect(to); return f; });
     this.fx = this.cross[0].input; this.amb = this.cross[1].input;
     const verb = A.reverb(ac, 3.4, 2.4); verb.connect(gain(.42, this.fx));
-    this.bus = gain(1, this.fx); this.bus.connect(verb);
+    this.bus = gain(1, this.fx); this.send = gain(1, verb); this.bus.connect(this.send);
+    /* the great bells: mostly the valley's answer, little of the stroke itself. Echoes cross from side to side, darker each time */
+    this.grand = gain(1, gain(.5, this.fx)); this.grand.connect(gain(1.5, verb));
+    const side = pan => { const d = ac.createDelay(2), f = ac.createBiquadFilter(), p = ac.createStereoPanner(); d.delayTime.value = BEAT * .75; f.type = 'lowpass'; f.frequency.value = 1700; f.Q.value = -3; p.pan.value = pan; d.connect(f).connect(p); p.connect(gain(.6, this.fx)); p.connect(gain(.7, verb)); return { d, f }; };
+    const left = side(-.7), right = side(.7); this.grand.connect(gain(.5, left.d)); left.f.connect(gain(.6, right.d)); right.f.connect(gain(.6, left.d));
     const far = A.reverb(ac, 3.4, 2.4); far.connect(gain(.6, this.amb)); this.music = gain(1, this.amb); this.music.connect(far);
     A.ambience(ac, this.amb, { wind: .8, hum: null });
     const sr = ac.sampleRate, white = this.white = ac.createBuffer(1, sr * 3, sr), d = white.getChannelData(0);
@@ -84,12 +89,18 @@ export class Sound {
   dawn() { this.song = []; this.tune = TUNE.slice(); this.slot = undefined; }
 
   /* ---------- effects ---------- */
+  /* room for one more answer: the more has just sounded, the softer and shorter the next one is -> its level, 0 to 1 */
+  crowd(weight = 1) {
+    const t = this.ac.currentTime; this.load *= Math.exp((this.loadAt - t) / 1.5); this.loadAt = t;
+    this.k = 1 / (1 + .16 * this.load); this.load += weight; return this.k;
+  }
+  get busy() { return this.k < .72; }      // then an answer is its first note only
   ring(midi, level, pan, when = 0, kind = WOOD, to = this.bus) {
-    const ac = this.ac, t = ac.currentTime + .01 + when, f = midiToHz(this.fit(midi)), p = ac.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, pan)); p.connect(to);
-    for (const [r, a, s] of kind) {
-      if (f * r > 14000) continue;
+    const long = to === this.bus ? .4 + .6 * this.k : 1, rise = kind === GRAND ? .014 : .004, ac = this.ac, t = ac.currentTime + .01 + when, f = midiToHz(this.fit(midi)), p = ac.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, pan)); p.connect(to);
+    for (const [r, a, full] of kind) {
+      if (f * r > 14000) continue; const s = full * long;
       const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * r;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * a, t + .004); g.gain.exponentialRampToValueAtTime(.00005, t + s); o.connect(g).connect(p); o.start(t); o.stop(t + s + .02);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * a, t + rise); g.gain.exponentialRampToValueAtTime(.00005, t + s); o.connect(g).connect(p); o.start(t); o.stop(t + s + .02);
     }
   }
   puff(t, level, freq, dur, to = this.bus) {
@@ -98,30 +109,31 @@ export class Sound {
   }
 
   /* a ring of sound leaves the ship */
-  call(midi) { this.puff(this.ac.currentTime, .035, this.safe ? 2600 : 800, .5); if (midi != null) this.ring(midi, .03, 0, 0, this.safe ? GLASS : SOFTWOOD); }
+  call(midi) { const k = this.crowd(.5); this.puff(this.ac.currentTime, .035 * k, this.safe ? 2600 : 800, .5); if (midi != null) this.ring(midi, .03 * k, 0, 0, this.safe ? GLASS : SOFTWOOD); }
 
   /* a lantern joins the ship: a small chime, a step higher with each one carried */
-  chime(n, pan) { const m = up(74, n), l = this.safe ? .03 : .04; this.hush(1.5); this.ring(m, l, pan, 0, CHIME); this.ring(up(m, 3), l * .4, -pan, .09, CHIME); }
+  chime(n, pan) { const m = up(74, n), l = (this.safe ? .03 : .04) * this.crowd(); this.hush(1.5); this.ring(m, l, pan, 0, CHIME); if (!this.busy) this.ring(up(m, 3), l * .4, -pan, .09, CHIME); }
   /* a call with a lantern's light: long glass notes opening upward over a warm swell */
   shine(midi) {
-    const l = this.safe ? .03 : .042; this.hush(3); this.puff(this.ac.currentTime, .025, this.safe ? 3000 : 1500, 1.4);
-    [0, 2, 5, 7].forEach((d, i) => this.ring(up(midi, d), l * (1 - i * .17), [0, -.35, .35, 0][i], i * .075, CHIME)); this.swell([midi - 12, midi, up(midi, 2)], .02, .12, 2.6);
+    const k = this.crowd(2), l = (this.safe ? .03 : .034) * k; this.hush(3); this.puff(this.ac.currentTime, .025 * k, this.safe ? 3000 : 1500, 1.4);
+    (this.busy ? [0, 5] : [0, 2, 5, 7]).forEach((d, i) => this.ring(up(midi, d), l * (1 - i * .17), [0, -.35, .35, 0][i], i * .075, CHIME)); this.swell([midi - 12, midi, up(midi, 2)], .016 * k, .12, 2.6);
   }
   /* speed with a lantern's light: a wide, slow breath of the music's own chord, with a sparkle rising through it */
   glow(midi) {
-    const near = this.chordTone(midi), at = this.grid(); this.hush(3); this.swell(this.harmony.map(m => m + 12), .013, .7, 3.4);
-    [0, 2, 3, 5].forEach((d, i) => this.ring(up(near + 12, d), (this.safe ? .016 : .014) * (1 - i * .12), i % 2 ? .5 : -.5, at + i * BEAT / 2, GLASS));
+    const near = this.chordTone(midi), at = this.grid(), k = this.crowd(); this.hush(3); this.swell(this.harmony.map(m => m + 12), .011 * k, .7, 3.4);
+    [0, 2, 3, 5].forEach((d, i) => this.ring(up(near + 12, d), (this.safe ? .016 : .014) * k * (1 - i * .12), i % 2 ? .5 : -.5, at + i * BEAT / 2, GLASS));
   }
   swell(notes, level, rise, dur) {
     const ac = this.ac, t = ac.currentTime + .01;
     for (const m of this.safe ? notes.slice(-1) : notes) {
-      const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.safe ? .008 : level, t + rise); g.gain.setTargetAtTime(0, t + rise, (dur - rise) / 4); g.connect(this.bus);
+      const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.safe ? Math.min(.008, level) : level, t + rise); g.gain.setTargetAtTime(0, t + rise, (dur - rise) / 4); g.connect(this.bus);
       Calmwell.audio.partials(ac, midiToHz(this.safe ? this.fit(m) : m), this.safe ? [[1, 1]] : SOFT, g, t, t + dur + .3, 7);
     }
   }
 
   /* one short, plain note of a companion */
   echo(kind, midi, pan, when = 0, level = 1) {
+    level *= this.crowd(.5);
     if (this.safe || kind === 'kite') return this.ring(midi + 12, (this.safe ? .02 : .028) * level, pan, when, GLASS);
     const ac = this.ac, goose = kind === 'geese', t = ac.currentTime + .01 + when, dur = goose ? .55 : .8, l = (goose ? .02 : .026) * level, g = ac.createGain(), p = ac.createStereoPanner();
     p.pan.value = Math.max(-.8, Math.min(.8, pan)); g.connect(p).connect(this.bus);
@@ -131,38 +143,40 @@ export class Sound {
 
   /* what a thing answers; its note joins the tune, a beat or two later */
   wake(kind, midi, pan) {
-    const l = this.safe ? .035 : .06, W = this.safe ? GLASS : WOOD, at = this.grid(), h = BEAT / 2, q = BEAT / 4; this.hush(2);
-    if (kind === 'mill') { this.ring(midi, l, pan, at, W); this.ring(up(midi, 3), l * .4, -pan, at + h, W); }
-    else if (kind === 'bell') { this.ring(midi, l * .8, pan, at, BELLS); this.ring(midi, l * .35, pan, at + BEAT * 2, BELLS); }
-    else if (kind === 'lanterns') [0, 2, 3, 5].forEach((d, i) => this.ring(up(midi, d), l * .5, pan + (i - 1.5) * .15, at + i * q, GLASS));
-    else if (kind !== 'flowers') [0, 3].forEach((d, i) => this.echo(kind, up(midi, d), pan, at + i * h, 1.3));
-    else { [0, 3, 1, 5].forEach((d, i) => this.ring(up(midi, d), l * .35, (i % 2 ? .4 : -.4) + pan * .5, at + i * q, W)); this.puff(this.ac.currentTime + at, .02, 2600, .9); }
+    const l = (this.safe ? .035 : .06) * this.crowd(), one = this.busy, W = this.safe ? GLASS : WOOD, at = this.grid(), h = BEAT / 2, q = BEAT / 4; this.hush(2);
+    if (kind === 'mill') { this.ring(midi, l, pan, at, W); if (!one) this.ring(up(midi, 3), l * .4, -pan, at + h, W); }
+    else if (kind === 'bell') { this.ring(midi, l * .65, pan, at, BELLS); if (!one) this.ring(midi, l * .3, pan, at + BEAT * 2, BELLS); }
+    else if (kind === 'lanterns') (one ? [0, 3] : [0, 2, 3, 5]).forEach((d, i) => this.ring(up(midi, d), l * .5, pan + (i - 1.5) * .15, at + i * q, GLASS));
+    else if (kind !== 'flowers') (one ? [0] : [0, 3]).forEach((d, i) => this.echo(kind, up(midi, d), pan, at + i * h, 1.3));
+    else { (one ? [0, 3] : [0, 3, 1, 5]).forEach((d, i) => this.ring(up(midi, d), l * .35, (i % 2 ? .4 : -.4) + pan * .5, at + i * q, W)); this.puff(this.ac.currentTime + at, .02, 2600, .9); }
     this.slot = ((this.slot ?? -1) + 1) % SLOTS.length; this.tune[SLOTS[this.slot]] = midi;
   }
   hush(s) { this.quiet = this.ac.currentTime + s; }
 
   /* the n-th link of a chain: each a step above the one before, so you hear how far along it is */
   link(kind, root, n, pan) {
-    const at = this.grid(), l = this.safe ? .035 : .06, W = this.safe || kind === 'chimes' ? GLASS : kind === 'beacon' ? BELLS : WOOD, m = up(root, n); this.hush(3);
-    this.ring(m, l * .8, pan, at, W); this.ring(up(m, 2), l * .35, -pan, at + BEAT / 2, W);
+    const at = this.grid(), l = (this.safe ? .035 : kind === 'beacon' ? .042 : .06) * Math.max(.7, this.crowd()), W = this.safe || kind === 'chimes' ? GLASS : kind === 'beacon' ? BELLS : WOOD, m = up(root, n); this.hush(3);
+    this.ring(m, l * .8, pan, at, W); if (!this.busy) this.ring(up(m, 2), l * .35, -pan, at + BEAT / 2, W);
     if (kind === 'beacon') this.puff(this.ac.currentTime + at, .03, this.safe ? 2400 : 600, 1);
   }
-  bounce(midi, pan) { this.ring(midi, .03, pan, 0, GLASS); }
-  /* the whole chain is lit: a D chord climbs in bells over a slow swell */
+  bounce(midi, pan) { this.ring(midi, .03 * this.crowd(), pan, 0, GLASS); }
+  /* the whole chain is lit: a D chord climbs in great, far bells over a slow swell. It is large by its depth and its echoes, not
+     by its level, and what else answers meanwhile steps back */
   finish() {
-    const ac = this.ac, at = this.grid(), t = ac.currentTime + at; this.hush(5);
-    [62, 69, 74, 78, 81, 86].forEach((m, i) => this.ring(m, (this.safe ? .03 : .05) * (1 - i * .08), (i % 2 ? .4 : -.4), at + i * BEAT / 4, i < 5 && !this.safe ? BELLS : GLASS));
+    const ac = this.ac, at = this.grid(), t = ac.currentTime + at; this.hush(6); this.crowd(8);
+    [62, 69, 74, 78, 81].forEach((m, i) => this.ring(m, (this.safe ? .026 : .027) * (1 - i * .13), (i % 2 ? .4 : -.4), at + i * BEAT / 4, this.safe ? GLASS : GRAND, this.grand));
     for (const m of this.safe ? [90, 93] : [50, 57, 66, 74]) {
-      const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.safe ? .008 : .022, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 6); g.connect(this.bus);
+      const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.safe ? .008 : .014, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 6); g.connect(this.bus);
       Calmwell.audio.partials(ac, midiToHz(m), this.safe ? [[1, 1]] : PAD, g, t, t + 6.1, 6);
     }
-    this.puff(t, .035, this.safe ? 3000 : 1400, 2.2);
+    this.puff(t, .02, this.safe ? 3000 : 1100, 2.6);
   }
 
   /* turn: the propellers, radians a second; boost: 0 to 1 */
   engine(turn, boost) {
     const t = this.ac.currentTime, v = .03 + .02 * boost;
     this.prop.g.gain.setTargetAtTime(v, t, .3); this.chopG.gain.setTargetAtTime(v * (.4 - .3 * boost), t, .3); this.chop.frequency.setTargetAtTime(Math.max(.2, turn * 3 / 6.283), t, .3);
+    this.send.gain.setTargetAtTime(1 - .5 * boost, t, .5);      // drier at speed, when answers come thick
     this.rush.g.gain.setTargetAtTime(.026 * boost, t, .6); this.rush.b.frequency.setTargetAtTime((this.safe ? 2000 : 500) * (1 + boost), t, .4);
   }
 
