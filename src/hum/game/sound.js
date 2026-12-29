@@ -18,11 +18,16 @@ const CHIME = [[1, 1, 2.6], [2.01, .18, 1.6], [2.76, .1, .7], [5.4, .04, .3]];
 const HUM = [[1, 1], [2, .4], [3, .16], [4, .07]], PAD = [[1, 1], [2, .28], [3, .1], [4, .04]], SOFT = [[1, 1], [2, .22], [3, .05]];
 const SCALE = scaleNotes(2, 'pentatonic', 36, 110), up = (m, n) => SCALE[Math.max(0, Math.min(SCALE.length - 1, SCALE.indexOf(nearest(m, SCALE)) + n))];      // n steps of the scale up
 const CHORDS = [[50, 57, 64, 66], [59, 62, 66, 69], [55, 62, 66, 71], [57, 62, 64, 69]];      // D, Bm7, G, A sus
+/* the cloud: long bowed notes over the same four chords, in pairs from low to high. Neighbouring chords share notes, so it moves slowly */
+const BOWED = [[1, 1], [2, .5], [3, .34], [4, .18], [5, .11], [6, .07]];
+const CLOUD = [[[50, 57], [62, 66], [69, 76], [81, 86]], [[47, 54], [62, 66], [71, 78], [81, 86]], [[43, 50], [62, 66], [71, 78], [83, 86]], [[45, 52], [64, 69], [69, 76], [83, 88]]];
+const LAYERS = [[0, .45, .032], [.12, .6, .029], [.3, .75, .023], [.5, .9, .013]];      // [starts to sound, is full, level], by how far the swell has come
+const ramp = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const BEAT = 60 / 66, TUNE = [74, null, 69, null, 71, null, null, null], SLOTS = [0, 4, 2, 6];      // the tune keeps to every other beat
 
 export class Sound {
   constructor(ac, out) {
-    this.ac = ac; this.safe = false; this.tune = TUNE.slice(); this.song = []; this.onSong = null; this.next = 0; this.beat = 0; this.harmony = CHORDS[0]; this.quiet = 0; this.load = 0; this.loadAt = 0; this.k = 1;
+    this.ac = ac; this.safe = false; this.tune = TUNE.slice(); this.song = []; this.onSong = null; this.next = 0; this.beat = 0; this.harmony = CHORDS[0]; this.quiet = 0; this.load = 0; this.loadAt = 0; this.k = 1; this.swelling = 0; this.boost = 0; this.bowed = 0;
     const A = Calmwell.audio, gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; };
     this.cross = [out.effects, out.ambient].map(to => { const f = steep(ac, 'highpass', 10); f.output.connect(to); return f; });
     this.fx = this.cross[0].input; this.amb = this.cross[1].input;
@@ -33,6 +38,8 @@ export class Sound {
     const side = pan => { const d = ac.createDelay(2), f = ac.createBiquadFilter(), p = ac.createStereoPanner(); d.delayTime.value = BEAT * .75; f.type = 'lowpass'; f.frequency.value = 1700; f.Q.value = -3; p.pan.value = pan; d.connect(f).connect(p); p.connect(gain(.6, this.fx)); p.connect(gain(.7, verb)); return { d, f }; };
     const left = side(-.7), right = side(.7); this.grand.connect(gain(.5, left.d)); left.f.connect(gain(.6, right.d)); right.f.connect(gain(.6, left.d));
     const far = A.reverb(ac, 3.4, 2.4); far.connect(gain(.6, this.amb)); this.music = gain(1, this.amb); this.music.connect(far);
+    this.haze = ac.createBiquadFilter(); this.haze.type = 'lowpass'; this.haze.frequency.value = 700; this.haze.Q.value = -3; this.haze.connect(gain(.55, this.amb)); this.haze.connect(gain(1.5, far));
+    this.layers = LAYERS.map(() => gain(0, this.haze));
     A.ambience(ac, this.amb, { wind: .8, hum: null });
     const sr = ac.sampleRate, white = this.white = ac.createBuffer(1, sr * 3, sr), d = white.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -49,6 +56,13 @@ export class Sound {
   grid() { const q = BEAT / 4; return Math.max(0, ((this.next - this.ac.currentTime) % q + q) % q); }
   chordTone(m) { let best = m, d = 9; for (let k = m - 5; k <= m + 5; k++) if (Math.abs(k - m) < d && this.harmony.some(c => (c - k) % 12 === 0)) { d = Math.abs(k - m); best = k; } return best; }
 
+  /* the n-th note over m that belongs to the chord now sounding, never right beside m; G stays in the bass, where it can't rub against F# */
+  over(m, n) {
+    const fits = k => k % 12 !== 7 && this.harmony.some(c => (c - k) % 12 === 0); let k = m;
+    for (let i = 0; i < n; i++) { k += 3; while (!fits(k)) k++; }
+    return k;
+  }
+
   /* where a note is played: D4 or higher (small speakers lose the low ones), or as high glass */
   fit(m) { const low = this.safe ? 88 : 62; while (m < low) m += 12; while (this.safe && m >= low + 12) m -= 12; return m; }
 
@@ -56,9 +70,13 @@ export class Sound {
   play() {
     const ac = this.ac, t = ac.currentTime; if (ac.state !== 'running') return;
     if (this.next < t - .5) this.next = t + .15;
+    this.drift(t);
     while (this.next < t + .35) {
       const i = this.beat % 8, at = this.next - t, n = this.tune[i];
-      if (i === 0) this.chord(this.harmony = CHORDS[(this.beat / 8) % CHORDS.length], this.next);
+      if (i === 0) {
+        const c = (this.beat / 8) % CHORDS.length; this.chord(this.harmony = CHORDS[c], this.next); this.bowed = 0; this.until = this.next + BEAT * 8;
+        if (this.swelling > .03) this.bow(c, this.next);
+      }
       if (n != null && !this.song.length) this.ring(this.chordTone(n), (this.safe ? .026 : .045) * (t < this.quiet ? .35 : 1), i % 4 ? .3 : -.3,      // steps back while something answers
         at, this.safe ? GLASS : WOOD, this.music);
       for (const half of [0, .5]) {                        // at night, the day's calls again, in order
@@ -67,6 +85,24 @@ export class Sound {
       }
       this.beat++; this.next += BEAT;
     }
+  }
+  /* the swell: everything that answers feeds it, speed and the night's song too, and it sinks back over some twenty seconds.
+     Low notes come first, then higher ones, and it brightens: it grows by width more than by level */
+  drift(t) {
+    const dt = Math.min(.5, t - (this.driftAt ?? t)); this.driftAt = t;
+    this.swelling += ((this.song.length ? .06 : .025 * this.boost) * (1 - this.swelling) - this.swelling / 16) * dt;
+    LAYERS.forEach(([a, b, l], i) => this.layers[i].gain.setTargetAtTime(l * ramp(a, b, this.swelling), t, .9));
+    this.haze.frequency.setTargetAtTime(this.safe ? 6000 : 700 + 4300 * ramp(.2, 1, this.swelling), t, .9);
+    if (this.swelling > .03 && !this.bowed && this.until - t > 2) this.bow(CHORDS.indexOf(this.harmony), t);      // it wakes in the middle of a chord
+  }
+  /* one chord of the cloud, from t to a little into the next one */
+  bow(c, t) {
+    const ac = this.ac, end = this.until; this.bowed = 1;
+    CLOUD[c].forEach((pair, i) => { if (this.safe && i < 2) return; pair.forEach((m, j) => {
+      const g = ac.createGain(), p = ac.createStereoPanner(), a = t + j * .35; p.pan.value = (j ? 1 : -1) * (.12 + .2 * i); g.connect(p).connect(this.layers[i]);
+      g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(1, a + 1.8); g.gain.setValueAtTime(1, Math.max(a + 1.8, end)); g.gain.linearRampToValueAtTime(0, Math.max(a + 1.8, end) + 3);
+      for (const d of i ? [-.06, .06] : [0]) Calmwell.audio.partials(ac, midiToHz((this.safe ? this.fit(m) : m) + d), this.safe ? [[1, 1]] : BOWED, g, a, Math.max(a + 1.8, end) + 3.1, 4);
+    }); });
   }
   chord(notes, t) {
     const dur = BEAT * 8;
@@ -89,10 +125,10 @@ export class Sound {
   dawn() { this.song = []; this.tune = TUNE.slice(); this.slot = undefined; }
 
   /* ---------- effects ---------- */
-  /* room for one more answer: the more has just sounded, the softer and shorter the next one is -> its level, 0 to 1 */
+  /* room for one more answer: the more has just sounded, the softer and shorter the next one is, and it sinks into the swell -> its level, 0 to 1 */
   crowd(weight = 1) {
     const t = this.ac.currentTime; this.load *= Math.exp((this.loadAt - t) / 1.5); this.loadAt = t;
-    this.k = 1 / (1 + .16 * this.load); this.load += weight; return this.k;
+    this.k = (1 - .3 * this.swelling) / (1 + .16 * this.load); this.load += weight; this.swelling += .035 * weight * (1 - this.swelling); return this.k;
   }
   get busy() { return this.k < .72; }      // then an answer is its first note only
   ring(midi, level, pan, when = 0, kind = WOOD, to = this.bus) {
@@ -112,16 +148,16 @@ export class Sound {
   call(midi) { const k = this.crowd(.5); this.puff(this.ac.currentTime, .035 * k, this.safe ? 2600 : 800, .5); if (midi != null) this.ring(midi, .03 * k, 0, 0, this.safe ? GLASS : SOFTWOOD); }
 
   /* a lantern joins the ship: a small chime, a step higher with each one carried */
-  chime(n, pan) { const m = up(74, n), l = (this.safe ? .03 : .04) * this.crowd(); this.hush(1.5); this.ring(m, l, pan, 0, CHIME); if (!this.busy) this.ring(up(m, 3), l * .4, -pan, .09, CHIME); }
+  chime(n, pan) { const m = up(74, n), l = (this.safe ? .03 : .04) * this.crowd(); this.hush(1.5); this.ring(m, l, pan, 0, CHIME); if (!this.busy) this.ring(this.over(m, 2), l * .4, -pan, .09, CHIME); }
   /* a call with a lantern's light: long glass notes opening upward over a warm swell */
   shine(midi) {
     const k = this.crowd(2), l = (this.safe ? .03 : .034) * k; this.hush(3); this.puff(this.ac.currentTime, .025 * k, this.safe ? 3000 : 1500, 1.4);
-    (this.busy ? [0, 5] : [0, 2, 5, 7]).forEach((d, i) => this.ring(up(midi, d), l * (1 - i * .17), [0, -.35, .35, 0][i], i * .075, CHIME)); this.swell([midi - 12, midi, up(midi, 2)], .016 * k, .12, 2.6);
+    (this.busy ? [0, 2] : [0, 1, 2, 3]).forEach((d, i) => this.ring(this.over(midi, d), l * (1 - i * .17), [0, -.35, .35, 0][i], i * .075, CHIME)); this.swell([midi - 12, midi, this.over(midi, 1)], .016 * k, .12, 2.6);
   }
   /* speed with a lantern's light: a wide, slow breath of the music's own chord, with a sparkle rising through it */
   glow(midi) {
     const near = this.chordTone(midi), at = this.grid(), k = this.crowd(); this.hush(3); this.swell(this.harmony.map(m => m + 12), .011 * k, .7, 3.4);
-    [0, 2, 3, 5].forEach((d, i) => this.ring(up(near + 12, d), (this.safe ? .016 : .014) * k * (1 - i * .12), i % 2 ? .5 : -.5, at + i * BEAT / 2, GLASS));
+    [0, 1, 2, 3].forEach((d, i) => this.ring(this.over(near + 12, d), (this.safe ? .016 : .014) * k * (1 - i * .12), i % 2 ? .5 : -.5, at + i * BEAT / 2, GLASS));
   }
   swell(notes, level, rise, dur) {
     const ac = this.ac, t = ac.currentTime + .01;
@@ -133,7 +169,7 @@ export class Sound {
 
   /* one short, plain note of a companion */
   echo(kind, midi, pan, when = 0, level = 1) {
-    level *= this.crowd(.5);
+    level *= this.crowd(.5); midi = this.over(midi - 3, 1);      // it joins the chord
     if (this.safe || kind === 'kite') return this.ring(midi + 12, (this.safe ? .02 : .028) * level, pan, when, GLASS);
     const ac = this.ac, goose = kind === 'geese', t = ac.currentTime + .01 + when, dur = goose ? .55 : .8, l = (goose ? .02 : .026) * level, g = ac.createGain(), p = ac.createStereoPanner();
     p.pan.value = Math.max(-.8, Math.min(.8, pan)); g.connect(p).connect(this.bus);
@@ -144,11 +180,11 @@ export class Sound {
   /* what a thing answers; its note joins the tune, a beat or two later */
   wake(kind, midi, pan) {
     const l = (this.safe ? .035 : .06) * this.crowd(), one = this.busy, W = this.safe ? GLASS : WOOD, at = this.grid(), h = BEAT / 2, q = BEAT / 4; this.hush(2);
-    if (kind === 'mill') { this.ring(midi, l, pan, at, W); if (!one) this.ring(up(midi, 3), l * .4, -pan, at + h, W); }
+    if (kind === 'mill') { this.ring(midi, l, pan, at, W); if (!one) this.ring(this.over(midi, 1), l * .4, -pan, at + h, W); }
     else if (kind === 'bell') { this.ring(midi, l * .65, pan, at, BELLS); if (!one) this.ring(midi, l * .3, pan, at + BEAT * 2, BELLS); }
-    else if (kind === 'lanterns') (one ? [0, 3] : [0, 2, 3, 5]).forEach((d, i) => this.ring(up(midi, d), l * .5, pan + (i - 1.5) * .15, at + i * q, GLASS));
-    else if (kind !== 'flowers') (one ? [0] : [0, 3]).forEach((d, i) => this.echo(kind, up(midi, d), pan, at + i * h, 1.3));
-    else { (one ? [0, 3] : [0, 3, 1, 5]).forEach((d, i) => this.ring(up(midi, d), l * .35, (i % 2 ? .4 : -.4) + pan * .5, at + i * q, W)); this.puff(this.ac.currentTime + at, .02, 2600, .9); }
+    else if (kind === 'lanterns') (one ? [0, 2] : [0, 1, 2, 3]).forEach((d, i) => this.ring(this.over(midi, d), l * .5, pan + (i - 1.5) * .15, at + i * q, GLASS));
+    else if (kind !== 'flowers') (one ? [0] : [0, 1]).forEach((d, i) => this.echo(kind, this.over(midi, d), pan, at + i * h, 1.3));
+    else { (one ? [0, 2] : [0, 2, 1, 3]).forEach((d, i) => this.ring(this.over(midi, d), l * .35, (i % 2 ? .4 : -.4) + pan * .5, at + i * q, W)); this.puff(this.ac.currentTime + at, .02, 2600, .9); }
     this.slot = ((this.slot ?? -1) + 1) % SLOTS.length; this.tune[SLOTS[this.slot]] = midi;
   }
   hush(s) { this.quiet = this.ac.currentTime + s; }
@@ -156,7 +192,7 @@ export class Sound {
   /* the n-th link of a chain: each a step above the one before, so you hear how far along it is */
   link(kind, root, n, pan) {
     const at = this.grid(), l = (this.safe ? .035 : kind === 'beacon' ? .042 : .06) * Math.max(.7, this.crowd()), W = this.safe || kind === 'chimes' ? GLASS : kind === 'beacon' ? BELLS : WOOD, m = up(root, n); this.hush(3);
-    this.ring(m, l * .8, pan, at, W); if (!this.busy) this.ring(up(m, 2), l * .35, -pan, at + BEAT / 2, W);
+    this.ring(m, l * .8, pan, at, W); if (!this.busy) this.ring(this.over(m, 1), l * .35, -pan, at + BEAT / 2, W);
     if (kind === 'beacon') this.puff(this.ac.currentTime + at, .03, this.safe ? 2400 : 600, 1);
   }
   bounce(midi, pan) { this.ring(midi, .03 * this.crowd(), pan, 0, GLASS); }
@@ -174,7 +210,7 @@ export class Sound {
 
   /* turn: the propellers, radians a second; boost: 0 to 1 */
   engine(turn, boost) {
-    const t = this.ac.currentTime, v = .03 + .02 * boost;
+    const t = this.ac.currentTime, v = .03 + .02 * boost; this.boost = boost;
     this.prop.g.gain.setTargetAtTime(v, t, .3); this.chopG.gain.setTargetAtTime(v * (.4 - .3 * boost), t, .3); this.chop.frequency.setTargetAtTime(Math.max(.2, turn * 3 / 6.283), t, .3);
     this.send.gain.setTargetAtTime(1 - .5 * boost, t, .5);      // drier at speed, when answers come thick
     this.rush.g.gain.setTargetAtTime(.026 * boost, t, .6); this.rush.b.frequency.setTargetAtTime((this.safe ? 2000 : 500) * (1 + boost), t, .4);

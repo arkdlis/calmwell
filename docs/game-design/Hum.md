@@ -105,6 +105,8 @@ Slow chords in D, wind, the propellers, and a small tune in wood chimes. Each th
 
 **Keeping it clean.** Everything stays in one scale. Answers wait a moment to fall in with the beat, the tune keeps to every other beat and to the notes of the chord under it, and it steps back while something answers.
 
+**The cloud.** Flying fast and waking things slowly raises a swell of long, bowed notes under everything, as in a slow post-rock crescendo. It follows the music's four chords in wide, open voicings that share notes from one chord to the next, so it drifts more than it changes. Low notes come first, then higher ones, and it brightens; single answers sink into it. A finished chain lifts it, the aurora's song keeps it up, and left alone it sinks back over some twenty seconds. The note you call stays yours; what is added to it, by the thing that answers or by companions, comes from the chord of the moment.
+
 **When a lot happens at once**, each new answer is softer and shorter the more has just sounded, and keeps only its first note or two. At speed the effects are also drier, so their tails don't pile up. A single answer in a quiet valley keeps its full sound.
 
 **Large moments are large by depth, not level.** A finished chain rings great, far bells: a low hum under each, a soft stroke, and echoes that cross the valley and darken. It is only a little louder than an ordinary answer, and everything else steps back for it. Its bells leave out the minor third of a real bell, which sours a major chord.
@@ -206,6 +208,8 @@ First numbers from the bench (engine only, defaults: MPM, 2048-sample window, 5-
 - **What moves the sky.** Default: only what you wake. Alternative: time as well, so a quiet flight sees the night too.
 - **Companions' help.** Default: their echoes can wake things. Alternative: they only sing.
 - **Name.** Default: Hum.
+- **What raises the cloud.** Default: speed and answers together. Alternatives: finished chains only, so it is rarer, or the time of day, with its height at the aurora.
+- **The cloud's chords.** Default: the same four, about 7 s each. Alternative: slower changes over a held D as it grows, stiller and more hymn-like.
 - **A missed group.** Default: the chain can't be finished after that. Alternative: one miss is forgiven.
 
 ## Next step ideas (for review)
